@@ -1,0 +1,3745 @@
+{
+  "schemaVersion": "1.2.0",
+  "project": "白屋 (White House)",
+  "counts": {
+    "roles": 6,
+    "talents": 14,
+    "cards": 90,
+    "baseCards": 36,
+    "memoryCards": 54,
+    "greenCards": 45,
+    "blueCards": 27,
+    "redCards": 18
+  },
+  "roles": [
+    {
+      "id": "R01",
+      "name": "51号 · 单小林",
+      "canonOrigin": "E2区5号病房失忆少年，自我意识与心感力场天然正交（`Episode-01`～`06`）",
+      "startingStamina": 45,
+      "startingSanity": 70,
+      "startingAttributes": {},
+      "startingResources": {
+        "clue": 2
+      },
+      "tags": [
+        "truth"
+      ],
+      "tagLabels": [
+        "【真相】"
+      ],
+      "skillType": "passive",
+      "skillText": "**被动**：每当你打出一张带有【真相】标志的卡牌，或通过熟悉【荒废木屋】环境获得【真相】标志时，立即获得 `1 点【线索】`。",
+      "flavorText": "“我才不是什么实验体。至少，我要取回自己不再记得的一切。”",
+      "passive": {
+        "onPlayTagTrigger": {
+          "tag": "truth",
+          "reward": {
+            "clue": 1
+          }
+        },
+        "onGainTruthFromPlaceReward": {
+          "clue": 1
+        }
+      }
+    },
+    {
+      "id": "R02",
+      "name": "52号 · 单小伊",
+      "canonOrigin": "E2区6号病房天生能力者，心感力场充沛，能隔两堵白墙维持连接（`Episode-01`～`07`）",
+      "startingStamina": 42,
+      "startingSanity": 80,
+      "startingAttributes": {
+        "compute": 1
+      },
+      "startingResources": {},
+      "tags": [
+        "psy"
+      ],
+      "tagLabels": [
+        "【异能】"
+      ],
+      "skillType": "passive",
+      "skillText": "**被动**：你打出的带有【异能】或【羁绊】标志的卡牌，【体力】费用减少 `2 点`（单张牌同时带这两个标志时仍只减少 `2 点`，最低减至 `0`）。",
+      "flavorText": "“不用假装想起来啦，心灵和心灵之间是不一样的，我肯定你就是哥哥。”",
+      "passive": {
+        "anyOfTagDiscount": {
+          "tags": [
+            "psy",
+            "bond"
+          ],
+          "discount": 2
+        }
+      }
+    },
+    {
+      "id": "R03",
+      "name": "53号 · 单小喵",
+      "canonOrigin": "E2区7号病房人工培育少女，饱受手术剧痛却暗藏强化躯体的爆发巨力（`Episode-02`～`06`及第一卷终幕）",
+      "startingStamina": 44,
+      "startingSanity": 55,
+      "startingAttributes": {
+        "freedom": 1
+      },
+      "startingResources": {},
+      "tags": [
+        "bond"
+      ],
+      "tagLabels": [
+        "【羁绊】"
+      ],
+      "skillType": "passive",
+      "skillText": "**被动**：每当你的【理智】因卡牌效果或越权点亮中央地图内圈节点而降低时，立即获得 `3 点【体力】`（同一次行动中无论扣除多少点【理智】，最多触发 1 次）。你执行公共标准行动【侦查路线】与【蓄意破坏】消耗的【体力】永久减少 `4 点`。",
+      "flavorText": "“生在这里，长在这里。医生弄得我很痛，可我也想看看外面的天。”",
+      "passive": {
+        "onSanityLossGain": {
+          "stamina": 3,
+          "oncePerAction": true
+        },
+        "standardActionDiscounts": {
+          "scout_route": 4,
+          "sabotage": 4
+        }
+      }
+    },
+    {
+      "id": "R04",
+      "name": "前代实验体 · 珂珂",
+      "canonOrigin": "曾改变圣心研究方向的实验体之王，算力惊人但受困于基因衰退（`Episode-03`及荒废木屋设定）",
+      "startingStamina": 38,
+      "startingSanity": 75,
+      "startingAttributes": {
+        "compute": 2,
+        "physique": -1
+      },
+      "startingResources": {},
+      "tags": [
+        "psy"
+      ],
+      "tagLabels": [
+        "【异能】"
+      ],
+      "skillType": "active_daily",
+      "skillText": "**主动（每日限 1 次）**：消耗 `2 点【异能】`，查看抽牌堆顶的 `2 张` 卡牌，将其中 `1 张` 免费纳入手牌，另 `1 张` 置入公共弃牌堆。",
+      "flavorText": "“外面的世界究竟是什么样子的呢？亲自出去看，一定和书本上大不一样吧。”",
+      "roleAction": {
+        "resourcesSpend": {
+          "psy": 2
+        },
+        "lookTopPickFree": {
+          "look": 2,
+          "pick": 1
+        }
+      }
+    },
+    {
+      "id": "R05",
+      "name": "17号 · 诗琪",
+      "canonOrigin": "早年随单秋实脱离圣心的实验体十七号，抹去过往融入都市守护家人（`Episode-07`及番外档案）",
+      "startingStamina": 46,
+      "startingSanity": 65,
+      "startingAttributes": {},
+      "startingResources": {},
+      "tags": [
+        "trust"
+      ],
+      "tagLabels": [
+        "【信任】"
+      ],
+      "skillType": "passive",
+      "skillText": "**被动**：你与【话事人】执行【打好关系】消耗的【信任度】减少 `1 点`。每当你打出一张带有【信任】标志的卡牌时，立即获得 `1 点【信任度】`。",
+      "flavorText": "“踏出这一步，把过去留在身后，两个小家伙就能在阳光下平安长大了吧。”",
+      "passive": {
+        "buildRelationTrustDiscount": 1,
+        "onPlayTagTrigger": {
+          "tag": "trust",
+          "reward": {
+            "trust": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "R06",
+      "name": "119年出逃者 · 小丑面具",
+      "canonOrigin": "十年前逃出圣心并隐匿暗处的早期实验体，心灵浩瀚且擅设诱饵反噬机构（第一卷荒园与舆论支线）",
+      "startingStamina": 34,
+      "startingSanity": 75,
+      "startingAttributes": {
+        "scheme": 2
+      },
+      "startingResources": {},
+      "tags": [
+        "scheme"
+      ],
+      "tagLabels": [
+        "【筹谋】"
+      ],
+      "skillType": "passive",
+      "skillText": "**被动**：每当你打出一张带有【筹谋】标志的卡牌，或执行推进全局【混乱】进度条的操作时，立即获得 `1 点【隐患】`。",
+      "flavorText": "“面具戴得越滑稽越没人当真，等他们回过神来，地底早就烧成一片了。”",
+      "passive": {
+        "onPlayTagTrigger": {
+          "tag": "scheme",
+          "reward": {
+            "hazard": 1
+          }
+        },
+        "onAdvanceChaosGain": {
+          "hazard": 1
+        }
+      }
+    }
+  ],
+  "talents": [
+    {
+      "id": "T01",
+      "name": "熬过观察期的底子",
+      "tendency": "【体质】与【体力】起步",
+      "tags": [],
+      "tagLabels": [],
+      "effect": {
+        "attributes": {
+          "physique": 3
+        },
+        "resourcesGain": {
+          "stamina": 8
+        }
+      },
+      "effectText": "提升 `3 点【体质】`，立即获得 `8 点【体力】`。",
+      "flavorText": "“只要熬过最凶险的排异期，连冰凉的白粥都能多喝两碗。”"
+    },
+    {
+      "id": "T02",
+      "name": "高频脑波回路",
+      "tendency": "【算力】与【异能】起步",
+      "tags": [
+        "psy"
+      ],
+      "tagLabels": [
+        "【异能】"
+      ],
+      "effect": {
+        "attributes": {
+          "compute": 2
+        },
+        "resourcesGain": {
+          "psy": 4
+        }
+      },
+      "effectText": "提升 `2 点【算力】`，立即获得 `4 点【异能】`。",
+      "flavorText": "“闭上眼睛，黑暗里浮起星辰般的光晕，那是另一个人的思绪。”"
+    },
+    {
+      "id": "T03",
+      "name": "讨巧的言谈分寸",
+      "tendency": "【魅力】与【信任】起步",
+      "tags": [
+        "trust"
+      ],
+      "tagLabels": [
+        "【信任】"
+      ],
+      "effect": {
+        "attributes": {
+          "charm": 1
+        },
+        "resourcesGain": {
+          "trust": 4
+        }
+      },
+      "effectText": "提升 `1 点【魅力】`，立即获得 `4 点【信任度】`。",
+      "flavorText": "“顺着她的性子夸两句，收餐盘的脚步果然在床边多停了一会儿。”"
+    },
+    {
+      "id": "T04",
+      "name": "换班时的看守空隙",
+      "tendency": "【自由】与【机会】起步",
+      "tags": [
+        "freedom"
+      ],
+      "tagLabels": [
+        "【自由】"
+      ],
+      "effect": {
+        "attributes": {
+          "freedom": 2
+        },
+        "resourcesGain": {
+          "opp": 1,
+          "stamina": 4
+        }
+      },
+      "effectText": "提升 `2 点【自由】`，立即获得 `1 点【机会】` 与 `4 点【体力】`。",
+      "flavorText": "“走廊外的脚步声每天都会在正午安静一刻钟，那是属于我们的时间。”"
+    },
+    {
+      "id": "T05",
+      "name": "敏锐的声波辨析",
+      "tendency": "【感知】与【线索】起步",
+      "tags": [
+        "clue"
+      ],
+      "tagLabels": [
+        "【线索】"
+      ],
+      "effect": {
+        "attributes": {
+          "perception": 1
+        },
+        "resourcesGain": {
+          "clue": 4
+        }
+      },
+      "effectText": "提升 `1 点【感知】`，立即获得 `4 点【线索】`。",
+      "flavorText": "“声波也是波，哪怕隔着走廊拐角，他们的窃窃私语也逃不过耳朵。”"
+    },
+    {
+      "id": "T06",
+      "name": "暗藏心底的后手",
+      "tendency": "【筹谋】与【隐患】起步",
+      "tags": [
+        "scheme"
+      ],
+      "tagLabels": [
+        "【筹谋】"
+      ],
+      "effect": {
+        "attributes": {
+          "scheme": 2
+        },
+        "resourcesGain": {
+          "hazard": 4
+        }
+      },
+      "effectText": "提升 `2 点【筹谋】`，立即获得 `4 点【隐患】`。",
+      "flavorText": "“每个病房的仪器都很昂贵，真想逼他们回头，办法其实比想象中多。”"
+    },
+    {
+      "id": "T07",
+      "name": "阿尔贝区初步修复",
+      "tendency": "【真相】手牌扩充起步",
+      "tags": [
+        "truth"
+      ],
+      "tagLabels": [
+        "【真相】"
+      ],
+      "effect": {
+        "drawCards": 3,
+        "resourcesGain": {
+          "stamina": 8
+        }
+      },
+      "effectText": "直接从抽牌堆顶摸 `3 张` 卡牌纳入手牌，立即获得 `8 点【体力】`。",
+      "flavorText": "“手术刀抹去了大片过往，却也在脑海深处撬开了一道透光的缝。”"
+    },
+    {
+      "id": "T08",
+      "name": "带痛闪回的碎影",
+      "tendency": "【真相】与【线索】双标志起步",
+      "tags": [
+        "truth",
+        "clue"
+      ],
+      "tagLabels": [
+        "【真相】",
+        "【线索】"
+      ],
+      "effect": {
+        "sanitySpend": 10,
+        "attributes": {
+          "perception": 1
+        },
+        "drawCards": 2,
+        "resourcesGain": {
+          "stamina": 6
+        }
+      },
+      "effectText": "扣除 `10 点【理智】`，提升 `1 点【感知】`，直接从抽牌堆顶摸 `2 张` 卡牌纳入手牌，并获得 `6 点【体力】`。",
+      "flavorText": "“那些记忆片段就像纷飞的碎叶，一伸手去抓，脑仁便跟着针扎似的疼。”"
+    },
+    {
+      "id": "T09",
+      "name": "隔墙传来的敲击声",
+      "tendency": "正向【羁绊】稳健起步",
+      "tags": [
+        "bond"
+      ],
+      "tagLabels": [
+        "【羁绊】"
+      ],
+      "effect": {
+        "bondGain": 15,
+        "attributes": {
+          "freedom": 1
+        },
+        "drawCards": 1,
+        "resourcesGain": {
+          "stamina": 6
+        }
+      },
+      "effectText": "提升 `15 点【羁绊】`，提升 `1 点【自由】`，直接从抽牌堆顶摸 `1 张` 卡牌纳入手牌，并获得 `6 点【体力】`。",
+      "flavorText": "“笃笃两声轻响从隔壁墙面传来，原来这间白屋旁边还关着另一个人。”"
+    },
+    {
+      "id": "T10",
+      "name": "温顺样本的优待",
+      "tendency": "迎合院方高价值起步",
+      "tags": [],
+      "tagLabels": [],
+      "effect": {
+        "bondLose": 15,
+        "expValue": 2,
+        "resourcesGain": {
+          "stamina": 6
+        }
+      },
+      "effectText": "扣除 `15 点【羁绊】`，提升 `2 点【实验价值】`，立即获得 `6 点【体力】`。",
+      "flavorText": "“按时吃药，不再追问多余的事，大人们的脸色肉眼可见地温和下来。”"
+    },
+    {
+      "id": "T11",
+      "name": "重点看护名单",
+      "tendency": "外围【话事人】关系起步",
+      "tags": [
+        "trust"
+      ],
+      "tagLabels": [
+        "【信任】"
+      ],
+      "effect": {
+        "freeBuildRelationExceptYe": 1,
+        "resourcesGain": {
+          "stamina": 6
+        }
+      },
+      "effectText": "任选一位【叶老师】以外的【话事人】，免费在其面板放置个人标记完成【打好关系】（立即拿取对应的永久属性提升），并获得 `6 点【体力】`。",
+      "flavorText": "“比起随时会被处理掉的耗材，排在前列的编号总能分到几分额外的耐心。”"
+    },
+    {
+      "id": "T12",
+      "name": "旧日花园的印象",
+      "tendency": "外围【特殊地点】起步",
+      "tags": [
+        "outside",
+        "place"
+      ],
+      "tagLabels": [
+        "【外界】",
+        "【地点】"
+      ],
+      "effect": {
+        "freeBuyPlaceMap": 1,
+        "sanityGain": 10,
+        "resourcesGain": {
+          "stamina": 5
+        }
+      },
+      "effectText": "任选一处外围【特殊地点】，免费放置个人标记完成【熟悉环境】（立即拿取对应的永久提升或标志），回复 `10 点【理智】` 并获得 `5 点【体力】`。",
+      "flavorText": "“指缝间漏下久违的阳光，泥土和青草的气味让人差点忘了身在何处。”"
+    },
+    {
+      "id": "T13",
+      "name": "内环特许通行牌",
+      "tendency": "全局【权限】起步",
+      "tags": [
+        "psy"
+      ],
+      "tagLabels": [
+        "【异能】"
+      ],
+      "effect": {
+        "advanceAuthority": 1,
+        "resourcesGain": {
+          "psy": 3,
+          "stamina": 4
+        }
+      },
+      "effectText": "提升 `1 格【权限】`，立即获得 `3 点【异能】` 与 `4 点【体力】`。",
+      "flavorText": "“原本严丝合缝的白墙向两侧滑开，通往环形中厅的道路第一次亮起绿灯。”"
+    },
+    {
+      "id": "T14",
+      "name": "熟记于心的送餐路线",
+      "tendency": "中央地图【路线】起步",
+      "tags": [
+        "place"
+      ],
+      "tagLabels": [
+        "【地点】"
+      ],
+      "effect": {
+        "lightMapNodes": 1,
+        "attributes": {
+          "physique": 1
+        },
+        "resourcesGain": {
+          "stamina": 4
+        }
+      },
+      "effectText": "在中央地图外环免费点亮 `1 处` 起始相邻节点，提升 `1 点【体质】` 并获得 `4 点【体力】`。",
+      "flavorText": "“今天午饭比平时早到了十分钟，顺着推车滚轮的声音就能算清房间排布。”"
+    }
+  ],
+  "cards": [
+    {
+      "id": "C01",
+      "name": "脑波谐振调幅",
+      "section": 1,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "psy"
+      ],
+      "tagLabels": [
+        "【异能】"
+      ],
+      "cost": 10,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "**常驻被动**：你打出的所有带有【异能】标志的卡牌，每 1 点【异能】可抵扣的【体力】数值 `+1`（由默认抵扣 2 点升至 3 点）。",
+      "flavorText": "“只要频率对得上，再微弱的念头也能在空旷的房间里激起回响。”",
+      "passive": {
+        "psyRateBonus": 1
+      }
+    },
+    {
+      "id": "C02",
+      "name": "玛茵之脑力场挂载",
+      "section": 1,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-04` 中厅容器）",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "psy",
+        "place"
+      ],
+      "tagLabels": [
+        "【异能】",
+        "【地点】"
+      ],
+      "cost": 15,
+      "requirements": {
+        "minAuthority": 2
+      },
+      "requirementText": "全局【权限】≥ 2",
+      "effectText": "**常驻被动**：你打出的所有带有【异能】标志的卡牌，每 1 点【异能】可抵扣的【体力】数值 `+1`（与《脑波谐振调幅》叠加后最高抵扣 4 点）。终局提供 `1 点【因果力】`。",
+      "flavorText": "“直径两米的玻璃容器里，粉红色的褶皱组织正无声地散发着空白力场。”",
+      "storyEpisode": "Episode-04",
+      "storyAcquisition": {
+        "chapterIndex": 4,
+        "sceneNode": "环形中厅中央 · 升降巨型容器",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "中厅地板下陷升起两米直径玻璃容器，听刘岚讲解特化培养的玛茵之脑空白心感力场机制。"
+      },
+      "passive": {
+        "psyRateBonus": 1
+      },
+      "vp": {
+        "fixed": 1
+      }
+    },
+    {
+      "id": "C03",
+      "name": "无声八音盒调谐",
+      "section": 1,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-06` 岸本测验）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "psy",
+        "item"
+      ],
+      "tagLabels": [
+        "【异能】",
+        "【物品】"
+      ],
+      "cost": 6,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "提升 `1 点【算力】`，立即获得 `1 点【异能】`。",
+      "flavorText": "“哼唱戛然而止。她忽然发现，那只八音盒里从未发出过任何声音。”",
+      "storyEpisode": "Episode-06",
+      "storyAcquisition": {
+        "chapterIndex": 6,
+        "sceneNode": "E3区病房 · 床畔测验桌",
+        "actor": "52号 · 单小伊",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "头戴贴片电极沙哑跟唱旋律时，调查护士捧着的八音盒发现盒内其实从未发出声音。"
+      },
+      "immediateEffect": {
+        "attributes": {
+          "compute": 1
+        },
+        "resourcesGain": {
+          "psy": 1
+        }
+      }
+    },
+    {
+      "id": "C04",
+      "name": "五十顶点最短路",
+      "section": 1,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-03` 中厅初测）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "psy",
+        "truth"
+      ],
+      "tagLabels": [
+        "【异能】",
+        "【真相】"
+      ],
+      "cost": 8,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "提升 `1 点【算力】`。查看抽牌堆顶的 `2 张` 卡牌，每张可支付 `3 点【体力】` 买留进手，未买的牌置入公共弃牌堆。",
+      "flavorText": "“倒计时还剩六百秒，算下来连额头都在隐隐发烫。”",
+      "storyEpisode": "Episode-03",
+      "storyAcquisition": {
+        "chapterIndex": 3,
+        "sceneNode": "E2区环形中厅 · 投影测试席",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "戴上拖着数据线的头盔，在 600 秒倒计时压力下用触控笔算出 1 号至 50 号顶点最短路径。"
+      },
+      "immediateEffect": {
+        "attributes": {
+          "compute": 1
+        },
+        "peekTopBuyCount": 2
+      }
+    },
+    {
+      "id": "C05",
+      "name": "逆向脑波解码",
+      "section": 1,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "psy",
+        "truth"
+      ],
+      "tagLabels": [
+        "【异能】",
+        "【真相】"
+      ],
+      "cost": 9,
+      "requirements": {
+        "minTruth": 3
+      },
+      "requirementText": "场上拥有 ≥ 3 个【真相】标志",
+      "effectText": "**常驻主动（每日限 1 次）**：消耗 `2 点【异能】`，直接从抽牌堆顶摸 `1 张` 卡牌纳入手牌，并获得 `1 点【线索】`。",
+      "flavorText": "“既然正门被锁死，那就顺着他们留下的信号往回推。”",
+      "blueAction": {
+        "resourcesSpend": {
+          "psy": 2
+        },
+        "drawCards": 1,
+        "resourcesGain": {
+          "clue": 1
+        }
+      }
+    },
+    {
+      "id": "C06",
+      "name": "力场单点收束",
+      "section": 1,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-05` 病房密谋）",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "psy",
+        "scheme"
+      ],
+      "tagLabels": [
+        "【异能】",
+        "【筹谋】"
+      ],
+      "cost": 9,
+      "requirements": {
+        "minTruth": 3
+      },
+      "requirementText": "场上拥有 ≥ 3 个【真相】标志",
+      "effectText": "**常驻主动（每日限 1 次）**：扣除 `6 点【理智】`，立即获得 `2 点【异能】`，并直接从抽牌堆顶摸 `1 张` 卡牌纳入手牌。",
+      "flavorText": "“把整座大厅的力场全部收束在同一个人身上，屏蔽脑机也不是铁板一块。”",
+      "storyEpisode": "Episode-05",
+      "storyAcquisition": {
+        "chapterIndex": 5,
+        "sceneNode": "E2区5号病房 · 床畔密谋点",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "在草莓味电子烟雾中提出将玛茵之脑力场单点收束在杨清正身上以突破新版屏蔽脑机。"
+      },
+      "blueAction": {
+        "sanitySpend": 6,
+        "resourcesGain": {
+          "psy": 2
+        },
+        "drawCards": 1
+      }
+    },
+    {
+      "id": "C07",
+      "name": "人海焦虑筛查",
+      "section": 1,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-06` 走失寻亲）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "psy",
+        "outside"
+      ],
+      "tagLabels": [
+        "【异能】",
+        "【外界】"
+      ],
+      "cost": 13,
+      "requirements": {
+        "minAuthority": 2
+      },
+      "requirementText": "全局【权限】≥ 2",
+      "effectText": "提升 `1 点【算力】` 与 `1 点【感知】`，回复 `5 点【理智】`。",
+      "flavorText": "“谁会用逐个比对脸孔那种笨拙的算法啊，先找出人群里最焦急的心跳就够了。”",
+      "storyEpisode": "Episode-06",
+      "storyAcquisition": {
+        "chapterIndex": 6,
+        "sceneNode": "天空之树 F4 · 商业广场人潮处",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "面对险些撞车哭闹的走失幼童，先在人海中筛查焦虑情绪再批量投射影像助其母子团聚。"
+      },
+      "immediateEffect": {
+        "attributes": {
+          "compute": 1,
+          "perception": 1
+        },
+        "sanityGain": 5
+      }
+    },
+    {
+      "id": "C08",
+      "name": "打落屏蔽装置",
+      "section": 1,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-03` 走廊反击）",
+      "type": "red",
+      "typeLabel": "红牌",
+      "tags": [
+        "psy",
+        "event"
+      ],
+      "tagLabels": [
+        "【异能】",
+        "【事件】"
+      ],
+      "cost": 9,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "推进 `1 格【混乱】`，立即获得 `2 点【异能】`。",
+      "flavorText": "“冰凉的地板上躺着那顶古怪的头戴装置，局势在这一秒彻底逆转。”",
+      "storyEpisode": "Episode-03",
+      "storyAcquisition": {
+        "chapterIndex": 3,
+        "sceneNode": "E2区弧形走廊 · 甬道口扭打点",
+        "actor": "52号 · 单小伊",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "从转运床暴起扑向落单的叶老师，在手臂被拧的剧痛中打落其头顶屏蔽器并灌入混乱脑波。"
+      },
+      "immediateEffect": {
+        "advanceChaos": 1,
+        "resourcesGain": {
+          "psy": 2
+        }
+      }
+    },
+    {
+      "id": "C09",
+      "name": "体面人的谈吐",
+      "section": 2,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "trust"
+      ],
+      "tagLabels": [
+        "【信任】"
+      ],
+      "cost": 12,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "**常驻被动**：你打出的所有带有【信任】标志的卡牌，每 1 点【信任度】可抵扣的【体力】数值 `+1`（由默认抵扣 3 点升至 4 点）。终局提供 `1 点【因果力】`。",
+      "flavorText": "“只要顺着他们爱听的话往下讲，连铁门都会替你多开一条缝。”",
+      "passive": {
+        "trustRateBonus": 1
+      },
+      "vp": {
+        "fixed": 1
+      }
+    },
+    {
+      "id": "C10",
+      "name": "复古钢笔的许诺",
+      "section": 2,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-04` 杨代接管）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "trust"
+      ],
+      "tagLabels": [
+        "【信任】"
+      ],
+      "cost": 9,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "提升 `1 点【魅力】`，立即获得 `1 点【信任度】`。",
+      "flavorText": "“议员先生的耐心有限，光靠纸面上的玩具可融不到三期经费。”",
+      "storyEpisode": "Episode-04",
+      "storyAcquisition": {
+        "chapterIndex": 4,
+        "sceneNode": "环形中厅透明墙畔 · 观察病床",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "箱庭自由调查",
+        "storyTrigger": "被移交年轻同僚接管时，调查白袍胸口别着复古钢笔的杨代，听取三期研究基金落地要求。"
+      },
+      "immediateEffect": {
+        "attributes": {
+          "charm": 1
+        },
+        "resourcesGain": {
+          "trust": 1
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "name": "顺水推舟的掌声",
+      "section": 2,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-05` 中厅展示）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "trust",
+        "scheme"
+      ],
+      "tagLabels": [
+        "【信任】",
+        "【筹谋】"
+      ],
+      "cost": 15,
+      "requirements": {
+        "minTag": {
+          "tag": "psy",
+          "count": 1
+        }
+      },
+      "requirementText": "场上拥有 ≥ 1 个【异能】标志",
+      "effectText": "提升 `1 格【权限】`，提升 `1 点【筹谋】`。",
+      "flavorText": "“他本来就期待看到棋手计划成功，我只是往他心里的天平上轻轻吹了一口气。”",
+      "storyEpisode": "Episode-05",
+      "storyAcquisition": {
+        "chapterIndex": 5,
+        "sceneNode": "E2区环形中厅 · 连廊人群下方",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "章节通关必得",
+        "storyTrigger": "顺着杨清正内心的期待轻轻拨动其态度，换来环形连廊全场掌声与外勤放行机会。"
+      },
+      "immediateEffect": {
+        "advanceAuthority": 1,
+        "attributes": {
+          "scheme": 1
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "name": "病房私下默契",
+      "section": 2,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-04` 讨价还价）",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "trust",
+        "scheme"
+      ],
+      "tagLabels": [
+        "【信任】",
+        "【筹谋】"
+      ],
+      "cost": 12,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "打出时获得 `2 点【隐患】`。**常驻被动**：每当你与【话事人】执行【交谈】或【前往】【特殊地点】时，将该面板游标视为额外向右移动 `1 格` 结算【收获】（最高不超过轨道最右格）。",
+      "flavorText": "“我们都很清楚彼此在打什么算盘，这笔交易对谁都不亏。”",
+      "storyEpisode": "Episode-04",
+      "storyAcquisition": {
+        "chapterIndex": 4,
+        "sceneNode": "E2区5号病房 · 床边密谈点",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "关键对话抉择",
+        "storyTrigger": "拆穿刘岚私自算计背后金主的把柄，在讨价还价中敲定展示配合与外出活动承诺。"
+      },
+      "immediateEffect": {
+        "resourcesGain": {
+          "hazard": 2
+        }
+      },
+      "passive": {
+        "autonomyCursorBonus": 1
+      }
+    },
+    {
+      "id": "C13",
+      "name": "熟客登门造访",
+      "section": 2,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "trust",
+        "freedom"
+      ],
+      "tagLabels": [
+        "【信任】",
+        "【自由】"
+      ],
+      "cost": 15,
+      "requirements": {
+        "minPersonRelations": 1
+      },
+      "requirementText": "已至少与 1 位【话事人】打好关系",
+      "effectText": "**常驻被动**：你每日可执行的【自主行动】总次数上限 `+1`。每当你改用【信任度】与【话事人】执行【交谈】后，立即获得 `2 点【体力】`。终局提供 `1 点【因果力】`。",
+      "flavorText": "“不必每次都费力往外跑，只要你足够有用，大人们自己会推门进来。”",
+      "immediateEffect": {
+        "extraAutonomyLimit": 1
+      },
+      "passive": {
+        "onTrustTalkReward": {
+          "stamina": 2
+        }
+      },
+      "vp": {
+        "fixed": 1
+      }
+    },
+    {
+      "id": "C14",
+      "name": "安全屋权限报备",
+      "section": 2,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-05` 脑机更新）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "trust",
+        "place"
+      ],
+      "tagLabels": [
+        "【信任】",
+        "【地点】"
+      ],
+      "cost": 12,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "提升 `1 格【权限】`，立即获得 `1 点【线索】`。",
+      "flavorText": "“整个区域的程序都要临时更新，毕竟得让上面那几位大人物安心。”",
+      "storyEpisode": "Episode-05",
+      "storyAcquisition": {
+        "chapterIndex": 5,
+        "sceneNode": "E2区5号病房 · 裂开的门口地面",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "箱庭自由调查",
+        "storyTrigger": "杨代与刘岚在门口相撞后，调查地面散落文件获知全区屏蔽脑机将前往安全屋更新。"
+      },
+      "immediateEffect": {
+        "advanceAuthority": 1,
+        "resourcesGain": {
+          "clue": 1
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "name": "三期追加研究金",
+      "section": 2,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-04` 连廊攀谈）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "trust",
+        "outside"
+      ],
+      "tagLabels": [
+        "【信任】",
+        "【外界】"
+      ],
+      "cost": 21,
+      "requirements": {
+        "minAuthority": 3
+      },
+      "requirementText": "全局【权限】≥ 3",
+      "effectText": "提升 `1 点【魅力】` 与 `2 点【体质】`，立即获得 `4 点【体力】`。终局提供 `1 点【因果力】`。",
+      "flavorText": "“高处的环形连廊上，两个体面人微笑着握了握手，决定了底下一群人的命运。”",
+      "storyEpisode": "Episode-04",
+      "storyAcquisition": {
+        "chapterIndex": 4,
+        "sceneNode": "环形中厅 · 上层连廊观察角",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "箱庭自由调查",
+        "storyTrigger": "诱导三只白兔实验结束后，抬头调查中厅上方环形连廊里杨代与金发中年人的握手交谈。"
+      },
+      "immediateEffect": {
+        "attributes": {
+          "charm": 1,
+          "physique": 2
+        },
+        "resourcesGain": {
+          "stamina": 4
+        }
+      },
+      "vp": {
+        "fixed": 1
+      }
+    },
+    {
+      "id": "C16",
+      "name": "特批外勤随行",
+      "section": 2,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-06` 踏出甬道）",
+      "type": "red",
+      "typeLabel": "红牌",
+      "tags": [
+        "trust",
+        "outside",
+        "event"
+      ],
+      "tagLabels": [
+        "【信任】",
+        "【外界】",
+        "【事件】"
+      ],
+      "cost": 12,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "提升 `1 格【权限】`，立即获得 `1 点【机会】` 并回复 `8 点【理智】`。",
+      "flavorText": "“甬道出口之外天光明媚，建筑阴影下停着一辆加长款跑车。”",
+      "storyEpisode": "Episode-06",
+      "storyAcquisition": {
+        "chapterIndex": 6,
+        "sceneNode": "地面甬道出口 · 加长跑车旁",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "揣好刘岚塞给的白色药瓶踏出刺眼甬道，在明媚天光下坐进杨代与护士看守的加长跑车。"
+      },
+      "immediateEffect": {
+        "advanceAuthority": 1,
+        "resourcesGain": {
+          "opp": 1
+        },
+        "sanityGain": 8
+      }
+    },
+    {
+      "id": "C17",
+      "name": "走廊弧线测绘",
+      "section": 3,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-03` 墙面画图）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "clue"
+      ],
+      "tagLabels": [
+        "【线索】"
+      ],
+      "cost": 8,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "提升 `1 点【感知】`，立即获得 `1 点【线索】`。",
+      "flavorText": "“病房外的走廊向左弯曲成一段圆弧，三岔路口的尽头一定藏着出口。”",
+      "storyEpisode": "Episode-03",
+      "storyAcquisition": {
+        "chapterIndex": 3,
+        "sceneNode": "双病房同屏 · 5号病房白墙",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "箱庭自由调查",
+        "storyTrigger": "测试归来吃过午饭后，交互病房白墙绘制走廊圆弧草图，与隔壁小伊共同推演同心环出口。"
+      },
+      "immediateEffect": {
+        "attributes": {
+          "perception": 1
+        },
+        "resourcesGain": {
+          "clue": 1
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "name": "趁乱摸清门禁",
+      "section": 3,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "clue",
+        "place"
+      ],
+      "tagLabels": [
+        "【线索】",
+        "【地点】"
+      ],
+      "cost": 9,
+      "requirements": {
+        "minChaos": 3
+      },
+      "requirementText": "全局【混乱】≥ 3",
+      "effectText": "提升 `1 点【感知】`，立即获得 `2 点【线索】`。",
+      "flavorText": "“警报响起来的时候，连走廊尽头的红外探头都没人顾得上看一眼。”",
+      "immediateEffect": {
+        "attributes": {
+          "perception": 1
+        },
+        "resourcesGain": {
+          "clue": 2
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "name": "失控工位检索",
+      "section": 3,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "clue",
+        "truth"
+      ],
+      "tagLabels": [
+        "【线索】",
+        "【真相】"
+      ],
+      "cost": 11,
+      "requirements": {
+        "minChaos": 5
+      },
+      "requirementText": "全局【混乱】≥ 5",
+      "effectText": "立即获得 `4 点【线索】`，并直接从抽牌堆顶摸 `1 张` 卡牌纳入手牌。终局提供 `1 点【因果力】`。",
+      "flavorText": "“工位上的椅子东倒西歪，来不及锁屏的实验记录还亮在显示器中央。”",
+      "immediateEffect": {
+        "resourcesGain": {
+          "clue": 4
+        },
+        "drawCards": 1
+      },
+      "vp": {
+        "fixed": 1
+      }
+    },
+    {
+      "id": "C20",
+      "name": "暗记送餐时刻表",
+      "section": 3,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "clue"
+      ],
+      "tagLabels": [
+        "【线索】"
+      ],
+      "cost": 8,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "**常驻主动（每日限 1 次）**：消耗 `1 点【线索】`，直接从抽牌堆顶摸 `1 张` 卡牌纳入手牌。",
+      "flavorText": "“把经过门前的每一串脚步声都在心里记下编号，总有派上用场的时候。”",
+      "blueAction": {
+        "resourcesSpend": {
+          "clue": 1
+        },
+        "drawCards": 1
+      }
+    },
+    {
+      "id": "C21",
+      "name": "床底死角的试探",
+      "section": 3,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-02` 偷藏餐叉）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "scheme"
+      ],
+      "tagLabels": [
+        "【筹谋】"
+      ],
+      "cost": 5,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "提升 `1 点【筹谋】`，立即获得 `1 点【隐患】`。",
+      "flavorText": "“那里明明是视觉死角，她弯下腰的时候，却连半秒钟都没有犹豫。”",
+      "storyEpisode": "Episode-02",
+      "storyAcquisition": {
+        "chapterIndex": 2,
+        "sceneNode": "E2区5号病房 · 铁床底部死角",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "箱庭自由调查",
+        "storyTrigger": "午后自由走动时调查铁床底部的视觉死角并尝试藏匿餐叉，试探护士的监控敏锐度。"
+      },
+      "immediateEffect": {
+        "attributes": {
+          "scheme": 1
+        },
+        "resourcesGain": {
+          "hazard": 1
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "name": "引而不发的暗雷",
+      "section": 3,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "scheme"
+      ],
+      "tagLabels": [
+        "【筹谋】"
+      ],
+      "cost": 8,
+      "requirements": {
+        "minHazard": 6
+      },
+      "requirementText": "当前手头存有至少 `6 点【隐患】`",
+      "effectText": "无需消耗手头的【隐患】，直接推进 `1 格【混乱】`，并提升 `1 点【筹谋】`。",
+      "flavorText": "“沉住气把小动作攒到一块儿，等他们发觉不对劲时就来不及补救了。”",
+      "immediateEffect": {
+        "advanceChaos": 1,
+        "attributes": {
+          "scheme": 1
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "name": "多点故障引爆",
+      "section": 3,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "scheme",
+        "place"
+      ],
+      "tagLabels": [
+        "【筹谋】",
+        "【地点】"
+      ],
+      "cost": 9,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "**常驻主动（每日限 1 次）**：一次性消耗手头 `3 ～ 8 点`【隐患】，每消耗 `1 点【隐患】` 获得 `2 点【体力】`。若单次消耗达到 `6 点` 及以上，额外从抽牌堆顶摸 `1 张` 卡牌纳入手牌。",
+      "flavorText": "“与其零敲碎打惹人警觉，不如挑最乱的那天把整条线路一起掐断。”",
+      "blueAction": {
+        "spendHazardRange": {
+          "min": 3,
+          "max": 8,
+          "staminaPerHazard": 2,
+          "bonusDrawThreshold": 6
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "name": "乖巧服药的假象",
+      "section": 3,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-02` 睡前查药）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "freedom"
+      ],
+      "tagLabels": [
+        "【自由】"
+      ],
+      "cost": 5,
+      "requirements": {
+        "maxChaos": 4
+      },
+      "requirementText": "全局【混乱】≤ 4",
+      "effectText": "提升 `1 点【自由】`，立即获得 `1 点【机会】`。",
+      "flavorText": "“按时吞下白色小圆片，主动张开嘴让她检查舌底，看管自然会松动几分。”",
+      "storyEpisode": "Episode-02",
+      "storyAcquisition": {
+        "chapterIndex": 2,
+        "sceneNode": "E2区5号病房 · 晚间服药点",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "5月25日晚配合护士温水吞服白色小圆片，并主动张嘴检查舌底以放松看护戒心。"
+      },
+      "immediateEffect": {
+        "attributes": {
+          "freedom": 1
+        },
+        "resourcesGain": {
+          "opp": 1
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "name": "双轨升降甬道",
+      "section": 3,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-03` 初乘甬道）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "freedom",
+        "place"
+      ],
+      "tagLabels": [
+        "【自由】",
+        "【地点】"
+      ],
+      "cost": 7,
+      "requirements": {
+        "minAttribute": {
+          "key": "freedom",
+          "value": 1
+        }
+      },
+      "requirementText": "当前【自由】≥ 1（打出时降低 `1 点【自由】`）",
+      "effectText": "降低 `1 点【自由】`，提升 `1 点【感知】` 与 `1 点【体质】`，并立即获得 `2 点【线索】`。",
+      "flavorText": "“舱门在身后安静合拢，它不仅能上下升降，还能沿着圆环水平滑行。”",
+      "storyEpisode": "Episode-03",
+      "storyAcquisition": {
+        "chapterIndex": 3,
+        "sceneNode": "E2区三岔路口 · 甬道舱室",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "首次离开病房步入三岔路口左转舱室，调查内壁方向键与兼具升降及水平滑行的轨道结构。"
+      },
+      "immediateEffect": {
+        "attributes": {
+          "freedom": -1,
+          "perception": 1,
+          "physique": 1
+        },
+        "resourcesGain": {
+          "clue": 2
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "name": "放风间隙的周旋",
+      "section": 3,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "freedom"
+      ],
+      "tagLabels": [
+        "【自由】"
+      ],
+      "cost": 9,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "打出时提升 `1 点【自由】`。**常驻主动（每日限 1 次）**：消耗 `1 点【机会】`，从以下三项中任选一项获得：`3 点【体力】`，或 `2 点【异能】`，或 `1 点【信任度】`。",
+      "flavorText": "“从病房走到中厅不过几分钟，足够看清三道门的锁孔和两个人的脸色。”",
+      "immediateEffect": {
+        "attributes": {
+          "freedom": 1
+        }
+      },
+      "blueAction": {
+        "resourcesSpend": {
+          "opp": 1
+        },
+        "chooseOneGain": [
+          {
+            "stamina": 3
+          },
+          {
+            "psy": 2
+          },
+          {
+            "trust": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "C27",
+      "name": "调虎离山的警报",
+      "section": 3,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-03` 敲墙引护）",
+      "type": "red",
+      "typeLabel": "红牌",
+      "tags": [
+        "scheme",
+        "event"
+      ],
+      "tagLabels": [
+        "【筹谋】",
+        "【事件】"
+      ],
+      "cost": 8,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "立即获得 `3 点【隐患】` 与 `1 点【机会】`。终局提供 `1 点【因果力】`。",
+      "flavorText": "“给他们一个不得不立刻赶回病房查看的理由，走廊那头的空当就留出来了。”",
+      "storyEpisode": "Episode-03",
+      "storyAcquisition": {
+        "chapterIndex": 3,
+        "sceneNode": "E2区弧形走廊 · 转运床押送段",
+        "actor": "52号 · 单小伊",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "提前深吸气屏息假装迷晕被推向走廊时，5号病房骤然响起破碎与刺耳警报声将护士引走。"
+      },
+      "immediateEffect": {
+        "resourcesGain": {
+          "hazard": 3,
+          "opp": 1
+        }
+      },
+      "vp": {
+        "fixed": 1
+      }
+    },
+    {
+      "id": "C28",
+      "name": "澄澈的心景推演",
+      "section": 4,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "sanity",
+        "psy"
+      ],
+      "tagLabels": [
+        "【理智】",
+        "【异能】"
+      ],
+      "cost": 9,
+      "requirements": {
+        "minSanity": 70
+      },
+      "requirementText": "当前【理智】≥ 70",
+      "effectText": "提升 `1 点【算力】` 与 `1 点【感知】`。",
+      "flavorText": "“不急着去碰那些发烫的记忆碎片，先把眼前的棋盘一格格算清楚。”",
+      "immediateEffect": {
+        "attributes": {
+          "compute": 1,
+          "perception": 1
+        }
+      }
+    },
+    {
+      "id": "C29",
+      "name": "无懈可击的镇定",
+      "section": 4,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "sanity",
+        "trust"
+      ],
+      "tagLabels": [
+        "【理智】",
+        "【信任】"
+      ],
+      "cost": 9,
+      "requirements": {
+        "minSanity": 70
+      },
+      "requirementText": "当前【理智】≥ 70",
+      "effectText": "提升 `1 格【权限】`，立即获得 `2 点【信任度】`。",
+      "flavorText": "“呼吸平稳，眼神温顺，连挑剔的主事人也找不出半点破绽。”",
+      "immediateEffect": {
+        "advanceAuthority": 1,
+        "resourcesGain": {
+          "trust": 2
+        }
+      }
+    },
+    {
+      "id": "C30",
+      "name": "碧蓝无垠的海平面",
+      "section": 4,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-05` 探望小伊）",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "sanity",
+        "bond"
+      ],
+      "tagLabels": [
+        "【理智】",
+        "【羁绊】"
+      ],
+      "cost": 14,
+      "requirements": {
+        "minSanity": 85
+      },
+      "requirementText": "当前【理智】≥ 85",
+      "effectText": "打出时提升 `10 点【羁绊】`。**常驻被动**：每晚夜间阶段开始时，若你的当前【理智】不低于 `80`，额外获得 `2 点【体力】` 并提升 `3 点【羁绊】`。终局提供 `1 点【因果力】`。",
+      "flavorText": "“心感力场触碰到那片平静的海面，水底的小鱼轻轻搭上了我的指尖。”",
+      "storyEpisode": "Episode-05",
+      "storyAcquisition": {
+        "chapterIndex": 5,
+        "sceneNode": "E3区特护房 · 小伊床畔",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "违规进入 E3 区触碰昏睡小伊的心灵，在碧蓝海平面与水底小鱼的轻触中确认她仍记得自己。"
+      },
+      "immediateEffect": {
+        "bondGain": 10
+      },
+      "passive": {
+        "nightIfMinSanity": {
+          "minSanity": 80,
+          "staminaGain": 2,
+          "bondGain": 3
+        }
+      },
+      "vp": {
+        "fixed": 1
+      }
+    },
+    {
+      "id": "C31",
+      "name": "强行刺破遗忘",
+      "section": 4,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-04` 自毁抗争）",
+      "type": "red",
+      "typeLabel": "红牌",
+      "tags": [
+        "sanity",
+        "event"
+      ],
+      "tagLabels": [
+        "【理智】",
+        "【事件】"
+      ],
+      "cost": 2,
+      "requirements": {
+        "minSanity": 20
+      },
+      "requirementText": "当前【理智】≥ 20",
+      "effectText": "主动扣除 `20 点【理智】`，直接从抽牌堆顶摸 `2 张` 卡牌纳入手牌，并立即获得 `4 点【体力】`。",
+      "flavorText": "“我将心景幻成利刃刺向自己的脑海，鼻尖漫开温热的铁锈味。”",
+      "storyEpisode": "Episode-04",
+      "storyAcquisition": {
+        "chapterIndex": 4,
+        "sceneNode": "E2区5号病房 · 缓冲白墙与病床",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "开篇撞向柔软凹陷的流形白墙后，将心景化作利刃刺向脑海引发警报与抢救，扣除剧情【理智】。"
+      },
+      "immediateEffect": {
+        "sanitySpend": 20,
+        "drawCards": 2,
+        "resourcesGain": {
+          "stamina": 4
+        }
+      }
+    },
+    {
+      "id": "C32",
+      "name": "水箱中的屏息怒骂",
+      "section": 4,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-05` E3区受刑）",
+      "type": "red",
+      "typeLabel": "红牌",
+      "tags": [
+        "sanity",
+        "event"
+      ],
+      "tagLabels": [
+        "【理智】",
+        "【事件】"
+      ],
+      "cost": 4,
+      "requirements": {
+        "minSanity": 15
+      },
+      "requirementText": "当前【理智】≥ 15",
+      "effectText": "主动扣除 `15 点【理智】`，推进 `1 格【混乱】`，并获得 `2 点【异能】`。",
+      "flavorText": "“被拎出水面的那一秒，与本能呼吸一并奔涌而出的，是嗓子里嘶哑的恨意。”",
+      "storyEpisode": "Episode-05",
+      "storyAcquisition": {
+        "chapterIndex": 5,
+        "sceneNode": "E3区水箱廊道 · 透明水箱边",
+        "actor": "52号 · 单小伊",
+        "acquireMethod": "关键态度抉择",
+        "storyTrigger": "被拽出水面的呼吸间隙选择嘶哑怒骂叶老师而非顺从求饶，扣除【理智】保留反抗锋芒。"
+      },
+      "immediateEffect": {
+        "sanitySpend": 15,
+        "advanceChaos": 1,
+        "resourcesGain": {
+          "psy": 2
+        }
+      }
+    },
+    {
+      "id": "C33",
+      "name": "痛楚分担三分之一",
+      "section": 4,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-02` 深夜走廊）",
+      "type": "red",
+      "typeLabel": "红牌",
+      "tags": [
+        "sanity",
+        "bond",
+        "event"
+      ],
+      "tagLabels": [
+        "【理智】",
+        "【羁绊】",
+        "【事件】"
+      ],
+      "cost": 5,
+      "requirements": {
+        "minSanity": 15
+      },
+      "requirementText": "当前【理智】≥ 15",
+      "effectText": "主动扣除 `15 点【理智】`，提升 `15 点【羁绊】`，获得 `2 点【线索】` 与 `1 点【异能】`。终局提供 `1 点【因果力】`。",
+      "flavorText": "“痛觉并不会真的凭空消失，但知道身边有人陪着自己，总会好受一些吧。”",
+      "storyEpisode": "Episode-02",
+      "storyAcquisition": {
+        "chapterIndex": 2,
+        "sceneNode": "双病房同屏 · 深夜走廊与白墙",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "关键态度抉择",
+        "storyTrigger": "周二深夜 53 号惨叫着被推过走廊后，走到白墙边主动接入小伊与 53 号的心灵连接分担痛楚，消耗【理智】大幅提升【羁绊】。"
+      },
+      "immediateEffect": {
+        "sanitySpend": 15,
+        "bondGain": 15,
+        "resourcesGain": {
+          "clue": 2,
+          "psy": 1
+        }
+      },
+      "vp": {
+        "fixed": 1
+      }
+    },
+    {
+      "id": "C34",
+      "name": "电击鞭下的博弈",
+      "section": 4,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-05` 拒训受罚）",
+      "type": "red",
+      "typeLabel": "红牌",
+      "tags": [
+        "sanity",
+        "scheme",
+        "event"
+      ],
+      "tagLabels": [
+        "【理智】",
+        "【筹谋】",
+        "【事件】"
+      ],
+      "cost": 3,
+      "requirements": {
+        "minSanity": 15
+      },
+      "requirementText": "当前【理智】≥ 15",
+      "effectText": "主动扣除 `15 点【理智】` 并降低 `1 点【体质】`，立即获得 `1 点【机会】`、`2 点【信任度】`、`3 点【隐患】`，并从抽牌堆顶摸 `1 张` 卡牌纳入手牌。",
+      "flavorText": "“一无所有的我没什么可失去的，成果展示就在明天，急的人是你。”",
+      "storyEpisode": "Episode-05",
+      "storyAcquisition": {
+        "chapterIndex": 5,
+        "sceneNode": "E2区5号病房 · 墙角受罚点",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "关键态度抉择",
+        "storyTrigger": "从录像中看穿小伊受虐淤青后拒绝训练，硬扛刘岚电击鞭抽打反制其明日展示死穴。"
+      },
+      "immediateEffect": {
+        "sanitySpend": 15,
+        "attributes": {
+          "physique": -1
+        },
+        "resourcesGain": {
+          "opp": 1,
+          "trust": 2,
+          "hazard": 3
+        },
+        "drawCards": 1
+      }
+    },
+    {
+      "id": "C35",
+      "name": "倒垂的双叉徽记",
+      "section": 5,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-01` 初见徽章）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "truth"
+      ],
+      "tagLabels": [
+        "【真相】"
+      ],
+      "cost": 5,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "立即获得 `2 点【线索】`。查看抽牌堆顶的 `1 张` 卡牌，可支付 `3 点【体力】` 买留进手，否则置入公共弃牌堆。",
+      "flavorText": "“护士胸口别着一枚银色徽章，图案像一棵倒垂的树，枝桠向两边分岔。”",
+      "storyEpisode": "Episode-01",
+      "storyAcquisition": {
+        "chapterIndex": 1,
+        "sceneNode": "E2区5号病房 · 晨间送餐床畔",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "初醒打翻粥碗后，观察走近床边的少女护士胸口银色倒垂树状徽章。"
+      },
+      "immediateEffect": {
+        "resourcesGain": {
+          "clue": 2
+        },
+        "peekTopBuyOrDiscard": true
+      }
+    },
+    {
+      "id": "C36",
+      "name": "阁楼尘封的日记",
+      "section": 5,
+      "pack": "memory",
+      "source": "【记忆】碎片（荒废木屋往事）",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "truth",
+        "item"
+      ],
+      "tagLabels": [
+        "【真相】",
+        "【物品】"
+      ],
+      "cost": 8,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "打出时在本牌上放 `1 枚`「书页」标记。**常驻被动**：每当你【前往】【荒废木屋】或打出另一张带【真相】标志的卡牌时，在本牌上放 `1 枚`「书页」标记。**常驻主动（每日限 1 次）**：移去本牌上 `2 枚`「书页」标记，直接从抽牌堆顶摸 `1 张` 卡牌纳入手牌。",
+      "flavorText": "“十一年前的纸页微微发皱，写字的女孩子似乎很喜欢用‘但是’开头。”",
+      "storyEpisode": "荒园木屋支线",
+      "storyAcquisition": {
+        "chapterIndex": 8,
+        "sceneNode": "旧木屋一楼卧室 · 密码柜内层",
+        "actor": "52号 · 单小伊",
+        "acquireMethod": "箱庭自由调查",
+        "storyTrigger": "翻阅密码柜中细心保存的 118 年少女日记本，读到狸花猫小花、园丁爷爷与满篇可爱的“但是”。"
+      },
+      "hasItemTokens": true,
+      "itemTokenName": "书页",
+      "immediateEffect": {
+        "addSelfTokens": 1
+      },
+      "blueAction": {
+        "spendSelfTokens": 2,
+        "drawCards": 1
+      },
+      "passive": {
+        "onVisitCabinOrPlayTruthAddToken": 1
+      }
+    },
+    {
+      "id": "C37",
+      "name": "顺着边界的追问",
+      "section": 5,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-01` 试探护士）",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "truth",
+        "clue"
+      ],
+      "tagLabels": [
+        "【真相】",
+        "【线索】"
+      ],
+      "cost": 12,
+      "requirements": {
+        "minTruth": 3
+      },
+      "requirementText": "场上拥有 ≥ **3 个**【真相】标志",
+      "effectText": "**常驻主动（每日限 1 次）**：查看抽牌堆顶的 `2 张` 卡牌，将其中 `1 张` 免费纳入手牌，另 `1 张` 置入公共弃牌堆。",
+      "flavorText": "“只要有利于自我意识恢复的提问都被允许，那我就顺着禁制边界一寸寸往下问。”",
+      "storyEpisode": "Episode-01",
+      "storyAcquisition": {
+        "chapterIndex": 1,
+        "sceneNode": "E2区5号病房 · 术后返回病床",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "深层追想调查",
+        "storyTrigger": "阿尔贝区修复醒来后，顶着脑仁隐痛顺着 β 密级边界追问护士实验阶段与存活人数，点亮【真相】。"
+      },
+      "blueAction": {
+        "lookTopPickFree": {
+          "look": 2,
+          "pick": 1
+        }
+      }
+    },
+    {
+      "id": "C38",
+      "name": "三层嵌套的秘密",
+      "section": 5,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-04` 确认结构）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "truth",
+        "place"
+      ],
+      "tagLabels": [
+        "【真相】",
+        "【地点】"
+      ],
+      "cost": 12,
+      "requirements": {
+        "minTruth": 3
+      },
+      "requirementText": "场上拥有 ≥ **3 个**【真相】标志",
+      "effectText": "在中央地图免费点亮 `1 处` 相邻节点，并直接从抽牌堆顶摸 `1 张` 卡牌纳入手牌。",
+      "flavorText": "“外圈关着耗材，中圈坐着管事的大人，最里面泡着那颗放大一切的大脑。”",
+      "storyEpisode": "Episode-04",
+      "storyAcquisition": {
+        "chapterIndex": 4,
+        "sceneNode": "E2区5号病房 · 傍晚墙面草图",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "深层追想调查",
+        "storyTrigger": "傍晚返回 5 号病房后复盘两日动线，确认外层病房、中层办公与内层中厅的三层嵌套结构，点亮【真相】。"
+      },
+      "immediateEffect": {
+        "lightMapNodes": 1,
+        "drawCards": 1
+      }
+    },
+    {
+      "id": "C39",
+      "name": "棋手计划的底牌",
+      "section": 5,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-05` 床畔交底）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "truth",
+        "scheme"
+      ],
+      "tagLabels": [
+        "【真相】",
+        "【筹谋】"
+      ],
+      "cost": 14,
+      "requirements": {
+        "minTruth": 4
+      },
+      "requirementText": "场上拥有 ≥ **4 个**【真相】标志",
+      "effectText": "提升 `1 点【算力】` 与 `1 点【筹谋】`，并直接从抽牌堆顶摸 `2 张` 卡牌纳入手牌。",
+      "flavorText": "“我越努力配合实验，留下的脑波数据就越全，也就离被淘汰的那天越近。”",
+      "storyEpisode": "Episode-05",
+      "storyAcquisition": {
+        "chapterIndex": 5,
+        "sceneNode": "E2区5号病房 · 夜访床垫空位",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "深层追想调查",
+        "storyTrigger": "邀请深夜折返的刘岚躺坐床畔，追问出棋手计划链路分工与数据满额即淘汰的底牌，点亮【真相】。"
+      },
+      "immediateEffect": {
+        "attributes": {
+          "compute": 1,
+          "scheme": 1
+        },
+        "drawCards": 2
+      }
+    },
+    {
+      "id": "C40",
+      "name": "阿尔贝正交映射",
+      "section": 5,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-05` 岸本分析）",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "truth",
+        "psy"
+      ],
+      "tagLabels": [
+        "【真相】",
+        "【异能】"
+      ],
+      "cost": 14,
+      "requirements": {
+        "minTruth": 4
+      },
+      "requirementText": "场上拥有 ≥ **4 个**【真相】标志",
+      "effectText": "**常驻被动**：每当你打出另一张带有【真相】或【异能】标志的卡牌时（不含本牌自身），立即选择获得 `1 点【异能】` 或回复 `5 点【理智】`。终局提供 `2 点【因果力】`。",
+      "flavorText": "“他的自我意识与外部心感力场天然正交，调谐起来比所有人都少动一个维度。”",
+      "storyEpisode": "Episode-05",
+      "storyAcquisition": {
+        "chapterIndex": 5,
+        "sceneNode": "E3区水箱廊道 · 廊道尽头角落",
+        "actor": "52号 · 单小伊",
+        "acquireMethod": "深层追想调查",
+        "storyTrigger": "蜷缩在廊道一角时仔细倾听岸本对照拟合曲线剖析 51 号阿尔贝空间正交特质，点亮【真相】。"
+      },
+      "passive": {
+        "onPlayOtherAnyOfTagsChoose": {
+          "tags": [
+            "truth",
+            "psy"
+          ],
+          "excludeSelf": true,
+          "choices": [
+            {
+              "psy": 1
+            },
+            {
+              "sanity": 5
+            }
+          ]
+        }
+      },
+      "vp": {
+        "fixed": 2
+      }
+    },
+    {
+      "id": "C41",
+      "name": "应许之地的旧账",
+      "section": 5,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-07` 海关回忆）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "truth",
+        "outside"
+      ],
+      "tagLabels": [
+        "【真相】",
+        "【外界】"
+      ],
+      "cost": 18,
+      "requirements": {
+        "minTruth": 5
+      },
+      "requirementText": "场上拥有 ≥ **5 个**【真相】标志",
+      "effectText": "提升 `2 点【体质】`、`1 点【魅力】`，并提升 `1 格【权限】`。",
+      "flavorText": "“爸爸脸上挂着持之以恒的笑，散尽手握的横财，去换再多钱也买不来的安宁。”",
+      "storyEpisode": "Episode-07",
+      "storyAcquisition": {
+        "chapterIndex": 7,
+        "sceneNode": "记忆闪回箱庭 · 月庭海关私宴厅",
+        "actor": "52号 · 单小伊",
+        "acquireMethod": "深层追想调查",
+        "storyTrigger": "在接风私宴角落调查敬酒宾客与父亲单秋实散尽横财换取安宁的往事，点亮高阶【真相】。"
+      },
+      "immediateEffect": {
+        "attributes": {
+          "physique": 2,
+          "charm": 1
+        },
+        "advanceAuthority": 1
+      }
+    },
+    {
+      "id": "C42",
+      "name": "看穿白屋的裂隙",
+      "section": 5,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "truth"
+      ],
+      "tagLabels": [
+        "【真相】"
+      ],
+      "cost": 16,
+      "requirements": {
+        "minTruth": 6
+      },
+      "requirementText": "场上拥有 ≥ **6 个**【真相】标志",
+      "effectText": "**常驻被动**：你打出的所有卡牌，【体力】费用永久减少 `2 点`（最低减至 `0`）。终局提供 `2 点【因果力】`。",
+      "flavorText": "“当所有谎言的线头都对上号时，这四面密不透风的白墙终于露出了裂缝。”",
+      "passive": {
+        "globalCardDiscount": 2
+      },
+      "vp": {
+        "fixed": 2
+      }
+    },
+    {
+      "id": "C43",
+      "name": "世界的零点",
+      "section": 5,
+      "pack": "memory",
+      "source": "【记忆】碎片（第一卷核心伏笔）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "truth",
+        "bond"
+      ],
+      "tagLabels": [
+        "【真相】",
+        "【羁绊】"
+      ],
+      "cost": 22,
+      "requirements": {
+        "minTruth": 7
+      },
+      "requirementText": "场上拥有 ≥ **7 个**【真相】标志",
+      "effectText": "直接从抽牌堆顶摸 `3 张` 卡牌纳入手牌，提升 `2 点【实验价值】` 与 `15 点【羁绊】`。终局提供 `4 点【因果力】`。",
+      "flavorText": "“手握笔墨的人抹去记忆走入幻梦，而一切故事最初的起点，都指向这间纯白的病房。”",
+      "storyEpisode": "Episode-07",
+      "storyAcquisition": {
+        "chapterIndex": 7,
+        "sceneNode": "第一卷终幕 · 崩塌白屋突围终点",
+        "actor": "双视角同心收束",
+        "acquireMethod": "真结局专属解锁",
+        "storyTrigger": "累计点亮足够【真相】且保持高【羁绊】携手冲破圣心医院封锁达成真结局时，永久解锁终极伏笔碎片。"
+      },
+      "immediateEffect": {
+        "drawCards": 3,
+        "expValue": 2,
+        "bondGain": 15
+      },
+      "vp": {
+        "fixed": 4
+      }
+    },
+    {
+      "id": "C44",
+      "name": "冷漠的撇清",
+      "section": 6,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-04` 监控威胁）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "bond",
+        "trust"
+      ],
+      "tagLabels": [
+        "【羁绊】",
+        "【信任】"
+      ],
+      "cost": 6,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "扣除 `10 点【羁绊】`（若当前【羁绊】已为 `0` 则免除扣除照常生效），提升 `2 点【体质】` 并获得 `3 点【体力】`。",
+      "flavorText": "“‘你觉得我应该在乎？’我歪了歪头，闭上眼睛不再看天花板上的投影。”",
+      "storyEpisode": "Episode-04",
+      "storyAcquisition": {
+        "chapterIndex": 4,
+        "sceneNode": "特护观察室 · 天花板投影幕",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "关键态度抉择",
+        "storyTrigger": "面对叶老师播放小伊在 E3 区水箱浮沉录像的勒索，选择歪头闭眼否认在乎以保住小伊性命。"
+      },
+      "immediateEffect": {
+        "bondLose": 10,
+        "attributes": {
+          "physique": 2
+        },
+        "resourcesGain": {
+          "stamina": 3
+        }
+      }
+    },
+    {
+      "id": "C45",
+      "name": "无选择的橘子糖",
+      "section": 6,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-04` 假借形象）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "bond",
+        "psy"
+      ],
+      "tagLabels": [
+        "【羁绊】",
+        "【异能】"
+      ],
+      "cost": 8,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "扣除 `12 点【羁绊】`（归 `0` 后照常生效），提升 `1 点【算力】` 与 `1 点【筹谋】`。",
+      "flavorText": "“我沉默地抿着嘴里的橘子味水果糖，假借了她的模样去讨大人们的欢心。”",
+      "storyEpisode": "Episode-04",
+      "storyAcquisition": {
+        "chapterIndex": 4,
+        "sceneNode": "环形中厅侧向透明墙 · 毗邻隔间",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "向隔墙惊恐的 53 号投射小伊形象令其温顺贴墙，沉默接下刘岚递来的橘子味水果糖。"
+      },
+      "immediateEffect": {
+        "bondLose": 12,
+        "attributes": {
+          "compute": 1,
+          "scheme": 1
+        }
+      }
+    },
+    {
+      "id": "C46",
+      "name": "透明房里的双簧",
+      "section": 6,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-05` 终场展示）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "bond",
+        "trust"
+      ],
+      "tagLabels": [
+        "【羁绊】",
+        "【信任】"
+      ],
+      "cost": 9,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "扣除 `15 点【羁绊】`（归 `0` 后照常生效），提升 `1 点【实验价值】` 并立即获得 `2 点【信任度】`。",
+      "flavorText": "“六面透明的房间里，她把情绪冻在海面之下，麻木地照做了每一张纸条上的指令。”",
+      "storyEpisode": "Episode-05",
+      "storyAcquisition": {
+        "chapterIndex": 5,
+        "sceneNode": "E2区环形中厅 · 六面透明房前",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "5月31日终场展示中接过纸条，向封冻海面情绪的小伊传递指令完成令人窒息的双簧演出。"
+      },
+      "immediateEffect": {
+        "bondLose": 15,
+        "expValue": 1,
+        "resourcesGain": {
+          "trust": 2
+        }
+      }
+    },
+    {
+      "id": "C47",
+      "name": "叫我一声妹妹",
+      "section": 6,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-03` 手术前夕）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "bond",
+        "freedom"
+      ],
+      "tagLabels": [
+        "【羁绊】",
+        "【自由】"
+      ],
+      "cost": 8,
+      "requirements": {
+        "maxChaos": 5
+      },
+      "requirementText": "全局【混乱】≤ 5",
+      "effectText": "提升 `15 点【羁绊】`，提升 `1 点【自由】`，回复 `6 点【理智】`。",
+      "flavorText": "“这些天里你还从没这么叫过我呢。在他们推门进来之前，可以叫我一声妹妹吗？”",
+      "storyEpisode": "Episode-03",
+      "storyAcquisition": {
+        "chapterIndex": 3,
+        "sceneNode": "双病房同屏 · 6号病房白墙",
+        "actor": "52号 · 单小伊",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "5月29日切换小伊视角，听见门外脚步临近时走到中央白墙边请求哥哥叫自己一声妹妹。"
+      },
+      "immediateEffect": {
+        "bondGain": 15,
+        "attributes": {
+          "freedom": 1
+        },
+        "sanityGain": 6
+      }
+    },
+    {
+      "id": "C48",
+      "name": "一墙之隔的夜聊",
+      "section": 6,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-01` 病房夜晚）",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "bond"
+      ],
+      "tagLabels": [
+        "【羁绊】"
+      ],
+      "cost": 6,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "打出时提升 `10 点【羁绊】`。**常驻主动（每日限 1 次）**：消耗 `1 点【机会】`，提升 `10 点【羁绊】` 并回复 `5 点【理智】`。",
+      "flavorText": "“‘小林哥哥是夜猫子。’‘那小伊就是夜狗子。’隔着白墙，她嘻嘻笑了好久。”",
+      "storyEpisode": "Episode-01",
+      "storyAcquisition": {
+        "chapterIndex": 1,
+        "sceneNode": "双病房同屏 · 中央厚白墙",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "首夜白墙灯光黯淡后，亲手按键走到中央白墙边回应隔壁笃笃敲击声，开启首次隔墙夜聊。"
+      },
+      "immediateEffect": {
+        "bondGain": 10
+      },
+      "blueAction": {
+        "resourcesSpend": {
+          "opp": 1
+        },
+        "bondGain": 10,
+        "sanityGain": 5
+      }
+    },
+    {
+      "id": "C49",
+      "name": "跨越白墙的呼唤",
+      "section": 6,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-03` 双向牺牲）",
+      "type": "red",
+      "typeLabel": "红牌",
+      "tags": [
+        "bond",
+        "event"
+      ],
+      "tagLabels": [
+        "【羁绊】",
+        "【事件】"
+      ],
+      "cost": 13,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "提升 `20 点【羁绊】`，提升 `1 点【实验价值】`，立即获得 `2 点【机会】`。",
+      "flavorText": "“一人留下引开看守，一人冲向阳光，原来我们各自都向对方隐瞒了一半计划。”",
+      "storyEpisode": "Episode-03",
+      "storyAcquisition": {
+        "chapterIndex": 3,
+        "sceneNode": "E2区三岔路口 · 甬道舱门前",
+        "actor": "52号 · 单小伊",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "奔向三岔路口时听见背后传来抢救并拘束 51 号的指令，顿悟兄妹各自隐瞒一半牺牲计划。"
+      },
+      "immediateEffect": {
+        "bondGain": 20,
+        "expValue": 1,
+        "resourcesGain": {
+          "opp": 2
+        }
+      }
+    },
+    {
+      "id": "C50",
+      "name": "通晓因果之力",
+      "section": 6,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-01` 取名玩笑）",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "bond",
+        "psy"
+      ],
+      "tagLabels": [
+        "【羁绊】",
+        "【异能】"
+      ],
+      "cost": 20,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "打出时提升 `10 点【羁绊】` 与 `1 点【算力】`。**终局计分**：对局结束时，你每拥有满 `20 点` 最终【羁绊】，本牌提供 `1 点【因果力】`（最高提供 `5 点`）。",
+      "flavorText": "“‘给我们的超能力取个名字吧，就叫通晓因果之力如何！’隔壁传来一阵狂笑。”",
+      "storyEpisode": "Episode-01",
+      "storyAcquisition": {
+        "chapterIndex": 1,
+        "sceneNode": "双病房同屏 · 中央厚白墙",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "对话态度分支",
+        "storyTrigger": "夜聊时顺着小伊自豪的语气继续闲谈并提议给超能力取名，【羁绊】小幅上升并收入图鉴。"
+      },
+      "immediateEffect": {
+        "bondGain": 10,
+        "attributes": {
+          "compute": 1
+        }
+      },
+      "vp": {
+        "perBond": 20,
+        "multiplier": 1,
+        "maxVp": 5
+      }
+    },
+    {
+      "id": "C51",
+      "name": "二者难兼的希望",
+      "section": 6,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-03` 绝境突围）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "bond",
+        "freedom"
+      ],
+      "tagLabels": [
+        "【羁绊】",
+        "【自由】"
+      ],
+      "cost": 25,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "提升 `12 点【羁绊】`，并在中央地图免费点亮 `1 处` 相邻节点。**终局计分**：对局结束时，你每拥有满 `20 点` 最终【羁绊】，本牌提供 `1 点【因果力】`（最高提供 `5 点`）。",
+      "flavorText": "“请带上我的希望跑出去，不要回头。”",
+      "storyEpisode": "Episode-03",
+      "storyAcquisition": {
+        "chapterIndex": 3,
+        "sceneNode": "地面荒草坡 · 阳光出口处",
+        "actor": "52号 · 单小伊",
+        "acquireMethod": "章节通关必得",
+        "storyTrigger": "拍打向上箭头冲出地底扑进阳光与青草泥土，在小腿中麻醉针昏迷前完成第三幕收束。"
+      },
+      "immediateEffect": {
+        "bondGain": 12,
+        "lightMapNodes": 1
+      },
+      "vp": {
+        "perBond": 20,
+        "multiplier": 1,
+        "maxVp": 5
+      }
+    },
+    {
+      "id": "C52",
+      "name": "无可取代的真实",
+      "section": 6,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "bond",
+        "truth"
+      ],
+      "tagLabels": [
+        "【羁绊】",
+        "【真相】"
+      ],
+      "cost": 24,
+      "requirements": {
+        "minTag": {
+          "tag": "bond",
+          "count": 2
+        }
+      },
+      "requirementText": "场上拥有 ≥ 2 个【羁绊】标志",
+      "effectText": "提升 `15 点【羁绊】`，回复 `15 点【理智】`。**终局计分**：本牌固定提供 `1 点【因果力】`，且每拥有满 `20 点` 最终【羁绊】额外提供 `1 点【因果力】`（合计最高提供 `6 点`）。",
+      "flavorText": "“无论过去属于谁，握在手心里这份温热的实感，就是我唯一的真实。”",
+      "immediateEffect": {
+        "bondGain": 15,
+        "sanityGain": 15
+      },
+      "vp": {
+        "fixed": 1,
+        "perBond": 20,
+        "multiplier": 1,
+        "maxVp": 6
+      }
+    },
+    {
+      "id": "C53",
+      "name": "spp-301 白色药瓶",
+      "section": 7,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-02`与`06` 服药日常）",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "item",
+        "sanity"
+      ],
+      "tagLabels": [
+        "【物品】",
+        "【理智】"
+      ],
+      "cost": 10,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "打出时在本牌上放 `2 枚`「药片」标记。**常驻被动**：每当你与【护士】或【刘岚】执行【交谈】时，在本牌上补充 `1 枚`「药片」标记。**常驻主动（每日限 1 次）**：移去本牌上 `1 枚`「药片」标记，回复 `10 点【理智】` 并获得 `1 点【体力】`。",
+      "flavorText": "“觉得难受的时候就吃，要是停了药，连这几天刚发生的事也会忘得一干二净。”",
+      "storyEpisode": "Episode-02",
+      "storyAcquisition": {
+        "chapterIndex": 2,
+        "sceneNode": "E2区5号病房 · 次日床头药盘",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "箱庭自由调查",
+        "storyTrigger": "5月26日向护士追问白色药片的编号、间隔剂量与成瘾副作用，记录 `spp-301` 试剂档案。"
+      },
+      "hasItemTokens": true,
+      "itemTokenName": "药片",
+      "immediateEffect": {
+        "addSelfTokens": 2
+      },
+      "blueAction": {
+        "spendSelfTokens": 1,
+        "sanityGain": 10,
+        "resourcesGain": {
+          "stamina": 1
+        }
+      },
+      "passive": {
+        "onTalkPanelsAddToken": {
+          "panels": [
+            "nurse",
+            "liulan"
+          ],
+          "amount": 1
+        }
+      }
+    },
+    {
+      "id": "C54",
+      "name": "双头荧光调光笔",
+      "section": 7,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-02` 白墙画兔）",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "item",
+        "freedom"
+      ],
+      "tagLabels": [
+        "【物品】",
+        "【自由】"
+      ],
+      "cost": 9,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "**常驻主动（每日限 1 次）**：消耗 `1 点【机会】`，在本牌上放 `1 枚`「涂鸦」标记并回复 `6 点【理智】`。**终局计分**：本牌上每有 `2 枚`「涂鸦」标记，提供 `1 点【因果力】`（最高提供 `4 点`）。",
+      "flavorText": "“先把整个房间拧成全黑，再用白色笔尖在冷冰冰的墙上画满竖耳朵的兔子。”",
+      "storyEpisode": "Episode-02",
+      "storyAcquisition": {
+        "chapterIndex": 2,
+        "sceneNode": "E2区5号病房 · 熄灯后的荧光墙",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "深层追想调查",
+        "storyTrigger": "十点熄灯后用护士借玩的双头钝尖笔拧暗房间，在白墙画满九猫与白兔，消耗【理智】回想起母亲面容。"
+      },
+      "hasItemTokens": true,
+      "itemTokenName": "涂鸦",
+      "blueAction": {
+        "resourcesSpend": {
+          "opp": 1
+        },
+        "addSelfTokens": 1,
+        "sanityGain": 6
+      },
+      "vp": {
+        "perSelfToken": 2,
+        "multiplier": 1,
+        "maxVp": 4
+      }
+    },
+    {
+      "id": "C55",
+      "name": "木屋的树状吊坠",
+      "section": 7,
+      "pack": "memory",
+      "source": "【记忆】碎片（荒废木屋遗物）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "item",
+        "place",
+        "truth"
+      ],
+      "tagLabels": [
+        "【物品】",
+        "【地点】",
+        "【真相】"
+      ],
+      "cost": 10,
+      "requirements": {
+        "or": [
+          {
+            "hasPlaceSeat": "wooden_cabin"
+          },
+          {
+            "minTag": {
+              "tag": "place",
+              "count": 2
+            }
+          }
+        ]
+      },
+      "requirementText": "已熟悉【荒废木屋】环境，或场上拥有 ≥ 2 个【地点】标志",
+      "effectText": "立即获得 `2 点【线索】`，并从公共弃牌堆随机翻开 `3 张` 卡牌（不足则全翻），选其中 `1 张` 免费纳入手牌。终局提供 `1 点【因果力】`。",
+      "flavorText": "“拂去凉亭石桌上的落叶与泥泞，吊坠的分岔轮廓与凹槽严丝合缝地扣在了一起。”",
+      "storyEpisode": "荒园木屋支线",
+      "storyAcquisition": {
+        "chapterIndex": 8,
+        "sceneNode": "木屋后门荒园 · 流连凉亭金属桌",
+        "actor": "52号 · 单小伊",
+        "acquireMethod": "支线通关必得",
+        "storyTrigger": "戴上二叉树吊坠循蜡笔地图前往流连凉亭，抠净石桌凹槽泥泞嵌合吊坠，开启重返地底的隐藏甬道。"
+      },
+      "immediateEffect": {
+        "resourcesGain": {
+          "clue": 2
+        },
+        "salvageFromDiscard": 3
+      },
+      "vp": {
+        "fixed": 1
+      }
+    },
+    {
+      "id": "C56",
+      "name": "海洋球儿童乐园",
+      "section": 7,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-06` 天空之树四层）",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "outside",
+        "place"
+      ],
+      "tagLabels": [
+        "【外界】",
+        "【地点】"
+      ],
+      "cost": 13,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "打出时回复 `10 点【理智】`。**常驻被动**：你打出的所有带有【外界】标志的卡牌，【体力】费用减少 `2 点`（最低减至 `0`），且打出后立即回复 `4 点【理智】`。",
+      "flavorText": "“只要交了钱又不压坏设施，就算再长大一点，应该也还能钻进充气城堡里玩吧。”",
+      "storyEpisode": "Episode-06",
+      "storyAcquisition": {
+        "chapterIndex": 6,
+        "sceneNode": "天空之树 F4 · 儿童乐园围栏边",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "箱庭自由调查",
+        "storyTrigger": "在四层环道驻足观察海洋球充气城堡与立体迷宫滑梯，触发与小伊抢一桶爆米花的心底独白。"
+      },
+      "immediateEffect": {
+        "sanityGain": 10
+      },
+      "passive": {
+        "tagDiscounts": {
+          "outside": 2
+        },
+        "onPlayTagTrigger": {
+          "tag": "outside",
+          "reward": {
+            "sanity": 4
+          }
+        }
+      }
+    },
+    {
+      "id": "C57",
+      "name": "环形走廊监控死角",
+      "section": 7,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "place",
+        "clue"
+      ],
+      "tagLabels": [
+        "【地点】",
+        "【线索】"
+      ],
+      "cost": 11,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "打出时提升 `1 点【体质】`。**常驻被动**：每当你在中央三环地图上点亮一处节点时，立即返还 `2 点【体力】`。若点亮的节点位于中环或中枢，额外获得 `1 点【线索】`。",
+      "flavorText": "“探头每隔十二秒扫过走廊拐角，贴墙根走过去刚好能避开红光。”",
+      "immediateEffect": {
+        "attributes": {
+          "physique": 1
+        }
+      },
+      "passive": {
+        "onLightMapNodeReward": {
+          "stamina": 2,
+          "innerRingExtraClue": 1
+        }
+      }
+    },
+    {
+      "id": "C58",
+      "name": "无色泡沫清洁舱",
+      "section": 7,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-04`与`06` 病房洗浴）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "place"
+      ],
+      "tagLabels": [
+        "【地点】"
+      ],
+      "cost": 8,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "提升 `2 点【体质】`，回复 `5 点【理智】`。",
+      "flavorText": "“温热的泡沫在狭窄舱室里漫涌又抽干，至少这几分钟不必面对外面的视线。”",
+      "storyEpisode": "Episode-04",
+      "storyAcquisition": {
+        "chapterIndex": 4,
+        "sceneNode": "E2区5号病房 · 人形清洁舱",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "箱庭自由调查",
+        "storyTrigger": "晚间交互病房内封闭式人形洗浴舱，在无色泡沫漫涌抽干的间隙获得片刻喘息。"
+      },
+      "immediateEffect": {
+        "attributes": {
+          "physique": 2
+        },
+        "sanityGain": 5
+      }
+    },
+    {
+      "id": "C59",
+      "name": "广场汉堡与霓虹",
+      "section": 7,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-06` 外勤尾声）",
+      "type": "red",
+      "typeLabel": "红牌",
+      "tags": [
+        "outside",
+        "item",
+        "event"
+      ],
+      "tagLabels": [
+        "【外界】",
+        "【物品】",
+        "【事件】"
+      ],
+      "cost": 6,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "回复 `15 点【理智】`，立即获得 `4 点【体力】`。若你场上有可放置特殊标记的【物品】常驻行动牌，任选其中 `1 张` 在其牌面额外放上 `1 枚` 对应标记。",
+      "flavorText": "“咬下面包和肉饼的那一刻，窗里窗外仿佛隔着两个截然不同的世界。”",
+      "storyEpisode": "Episode-06",
+      "storyAcquisition": {
+        "chapterIndex": 6,
+        "sceneNode": "天空之树广场 · 快餐取餐窗前",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "对话态度分支",
+        "storyTrigger": "外勤尾声面对杨代的广场奖励许诺，主动提出想吃一个汉堡，在霓虹与香气中解锁碎片。"
+      },
+      "immediateEffect": {
+        "sanityGain": 15,
+        "resourcesGain": {
+          "stamina": 4
+        },
+        "addAnyItemTokens": 1
+      }
+    },
+    {
+      "id": "C60",
+      "name": "十字路口的疏导",
+      "section": 7,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-06` 车流实测）",
+      "type": "red",
+      "typeLabel": "红牌",
+      "tags": [
+        "outside",
+        "psy",
+        "event"
+      ],
+      "tagLabels": [
+        "【外界】",
+        "【异能】",
+        "【事件】"
+      ],
+      "cost": 9,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "提升 `1 点【实验价值】`，回复 `8 点【理智】`。",
+      "flavorText": "“只要让赶时间的人多犹豫半秒，堵死在路口的贪心车流就会像冰块一样化开。”",
+      "storyEpisode": "Episode-06",
+      "storyAcquisition": {
+        "chapterIndex": 6,
+        "sceneNode": "天空之树 F5 · 商业街十字路口",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "透过车窗观察拥堵车流与悬浮滑板少年，闭眼调用车载集群算力拨动众人念头疏通道路。"
+      },
+      "immediateEffect": {
+        "expValue": 1,
+        "sanityGain": 8
+      }
+    },
+    {
+      "id": "C61",
+      "name": "真空管里的羽毛",
+      "section": 1,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "psy",
+        "clue"
+      ],
+      "tagLabels": [
+        "【异能】",
+        "【线索】"
+      ],
+      "cost": 5,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "立即获得 `2 点【异能】` 与 `2 点【线索】`。",
+      "flavorText": "“不准碰玻璃管，那就直接拍一下桌子底下好了，羽毛照样能弹起来。”",
+      "immediateEffect": {
+        "resourcesGain": {
+          "psy": 2,
+          "clue": 2
+        }
+      }
+    },
+    {
+      "id": "C62",
+      "name": "车载边缘集群",
+      "section": 1,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "psy",
+        "outside"
+      ],
+      "tagLabels": [
+        "【异能】",
+        "【外界】"
+      ],
+      "cost": 12,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "提升 `1 点【算力】` 与 `1 点【自由】`。",
+      "flavorText": "“跑车后备箱里装着远端运算集群，离开地底也能用边缘算力把信号接上。”",
+      "immediateEffect": {
+        "attributes": {
+          "compute": 1,
+          "freedom": 1
+        }
+      }
+    },
+    {
+      "id": "C63",
+      "name": "屏蔽器过载冒烟",
+      "section": 1,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "red",
+      "typeLabel": "红牌",
+      "tags": [
+        "psy",
+        "scheme",
+        "event"
+      ],
+      "tagLabels": [
+        "【异能】",
+        "【筹谋】",
+        "【事件】"
+      ],
+      "cost": 12,
+      "requirements": {
+        "minTag": {
+          "tag": "psy",
+          "count": 2
+        }
+      },
+      "requirementText": "场上拥有 ≥ 2 个【异能】标志",
+      "effectText": "推进 `1 格【混乱】`，并直接从抽牌堆顶摸 `1 张` 卡牌纳入手牌。终局提供 `1 点【因果力】`。",
+      "flavorText": "“叮的一声脆响，头戴装备冒起一缕白烟，被他顺手丢到了脚边。”",
+      "immediateEffect": {
+        "advanceChaos": 1,
+        "drawCards": 1
+      },
+      "vp": {
+        "fixed": 1
+      }
+    },
+    {
+      "id": "C64",
+      "name": "送餐顺序的偏爱",
+      "section": 2,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "trust"
+      ],
+      "tagLabels": [
+        "【信任】"
+      ],
+      "cost": 12,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "提升 `1 点【体质】` 与 `1 点【魅力】`。",
+      "flavorText": "“‘我知道你饿了，所以把今天的午饭往前调了调。’她放下餐盘轻声说。”",
+      "immediateEffect": {
+        "attributes": {
+          "physique": 1,
+          "charm": 1
+        }
+      }
+    },
+    {
+      "id": "C65",
+      "name": "门口撞落的平板",
+      "section": 2,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "red",
+      "typeLabel": "红牌",
+      "tags": [
+        "trust",
+        "clue",
+        "event"
+      ],
+      "tagLabels": [
+        "【信任】",
+        "【线索】",
+        "【事件】"
+      ],
+      "cost": 9,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "立即获得 `2 点【信任度】` 与 `3 点【线索】`。",
+      "flavorText": "“墙面刚裂开一道门缝，两人撞了个满怀，平板和资料哗啦啦撒了一地。”",
+      "immediateEffect": {
+        "resourcesGain": {
+          "trust": 2,
+          "clue": 3
+        }
+      }
+    },
+    {
+      "id": "C66",
+      "name": "舆论发酵的倒逼",
+      "section": 2,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "red",
+      "typeLabel": "红牌",
+      "tags": [
+        "trust",
+        "outside",
+        "event"
+      ],
+      "tagLabels": [
+        "【信任】",
+        "【外界】",
+        "【事件】"
+      ],
+      "cost": 18,
+      "requirements": {
+        "minChaos": 4
+      },
+      "requirementText": "全局【混乱】≥ 4",
+      "effectText": "提升 `1 格【权限】`，推进 `1 格【混乱】`。终局提供 `1 点【因果力】`。",
+      "flavorText": "“长枪短炮堵满了十字星码头，满头大汗的负责人只能对着镜头频频弯腰。”",
+      "immediateEffect": {
+        "advanceAuthority": 1,
+        "advanceChaos": 1
+      },
+      "vp": {
+        "fixed": 1
+      }
+    },
+    {
+      "id": "C67",
+      "name": "右手掌纹门禁",
+      "section": 3,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-01` 掌纹秘密）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "clue",
+        "place"
+      ],
+      "tagLabels": [
+        "【线索】",
+        "【地点】"
+      ],
+      "cost": 5,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "立即获得 `3 点【线索】`。",
+      "flavorText": "“墙上根本没有门锁，只要把护士姐姐的右手印上去，白墙就会自己向两边分开。”",
+      "storyEpisode": "Episode-01",
+      "storyAcquisition": {
+        "chapterIndex": 1,
+        "sceneNode": "双病房同屏 · 无缝门墙内侧",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "观察护士右手按压墙面开门离去后，贴近中央白墙与右侧病房的小伊核对掌纹门禁情报。"
+      },
+      "immediateEffect": {
+        "resourcesGain": {
+          "clue": 3
+        }
+      }
+    },
+    {
+      "id": "C68",
+      "name": "三岔路口的听音辨位",
+      "section": 3,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "clue",
+        "freedom"
+      ],
+      "tagLabels": [
+        "【线索】",
+        "【自由】"
+      ],
+      "cost": 11,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "提升 `1 点【感知】` 与 `1 点【体质】`。",
+      "flavorText": "“贴着冰凉的墙面数清脚步迈出的节拍，就能猜出他们今晚拐向了哪条岔路。”",
+      "immediateEffect": {
+        "attributes": {
+          "perception": 1,
+          "physique": 1
+        }
+      }
+    },
+    {
+      "id": "C69",
+      "name": "空置的七间病房",
+      "section": 3,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "clue",
+        "place"
+      ],
+      "tagLabels": [
+        "【线索】",
+        "【地点】"
+      ],
+      "cost": 12,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "在中央地图免费点亮 `1 处` 相邻节点。",
+      "flavorText": "“路过走廊时我挨个留意了旁边的七个房间，里面已经没有活生生的气息了。”",
+      "immediateEffect": {
+        "lightMapNodes": 1
+      }
+    },
+    {
+      "id": "C70",
+      "name": "通风管线盲区",
+      "section": 3,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "scheme",
+        "place"
+      ],
+      "tagLabels": [
+        "【筹谋】",
+        "【地点】"
+      ],
+      "cost": 5,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "提升 `1 点【筹谋】`，立即获得 `1 点【体力】`。",
+      "flavorText": "“冷气顺着头顶窄小的格栅灌进来，螺丝松动的金属框正好能藏进半截铁丝。”",
+      "immediateEffect": {
+        "attributes": {
+          "scheme": 1
+        },
+        "resourcesGain": {
+          "stamina": 1
+        }
+      }
+    },
+    {
+      "id": "C71",
+      "name": "库房危化品移位",
+      "section": 3,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "scheme"
+      ],
+      "tagLabels": [
+        "【筹谋】"
+      ],
+      "cost": 11,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "提升 `2 点【筹谋】`。",
+      "flavorText": "“只要把那几箱贴着红标的试剂往暖气管道旁挪半寸，剩下的交给时间就够了。”",
+      "immediateEffect": {
+        "attributes": {
+          "scheme": 2
+        }
+      }
+    },
+    {
+      "id": "C72",
+      "name": "夜间巡检盲点",
+      "section": 3,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "clue",
+        "freedom"
+      ],
+      "tagLabels": [
+        "【线索】",
+        "【自由】"
+      ],
+      "cost": 9,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "**常驻主动（每日限 1 次）**：消耗 `1 点【机会】`，立即获得 `2 点【线索】`。",
+      "flavorText": "“等走廊的灯光按时暗下去，白日里不敢多看的门牌都能借着微光摸清。”",
+      "blueAction": {
+        "resourcesSpend": {
+          "opp": 1
+        },
+        "resourcesGain": {
+          "clue": 2
+        }
+      }
+    },
+    {
+      "id": "C73",
+      "name": "备用线路暗接",
+      "section": 3,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "scheme",
+        "item"
+      ],
+      "tagLabels": [
+        "【筹谋】",
+        "【物品】"
+      ],
+      "cost": 8,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "打出时立即获得 `2 点【隐患】`。**常驻主动（每日限 1 次）**：消耗 `2 点【隐患】`，直接从抽牌堆顶摸 `1 张` 卡牌纳入手牌，并获得 `2 点【体力】`。",
+      "flavorText": "“把检修面板底下的排线悄悄跨接一格，值班室屏幕上的异常提示就会慢上半拍。”",
+      "immediateEffect": {
+        "resourcesGain": {
+          "hazard": 2
+        }
+      },
+      "blueAction": {
+        "resourcesSpend": {
+          "hazard": 2
+        },
+        "drawCards": 1,
+        "resourcesGain": {
+          "stamina": 2
+        }
+      }
+    },
+    {
+      "id": "C74",
+      "name": "紧急闸刀封锁",
+      "section": 3,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "red",
+      "typeLabel": "红牌",
+      "tags": [
+        "scheme",
+        "place",
+        "event"
+      ],
+      "tagLabels": [
+        "【筹谋】",
+        "【地点】",
+        "【事件】"
+      ],
+      "cost": 15,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "直接推进 `2 格【混乱】`。",
+      "flavorText": "“扳下红色的紧急闸刀，十二扇厚重的合金闸门沿着导轨轰然合拢。”",
+      "immediateEffect": {
+        "advanceChaos": 2
+      }
+    },
+    {
+      "id": "C75",
+      "name": "甬道拐角的截留",
+      "section": 3,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "red",
+      "typeLabel": "红牌",
+      "tags": [
+        "freedom",
+        "clue",
+        "event"
+      ],
+      "tagLabels": [
+        "【自由】",
+        "【线索】",
+        "【事件】"
+      ],
+      "cost": 6,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "立即获得 `2 点【机会】` 与 `2 点【线索】`。",
+      "flavorText": "“手推车的轮子骨碌碌滚过拐角，趁舱门还没合上，闪身就能卡进视野盲区。”",
+      "immediateEffect": {
+        "resourcesGain": {
+          "opp": 2,
+          "clue": 2
+        }
+      }
+    },
+    {
+      "id": "C76",
+      "name": "睡前温牛奶",
+      "section": 4,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-02` 助眠微光）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "sanity",
+        "item"
+      ],
+      "tagLabels": [
+        "【理智】",
+        "【物品】"
+      ],
+      "cost": 5,
+      "requirements": {
+        "maxChaos": 4
+      },
+      "requirementText": "全局【混乱】≤ 4",
+      "effectText": "提升 `1 点【体质】`，回复 `10 点【理智】`。",
+      "flavorText": "“‘喝吧，助眠的，要加糖我这里有。’我低着头沉默抿着微烫的牛奶，把脸埋进阴影里。”",
+      "storyEpisode": "Episode-02",
+      "storyAcquisition": {
+        "chapterIndex": 2,
+        "sceneNode": "E2区5号病房 · 周三夜晚床畔",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "箱庭自由调查",
+        "storyTrigger": "看清护士冷漠底色后在墙上涂画抽象白光，接过她端来的助眠热牛奶低头沉默饮下。"
+      },
+      "immediateEffect": {
+        "attributes": {
+          "physique": 1
+        },
+        "sanityGain": 10
+      }
+    },
+    {
+      "id": "C77",
+      "name": "井然有序的复盘",
+      "section": 4,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "sanity",
+        "clue"
+      ],
+      "tagLabels": [
+        "【理智】",
+        "【线索】"
+      ],
+      "cost": 10,
+      "requirements": {
+        "minSanity": 80
+      },
+      "requirementText": "当前【理智】≥ 80",
+      "effectText": "提升 `1 点【自由】`，并直接从抽牌堆顶摸 `1 张` 卡牌纳入手牌。终局提供 `1 点【因果力】`。",
+      "flavorText": "“只要不让恐惧把脑子搅乱，他们随口漏出的每一句话都能拼成完整的地图。”",
+      "immediateEffect": {
+        "attributes": {
+          "freedom": 1
+        },
+        "drawCards": 1
+      },
+      "vp": {
+        "fixed": 1
+      }
+    },
+    {
+      "id": "C78",
+      "name": "冰凉地板的祈祷",
+      "section": 4,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-07` 深海气泡）",
+      "type": "red",
+      "typeLabel": "红牌",
+      "tags": [
+        "sanity",
+        "outside",
+        "event"
+      ],
+      "tagLabels": [
+        "【理智】",
+        "【外界】",
+        "【事件】"
+      ],
+      "cost": 3,
+      "requirements": {
+        "minSanity": 15
+      },
+      "requirementText": "当前【理智】≥ 15",
+      "effectText": "主动扣除 `15 点【理智】`，立即获得 `3 点【线索】`，并直接从抽牌堆顶摸 `1 张` 卡牌纳入手牌。",
+      "flavorText": "“折起双腿躺倒在冰凉的地板上，生平第一次合拢双手，记忆的气泡在深海里啪然绽开。”",
+      "storyEpisode": "Episode-07",
+      "storyAcquisition": {
+        "chapterIndex": 7,
+        "sceneNode": "E3区纯白房间 · 冰凉地板中央",
+        "actor": "52号 · 单小伊",
+        "acquireMethod": "主线推进必得",
+        "storyTrigger": "折腿躺倒在冰凉地板上生平第一次合拢双手向辉夜祈祷，深海记忆气泡随之破裂重放。"
+      },
+      "immediateEffect": {
+        "sanitySpend": 15,
+        "resourcesGain": {
+          "clue": 3
+        },
+        "drawCards": 1
+      }
+    },
+    {
+      "id": "C79",
+      "name": "四位机械密码锁",
+      "section": 5,
+      "pack": "memory",
+      "source": "【记忆】碎片（荒废木屋小柜）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "truth",
+        "item"
+      ],
+      "tagLabels": [
+        "【真相】",
+        "【物品】"
+      ],
+      "cost": 6,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "立即获得 `1 点【线索】`，并直接从抽牌堆顶摸 `1 张` 卡牌纳入手牌。",
+      "flavorText": "“书架右上方的柜门微微晃着，四位密码不知何时已被拨到了七四五三。”",
+      "storyEpisode": "荒园木屋支线",
+      "storyAcquisition": {
+        "chapterIndex": 8,
+        "sceneNode": "旧木屋一楼卧室 · 书架右上小柜",
+        "actor": "52号 · 单小伊",
+        "acquireMethod": "主线探索必得",
+        "storyTrigger": "完成二楼虹膜识别后返回一楼卧室，调查自动拨至 `7453` 弹开的四位数机械密码锁小柜。"
+      },
+      "immediateEffect": {
+        "resourcesGain": {
+          "clue": 1
+        },
+        "drawCards": 1
+      }
+    },
+    {
+      "id": "C80",
+      "name": "阁楼的白裙全息影",
+      "section": 5,
+      "pack": "memory",
+      "source": "【记忆】碎片（荒废木屋书房）",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "truth",
+        "place"
+      ],
+      "tagLabels": [
+        "【真相】",
+        "【地点】"
+      ],
+      "cost": 9,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "打出时回复 `6 点【理智】`。**常驻被动**：你打出的带有【真相】标志的卡牌，【体力】费用减少 `2 点`（最低减至 `0`）。",
+      "flavorText": "“眸光交汇的一瞬泛起蓝光，穿白短袖与百褶裙的少女投影冲她浅浅一笑，伸手指向门外。”",
+      "storyEpisode": "荒园木屋支线",
+      "storyAcquisition": {
+        "chapterIndex": 8,
+        "sceneNode": "旧木屋二楼 · 恒温书房中央",
+        "actor": "52号 · 单小伊",
+        "acquireMethod": "主线探索必得",
+        "storyTrigger": "沿旋转楼梯推开二楼木门，走近白短袖百褶裙少女全息投影与之对视，触发蓝光虹膜识别。"
+      },
+      "immediateEffect": {
+        "sanityGain": 6
+      },
+      "passive": {
+        "tagDiscounts": {
+          "truth": 2
+        }
+      }
+    },
+    {
+      "id": "C81",
+      "name": "单秋实的叛离旧闻",
+      "section": 5,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-07` 往事揭秘）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "truth",
+        "scheme"
+      ],
+      "tagLabels": [
+        "【真相】",
+        "【筹谋】"
+      ],
+      "cost": 13,
+      "requirements": {
+        "minTruth": 3
+      },
+      "requirementText": "场上拥有 ≥ **3 个**【真相】标志",
+      "effectText": "推进 `1 格【混乱】`，立即获得 `2 点【隐患】`，并直接从抽牌堆顶摸 `1 张` 卡牌纳入手牌。",
+      "flavorText": "“那场狂野的能力者暴走曾让整个实验区天翻地覆，而带走十七号的人早已隐入人海。”",
+      "storyEpisode": "Episode-07",
+      "storyAcquisition": {
+        "chapterIndex": 7,
+        "sceneNode": "E3区观察廊道 · 门外倾听点",
+        "actor": "52号 · 单小伊",
+        "acquireMethod": "深层追想调查",
+        "storyTrigger": "从叶老师向刘岚提及回收兄妹的对话中深究单秋实当年携十七号暴走叛离的旧案，点亮【真相】。"
+      },
+      "immediateEffect": {
+        "advanceChaos": 1,
+        "resourcesGain": {
+          "hazard": 2
+        },
+        "drawCards": 1
+      }
+    },
+    {
+      "id": "C82",
+      "name": "温顺的复诊配合",
+      "section": 6,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "bond"
+      ],
+      "tagLabels": [
+        "【羁绊】"
+      ],
+      "cost": 6,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "扣除 `10 点【羁绊】`（归 `0` 后照常生效），提升 `1 点【体质】` 与 `1 点【自由】`。",
+      "flavorText": "“机械地咽下餐盘里的食物，只要不再反抗，大人们的视线就会很快移开。”",
+      "immediateEffect": {
+        "bondLose": 10,
+        "attributes": {
+          "physique": 1,
+          "freedom": 1
+        }
+      }
+    },
+    {
+      "id": "C83",
+      "name": "浅紫红的单轨云翳",
+      "section": 6,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-07` 旧家印象）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "bond",
+        "outside"
+      ],
+      "tagLabels": [
+        "【羁绊】",
+        "【外界】"
+      ],
+      "cost": 8,
+      "requirements": {
+        "maxChaos": 5
+      },
+      "requirementText": "全局【混乱】≤ 5",
+      "effectText": "提升 `12 点【羁绊】`，提升 `1 点【体质】`，并回复 `8 点【理智】`。",
+      "flavorText": "“印象里总有永不止息的单轨车环绕在窗外，把天边的云翳映成温暖的浅紫红色。”",
+      "storyEpisode": "Episode-07",
+      "storyAcquisition": {
+        "chapterIndex": 7,
+        "sceneNode": "记忆闪回箱庭 · 月亮河旧家窗边",
+        "actor": "52号 · 单小伊",
+        "acquireMethod": "箱庭自由调查",
+        "storyTrigger": "在浮现的童年房间中调查窗外环绕的单轨车与浅紫红色晚霞，回想哥哥生病住院时的牵挂。"
+      },
+      "immediateEffect": {
+        "bondGain": 12,
+        "attributes": {
+          "physique": 1
+        },
+        "sanityGain": 8
+      }
+    },
+    {
+      "id": "C84",
+      "name": "玉米粒白粥",
+      "section": 7,
+      "pack": "memory",
+      "source": "【记忆】碎片（`Episode-01` 初醒送餐）",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "place"
+      ],
+      "tagLabels": [
+        "【地点】"
+      ],
+      "cost": 3,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "提升 `1 点【体质】`，回复 `4 点【理智】`。",
+      "flavorText": "“白粥里加了不少饱满的玉米粒，我以前或许真的很爱吃这个吧。”",
+      "storyEpisode": "Episode-01",
+      "storyAcquisition": {
+        "chapterIndex": 1,
+        "sceneNode": "E2区5号病房 · 餐盘小桌",
+        "actor": "51号 · 单小林",
+        "acquireMethod": "箱庭自由调查",
+        "storyTrigger": "接过护士重做的玉米粒白粥进食，调查空碗触发喜欢玉米和童年养兔的零碎印象。"
+      },
+      "immediateEffect": {
+        "attributes": {
+          "physique": 1
+        },
+        "sanityGain": 4
+      }
+    },
+    {
+      "id": "C85",
+      "name": "流形缓冲白墙",
+      "section": 7,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "green",
+      "typeLabel": "绿牌",
+      "tags": [
+        "place"
+      ],
+      "tagLabels": [
+        "【地点】"
+      ],
+      "cost": 6,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "提升 `2 点【体质】`。",
+      "flavorText": "“全力撞上去的一瞬，坚硬的白墙竟柔软凹陷下来，将身体稳稳包裹承接。”",
+      "immediateEffect": {
+        "attributes": {
+          "physique": 2
+        }
+      }
+    },
+    {
+      "id": "C86",
+      "name": "记录美好的 Memoria",
+      "section": 7,
+      "pack": "memory",
+      "source": "【记忆】碎片（荒废木屋纪念）",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "item",
+        "outside"
+      ],
+      "tagLabels": [
+        "【物品】",
+        "【外界】"
+      ],
+      "cost": 9,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "打出时在本牌上放 `2 枚`「影像」标记。**常驻主动（每日限 1 次）**：移去本牌上 `1 枚`「影像」标记，立即获得 `4 点【体力】` 并提升 `5 点【羁绊】`。",
+      "flavorText": "“博士说，它能在心情最美好的时刻把周围的一切记录下来，再也不会因时间流逝而忘掉。”",
+      "storyEpisode": "荒园木屋支线",
+      "storyAcquisition": {
+        "chapterIndex": 8,
+        "sceneNode": "旧木屋一楼卧室 · 日记后半册夹页",
+        "actor": "52号 · 单小伊",
+        "acquireMethod": "深层追想调查",
+        "storyTrigger": "继续往后细读 8 月 30 日出行前夜日记，解锁怪名字博士赠予珂珂记录美好心情的『Memoria』往事。"
+      },
+      "hasItemTokens": true,
+      "itemTokenName": "影像",
+      "immediateEffect": {
+        "addSelfTokens": 2
+      },
+      "blueAction": {
+        "spendSelfTokens": 1,
+        "resourcesGain": {
+          "stamina": 4
+        },
+        "bondGain": 5
+      }
+    },
+    {
+      "id": "C87",
+      "name": "制剂室的备用贴片",
+      "section": 7,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "item",
+        "place"
+      ],
+      "tagLabels": [
+        "【物品】",
+        "【地点】"
+      ],
+      "cost": 10,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "打出时在本牌上放 `2 枚`「电极」标记。**常驻主动（每日限 1 次）**：移去本牌上 `1 枚`「电极」标记，立即获得 `2 点【异能】` 与 `2 点【体力】`。",
+      "flavorText": "“微凉的金属贴片扣在额角，监视器上的波形便一点点平稳下来。”",
+      "hasItemTokens": true,
+      "itemTokenName": "电极",
+      "immediateEffect": {
+        "addSelfTokens": 2
+      },
+      "blueAction": {
+        "spendSelfTokens": 1,
+        "resourcesGain": {
+          "psy": 2,
+          "stamina": 2
+        }
+      }
+    },
+    {
+      "id": "C88",
+      "name": "夹层暗袋的搜集",
+      "section": 7,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "red",
+      "typeLabel": "红牌",
+      "tags": [
+        "item",
+        "scheme",
+        "event"
+      ],
+      "tagLabels": [
+        "【物品】",
+        "【筹谋】",
+        "【事件】"
+      ],
+      "cost": 5,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "立即获得 `3 点【体力】` 与 `2 点【隐患】`。若你场上有可放置特殊标记的【物品】常驻行动牌，任选其中 `1 张` 在其牌面额外放上 `1 枚` 对应标记。",
+      "flavorText": "“往背包夹层里塞进零散的物件与耗材，不起眼的小东西到了紧要关头都能救命。”",
+      "immediateEffect": {
+        "resourcesGain": {
+          "stamina": 3,
+          "hazard": 2
+        },
+        "addAnyItemTokens": 1
+      }
+    },
+    {
+      "id": "C89",
+      "name": "恒温书房的藏书架",
+      "section": 7,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "blue",
+      "typeLabel": "蓝牌",
+      "tags": [
+        "place",
+        "item"
+      ],
+      "tagLabels": [
+        "【地点】",
+        "【物品】"
+      ],
+      "cost": 11,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "打出时提升 `1 点【体质】`。**常驻被动**：你打出的带有【地点】或【物品】标志的卡牌，【体力】费用减少 `2 点`（单张牌同时带这两个标志时仍只减少 `2 点`，最低减至 `0`）。",
+      "flavorText": "“恒温系统静静运转了十一年，一排排木架上的书册连灰尘都没落多少。”",
+      "immediateEffect": {
+        "attributes": {
+          "physique": 1
+        }
+      },
+      "passive": {
+        "anyOfTagDiscount": {
+          "tags": [
+            "place",
+            "item"
+          ],
+          "discount": 2
+        }
+      }
+    },
+    {
+      "id": "C90",
+      "name": "高仿制式配枪模型",
+      "section": 7,
+      "pack": "base",
+      "source": "系统基础牌包",
+      "type": "red",
+      "typeLabel": "红牌",
+      "tags": [
+        "item",
+        "freedom",
+        "event"
+      ],
+      "tagLabels": [
+        "【物品】",
+        "【自由】",
+        "【事件】"
+      ],
+      "cost": 20,
+      "requirements": {},
+      "requirementText": "无",
+      "effectText": "先提升 `1 格【权限】`，随后在中央地图免费点亮 `1 处` 相邻节点。",
+      "flavorText": "“结构与分量都和真家伙分毫不差，只要没人敢赌那一枪的真假，一步之内众生平等。”",
+      "immediateEffect": {
+        "advanceAuthority": 1,
+        "lightMapNodes": 1
+      }
+    }
+  ],
+  "globalConstants": {
+    "initialExpValue": 20,
+    "initialBond": 25,
+    "maxBond": 100,
+    "maxSanity": 100,
+    "minPhysique": -5,
+    "idleOppToSanityRatio": 1,
+    "cardBuyCost": 3,
+    "discardCardStaminaGain": 1,
+    "routeMax": 12,
+    "chaosMax": 9,
+    "authorityMax": 7,
+    "midRingAuthorityReq": 3,
+    "midRingSanityPenalty": 12,
+    "coreRingAuthorityReq": 5,
+    "coreRingSanityPenalty": 24,
+    "advanceRouteClueCost": 4,
+    "advanceChaosHazardCost": 4,
+    "talkTrustCost": 3,
+    "standardActions": {
+      "discard_card_gain": 1,
+      "act_cute_cost": 12,
+      "meditate_cost": 10,
+      "meditate_sanity_gain": 15,
+      "sabotage_cost": 14,
+      "cooperate_exp_cost": 16,
+      "scout_route_cost": 18
+    }
+  }
+}

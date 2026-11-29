@@ -1,0 +1,459 @@
+/* ==================== 《白屋 · 逃离圣心医院》图标与牌面符号语法样式 ==================== */
+
+.wh-inline-icon,
+.wh-tag-medallion,
+.wh-clinical-arrow-svg,
+.wh-clinical-colon-svg {
+  vertical-align: middle;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+/* ==================== 1. 牌面左上角体力费用章（原价与减费双态） ==================== */
+.wh-octagon-cost-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 1.5px rgba(11, 19, 24, 0.22));
+}
+
+.wh-cost-dual-origin {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  opacity: 0.8;
+}
+
+.wh-cost-arrow-mini {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 -1px;
+}
+
+/* ==================== 2. 准入条件签条（冰青下限签 / 绯红上限签） ==================== */
+.wh-req-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+
+.wh-clinical-req-plaque {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 6px 0 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1;
+  font-family: var(--wh-mono, ui-monospace, monospace);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 1px 2px rgba(11, 19, 24, 0.1);
+  overflow: hidden;
+}
+
+.wh-clinical-req-plaque::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+}
+
+.wh-clinical-req-min {
+  background: linear-gradient(180deg, #f3f9fc 0%, #e3eff6 100%);
+  border: 1px solid #8fb7cf;
+  color: #183f5c;
+}
+
+.wh-clinical-req-min::before {
+  background: #3a7ea8;
+}
+
+.wh-clinical-req-max {
+  background: linear-gradient(180deg, #fdf3f4 0%, #f8e2e6 100%);
+  border: 1px solid #df9aa6;
+  color: #7c1d30;
+}
+
+.wh-clinical-req-max::before {
+  background: #c13a50;
+}
+
+/* ==================== 3. 深石板监护仪刻度槽（六门人物属性专用框） ==================== */
+.wh-clinical-attr-box,
+.wh-tm-prod-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 3px 7px 4px;
+  border-radius: 6px;
+  border: 1px solid #0a1217;
+  background:
+    repeating-linear-gradient(90deg, rgba(120, 200, 210, 0.35) 0 1px, transparent 1px 5px) bottom /
+      100% 2px no-repeat,
+    linear-gradient(180deg, #223744 0%, #121f27 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.14) inset, 0 1px 2px rgba(11, 19, 24, 0.25);
+  color: #f1f7f9;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.wh-clinical-attr-mini,
+.wh-tm-prod-mini {
+  padding: 2px 5px 3px;
+  gap: 3px;
+  font-size: 10.5px;
+  border-radius: 5px;
+}
+
+.wh-clinical-attr-group {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 3px 7px 4px;
+}
+
+.wh-clinical-attr-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.wh-clinical-attr-unit {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.wh-clinical-attr-lbl,
+.wh-tm-prod-lbl {
+  color: #b9ccd5;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.wh-clinical-attr-val,
+.wh-tm-prod-val {
+  color: #9ff3e8;
+  font-family: var(--wh-mono, ui-monospace, monospace);
+  font-weight: 800;
+}
+
+.wh-clinical-attr-val-neg {
+  color: #ff9fb0;
+}
+
+/* ==================== 4. 效果区被动与主动行动分层语法 ==================== */
+.wh-fx-passive-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding-bottom: 1px;
+}
+
+.wh-fx-clause {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--wh-paper-2, #f3f6f8);
+  border: 1px solid var(--wh-line, #d8e0e6);
+  font-size: 11.5px;
+  font-weight: 800;
+  font-family: var(--wh-mono, ui-monospace, monospace);
+  color: var(--wh-ink, #15202a);
+}
+
+.wh-fx-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.wh-fx-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  margin: 0 -4px -2px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(19, 135, 132, 0.08) 0%, rgba(19, 135, 132, 0) 80%);
+  border-top: none;
+}
+
+/* ==================== 5. 终局因果力计分铭牌 ==================== */
+.wh-vp-corner {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 1px;
+}
+
+.wh-clinical-vp-plaque {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px 1px 2px;
+  border-radius: 999px;
+  border: 1px solid #0a1217;
+  background: linear-gradient(180deg, #223744 0%, #101b22 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.14) inset, 0 1px 3px rgba(11, 19, 24, 0.25);
+  color: #f1f7f9;
+  font-size: 11px;
+  font-weight: 800;
+  font-family: var(--wh-mono, ui-monospace, monospace);
+}
+
+.wh-clinical-vp-plaque:has(> .wh-inline-icon:only-child) {
+  padding: 1px;
+}
+
+.wh-clinical-vp-plaque-neg {
+  border-color: #4c0519;
+  background: linear-gradient(180deg, #7e1d33 0%, #4c0f1d 100%);
+  color: #ffe4e6;
+}
+
+/* ==================== 6. 记忆徽章与抵扣率角标 ==================== */
+.wh-rate-octagon {
+  display: inline-flex;
+  align-items: center;
+  margin-left: -4px;
+  margin-top: -9px;
+  filter: drop-shadow(0 1px 1px rgba(11, 19, 24, 0.3));
+}
+
+/* ==================== 7. 对齐《殖民火星》的「上图下文」双层牌面与悬停台词 ==================== */
+.wh-cards-grid {
+  grid-template-columns: repeat(auto-fill, minmax(194px, 1fr));
+}
+
+.wh-grid-compact {
+  grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+}
+
+.wh-role-row,
+.wh-draft-pack-row {
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+
+.wh-card-fx-box {
+  gap: 6px;
+  padding: 7px 9px 8px;
+}
+
+.wh-fx-tier {
+  display: flex;
+  flex-direction: column;
+  gap: 3.5px;
+}
+
+.wh-fx-tier + .wh-fx-tier {
+  padding-top: 5px;
+  border-top: 1px dashed #dce4ea;
+}
+
+.wh-fx-inline-tier {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.wh-fx-desc {
+  font-size: 11px;
+  line-height: 1.42;
+  color: #3b4f5e;
+  font-weight: 500;
+  letter-spacing: 0.15px;
+}
+
+.wh-fx-desc-action {
+  color: #145359;
+}
+
+.wh-fx-act-cost {
+  color: #243746;
+}
+
+.wh-fx-clause.wh-fx-discount {
+  background: linear-gradient(180deg, #effaf5 0%, #dff5eb 100%);
+  border-color: #8fd4b9;
+  color: #095941;
+}
+
+.wh-fx-tier-action .wh-fx-action-row {
+  margin: 0 -3px;
+  padding: 3px 5px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(19, 135, 132, 0.1) 0%, rgba(19, 135, 132, 0.02) 90%);
+}
+
+/* 终局动态计分说明与封顶上限铭牌 */
+.wh-vp-corner.wh-vp-with-desc {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 4px;
+  margin-top: 1px;
+  border-top: 1px dashed #dce4ea;
+}
+
+.wh-vp-desc {
+  font-size: 10.5px;
+  line-height: 1.36;
+  color: #455968;
+  font-weight: 600;
+}
+
+.wh-vp-plaques-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.wh-vp-cap {
+  margin-left: 1px;
+  padding-left: 4px;
+  border-left: 1px solid rgba(255, 255, 255, 0.24);
+  color: #fde68a;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+/* 原著台词不常驻印在牌面，悬停插画窗或角色卡时平滑浮现 */
+.wh-card-quote-hover {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  padding: 5px 9px 5px 10px;
+  background: linear-gradient(180deg, rgba(13, 23, 32, 0.93) 0%, rgba(18, 32, 44, 0.95) 100%);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.wh-card:hover .wh-card-quote-hover {
+  opacity: 1;
+}
+
+.wh-card-quote-text {
+  border-left: 2px solid #46d6c9;
+  padding-left: 7px;
+  color: #e8f3f7;
+  font-size: 10.5px;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wh-role-card,
+.wh-talent-card {
+  overflow: visible;
+}
+
+.wh-role-top,
+.wh-talent-top {
+  border-radius: 11px 11px 0 0;
+}
+
+.wh-role-quote-popover {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: calc(100% + 6px);
+  z-index: 30;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(13, 23, 32, 0.95);
+  border: 1px solid #334e5e;
+  border-left: 3px solid #46d6c9;
+  color: #e8f3f7;
+  font-size: 10.5px;
+  line-height: 1.42;
+  font-weight: 500;
+  box-shadow: 0 8px 20px -6px rgba(11, 19, 24, 0.45);
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.wh-talent-card .wh-role-quote-popover {
+  border-left-color: #ec4899;
+}
+
+.wh-role-card:hover .wh-role-quote-popover,
+.wh-talent-card:hover .wh-role-quote-popover {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 个人面板标志减费角标与未激活常驻蓝牌提示点 */
+.wh-tag-discount-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 15px;
+  padding: 0 4px;
+  margin-left: 1px;
+  border-radius: 4px;
+  background: #d1fae5;
+  border: 1px solid #6ee7b7;
+  color: #065f46;
+  font-family: var(--wh-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.wh-ml-3 {
+  margin-left: 4px;
+}
+
+.wh-mini-card.wh-mc-blue {
+  position: relative;
+}
+
+.wh-blue-ready-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #06b6d4;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.28);
+}
+
+.wh-pill-quote-hint {
+  color: #526878;
+  background: #f4f8fa;
+  border-style: dashed;
+}
