@@ -1,5 +1,13 @@
 import { BALANCE_CONFIG } from '../data/balanceConfig'
-import { CARD_MAP, CARDS, ROLE_MAP, ROLES, TALENT_MAP, TALENTS } from '../data/cards'
+import {
+  CARD_MAP,
+  CARDS,
+  MEMORY_CHAPTERS,
+  ROLE_MAP,
+  ROLES,
+  TALENT_MAP,
+  TALENTS
+} from '../data/cards'
 import {
   AttributeKey,
   AutonomyPanelDef,
@@ -8,14 +16,17 @@ import {
   BalanceConfig,
   CardDef,
   CardTag,
+  DailyPlayerPoint,
   DeferredTask,
   EffectSpec,
   GameMode,
   GameState,
+  KeyMoment,
   MapNodeDef,
   MatchOptions,
   MilestoneDef,
   PaymentPlan,
+  PlayerMatchStats,
   PlayerState,
   ResourceKey,
   ScoreBreakdown,
@@ -50,6 +61,71 @@ const PRIORITY = {
 } as const
 
 type EffectSourceKind = 'card' | 'talent' | 'board' | 'role'
+
+function createEmptyStats(): PlayerMatchStats {
+  return {
+    actionsTaken: 0,
+    routeSteps: 0,
+    authoritySteps: 0,
+    chaosSteps: 0,
+    autonomyVisits: 0,
+    relationsBuilt: 0,
+    staminaSpent: 0,
+    sanityLost: 0,
+    madnessCount: 0
+  }
+}
+
+function ensureStatsMutable(state: GameState, playerId: string): PlayerMatchStats {
+  if (!state.playerStats) state.playerStats = {}
+  if (!state.playerStats[playerId]) {
+    state.playerStats[playerId] = createEmptyStats()
+  }
+  return state.playerStats[playerId]
+}
+
+function recordMomentMutable(
+  state: GameState,
+  playerId: string,
+  kind: KeyMoment['kind'],
+  text: string
+) {
+  if (!state.keyMoments) state.keyMoments = []
+  state.keyMoments.push({ day: state.day, playerId, kind, text })
+}
+
+function recordDailySnapshotMutable(
+  state: GameState,
+  config: BalanceConfig,
+  label: string
+) {
+  if (!state.dailySnapshots) state.dailySnapshots = []
+  const scores = calculateScores(state, config)
+  const scoreMap = new Map(scores.map((s) => [s.playerId, s.totalVp]))
+  const playersSnap: Record<string, DailyPlayerPoint> = {}
+  for (const p of state.players) {
+    playersSnap[p.id] = {
+      karma: scoreMap.get(p.id) ?? p.expValue,
+      expValue: p.expValue,
+      sanity: p.sanity,
+      bond: p.bond,
+      inPlayCount:
+        p.inPlayGreens.length + p.inPlayBlues.length + p.settledEvents.length
+    }
+  }
+  const existingIdx = state.dailySnapshots.findIndex((s) => s.label === label)
+  const snap = {
+    label,
+    day: state.day,
+    tracks: { ...state.tracks },
+    players: playersSnap
+  }
+  if (existingIdx >= 0) {
+    state.dailySnapshots[existingIdx] = snap
+  } else {
+    state.dailySnapshots.push(snap)
+  }
+}
 
 function createEmptyPlayer(
   id: string,
@@ -125,8 +201,14 @@ export function createDeckBoxGameState(
   config: BalanceConfig = BALANCE_CONFIG,
   options?: MatchOptions
 ): GameState {
+  const season1Keys = new Set(
+    MEMORY_CHAPTERS.filter((ch) => ch.group === 'season1').map((ch) => ch.key)
+  )
   const defaultMemories =
-    enabledMemoryIds ?? CARDS.filter((c) => c.pack === 'memory').map((c) => c.id)
+    enabledMemoryIds ??
+    CARDS.filter(
+      (c) => c.pack === 'memory' && Boolean(c.storyEpisode && season1Keys.has(c.storyEpisode))
+    ).map((c) => c.id)
   const dualRoleMode = Boolean(options?.dualRoleMode)
   const initExp =
     mode === 'solo'
@@ -176,7 +258,13 @@ export function createDeckBoxGameState(
     pendingPrompt: null,
     deferredQueue: [],
     logs: [],
-    escapeSucceeded: null
+    escapeSucceeded: null,
+    dailySnapshots: [],
+    playerStats:
+      mode === 'solo'
+        ? { p1: createEmptyStats() }
+        : { p1: createEmptyStats(), p2: createEmptyStats() },
+    keyMoments: []
   }
 }
 
@@ -751,6 +839,7 @@ export function confirmSetupSelection(
     const boughtSet = new Set(sel.boughtCardIds)
     const buyCost = sel.boughtCardIds.length * config.cardBuyCost
     p.resources.stamina -= buyCost
+    ensureStatsMutable(state, p.id).staminaSpent += buyCost
 
     for (const cid of p.draftedCards) {
       if (boughtSet.has(cid)) {
@@ -761,6 +850,12 @@ export function confirmSetupSelection(
     }
 
     const roleNames = chosenRoles.map((r) => `【${r.name}】`).join(' + ')
+    recordMomentMutable(
+      state,
+      p.id,
+      'role',
+      `作为 ${chosenRoles.map((r) => r.name).join(' · ')} 苏醒`
+    )
     state.logs.push(
       `${p.name} 选定 ${roleNames}，购入 ${sel.boughtCardIds.length} 张起始手牌，剩余体力 ${p.resources.stamina}`
     )
@@ -773,6 +868,7 @@ export function confirmSetupSelection(
   drainDeferredQueueMutable(state, config)
   if (state.pendingPrompt === null && state.deferredQueue.length === 0) {
     state.isSetupResolution = false
+    recordDailySnapshotMutable(state, config, '开局')
   }
   state.logs.push('第 1 天开始：进入日间阶段')
   return state
@@ -814,6 +910,7 @@ export function confirmMorningBuy(
     const boughtSet = new Set(p.morningSelection.boughtCardIds)
     const cost = p.morningSelection.boughtCardIds.length * config.cardBuyCost
     p.resources.stamina -= cost
+    ensureStatsMutable(state, p.id).staminaSpent += cost
     for (const cid of p.morningCandidates) {
       if (boughtSet.has(cid)) {
         p.hand.push(cid)
@@ -913,6 +1010,15 @@ function spendPlayerSanityMutable(
   if (amount <= 0) return
   const before = player.sanity
   player.sanity = Math.max(0, player.sanity - amount)
+  const lost = before - player.sanity
+  if (lost > 0) {
+    const st = ensureStatsMutable(state, player.id)
+    st.sanityLost += lost
+    if (before > 0 && player.sanity === 0) {
+      st.madnessCount += 1
+      recordMomentMutable(state, player.id, 'crisis', '理智归零，陷入疯狂状态')
+    }
+  }
   if (player.sanity < before && triggerRoleSanityLoss) {
     for (const { passive } of getPlayerPassiveEntries(player)) {
       if (passive.onSanityLostGainStamina) {
@@ -955,6 +1061,7 @@ function advanceAuthorityMutable(
     if (state.tracks.authority < config.authorityMax) {
       state.tracks.authority += 1
       player.expValue += 1
+      ensureStatsMutable(state, player.id).authoritySteps += 1
       state.logs.push(
         `${player.name} 推进 1 格【权限】（${state.tracks.authority}/${config.authorityMax}），实验价值 +1`
       )
@@ -974,6 +1081,7 @@ function advanceChaosMutable(
     if (state.tracks.chaos < config.chaosMax) {
       state.tracks.chaos += 1
       player.expValue += 1
+      ensureStatsMutable(state, player.id).chaosSteps += 1
       advancedAny = true
       state.logs.push(
         `${player.name} 推进 1 格【混乱】（${state.tracks.chaos}/${config.chaosMax}），实验价值 +1`
@@ -1034,10 +1142,24 @@ function lightSpecificMapNodeMutable(
     spendPlayerSanityMutable(state, player, sanityCost, true)
   }
 
+  const hadMidBefore =
+    node.ring === 2 &&
+    Object.entries(state.mapNodeOwners).some(
+      ([nid, oid]) =>
+        oid === player.id && config.mapNodes.find((n) => n.id === nid)?.ring === 2
+    )
+
   state.mapNodeOwners[nodeId] = player.id
+  if (node.ring === 2 && !hadMidBefore) {
+    recordMomentMutable(state, player.id, 'ring', `首次踏入中环 · ${node.name}`)
+  } else if (node.ring === 3) {
+    recordMomentMutable(state, player.id, 'ring', `突入核心中枢 · ${node.name}`)
+  }
+
   if (state.tracks.route < config.routeMax) {
     state.tracks.route += 1
     player.expValue += 1
+    ensureStatsMutable(state, player.id).routeSteps += 1
     state.logs.push(
       `${player.name} 点亮地图节点【${node.name}】，推进【路线】（${state.tracks.route}/${config.routeMax}），实验价值 +1`
     )
@@ -1076,6 +1198,15 @@ function placeFreeRelationSeatMutable(
   if (panelState.seats.length >= getPanelMaxSeats(panelDef, config)) return
 
   panelState.seats.push(player.id)
+  ensureStatsMutable(state, player.id).relationsBuilt += 1
+  recordMomentMutable(
+    state,
+    player.id,
+    'relation',
+    panelDef.category === 'person'
+      ? `与${panelDef.name}打好关系`
+      : `购买${panelDef.name}地图`
+  )
   if (panelState.cursorIndex < panelState.seats.length) {
     panelState.cursorIndex = panelState.seats.length
   }
@@ -1561,6 +1692,7 @@ function finalizeSingleDayActionIfIdleMutable(state: GameState) {
   }
 
   activePlayer.actionsTakenThisTurn += 1
+  ensureStatsMutable(state, activePlayer.id).actionsTaken += 1
 
   if (activePlayer.actionsTakenThisTurn >= 2) {
     activePlayer.actionsTakenThisTurn = 0
@@ -1726,6 +1858,7 @@ export function resolvePendingPrompt(
     if (state.pendingPrompt === null && state.deferredQueue.length === 0) {
       state.isSetupResolution = false
       state.activePlayerIndex = state.firstPlayerIndex
+      recordDailySnapshotMutable(state, config, '开局')
     }
     return state
   }
@@ -1783,6 +1916,10 @@ export function playHandCard(
   player.resources.stamina -= plan.stamina
   player.resources.psy -= plan.psy
   player.resources.trust -= plan.trust
+  ensureStatsMutable(state, player.id).staminaSpent += plan.stamina
+  if (card.cost >= 16 || (card.pack === 'memory' && card.vp)) {
+    recordMomentMutable(state, player.id, 'memory', `打出【${card.name}】`)
+  }
 
   // 2. 先将卡牌从手牌移入对应区域（严格保证入场时序在结算效果与触发器之前）
   const handIdx = player.hand.indexOf(cardId)
@@ -2110,6 +2247,7 @@ export function visitAutonomyPanel(
   }
 
   player.autonomyUsedToday += 1
+  ensureStatsMutable(state, player.id).autonomyVisits += 1
   panelState.visitedTodayBy = player.id
 
   // C12 等外围访问游标偏移加成（最高不超过下标 6）
@@ -2217,6 +2355,15 @@ export function buildAutonomyRelation(
   }
 
   panelState.seats.push(player.id)
+  ensureStatsMutable(state, player.id).relationsBuilt += 1
+  recordMomentMutable(
+    state,
+    player.id,
+    'relation',
+    panelDef.category === 'person'
+      ? `与${panelDef.name}打好关系`
+      : `购买${panelDef.name}地图`
+  )
   if (panelState.cursorIndex < panelState.seats.length) {
     panelState.cursorIndex = panelState.seats.length
   }
@@ -2338,6 +2485,7 @@ export function executeStandardAction(
   } else if (actionKey === 'act_cute') {
     if (player.resources.stamina < cost) return state
     player.resources.stamina -= cost
+    ensureStatsMutable(state, player.id).staminaSpent += cost
     player.attributes.freedom += sa.actCuteFreedomGain
     state.logs.push(
       `${player.name} 执行标准行动【卖萌】，消耗 ${cost} 点体力，自由 +${sa.actCuteFreedomGain}`
@@ -2346,6 +2494,7 @@ export function executeStandardAction(
     if (player.resources.stamina < cost) return state
     if (player.sanity >= config.maxSanity) return state
     player.resources.stamina -= cost
+    ensureStatsMutable(state, player.id).staminaSpent += cost
     player.sanity = Math.min(config.maxSanity, player.sanity + sa.meditateSanityGain)
     state.logs.push(
       `${player.name} 执行标准行动【冥想】，消耗 ${cost} 点体力，理智恢复至 ${player.sanity}`
@@ -2354,6 +2503,7 @@ export function executeStandardAction(
     if (player.resources.stamina < cost) return state
     if (state.tracks.authority >= config.authorityMax) return state
     player.resources.stamina -= cost
+    ensureStatsMutable(state, player.id).staminaSpent += cost
     state.logs.push(`${player.name} 执行标准行动【配合实验】`)
     advanceAuthorityMutable(state, player, 1, config)
   } else if (actionKey === 'scout_route') {
@@ -2361,6 +2511,7 @@ export function executeStandardAction(
     const validNodes = getValidNextMapNodes(state, player, config)
     if (validNodes.length === 0) return state
     player.resources.stamina -= cost
+    ensureStatsMutable(state, player.id).staminaSpent += cost
     state.logs.push(`${player.name} 执行标准行动【侦查路线】`)
     if (options?.targetNodeId && validNodes.some((n) => n.id === options.targetNodeId)) {
       lightSpecificMapNodeMutable(state, player, options.targetNodeId, config)
@@ -2376,6 +2527,7 @@ export function executeStandardAction(
     if (player.resources.stamina < cost) return state
     if (state.tracks.chaos >= config.chaosMax) return state
     player.resources.stamina -= cost
+    ensureStatsMutable(state, player.id).staminaSpent += cost
     state.logs.push(`${player.name} 执行标准行动【蓄意破坏】`)
     advanceChaosMutable(state, player, 1, config)
   }
@@ -2504,7 +2656,9 @@ export function claimMilestone(
   }
 
   player.resources.stamina -= config.milestoneClaimStaminaCost
+  ensureStatsMutable(state, player.id).staminaSpent += config.milestoneClaimStaminaCost
   state.claimedMilestones.push({ milestoneId, playerId: player.id })
+  recordMomentMutable(state, player.id, 'milestone', `宣告里程碑【${mDef.name}】`)
   state.logs.push(`${player.name} 宣告锁定里程碑【${mDef.name}】`)
 
   finalizeSingleDayActionIfIdleMutable(state)
@@ -2545,7 +2699,9 @@ export function fundAward(
   if (player.resources.stamina < cost) return state
 
   player.resources.stamina -= cost
+  ensureStatsMutable(state, player.id).staminaSpent += cost
   state.fundedAwards.push({ awardId, fundedByPlayerId: player.id })
+  recordMomentMutable(state, player.id, 'award', `开启奖项【${aDef.name}】`)
   state.logs.push(`${player.name} 花 ${cost} 点体力开启奖项【${aDef.name}】`)
 
   finalizeSingleDayActionIfIdleMutable(state)
@@ -2580,6 +2736,8 @@ export function passDayAction(
 }
 
 function runNightPhaseMutable(state: GameState, config: BalanceConfig) {
+  recordDailySnapshotMutable(state, config, `D${state.day}`)
+
   const allTracksMax =
     state.tracks.route >= config.routeMax &&
     state.tracks.authority >= config.authorityMax &&
@@ -2588,6 +2746,9 @@ function runNightPhaseMutable(state: GameState, config: BalanceConfig) {
   if (allTracksMax) {
     state.phase = 'game_over'
     state.escapeSucceeded = true
+    for (const p of state.players) {
+      recordMomentMutable(state, p.id, 'escape', '三轨全满，冲破圣心医院封锁')
+    }
     state.logs.push(
       `第 ${state.day} 天入夜：路线、权限、混乱三根进度条全部推满，成功逃离圣心医院`
     )
@@ -2597,6 +2758,7 @@ function runNightPhaseMutable(state: GameState, config: BalanceConfig) {
   if (state.mode === 'solo' && state.day >= config.soloMaxDays) {
     state.phase = 'game_over'
     state.escapeSucceeded = false
+    recordMomentMutable(state, state.players[0].id, 'crisis', '封锁合拢，未能在时限内逃离')
     state.logs.push(
       `第 ${state.day} 天入夜：已达规定天数上限仍未推满全部进度条，越狱失败`
     )

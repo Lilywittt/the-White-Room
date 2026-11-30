@@ -6,9 +6,13 @@ Desktop.ini
 # Local reference source checkout & internal archives
 竞品调研/terraforming-mars/
 美术资产与规范/原主美对照归档/
+美术资产与规范/旧版归档/
 数值与单卡设计/00_系统策划派单与三线协作总表.md
 
 # Prototype build & dependencies
 demo/node_modules/
 demo/dist/
+godot/.godot/
+godot/build/
 *.tsbuildinfo
+__pycache__/

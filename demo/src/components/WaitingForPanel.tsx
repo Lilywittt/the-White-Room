@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { CARD_MAP } from '../data/cards'
 import {
   canActivateBlueCard,
@@ -158,6 +158,18 @@ export const WaitingForPanel: React.FC<{
   const [promptMultiIds, setPromptMultiIds] = useState<string[]>([])
   const [promptSingleId, setPromptSingleId] = useState<string | null>(null)
   const [burstAmount, setBurstAmount] = useState<number>(1)
+  const lastTurnResetKeyRef = useRef<string>('')
+  const wfCardRef = useRef<HTMLElement | null>(null)
+
+  // 当决策区切换阶段或弹出衍生子步骤且顶部标题栏滑入吸顶条下方时，自动微调避让吸顶栏
+  useEffect(() => {
+    const el = wfCardRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    if (rect.top < 74) {
+      window.scrollBy({ top: rect.top - 82, behavior: 'instant' as ScrollBehavior })
+    }
+  }, [state.phase, state.day, state.pendingPrompt?.kind, state.activePlayerIndex, selectedCategory])
 
   // 双人隐私遮罩交接检测
   useEffect(() => {
@@ -665,28 +677,49 @@ export const WaitingForPanel: React.FC<{
       title: '舍弃手牌'
     })
   }
+  const allTracksMax =
+    state.tracks.route >= config.routeMax &&
+    state.tracks.authority >= config.authorityMax &&
+    state.tracks.chaos >= config.chaosMax
+
   availableCategories.push({
     key: 'pass_day',
-    title: '结束今日'
+    title: allTracksMax ? '结束今日 · 越狱结算' : '结束今日'
   })
 
-  // 自动校准默认选中的单选大类与子项（复刻殖民火星 OrOptions 智能跳过全禁用手牌逻辑）
+  // 自动校准默认选中的单选大类：每逢进入新一天或换手，强制脱离昨日残留的「结束今日」
   useEffect(() => {
     if (state.phase !== 'day_action' || state.pendingPrompt !== null) return
+    const turnKey = `${state.day}:${state.phase}:${state.activePlayerIndex}`
+    const isFreshTurn = lastTurnResetKeyRef.current !== turnKey
+    if (isFreshTurn) {
+      lastTurnResetKeyRef.current = turnKey
+    }
     const exists = availableCategories.some((c) => c.key === selectedCategory)
     const onlyDisabledPlay =
       selectedCategory === 'play_card' &&
       playableHandIds.length === 0 &&
       availableCategories.length > 1
-    if (!exists || onlyDisabledPlay) {
+    const stuckOnPassFromPrevDay =
+      isFreshTurn &&
+      selectedCategory === 'pass_day' &&
+      availableCategories.some(
+        (c) =>
+          c.key !== 'pass_day' &&
+          (c.key !== 'play_card' || playableHandIds.length > 0)
+      )
+
+    if (!exists || onlyDisabledPlay || stuckOnPassFromPrevDay) {
       const preferred =
         playableHandIds.length > 0
           ? 'play_card'
-          : availableCategories.find((c) => c.key !== 'play_card')?.key ??
-            'pass_day'
+          : availableCategories.find(
+              (c) => c.key !== 'play_card' && c.key !== 'pass_day'
+            )?.key ?? 'pass_day'
       setSelectedCategory(preferred)
     }
   }, [
+    state.day,
     state.phase,
     state.pendingPrompt,
     state.activePlayerIndex,
@@ -815,7 +848,7 @@ export const WaitingForPanel: React.FC<{
   // 双人同屏隐私遮罩交接保护
   if (state.mode === 'pvp' && privacyShield && shieldUnlockedFor !== decidingPlayer.id) {
     return (
-      <section className={`wh-wf-card wh-wf-border-${decidingPlayer.color}`}>
+      <section ref={wfCardRef} className={`wh-wf-card wh-wf-border-${decidingPlayer.color}`}>
         <div className="wh-wf-handover">
           <span className={`wh-player-pill wh-pill-${decidingPlayer.color}`}>
             {decidingPlayer.name}
@@ -845,7 +878,7 @@ export const WaitingForPanel: React.FC<{
   // ==================== 1. 晨间轮抽阶段（原地展示，不遮挡左侧版图与上方个人面板） ====================
   if (state.phase === 'morning_draft') {
     return (
-      <section className={`wh-wf-card wh-wf-border-${decidingPlayer.color}`}>
+      <section ref={wfCardRef} className={`wh-wf-card wh-wf-border-${decidingPlayer.color}`}>
         <div className="wh-wf-header">
           <div className="wh-wf-hdr-left">
             <span className={`wh-player-pill wh-pill-${decidingPlayer.color}`}>
@@ -908,7 +941,7 @@ export const WaitingForPanel: React.FC<{
       morningBuyIds.length === decidingPlayer.morningCandidates.length
 
     return (
-      <section className={`wh-wf-card wh-wf-border-${decidingPlayer.color}`}>
+      <section ref={wfCardRef} className={`wh-wf-card wh-wf-border-${decidingPlayer.color}`}>
         <div className="wh-wf-header">
           <div className="wh-wf-hdr-left">
             <span className={`wh-player-pill wh-pill-${decidingPlayer.color}`}>
@@ -980,7 +1013,7 @@ export const WaitingForPanel: React.FC<{
     const prompt = state.pendingPrompt
 
     return (
-      <section className={`wh-wf-card wh-wf-border-${decidingPlayer.color}`}>
+      <section ref={wfCardRef} className={`wh-wf-card wh-wf-border-${decidingPlayer.color}`}>
         <div className="wh-wf-header">
           <div className="wh-wf-hdr-left">
             <span className={`wh-player-pill wh-pill-${decidingPlayer.color}`}>
@@ -1008,6 +1041,8 @@ export const WaitingForPanel: React.FC<{
                   const node = config.mapNodes.find((n) => n.id === nid)
                   if (!node) return null
                   const sanCost = getMapNodeSanityCost(state, node, config)
+                  const ringLbl =
+                    node.ring === 3 ? '中枢' : node.ring === 2 ? '中环' : '外环'
                   return (
                     <button
                       key={nid}
@@ -1017,6 +1052,9 @@ export const WaitingForPanel: React.FC<{
                         onResolvePrompt({ kind: 'select_map_node', nodeId: nid })
                       }
                     >
+                      <span className={`wh-node-ring-tag wh-nrt-${node.ring}`}>
+                        {ringLbl}
+                      </span>
                       <span className="wh-wf-node-name">{node.name}</span>
                       {sanCost > 0 && (
                         <span className="wh-fx-token wh-fx-neg">
@@ -1380,7 +1418,7 @@ export const WaitingForPanel: React.FC<{
       : null
 
   return (
-    <section className={`wh-wf-card wh-wf-border-${activePlayer.color}`}>
+    <section ref={wfCardRef} className={`wh-wf-card wh-wf-border-${activePlayer.color}`}>
       <div className="wh-wf-header">
         <div className="wh-wf-hdr-left">
           <span className={`wh-player-pill wh-pill-${activePlayer.color}`}>
@@ -1850,10 +1888,10 @@ export const WaitingForPanel: React.FC<{
                     <div className="wh-wf-submit-row">
                       <button
                         type="button"
-                        className="wh-btn wh-btn-slate"
+                        className={`wh-btn ${allTracksMax ? 'wh-btn-primary' : 'wh-btn-slate'}`}
                         onClick={onPassDay}
                       >
-                        结束今日
+                        {allTracksMax ? '结束今日 · 越狱结算' : '结束今日'}
                       </button>
                     </div>
                   )}

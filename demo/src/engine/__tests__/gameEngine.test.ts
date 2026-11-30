@@ -8,6 +8,7 @@ import {
   calculateScores,
   confirmMorningBuy,
   confirmSetupSelection,
+  createDeckBoxGameState,
   executeStandardAction,
   getValidNextMapNodes,
   passDayAction,
@@ -52,30 +53,44 @@ function autoResolveSetupPrompts(initialState: ReturnType<typeof startMatch>) {
   return state
 }
 
-describe('白屋硬核模式 v0.2 核心状态机与 v1.2 正式卡池单元测试', () => {
-  it('正式卡池与牌盒配置：6+2 角色、14 天赋、90 张核心卡（36 基础 + 54 记忆）结构与洗牌准确', () => {
+describe('白屋硬核模式 v0.2 核心状态机与 v3.0 模块化卡池单元测试', () => {
+  it('正式卡池与牌盒配置：6+2 角色、14 天赋、148 张模块化卡池（60 基础 + 48 第一卷六幕 + 40 四套扩展）结构与洗牌准确', () => {
     expect(ROLES.filter((r) => r.isCoreTestRole).length).toBe(6)
     expect(ROLES.length).toBe(8)
     expect(TALENTS.length).toBe(14)
-    expect(CARDS.length).toBe(90)
+    expect(CARDS.length).toBe(148)
 
     const baseCards = CARDS.filter((c) => c.pack === 'base')
     const memCards = CARDS.filter((c) => c.pack === 'memory')
-    expect(baseCards.length).toBe(36)
-    expect(memCards.length).toBe(54)
-    expect(CARDS.filter((c) => c.type === 'green').length).toBe(45)
-    expect(CARDS.filter((c) => c.type === 'blue').length).toBe(27)
-    expect(CARDS.filter((c) => c.type === 'red').length).toBe(18)
+    const s1Cards = memCards.filter((c) => c.storyEpisode?.startsWith('Episode-'))
+    const extCards = memCards.filter((c) => !c.storyEpisode?.startsWith('Episode-'))
+    expect(baseCards.length).toBe(60)
+    expect(memCards.length).toBe(88)
+    expect(s1Cards.length).toBe(48)
+    expect(extCards.length).toBe(40)
+    expect(CARDS.filter((c) => c.type === 'green').length).toBe(74)
+    expect(CARDS.filter((c) => c.type === 'blue').length).toBe(44)
+    expect(CARDS.filter((c) => c.type === 'red').length).toBe(30)
+
+    const defaultBox = createDeckBoxGameState('solo')
+    expect(defaultBox.enabledMemoryIds.length).toBe(48)
 
     const sNoMem = startMatch('solo', [], 42)
-    expect(sNoMem.players[0].draftedCards.length + sNoMem.drawPile.length).toBe(36)
+    expect(sNoMem.players[0].draftedCards.length + sNoMem.drawPile.length).toBe(60)
 
     const ep1Ids = memCards
       .filter((c) => c.storyEpisode === 'Episode-01')
       .map((c) => c.id)
-    expect(ep1Ids.length).toBe(6)
+    expect(ep1Ids.length).toBe(8)
     const sEp1 = startMatch('solo', ep1Ids, 42)
-    expect(sEp1.players[0].draftedCards.length + sEp1.drawPile.length).toBe(36 + 6)
+    expect(sEp1.players[0].draftedCards.length + sEp1.drawPile.length).toBe(60 + 8)
+
+    const s2Ids = memCards
+      .filter((c) => c.storyEpisode === 'S2-穹窿')
+      .map((c) => c.id)
+    expect(s2Ids.length).toBe(10)
+    const sS2 = startMatch('solo', s2Ids, 42)
+    expect(sS2.players[0].draftedCards.length + sS2.drawPile.length).toBe(60 + 10)
   })
 
   it('双人对战：完整跑通 5x2 手牌轮抽 -> 4 天赋轮抽 -> 4 角色轮抽 -> 开局选配与首日初始机会发放', () => {

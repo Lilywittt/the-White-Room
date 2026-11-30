@@ -1,0 +1,499 @@
+class_name AutonomyMatSlot
+extends Control
+
+## 《白屋 · 逃离圣心医院》外围话事人与特殊地点实体档案卡槽
+## 尺寸 186x96：左上核心产出图标 + 原生名，右上 1~2 枚常驻菱形席位槽，下半部 7 格递进轨道 + Tween 白色游标滑块
+
+signal mat_clicked(panel_id: String, global_rect: Rect2)
+signal mat_hovered(panel_id: String, hovered: bool)
+
+const DEFAULT_SIZE := Vector2(186.0, 96.0)
+const TRACK_STEPS := 7
+const GameDBType := preload("res://scripts/core/game_db.gd")
+const SfxType := preload("res://scripts/fx/procedural_audio.gd")
+
+var _cached_db: GameDBType
+var _cached_sfx: SfxType
+
+func _db() -> GameDBType:
+	if _cached_db != null and is_instance_valid(_cached_db):
+		return _cached_db
+	var ml := Engine.get_main_loop()
+	if ml is SceneTree:
+		_cached_db = (ml as SceneTree).root.get_node_or_null("GameDB") as GameDBType
+	return _cached_db
+
+func _sfx() -> SfxType:
+	if _cached_sfx != null and is_instance_valid(_cached_sfx):
+		return _cached_sfx
+	var ml := Engine.get_main_loop()
+	if ml is SceneTree:
+		_cached_sfx = (ml as SceneTree).root.get_node_or_null("Sfx") as SfxType
+	return _cached_sfx
+
+const PANEL_ACCENTS := {
+	"nurse": {"accent": Color("#d97706"), "hdr_bg": Color("#fcf5e5"), "seat_tint": Color("#faefd4")},
+	"kishimoto": {"accent": Color("#7c3aed"), "hdr_bg": Color("#f3effc"), "seat_tint": Color("#eae3fa")},
+	"yangdai": {"accent": Color("#0891b2"), "hdr_bg": Color("#eaf6f9"), "seat_tint": Color("#dbf0f5")},
+	"liulan": {"accent": Color("#e11d48"), "hdr_bg": Color("#fcefef"), "seat_tint": Color("#f9dfe4")},
+	"teacher_ye": {"accent": Color("#334155"), "hdr_bg": Color("#edf2f6"), "seat_tint": Color("#e1e8ef")},
+	"sky_tree": {"accent": Color("#0d9488"), "hdr_bg": Color("#e9f7f5"), "seat_tint": Color("#d8f1ed")},
+	"wooden_cabin": {"accent": Color("#475569"), "hdr_bg": Color("#eff3f6"), "seat_tint": Color("#e3e9ee")}
+}
+
+const COL_P1_MAIN := Color("#118480")
+const COL_P1_LIGHT := Color("#5eead4")
+const COL_P2_MAIN := Color("#d97706")
+const COL_P2_LIGHT := Color("#fde68a")
+
+var _panel_data: Dictionary = {}
+var _panel_id: String = ""
+var _panel_name: String = ""
+var _max_seats: int = 2
+var _track_values: Array[int] = [1, 2, 3, 4, 5, 6, 7]
+var _reward_type: String = "stamina"
+
+var _seats: Array[String] = []
+var _cursor_index: int = 1
+var _cursor_bonus: int = 0
+var _visual_cursor_pos: float = 1.0
+var _visited_today_by: String = ""
+
+var _highlight_mode: String = "none" # "none" | "selectable" | "hover" | "drag_hover" | "selected"
+var _hovered: bool = false
+var _anim_time: float = 0.0
+var _cursor_tween: Tween
+
+func _init() -> void:
+	custom_minimum_size = DEFAULT_SIZE
+	size = DEFAULT_SIZE
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	clip_contents = false
+
+func _ready() -> void:
+	mouse_entered.connect(_on_mouse_entered)
+	mouse_exited.connect(_on_mouse_exited)
+	set_process(true)
+	queue_redraw()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		queue_redraw()
+
+func _process(delta: float) -> void:
+	_anim_time += delta
+	if is_visible_in_tree() and (_highlight_mode != "none" or _hovered or _visited_today_by != ""):
+		queue_redraw()
+
+# ==================== 公共装配与状态更新接口 ====================
+
+func setup_panel(panel_or_id: Variant, state_info: Dictionary = {}) -> void:
+	if typeof(panel_or_id) == TYPE_STRING:
+		var pid := String(panel_or_id)
+		_panel_data = _db().panels_by_id.get(pid, {"id": pid, "name": pid}).duplicate(false)
+	elif typeof(panel_or_id) == TYPE_DICTIONARY:
+		var pd: Dictionary = panel_or_id
+		var pid2 := String(pd.get("id", ""))
+		if pd.size() <= 2 and pid2 != "" and _db().panels_by_id.has(pid2):
+			_panel_data = _db().panels_by_id[pid2].duplicate(false)
+		else:
+			_panel_data = pd.duplicate(false)
+
+	_panel_id = String(_panel_data.get("id", ""))
+	_panel_name = String(_panel_data.get("name", _panel_id)).replace(String.chr(0xFF1B), "，").replace(String.chr(0x003B), "，")
+	_max_seats = clampi(int(_panel_data.get("maxSeats", 2)), 1, 2)
+	_reward_type = String(_panel_data.get("trackRewardType", "stamina"))
+
+	_track_values.clear()
+	var raw_vals: Array = _panel_data.get("trackValues", [1, 2, 3, 4, 5, 6, 7])
+	for i in range(TRACK_STEPS):
+		if i < raw_vals.size():
+			_track_values.append(int(raw_vals[i]))
+		else:
+			_track_values.append(i + 1)
+
+	var init_cur := clampi(int(_panel_data.get("initialCursor", 1)), 0, TRACK_STEPS - 1)
+	_cursor_index = init_cur
+	_visual_cursor_pos = float(init_cur)
+
+	if not state_info.is_empty():
+		var raw_seats: Array = state_info.get("seats", [])
+		var cur_idx := int(state_info.get("cursor_index", state_info.get("cursorIndex", init_cur)))
+		var vis_by := String(state_info.get("visited_today_by", state_info.get("visitedTodayBy", "")))
+		var cur_bon := int(state_info.get("cursor_bonus", 0))
+		var do_anim := bool(state_info.get("animate", false))
+		update_state(raw_seats, cur_idx, vis_by, cur_bon, do_anim)
+	else:
+		_refresh_tooltip()
+		queue_redraw()
+
+func update_state(seats: Array, cursor_index: int, visited_today_by: String = "", cursor_bonus: int = 0, animate: bool = true) -> void:
+	set_seats(seats)
+	_visited_today_by = visited_today_by
+	_cursor_bonus = cursor_bonus
+	set_cursor_index(cursor_index, animate)
+	_refresh_tooltip()
+	queue_redraw()
+
+func set_seats(seats: Array) -> void:
+	_seats.clear()
+	for s in seats:
+		_seats.append(String(s))
+	queue_redraw()
+
+func set_visited_today(visitor_id: String) -> void:
+	_visited_today_by = visitor_id
+	queue_redraw()
+
+func set_cursor_index(new_index: int, animate: bool = true) -> void:
+	var clamped := clampi(new_index, 0, TRACK_STEPS - 1)
+	var changed := (clamped != _cursor_index)
+	_cursor_index = clamped
+
+	if _cursor_tween != null and _cursor_tween.is_valid():
+		_cursor_tween.kill()
+
+	if animate and is_inside_tree() and absf(_visual_cursor_pos - float(clamped)) > 0.01:
+		if changed:
+			_sfx().play_cursor_tick()
+		var start_v := _visual_cursor_pos
+		_cursor_tween = create_tween()
+		_cursor_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_cursor_tween.tween_method(func(val: float) -> void:
+			_visual_cursor_pos = val
+			queue_redraw()
+		, start_v, float(clamped), 0.22)
+	else:
+		_visual_cursor_pos = float(clamped)
+		queue_redraw()
+
+func set_highlight(mode: String) -> void:
+	var norm := mode.strip_edges().to_lower()
+	if norm == "":
+		norm = "none"
+	if _highlight_mode == norm:
+		return
+	_highlight_mode = norm
+	queue_redraw()
+
+func get_highlight() -> String:
+	return _highlight_mode
+
+func get_center_global_pos() -> Vector2:
+	return get_global_transform() * (size * 0.5)
+
+func get_cursor_global_pos() -> Vector2:
+	var track_rect := _get_track_rect()
+	var cell_w := track_rect.size.x / float(TRACK_STEPS)
+	var cx := track_rect.position.x + (_visual_cursor_pos + 0.5) * cell_w
+	var cy := track_rect.position.y + track_rect.size.y * 0.5
+	return get_global_transform() * Vector2(cx, cy)
+
+func get_seat_global_pos(seat_index: int = 0) -> Vector2:
+	var centers := _get_seat_centers()
+	if centers.is_empty():
+		return get_center_global_pos()
+	var idx := clampi(seat_index, 0, centers.size() - 1)
+	return get_global_transform() * centers[idx]
+
+func get_panel_id() -> String:
+	return _panel_id
+
+func get_cursor_index() -> int:
+	return _cursor_index
+
+# ==================== 交互事件 ====================
+
+func _on_mouse_entered() -> void:
+	_hovered = true
+	_sfx().play_card_hover(0.05)
+	mat_hovered.emit(_panel_id, true)
+	queue_redraw()
+
+func _on_mouse_exited() -> void:
+	_hovered = false
+	mat_hovered.emit(_panel_id, false)
+	queue_redraw()
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			_sfx().play_button()
+			mat_clicked.emit(_panel_id, get_global_rect())
+			accept_event()
+
+func _refresh_tooltip() -> void:
+	if _panel_data.is_empty():
+		tooltip_text = ""
+		return
+	var cat_str := "话事人" if String(_panel_data.get("category", "person")) == "person" else "特殊地点"
+	var eff_idx := clampi(_cursor_index + _cursor_bonus, 0, TRACK_STEPS - 1)
+	var cur_val := _track_values[eff_idx] if eff_idx < _track_values.size() else 0
+	var quote := String(_panel_data.get("visitQuote", "")).replace(String.chr(0xFF1B), "，").replace(String.chr(0x003B), "，")
+	var reward_lbl := _describe_track_unit(cur_val)
+	var lines: Array[String] = [
+		_panel_name + " · " + cat_str,
+		"当前游标收获：" + reward_lbl,
+		"常驻席位：" + str(_seats.size()) + " / " + str(_max_seats)
+	]
+	if quote != "":
+		lines.append("「" + quote + "」")
+	tooltip_text = "\n".join(lines)
+
+func _describe_track_unit(val: int) -> String:
+	match _reward_type:
+		"draw":
+			return "摸 " + str(val) + " 张牌"
+		"salvage":
+			return "从弃牌堆翻 " + str(val) + " 张选 1 张拿回手牌"
+		_:
+			return _db().res_label(_reward_type) + " +" + str(val)
+
+# ==================== 实体卡垫绘制 ====================
+
+func _get_track_rect() -> Rect2:
+	return Rect2(7.0, 46.0, size.x - 14.0, maxf(36.0, size.y - 54.0))
+
+func _get_seat_centers() -> Array[Vector2]:
+	var res: Array[Vector2] = []
+	var right_x := size.x - 18.0
+	var cy := 22.0
+	for i in range(_max_seats):
+		res.push_front(Vector2(right_x - float(i) * 24.0, cy))
+	return res
+
+func _get_core_icon() -> Texture2D:
+	match _panel_id:
+		"nurse": return _db().get_res_icon("stamina")
+		"kishimoto": return _db().get_res_icon("psy")
+		"yangdai": return _db().get_res_icon("trust")
+		"liulan": return _db().get_res_icon("hazard")
+		"teacher_ye": return _db().get_res_icon("card")
+		"sky_tree": return _db().get_res_icon("sanity")
+		"wooden_cabin": return _db().get_tag_icon("truth")
+	match _reward_type:
+		"draw": return _db().get_res_icon("card")
+		"salvage": return _db().get_res_icon("discard")
+		_: return _db().get_res_icon(_reward_type)
+
+func _draw() -> void:
+	if _db() == null:
+		return
+	var w := size.x
+	var h := size.y
+	var r := 8.0
+
+	var p_style: Dictionary = PANEL_ACCENTS.get(_panel_id, PANEL_ACCENTS["nurse"])
+	var accent: Color = p_style["accent"]
+	var hdr_bg: Color = p_style["hdr_bg"]
+	var seat_tint: Color = p_style["seat_tint"]
+
+	var is_drag_hi := (_highlight_mode == "drag_hover" or _highlight_mode == "target")
+	var is_sel_hi := (_highlight_mode == "selected")
+	var is_pulse_hi := (_highlight_mode == "selectable")
+	var pulse := 0.5 + 0.5 * sin(_anim_time * 4.5)
+
+	# 1. 外围高亮光晕 + 立体阴影 + 卡槽冷瓷底板
+	if is_drag_hi or is_sel_hi:
+		_draw_rrect_filled(Rect2(-3.0, -3.0, w + 6.0, h + 6.0), r + 2.5, Color("#10b981" if is_drag_hi else "#22b8cf", 0.34))
+	elif is_pulse_hi:
+		_draw_rrect_filled(Rect2(-2.5, -2.5, w + 5.0, h + 5.0), r + 2.0, Color("#138784", 0.14 + 0.18 * pulse))
+
+	if _hovered or is_drag_hi:
+		_draw_rrect_filled(Rect2(2.0, 6.0, w, h), r + 1.0, Color(0.04, 0.08, 0.12, 0.16))
+	else:
+		_draw_rrect_filled(Rect2(1.0, 3.0, w, h), r, Color(0.04, 0.08, 0.12, 0.11))
+
+	_draw_rrect_filled(Rect2(0.0, 2.0, w, h), r, Color("#b6c6d4"))
+	_draw_rrect_filled(Rect2(0.0, 0.0, w, h), r, Color("#f7fafc"))
+
+	# 顶部色带与左侧标志性色边
+	_draw_rrect_filled(Rect2(1.0, 1.0, w - 2.0, 40.0), r - 1.0, hdr_bg)
+	draw_rect(Rect2(1.0, 26.0, w - 2.0, 15.0), hdr_bg)
+	_draw_rrect_filled(Rect2(1.5, 2.0, 4.0, 37.0), 2.0, accent)
+	draw_line(Vector2(6.0, 1.2), Vector2(w - 6.0, 1.2), Color(1, 1, 1, 0.92), 1.2)
+	draw_line(Vector2(4.0, 41.0), Vector2(w - 4.0, 41.0), Color("#cbd8e3"), 1.0)
+
+	# 2. 左上：核心产出矢量图标 + 原生名称
+	var emblem_tex := _get_core_icon()
+	if emblem_tex != null:
+		draw_texture_rect(emblem_tex, Rect2(10.0, 11.0, 21.0, 21.0), false)
+
+	if _db().font_bold != null and _panel_name != "":
+		draw_string(
+			_db().font_bold,
+			Vector2(35.0, 27.0),
+			_panel_name,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			86.0,
+			14,
+			Color("#111c24")
+		)
+
+	# 今日已被访问小指示标（纯灯光色标）
+	var led_pos := Vector2(w - 24.0 * float(_max_seats) - 18.0, 22.0)
+	if _visited_today_by != "":
+		var v_low := _visited_today_by.to_lower()
+		var v_col := COL_P2_MAIN if (v_low.find("2") >= 0 or v_low == "pink" or v_low == "amber") else COL_P1_MAIN
+		var v_light := COL_P2_LIGHT if v_col == COL_P2_MAIN else COL_P1_LIGHT
+		draw_circle(led_pos, 6.2, Color(v_col.r, v_col.g, v_col.b, 0.25 + 0.15 * pulse))
+		draw_circle(led_pos, 4.0, v_col)
+		draw_circle(led_pos + Vector2(-1.0, -1.0), 1.4, v_light)
+	else:
+		draw_circle(led_pos, 3.4, Color("#cbd5e1"))
+		draw_arc(led_pos, 3.4, 0.0, TAU, 16, Color("#94a3b8"), 1.0, true)
+
+	# 3. 右上：1~2 枚常驻菱形席位槽（入驻画玩家色标，空位画虚线菱形）
+	var seat_centers := _get_seat_centers()
+	for s_idx in range(seat_centers.size()):
+		var sc := seat_centers[s_idx]
+		var occupied := s_idx < _seats.size() and _seats[s_idx] != ""
+		if occupied:
+			_draw_occupied_diamond(sc, 9.5, _seats[s_idx])
+		else:
+			_draw_empty_dashed_diamond(sc, 9.2)
+
+	# 4. 下半部：7 格递进轨道 + 平滑 Tween 白色 cursor 游标滑块
+	var track_rect := _get_track_rect()
+	_draw_rrect_filled(track_rect, 6.0, Color("#e2eaf2"))
+	_draw_rrect_stroke(track_rect, 6.0, Color("#c0cfdc"), 1.0)
+
+	var cell_w := track_rect.size.x / float(TRACK_STEPS)
+	var eff_idx := clampi(_cursor_index + _cursor_bonus, 0, TRACK_STEPS - 1)
+
+	for idx in range(TRACK_STEPS):
+		var cell_rect := Rect2(
+			track_rect.position.x + float(idx) * cell_w + 1.0,
+			track_rect.position.y + 1.5,
+			cell_w - 2.0,
+			track_rect.size.y - 3.0
+		)
+		if idx < _max_seats:
+			_draw_rrect_filled(cell_rect, 4.0, seat_tint)
+		if idx > 0:
+			var sep_x := track_rect.position.x + float(idx) * cell_w
+			draw_line(Vector2(sep_x, track_rect.position.y + 4.0), Vector2(sep_x, track_rect.end.y - 4.0), Color("#cbd8e4"), 1.0)
+
+	# 绘制白色实体游标滑块（位于数值下层衬托高对比读数 + 顶边游标卡扣）
+	var slider_x := track_rect.position.x + _visual_cursor_pos * cell_w + 1.5
+	var slider_rect := Rect2(slider_x, track_rect.position.y + 1.5, cell_w - 3.0, track_rect.size.y - 3.0)
+	_draw_rrect_filled(Rect2(slider_rect.position + Vector2(0.5, 2.0), slider_rect.size), 5.0, Color(0.05, 0.10, 0.16, 0.20))
+	_draw_rrect_filled(slider_rect, 5.0, Color("#ffffff"))
+	_draw_rrect_stroke(slider_rect, 5.0, Color("#0f1c26"), 1.6)
+	# 游标顶部石板定位栓
+	var notch_w := minf(10.0, slider_rect.size.x - 6.0)
+	_draw_rrect_filled(Rect2(slider_rect.position.x + (slider_rect.size.x - notch_w) * 0.5, slider_rect.position.y + 2.5, notch_w, 4.0), 1.5, accent)
+
+	# 若存在被动游标偏移加成，标示等效落点淡青框
+	if _cursor_bonus > 0 and eff_idx != _cursor_index:
+		var bon_rect := Rect2(
+			track_rect.position.x + float(eff_idx) * cell_w + 2.0,
+			track_rect.position.y + 2.0,
+			cell_w - 4.0,
+			track_rect.size.y - 4.0
+		)
+		_draw_rrect_stroke(bon_rect, 4.5, Color("#118480", 0.85), 1.4)
+
+	# 逐格绘制清晰产出纯数字
+	var fnt_num: Font = _db().font_num if _db().font_num != null else _db().font_bold
+	if fnt_num != null:
+		for idx in range(TRACK_STEPS):
+			var val_str := str(_track_values[idx])
+			var cx := track_rect.position.x + (float(idx) + 0.5) * cell_w
+			var is_cur := absf(float(idx) - _visual_cursor_pos) < 0.45
+			var fsz := 13 if is_cur else 11
+			var col := Color("#0f172a") if is_cur else (Color("#0f766e") if idx == eff_idx and _cursor_bonus > 0 else Color("#475569"))
+			var tsz := fnt_num.get_string_size(val_str, HORIZONTAL_ALIGNMENT_CENTER, -1, fsz)
+			var ty := track_rect.position.y + track_rect.size.y * 0.58 + float(fsz) * 0.32
+			draw_string(fnt_num, Vector2(cx - tsz.x * 0.5, ty), val_str, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, col)
+
+	# 5. 外框描边
+	var border_col := Color("#c2d0dc")
+	var border_w := 1.2
+	if is_drag_hi:
+		border_col = Color("#10b981")
+		border_w = 2.0
+	elif is_sel_hi:
+		border_col = Color("#118480")
+		border_w = 2.0
+	elif is_pulse_hi:
+		border_col = Color("#138784")
+		border_w = 1.7
+	elif _hovered:
+		border_col = Color("#22b8cf")
+		border_w = 1.6
+	_draw_rrect_stroke(Rect2(0.5, 0.5, w - 1.0, h - 1.0), r, border_col, border_w)
+
+func _draw_occupied_diamond(center: Vector2, rad: float, owner_key: String) -> void:
+	var low := owner_key.to_lower()
+	var is_p2 := (low.find("2") >= 0 or low == "amber" or low == "pink")
+	var c_main := COL_P2_MAIN if is_p2 else COL_P1_MAIN
+	var c_top := COL_P2_LIGHT if is_p2 else COL_P1_LIGHT
+	var c_dark := Color("#92400e") if is_p2 else Color("#0b5553")
+
+	var top := center + Vector2(0, -rad)
+	var right := center + Vector2(rad, 0)
+	var bottom := center + Vector2(0, rad)
+	var left := center + Vector2(-rad, 0)
+
+	# 亚克力切面立体菱形筹码
+	draw_colored_polygon(PackedVector2Array([top + Vector2(0, 1.5), right + Vector2(0, 1.5), bottom + Vector2(0, 1.5), left + Vector2(0, 1.5)]), Color(0, 0, 0, 0.16))
+	draw_colored_polygon(PackedVector2Array([top, right, bottom, left]), c_main)
+	draw_colored_polygon(PackedVector2Array([top, center, left]), c_top)
+	draw_colored_polygon(PackedVector2Array([right, bottom, center]), c_dark)
+	draw_polyline(PackedVector2Array([top, right, bottom, left, top]), Color("#0f1c26"), 1.35, true)
+
+func _draw_empty_dashed_diamond(center: Vector2, rad: float) -> void:
+	var top := center + Vector2(0, -rad)
+	var right := center + Vector2(rad, 0)
+	var bottom := center + Vector2(0, rad)
+	var left := center + Vector2(-rad, 0)
+
+	draw_colored_polygon(PackedVector2Array([top, right, bottom, left]), Color(1.0, 1.0, 1.0, 0.65))
+	var edges := [
+		[top, right],
+		[right, bottom],
+		[bottom, left],
+		[left, top]
+	]
+	var dash_col := Color("#6b8296", 0.85)
+	for edge in edges:
+		var a: Vector2 = edge[0]
+		var b: Vector2 = edge[1]
+		draw_line(a.lerp(b, 0.08), a.lerp(b, 0.42), dash_col, 1.3, true)
+		draw_line(a.lerp(b, 0.58), a.lerp(b, 0.92), dash_col, 1.3, true)
+
+func _build_rrect_pts(rect: Rect2, radius: float) -> PackedVector2Array:
+	var r := clampf(radius, 0.0, minf(rect.size.x, rect.size.y) * 0.5)
+	var pts := PackedVector2Array()
+	var segs := 4
+	var centers := [
+		Vector2(rect.end.x - r, rect.position.y + r),
+		Vector2(rect.end.x - r, rect.end.y - r),
+		Vector2(rect.position.x + r, rect.end.y - r),
+		Vector2(rect.position.x + r, rect.position.y + r)
+	]
+	var starts := [-PI * 0.5, 0.0, PI * 0.5, PI]
+	for ci in range(4):
+		var cp: Vector2 = centers[ci]
+		var a0: float = starts[ci]
+		for s in range(segs + 1):
+			var a := a0 + (PI * 0.5) * (float(s) / float(segs))
+			pts.append(cp + Vector2(cos(a), sin(a)) * r)
+	return pts
+
+func _draw_rrect_filled(rect: Rect2, radius: float, col: Color) -> void:
+	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+		return
+	var pts := _build_rrect_pts(rect, radius)
+	if pts.size() >= 3:
+		draw_colored_polygon(pts, col)
+
+func _draw_rrect_stroke(rect: Rect2, radius: float, col: Color, width: float) -> void:
+	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+		return
+	var pts := _build_rrect_pts(rect, radius)
+	if pts.size() >= 3:
+		pts.append(pts[0])
+		draw_polyline(pts, col, width, true)

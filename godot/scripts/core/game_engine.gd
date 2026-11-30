@@ -1,0 +1,4540 @@
+class_name WhiteRoomEngine
+extends RefCounted
+
+## 《白屋 · 逃离圣心医院》核心规则状态机与安全撤回引擎
+
+const ALL_ATTR_KEYS: Array[String] = [
+	"physique", "compute", "charm", "freedom", "perception", "scheme"
+]
+const ALL_RES_KEYS: Array[String] = [
+	"stamina", "psy", "trust", "opp", "clue", "hazard"
+]
+const ALL_TAG_KEYS: Array[String] = [
+	"psy", "trust", "clue", "scheme", "freedom", "sanity",
+	"truth", "bond", "outside", "place", "item", "event"
+]
+const STANDARD_ACTION_KEYS: Array[String] = [
+	"discard_card", "act_cute", "meditate", "cooperate_exp", "scout_route", "sabotage"
+]
+const HIDDEN_PROMPT_KINDS: Array[String] = [
+	"salvage_discard", "peek_two_pick_one", "peek_buy_top"
+]
+
+const PRIO_CHOOSE_EFFECT: int = 8
+const PRIO_BURST_RESOURCE: int = 9
+const PRIO_FREE_RELATION: int = 12
+const PRIO_SELECT_ITEM_TOKEN: int = 15
+const PRIO_LIGHT_MAP_NODE: int = 20
+const PRIO_LOOK_TOP_PICK_ONE: int = 22
+const PRIO_SALVAGE_DISCARD: int = 25
+const PRIO_DRAW_THEN_DISCARD: int = 30
+const PRIO_PEEK_TOP_BUY: int = 35
+const PRIO_RESET_PANEL_CURSOR: int = 50
+
+static var _fallback_db_loaded: bool = false
+static var _fb_balance: Dictionary = {}
+static var _fb_labels: Dictionary = {}
+static var _fb_memory_chapters: Array = []
+static var _fb_cards_list: Array = []
+static var _fb_cards_by_id: Dictionary = {}
+static var _fb_roles_list: Array = []
+static var _fb_roles_by_id: Dictionary = {}
+static var _fb_talents_list: Array = []
+static var _fb_talents_by_id: Dictionary = {}
+static var _fb_map_nodes_by_id: Dictionary = {}
+static var _fb_panels_by_id: Dictionary = {}
+static var _fb_milestones_by_id: Dictionary = {}
+static var _fb_awards_by_id: Dictionary = {}
+
+var state: Dictionary = {}
+var visual_events: Array[Dictionary] = []
+var max_undo_depth: int = 24
+var _undo_stack: Array[Dictionary] = []
+
+var _balance: Dictionary = {}
+var _labels: Dictionary = {}
+var _memory_chapters: Array = []
+var _cards_list: Array = []
+var _cards_by_id: Dictionary = {}
+var _roles_list: Array = []
+var _roles_by_id: Dictionary = {}
+var _talents_list: Array = []
+var _talents_by_id: Dictionary = {}
+var _map_nodes_by_id: Dictionary = {}
+var _panels_by_id: Dictionary = {}
+var _milestones_by_id: Dictionary = {}
+var _awards_by_id: Dictionary = {}
+
+
+class SeededRng extends RefCounted:
+	var rng_state: int = 0x6d2b79f5
+
+	func _init(seed_val: int) -> void:
+		rng_state = seed_val & 0xffffffff
+		if rng_state == 0:
+			rng_state = 0x6d2b79f5
+
+	func get_state() -> int:
+		return rng_state
+
+	static func _imul32(a: int, b: int) -> int:
+		var a_lo: int = a & 0xffff
+		var a_hi: int = (a >> 16) & 0xffff
+		var b_lo: int = b & 0xffff
+		var b_hi: int = (b >> 16) & 0xffff
+		return (a_lo * b_lo + (((a_hi * b_lo + a_lo * b_hi) & 0xffff) << 16)) & 0xffffffff
+
+	func next_float() -> float:
+		rng_state = (rng_state + 0x6d2b79f5) & 0xffffffff
+		var t: int = rng_state
+		t = _imul32(t ^ ((t >> 15) & 0x1ffff), t | 1)
+		t = (t ^ ((t + _imul32(t ^ ((t >> 7) & 0x1ffffff), t | 61)) & 0xffffffff)) & 0xffffffff
+		var out_u32: int = (t ^ ((t >> 14) & 0x3ffff)) & 0xffffffff
+		return float(out_u32) / 4294967296.0
+
+	func shuffle(items: Array) -> Array:
+		var arr: Array = items.duplicate()
+		var i: int = arr.size() - 1
+		while i > 0:
+			var j: int = int(floor(next_float() * float(i + 1)))
+			var tmp: Variant = arr[i]
+			arr[i] = arr[j]
+			arr[j] = tmp
+			i -= 1
+		return arr
+
+
+func _init() -> void:
+	_bind_database()
+	var init_s: Dictionary = _create_deck_box_state("solo", [], false, 20261130)
+	_set_state(init_s)
+
+
+func _bind_database() -> void:
+	var gdb: Node = null
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		var st: SceneTree = ml as SceneTree
+		if st.root != null:
+			gdb = st.root.get_node_or_null("GameDB")
+
+	if gdb != null and not gdb.get("cards_by_id").is_empty():
+		_balance = gdb.get("balance")
+		_labels = gdb.get("labels")
+		_memory_chapters = gdb.get("memory_chapters")
+		_cards_list = gdb.get("cards_list")
+		_cards_by_id = gdb.get("cards_by_id")
+		_roles_list = gdb.get("roles_list")
+		_roles_by_id = gdb.get("roles_by_id")
+		_talents_list = gdb.get("talents_list")
+		_talents_by_id = gdb.get("talents_by_id")
+		_map_nodes_by_id = gdb.get("map_nodes_by_id")
+		_panels_by_id = gdb.get("panels_by_id")
+		_milestones_by_id = gdb.get("milestones_by_id")
+		_awards_by_id = gdb.get("awards_by_id")
+		return
+
+	if not _fallback_db_loaded:
+		var path: String = "res://data/game_data.json"
+		var txt: String = FileAccess.get_file_as_string(path)
+		var parsed: Variant = JSON.parse_string(txt)
+		if typeof(parsed) == TYPE_DICTIONARY:
+			var raw: Dictionary = parsed
+			_fb_balance = raw.get("balanceConfig", {})
+			_fb_labels = raw.get("labels", {})
+			_fb_memory_chapters = raw.get("memoryChapters", [])
+			_fb_cards_list = raw.get("cards", [])
+			for c in _fb_cards_list:
+				_fb_cards_by_id[String(c["id"])] = c
+			_fb_roles_list = raw.get("roles", [])
+			for r in _fb_roles_list:
+				_fb_roles_by_id[String(r["id"])] = r
+			_fb_talents_list = raw.get("talents", [])
+			for t in _fb_talents_list:
+				_fb_talents_by_id[String(t["id"])] = t
+			for n in _fb_balance.get("mapNodes", []):
+				_fb_map_nodes_by_id[String(n["id"])] = n
+			for p in _fb_balance.get("autonomyPanels", []):
+				_fb_panels_by_id[String(p["id"])] = p
+			for m in _fb_balance.get("milestones", []):
+				_fb_milestones_by_id[String(m["id"])] = m
+			for a in _fb_balance.get("awards", []):
+				_fb_awards_by_id[String(a["id"])] = a
+			_fallback_db_loaded = true
+
+	_balance = _fb_balance
+	_labels = _fb_labels
+	_memory_chapters = _fb_memory_chapters
+	_cards_list = _fb_cards_list
+	_cards_by_id = _fb_cards_by_id
+	_roles_list = _fb_roles_list
+	_roles_by_id = _fb_roles_by_id
+	_talents_list = _fb_talents_list
+	_talents_by_id = _fb_talents_by_id
+	_map_nodes_by_id = _fb_map_nodes_by_id
+	_panels_by_id = _fb_panels_by_id
+	_milestones_by_id = _fb_milestones_by_id
+	_awards_by_id = _fb_awards_by_id
+
+
+# ==================== 视觉事件队列与状态同步 ====================
+
+func pop_visual_events() -> Array[Dictionary]:
+	var out: Array[Dictionary] = visual_events.duplicate(true)
+	visual_events.clear()
+	return out
+
+
+func _push_step_events(events: Array[Dictionary]) -> void:
+	for ev in events:
+		visual_events.append(ev)
+
+
+func _clone_canonical_player(p: Dictionary) -> Dictionary:
+	return {
+		"id": String(p["id"]),
+		"name": String(p["name"]),
+		"color": String(p["color"]),
+		"isAi": bool(p.get("isAi", false)),
+		"roleId": p["roleId"],
+		"roleIds": (p["roleIds"] as Array).duplicate(),
+		"talentIds": (p["talentIds"] as Array).duplicate(),
+		"expValue": int(p["expValue"]),
+		"sanity": int(p["sanity"]),
+		"bond": int(p["bond"]),
+		"attributes": (p["attributes"] as Dictionary).duplicate(true),
+		"resources": (p["resources"] as Dictionary).duplicate(true),
+		"hand": (p["hand"] as Array).duplicate(),
+		"inPlayGreens": (p["inPlayGreens"] as Array).duplicate(),
+		"inPlayBlues": (p["inPlayBlues"] as Array).duplicate(),
+		"settledEvents": (p["settledEvents"] as Array).duplicate(),
+		"cardTokens": (p["cardTokens"] as Dictionary).duplicate(true),
+		"bonusTags": (p["bonusTags"] as Array).duplicate(),
+		"extraAutonomyLimit": int(p["extraAutonomyLimit"]),
+		"autonomyUsedToday": int(p["autonomyUsedToday"]),
+		"activatedBluesToday": (p["activatedBluesToday"] as Array).duplicate(),
+		"activatedRolesToday": (p["activatedRolesToday"] as Array).duplicate(),
+		"passedToday": bool(p["passedToday"]),
+		"actionsTakenThisTurn": int(p["actionsTakenThisTurn"]),
+		"draftPack": (p["draftPack"] as Array).duplicate(),
+		"draftPickedId": p["draftPickedId"],
+		"draftedCards": (p["draftedCards"] as Array).duplicate(),
+		"draftedTalents": (p["draftedTalents"] as Array).duplicate(),
+		"draftedRoles": (p["draftedRoles"] as Array).duplicate(),
+		"initialDealtRoles": (p["initialDealtRoles"] as Array).duplicate(),
+		"initialDealtTalents": (p["initialDealtTalents"] as Array).duplicate(),
+		"setupSelection": (p["setupSelection"] as Dictionary).duplicate(true),
+		"morningCandidates": (p["morningCandidates"] as Array).duplicate(),
+		"morningSelection": (p["morningSelection"] as Dictionary).duplicate(true)
+	}
+
+
+func _clone_canonical_state(s: Dictionary) -> Dictionary:
+	var cloned_players: Array = []
+	for p in s["players"]:
+		cloned_players.append(_clone_canonical_player(p))
+
+	var cloned_panels: Dictionary = {}
+	var src_panels: Dictionary = s["autonomyPanels"]
+	for pid in src_panels.keys():
+		var pan: Dictionary = src_panels[pid]
+		cloned_panels[pid] = {
+			"id": String(pan["id"]),
+			"seats": (pan["seats"] as Array).duplicate(),
+			"cursorIndex": int(pan["cursorIndex"]),
+			"visitedTodayBy": pan["visitedTodayBy"]
+		}
+
+	var cloned_prompt: Variant = null
+	if s["pendingPrompt"] != null:
+		cloned_prompt = (s["pendingPrompt"] as Dictionary).duplicate(true)
+
+	return {
+		"mode": String(s["mode"]),
+		"dualRoleMode": bool(s["dualRoleMode"]),
+		"isSetupResolution": bool(s.get("isSetupResolution", false)),
+		"seed": int(s["seed"]),
+		"rngState": int(s["rngState"]),
+		"enabledMemoryIds": (s["enabledMemoryIds"] as Array).duplicate(),
+		"phase": String(s["phase"]),
+		"day": int(s["day"]),
+		"firstPlayerIndex": int(s["firstPlayerIndex"]),
+		"activePlayerIndex": int(s["activePlayerIndex"]),
+		"drawPile": (s["drawPile"] as Array).duplicate(),
+		"discardPile": (s["discardPile"] as Array).duplicate(),
+		"tracks": (s["tracks"] as Dictionary).duplicate(true),
+		"claimedChaosSteps": (s["claimedChaosSteps"] as Array).duplicate(),
+		"mapNodeOwners": (s["mapNodeOwners"] as Dictionary).duplicate(true),
+		"autonomyPanels": cloned_panels,
+		"claimedMilestones": (s["claimedMilestones"] as Array).duplicate(true),
+		"fundedAwards": (s["fundedAwards"] as Array).duplicate(true),
+		"players": cloned_players,
+		"pendingPrompt": cloned_prompt,
+		"deferredQueue": (s["deferredQueue"] as Array).duplicate(true),
+		"logs": (s["logs"] as Array).duplicate(),
+		"escapeSucceeded": s["escapeSucceeded"],
+		"dailySnapshots": (s.get("dailySnapshots", []) as Array).duplicate(true),
+		"playerStats": (s.get("playerStats", {}) as Dictionary).duplicate(true),
+		"keyMoments": (s.get("keyMoments", []) as Array).duplicate(true)
+	}
+
+
+func _attach_player_aliases(p: Dictionary, is_first_p: bool = false) -> void:
+	var tag_counts: Dictionary = _count_player_in_play_tags(p)
+	p["isFirstPlayer"] = is_first_p
+	p["is_first_player"] = is_first_p
+	p["tagCounts"] = tag_counts
+	p["tag_counts"] = tag_counts
+	p["usedRoleActionsToday"] = p["activatedRolesToday"]
+	p["is_ai"] = p["isAi"]
+	p["role_id"] = p["roleId"]
+	p["role_ids"] = p["roleIds"]
+	p["talent_ids"] = p["talentIds"]
+	p["exp_value"] = p["expValue"]
+	p["in_play_greens"] = p["inPlayGreens"]
+	p["in_play_blues"] = p["inPlayBlues"]
+	p["settled_events"] = p["settledEvents"]
+	p["card_tokens"] = p["cardTokens"]
+	p["bonus_tags"] = p["bonusTags"]
+	p["extra_autonomy_limit"] = p["extraAutonomyLimit"]
+	p["autonomy_used_today"] = p["autonomyUsedToday"]
+	p["activated_blues_today"] = p["activatedBluesToday"]
+	p["activated_roles_today"] = p["activatedRolesToday"]
+	p["passed_today"] = p["passedToday"]
+	p["actions_taken_this_turn"] = p["actionsTakenThisTurn"]
+	p["draft_pack"] = p["draftPack"]
+	p["draft_picked_id"] = p["draftPickedId"]
+	p["drafted_cards"] = p["draftedCards"]
+	p["drafted_talents"] = p["draftedTalents"]
+	p["drafted_roles"] = p["draftedRoles"]
+	p["initial_dealt_roles"] = p["initialDealtRoles"]
+	p["initial_dealt_talents"] = p["initialDealtTalents"]
+	p["setup_selection"] = p["setupSelection"]
+	p["morning_candidates"] = p["morningCandidates"]
+	p["morning_selection"] = p["morningSelection"]
+
+
+func _attach_state_aliases(s: Dictionary) -> void:
+	s["dual_role"] = s["dualRoleMode"]
+	s["dual_role_mode"] = s["dualRoleMode"]
+	s["rng_state"] = s["rngState"]
+	s["enabled_memory_ids"] = s["enabledMemoryIds"]
+	s["first_player_index"] = s["firstPlayerIndex"]
+	s["active_player_index"] = s["activePlayerIndex"]
+	s["draw_pile"] = s["drawPile"]
+	s["discard_pile"] = s["discardPile"]
+	s["claimed_chaos_steps"] = s["claimedChaosSteps"]
+	s["map_node_owners"] = s["mapNodeOwners"]
+	s["autonomy_panels"] = s["autonomyPanels"]
+	s["claimed_milestones"] = s["claimedMilestones"]
+	s["funded_awards"] = s["fundedAwards"]
+	s["pending_prompt"] = s["pendingPrompt"]
+	s["escape_succeeded"] = s["escapeSucceeded"]
+	s["escaped"] = bool(s["escapeSucceeded"] == true)
+	s["daily_snapshots"] = s["dailySnapshots"]
+	s["player_stats"] = s["playerStats"]
+	s["key_moments"] = s["keyMoments"]
+	var panels: Dictionary = s["autonomyPanels"]
+	for pid in panels.keys():
+		var pan: Dictionary = panels[pid]
+		pan["cursor_index"] = pan["cursorIndex"]
+		pan["visited_today_by"] = pan["visitedTodayBy"]
+	var players_arr: Array = s["players"]
+	var fp_idx: int = int(s["firstPlayerIndex"])
+	for i in range(players_arr.size()):
+		_attach_player_aliases(players_arr[i], i == fp_idx)
+
+
+func _set_state(next_s: Dictionary) -> void:
+	var clean: Dictionary = _clone_canonical_state(next_s)
+	_attach_state_aliases(clean)
+	state = clean
+
+
+# ==================== 安全撤回守卫（Undo Guard） ====================
+
+static func _same_string_array(a: Array, b: Array) -> bool:
+	if a.size() != b.size():
+		return false
+	for i in range(a.size()):
+		if String(a[i]) != String(b[i]):
+			return false
+	return true
+
+
+func _can_safely_undo_transition(anchor_s: Dictionary, next_s: Dictionary) -> bool:
+	if String(anchor_s["phase"]) != "day_action" or String(next_s["phase"]) != "day_action":
+		return false
+	if int(anchor_s["day"]) != int(next_s["day"]):
+		return false
+	if int(anchor_s["rngState"]) != int(next_s["rngState"]):
+		return false
+	if not _same_string_array(anchor_s["drawPile"], next_s["drawPile"]):
+		return false
+	if int(anchor_s["activePlayerIndex"]) != int(next_s["activePlayerIndex"]):
+		return false
+	if next_s["pendingPrompt"] != null:
+		var pk: String = String((next_s["pendingPrompt"] as Dictionary).get("kind", ""))
+		if HIDDEN_PROMPT_KINDS.has(pk):
+			return false
+		var prompt_pid: String = String((next_s["pendingPrompt"] as Dictionary).get("player_id", ""))
+		var anchor_pid: String = String((anchor_s["players"] as Array)[int(anchor_s["activePlayerIndex"])]["id"])
+		if prompt_pid != "" and prompt_pid != anchor_pid:
+			return false
+	return true
+
+
+func _commit_day_mutation(prev_canonical: Dictionary, next_canonical: Dictionary, step_events: Array[Dictionary]) -> void:
+	if String(prev_canonical["phase"]) != "day_action" or String(next_canonical["phase"]) != "day_action":
+		_undo_stack.clear()
+		_set_state(next_canonical)
+		_push_step_events(step_events)
+		return
+
+	if prev_canonical["pendingPrompt"] == null:
+		if _can_safely_undo_transition(prev_canonical, next_canonical):
+			_undo_stack.append(prev_canonical)
+			while _undo_stack.size() > max_undo_depth:
+				_undo_stack.pop_front()
+		else:
+			_undo_stack.clear()
+	else:
+		if _undo_stack.is_empty():
+			_undo_stack.clear()
+		else:
+			var anchor: Dictionary = _undo_stack[_undo_stack.size() - 1]
+			if not _can_safely_undo_transition(anchor, next_canonical):
+				_undo_stack.clear()
+
+	_set_state(next_canonical)
+	_push_step_events(step_events)
+
+
+func can_undo() -> bool:
+	return String(state.get("phase", "")) == "day_action" and not _undo_stack.is_empty()
+
+
+func undo() -> Dictionary:
+	if not can_undo():
+		return {"ok": false, "reason": "当前操作涉及随机抽牌或跨阶段转换，无法撤回"}
+	var restored: Dictionary = _undo_stack.pop_back()
+	_set_state(restored)
+	visual_events.append({
+		"type": "state_undone",
+		"day": int(state["day"]),
+		"player_id": get_active_player_id()
+	})
+	return {"ok": true, "day": int(state["day"]), "active_player_id": get_active_player_id()}
+
+
+# ==================== 初始化与开局流程 ====================
+
+func _create_empty_stats() -> Dictionary:
+	return {
+		"actionsTaken": 0,
+		"routeSteps": 0,
+		"authoritySteps": 0,
+		"chaosSteps": 0,
+		"autonomyVisits": 0,
+		"relationsBuilt": 0,
+		"staminaSpent": 0,
+		"sanityLost": 0,
+		"madnessCount": 0
+	}
+
+
+func _ensure_stats(s: Dictionary, pid: String) -> Dictionary:
+	var ps: Dictionary = s["playerStats"]
+	if not ps.has(pid):
+		ps[pid] = _create_empty_stats()
+	return ps[pid]
+
+
+func _record_moment(s: Dictionary, pid: String, kind: String, text: String) -> void:
+	var moments: Array = s["keyMoments"]
+	moments.append({
+		"day": int(s["day"]),
+		"playerId": pid,
+		"player_id": pid,
+		"kind": kind,
+		"text": text
+	})
+
+
+func _record_daily_snapshot(s: Dictionary, snap_label: String) -> void:
+	var snaps: Array = s["dailySnapshots"]
+	var scores: Array[Dictionary] = _calculate_scores_for_state(s)
+	var score_map: Dictionary = {}
+	for sc in scores:
+		score_map[String(sc["playerId"])] = int(sc["totalVp"])
+	var players_snap: Dictionary = {}
+	for p in s["players"]:
+		var pid: String = String(p["id"])
+		players_snap[pid] = {
+			"karma": int(score_map.get(pid, int(p["expValue"]))),
+			"expValue": int(p["expValue"]),
+			"sanity": int(p["sanity"]),
+			"bond": int(p["bond"]),
+			"inPlayCount": (p["inPlayGreens"] as Array).size() + (p["inPlayBlues"] as Array).size() + (p["settledEvents"] as Array).size()
+		}
+	var snap: Dictionary = {
+		"label": snap_label,
+		"day": int(s["day"]),
+		"tracks": (s["tracks"] as Dictionary).duplicate(true),
+		"players": players_snap
+	}
+	var existing_idx: int = -1
+	for i in range(snaps.size()):
+		if String(snaps[i]["label"]) == snap_label:
+			existing_idx = i
+			break
+	if existing_idx >= 0:
+		snaps[existing_idx] = snap
+	else:
+		snaps.append(snap)
+
+
+func _create_empty_player(pid: String, p_name: String, p_color: String, init_exp: int, is_ai: bool) -> Dictionary:
+	return {
+		"id": pid,
+		"name": p_name,
+		"color": p_color,
+		"isAi": is_ai,
+		"roleId": null,
+		"roleIds": [],
+		"talentIds": [],
+		"expValue": init_exp,
+		"sanity": 70,
+		"bond": int(_balance.get("initialBond", 25)),
+		"attributes": {
+			"physique": 0,
+			"compute": 0,
+			"charm": 0,
+			"freedom": 0,
+			"perception": 0,
+			"scheme": 0
+		},
+		"resources": {
+			"stamina": 0,
+			"psy": 0,
+			"trust": 0,
+			"opp": 0,
+			"clue": 0,
+			"hazard": 0
+		},
+		"hand": [],
+		"inPlayGreens": [],
+		"inPlayBlues": [],
+		"settledEvents": [],
+		"cardTokens": {},
+		"bonusTags": [],
+		"extraAutonomyLimit": 0,
+		"autonomyUsedToday": 0,
+		"activatedBluesToday": [],
+		"activatedRolesToday": [],
+		"passedToday": false,
+		"actionsTakenThisTurn": 0,
+		"draftPack": [],
+		"draftPickedId": null,
+		"draftedCards": [],
+		"draftedTalents": [],
+		"draftedRoles": [],
+		"initialDealtRoles": [],
+		"initialDealtTalents": [],
+		"setupSelection": {
+			"roleId": null,
+			"roleIds": [],
+			"talentIds": [],
+			"boughtCardIds": [],
+			"confirmed": false
+		},
+		"morningCandidates": [],
+		"morningSelection": {
+			"boughtCardIds": [],
+			"confirmed": false
+		}
+	}
+
+
+func _resolve_enabled_memory_ids(selected_chapters: Array) -> Array[String]:
+	var result: Array[String] = []
+	var seen: Dictionary = {}
+
+	if selected_chapters.is_empty():
+		return result
+
+	for item in selected_chapters:
+		if typeof(item) == TYPE_STRING:
+			var s_item: String = String(item)
+			if s_item == "none" or s_item == "base_only":
+				return []
+			if s_item == "s1" or s_item == "season1" or s_item == "s1_standard":
+				for ch in _memory_chapters:
+					if String(ch.get("group", "")) == "season1":
+						var ep_s1: String = String(ch["key"])
+						for c in _cards_list:
+							if String(c.get("pack", "")) == "memory" and String(c.get("storyEpisode", "")) == ep_s1:
+								var cid_s1: String = String(c["id"])
+								if not seen.has(cid_s1):
+									seen[cid_s1] = true
+									result.append(cid_s1)
+				continue
+			if s_item == "all" or s_item == "full_148":
+				result.clear()
+				seen.clear()
+				for c in _cards_list:
+					if String(c.get("pack", "")) == "memory":
+						var cid_all: String = String(c["id"])
+						seen[cid_all] = true
+						result.append(cid_all)
+				return result
+			if _cards_by_id.has(s_item) and String(_cards_by_id[s_item].get("pack", "")) == "memory":
+				if not seen.has(s_item):
+					seen[s_item] = true
+					result.append(s_item)
+			else:
+				for c in _cards_list:
+					if String(c.get("pack", "")) == "memory" and String(c.get("storyEpisode", "")) == s_item:
+						var cid_ep: String = String(c["id"])
+						if not seen.has(cid_ep):
+							seen[cid_ep] = true
+							result.append(cid_ep)
+		elif typeof(item) == TYPE_INT or typeof(item) == TYPE_FLOAT:
+			var ch_idx: int = int(item)
+			for c in _cards_list:
+				if String(c.get("pack", "")) == "memory" and int(c.get("chapterIndex", -1)) == ch_idx:
+					var cid_idx: String = String(c["id"])
+					if not seen.has(cid_idx):
+						seen[cid_idx] = true
+						result.append(cid_idx)
+		elif typeof(item) == TYPE_DICTIONARY:
+			var ep_key: String = String((item as Dictionary).get("key", ""))
+			for c in _cards_list:
+				if String(c.get("pack", "")) == "memory" and String(c.get("storyEpisode", "")) == ep_key:
+					var cid_d: String = String(c["id"])
+					if not seen.has(cid_d):
+						seen[cid_d] = true
+						result.append(cid_d)
+
+	return result
+
+
+func _create_deck_box_state(mode: String, selected_chapters: Array, dual_role: bool, seed_val: int) -> Dictionary:
+	var norm_mode: String = mode
+	if norm_mode != "solo" and norm_mode != "vs_ai" and norm_mode != "pvp":
+		norm_mode = "solo"
+
+	var enabled_mems: Array[String] = _resolve_enabled_memory_ids(selected_chapters)
+	var init_exp: int = int(_balance.get("soloInitialExpValue", _balance.get("initialExpValue", 20))) if norm_mode == "solo" else int(_balance.get("initialExpValue", 20))
+
+	var panels: Dictionary = {}
+	for p in _balance.get("autonomyPanels", []):
+		var pid: String = String(p["id"])
+		panels[pid] = {
+			"id": pid,
+			"seats": [],
+			"cursorIndex": int(p.get("initialCursor", 1)),
+			"visitedTodayBy": null
+		}
+
+	var players: Array = []
+	var stats: Dictionary = {}
+	if norm_mode == "solo":
+		players.append(_create_empty_player("p1", "实验体 P1", "blue", init_exp, false))
+		stats["p1"] = _create_empty_stats()
+	elif norm_mode == "vs_ai":
+		players.append(_create_empty_player("p1", "玩家 1", "blue", init_exp, false))
+		players.append(_create_empty_player("p2", "对手 AI", "pink", init_exp, true))
+		stats["p1"] = _create_empty_stats()
+		stats["p2"] = _create_empty_stats()
+	else:
+		players.append(_create_empty_player("p1", "玩家 1", "blue", init_exp, false))
+		players.append(_create_empty_player("p2", "玩家 2", "pink", init_exp, false))
+		stats["p1"] = _create_empty_stats()
+		stats["p2"] = _create_empty_stats()
+
+	return {
+		"mode": norm_mode,
+		"dualRoleMode": dual_role,
+		"isSetupResolution": false,
+		"seed": seed_val,
+		"rngState": seed_val,
+		"enabledMemoryIds": enabled_mems,
+		"phase": "deck_box",
+		"day": 1,
+		"firstPlayerIndex": 0,
+		"activePlayerIndex": 0,
+		"drawPile": [],
+		"discardPile": [],
+		"tracks": {
+			"route": 0,
+			"authority": 0,
+			"chaos": 0
+		},
+		"claimedChaosSteps": [],
+		"mapNodeOwners": {},
+		"autonomyPanels": panels,
+		"claimedMilestones": [],
+		"fundedAwards": [],
+		"players": players,
+		"pendingPrompt": null,
+		"deferredQueue": [],
+		"logs": [],
+		"escapeSucceeded": null,
+		"dailySnapshots": [],
+		"playerStats": stats,
+		"keyMoments": []
+	}
+
+
+func _draw_cards_mutable(s: Dictionary, count: int, receiver_pid: String = "", step_events: Array[Dictionary] = []) -> Array[String]:
+	var drawn: Array[String] = []
+	var rng := SeededRng.new(int(s["rngState"]))
+	var draw_pile: Array = s["drawPile"]
+	var discard_pile: Array = s["discardPile"]
+	var logs: Array = s["logs"]
+
+	for _i in range(count):
+		if draw_pile.is_empty() and not discard_pile.is_empty():
+			var reshuffled: Array = rng.shuffle(discard_pile)
+			draw_pile.clear()
+			draw_pile.append_array(reshuffled)
+			discard_pile.clear()
+			logs.append("抽牌堆已空，将公共弃牌堆重洗生成新抽牌堆")
+		if draw_pile.is_empty():
+			break
+		var top_id: String = String(draw_pile.pop_front())
+		drawn.append(top_id)
+
+	s["rngState"] = rng.get_state()
+	if receiver_pid != "" and not drawn.is_empty():
+		step_events.append({
+			"type": "card_drawn",
+			"player_id": receiver_pid,
+			"count": drawn.size()
+		})
+	return drawn
+
+
+func start_new_match(mode: String, selected_chapters: Array = [], dual_role: bool = false, seed_val: int = -1) -> void:
+	_bind_database()
+	_undo_stack.clear()
+	visual_events.clear()
+
+	var actual_seed: int = seed_val
+	if actual_seed < 0:
+		actual_seed = int((Time.get_ticks_usec() ^ randi()) & 0x7fffffff)
+		if actual_seed <= 0:
+			actual_seed = 20261130
+
+	var s: Dictionary = _create_deck_box_state(mode, selected_chapters, dual_role, actual_seed)
+	var rng := SeededRng.new(actual_seed)
+
+	var enabled_set: Dictionary = {}
+	for mid in s["enabledMemoryIds"]:
+		enabled_set[String(mid)] = true
+
+	var deck_ids: Array = []
+	for c in _cards_list:
+		var cid: String = String(c["id"])
+		if String(c.get("pack", "")) == "base" or enabled_set.has(cid):
+			deck_ids.append(cid)
+
+	s["drawPile"] = rng.shuffle(deck_ids)
+	s["discardPile"] = []
+
+	var all_talent_ids: Array = []
+	for t in _talents_list:
+		all_talent_ids.append(String(t["id"]))
+	var shuffled_talents: Array = rng.shuffle(all_talent_ids)
+
+	var desired_roles: int = int(_balance.get("setupDualRolesPerPlayer", 5)) if dual_role else int(_balance.get("setupRolesPerPlayer", 4))
+	var pick_role_count: int = 2 if dual_role else 1
+	var pick_talent_count: int = int(_balance.get("setupPickTalentsCount", 2))
+	var talents_per_player: int = int(_balance.get("setupTalentsPerPlayer", 4))
+	var draft_rounds: int = int(_balance.get("setupDraftHandRounds", 2))
+	var draft_hand_size: int = int(_balance.get("setupDraftHandSize", 5))
+
+	if String(s["mode"]) == "solo":
+		var core_roles: Array = []
+		var extra_roles: Array = []
+		for r in _roles_list:
+			if bool(r.get("isCoreTestRole", false)):
+				core_roles.append(String(r["id"]))
+			else:
+				extra_roles.append(String(r["id"]))
+		var role_pool: Array = rng.shuffle(core_roles)
+		role_pool.append_array(rng.shuffle(extra_roles))
+
+		var role_count: int = mini(desired_roles, role_pool.size())
+		var talent_count: int = mini(talents_per_player, shuffled_talents.size())
+		s["rngState"] = rng.get_state()
+
+		var p1: Dictionary = (s["players"] as Array)[0]
+		p1["draftedRoles"] = role_pool.slice(0, role_count)
+		p1["initialDealtRoles"] = (p1["draftedRoles"] as Array).duplicate()
+		p1["draftedTalents"] = shuffled_talents.slice(0, talent_count)
+		p1["initialDealtTalents"] = (p1["draftedTalents"] as Array).duplicate()
+		p1["draftedCards"] = _draw_cards_mutable(s, draft_rounds * draft_hand_size)
+
+		var sel: Dictionary = p1["setupSelection"]
+		sel["roleIds"] = (p1["draftedRoles"] as Array).slice(0, pick_role_count)
+		sel["roleId"] = (sel["roleIds"] as Array)[0] if not (sel["roleIds"] as Array).is_empty() else null
+		sel["talentIds"] = (p1["draftedTalents"] as Array).slice(0, pick_talent_count)
+
+		s["phase"] = "setup_select"
+		if dual_role:
+			(s["logs"] as Array).append("单人双角色模式开局，请选定 2 名角色与 2 张天赋并购买起始手牌")
+		else:
+			(s["logs"] as Array).append("单人模式开局，请选定 1 名角色与 2 张天赋并购买起始手牌")
+		_set_state(s)
+		return
+
+	var all_role_ids: Array = []
+	for r in _roles_list:
+		all_role_ids.append(String(r["id"]))
+	var shuffled_roles: Array = rng.shuffle(all_role_ids)
+	var roles_each: int = mini(desired_roles, int(floor(float(shuffled_roles.size()) / 2.0)))
+	var talents_each: int = mini(talents_per_player, int(floor(float(shuffled_talents.size()) / 2.0)))
+
+	s["rngState"] = rng.get_state()
+	var p_a: Dictionary = (s["players"] as Array)[0]
+	var p_b: Dictionary = (s["players"] as Array)[1]
+
+	p_a["initialDealtRoles"] = shuffled_roles.slice(0, roles_each)
+	p_b["initialDealtRoles"] = shuffled_roles.slice(roles_each, roles_each * 2)
+	p_a["initialDealtTalents"] = shuffled_talents.slice(0, talents_each)
+	p_b["initialDealtTalents"] = shuffled_talents.slice(talents_each, talents_each * 2)
+
+	var r1_size: int = mini(draft_hand_size, int(floor(float((s["drawPile"] as Array).size()) / 2.0)))
+	p_a["draftPack"] = _draw_cards_mutable(s, r1_size)
+	p_b["draftPack"] = _draw_cards_mutable(s, r1_size)
+
+	s["phase"] = "setup_draft_hand_1"
+	s["activePlayerIndex"] = 0
+	var mode_text: String = "人机对战开局" if String(s["mode"]) == "vs_ai" else "双人对战开局"
+	(s["logs"] as Array).append("%s，进入第 1 轮起始手牌轮抽" % mode_text)
+	_set_state(s)
+
+
+func submit_draft_pick(player_id: String, picked_id: String) -> Dictionary:
+	var valid_phases: Array[String] = [
+		"setup_draft_hand_1", "setup_draft_hand_2",
+		"setup_draft_talent", "setup_draft_role", "morning_draft"
+	]
+	var cur_phase: String = String(state["phase"])
+	if not valid_phases.has(cur_phase):
+		return {"ok": false, "reason": "当前不在轮抽阶段"}
+
+	var s: Dictionary = _clone_canonical_state(state)
+	var p_idx: int = _find_player_index(s, player_id)
+	if p_idx < 0:
+		return {"ok": false, "reason": "未找到对应玩家"}
+
+	var player: Dictionary = (s["players"] as Array)[p_idx]
+	var pack: Array = player["draftPack"]
+	if not pack.has(picked_id):
+		return {"ok": false, "reason": "所选条目不在当前轮抽包内"}
+
+	player["draftPickedId"] = picked_id
+
+	var waiting_idx: int = -1
+	var players_arr: Array = s["players"]
+	for i in range(players_arr.size()):
+		if players_arr[i]["draftPickedId"] == null:
+			waiting_idx = i
+			break
+
+	if waiting_idx != -1:
+		s["activePlayerIndex"] = waiting_idx
+		_undo_stack.clear()
+		_set_state(s)
+		return {"ok": true, "waiting_other": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
+
+	for p in players_arr:
+		var pick_str: String = String(p["draftPickedId"])
+		var p_pack: Array = p["draftPack"]
+		var rm_idx: int = p_pack.find(pick_str)
+		if rm_idx >= 0:
+			p_pack.remove_at(rm_idx)
+		_push_draft_item_to_pool(p, cur_phase, pick_str)
+		p["draftPickedId"] = null
+
+	if players_arr.size() == 2:
+		var pack0: Array = players_arr[0]["draftPack"]
+		players_arr[0]["draftPack"] = players_arr[1]["draftPack"]
+		players_arr[1]["draftPack"] = pack0
+
+	var all_have_one: bool = true
+	for p in players_arr:
+		if (p["draftPack"] as Array).size() != 1:
+			all_have_one = false
+			break
+	if all_have_one:
+		for p in players_arr:
+			var last_id: String = String((p["draftPack"] as Array).pop_back())
+			_push_draft_item_to_pool(p, cur_phase, last_id)
+
+	var any_remaining: bool = false
+	for p in players_arr:
+		if not (p["draftPack"] as Array).is_empty():
+			any_remaining = true
+			break
+	if any_remaining:
+		s["activePlayerIndex"] = int(s["firstPlayerIndex"])
+		_undo_stack.clear()
+		_set_state(s)
+		return {"ok": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
+
+	var draft_hand_size: int = int(_balance.get("setupDraftHandSize", 5))
+	if cur_phase == "setup_draft_hand_1":
+		var avail_cards: int = (s["drawPile"] as Array).size() + (s["discardPile"] as Array).size()
+		var r2_size: int = mini(draft_hand_size, int(floor(float(avail_cards) / 2.0)))
+		if r2_size <= 1:
+			for p in players_arr:
+				(p["draftedCards"] as Array).append_array(_draw_cards_mutable(s, r2_size))
+			players_arr[0]["draftPack"] = (players_arr[0]["initialDealtTalents"] as Array).duplicate()
+			players_arr[1]["draftPack"] = (players_arr[1]["initialDealtTalents"] as Array).duplicate()
+			s["phase"] = "setup_draft_talent"
+			s["activePlayerIndex"] = 0
+			(s["logs"] as Array).append("起始手牌分发完毕，进入天赋轮抽")
+		else:
+			players_arr[0]["draftPack"] = _draw_cards_mutable(s, r2_size)
+			players_arr[1]["draftPack"] = _draw_cards_mutable(s, r2_size)
+			s["phase"] = "setup_draft_hand_2"
+			s["activePlayerIndex"] = 1
+			(s["logs"] as Array).append("进入第 2 轮起始手牌轮抽")
+	elif cur_phase == "setup_draft_hand_2":
+		players_arr[0]["draftPack"] = (players_arr[0]["initialDealtTalents"] as Array).duplicate()
+		players_arr[1]["draftPack"] = (players_arr[1]["initialDealtTalents"] as Array).duplicate()
+		s["phase"] = "setup_draft_talent"
+		s["activePlayerIndex"] = 0
+		(s["logs"] as Array).append("起始手牌轮抽完毕，进入天赋轮抽")
+	elif cur_phase == "setup_draft_talent":
+		players_arr[0]["draftPack"] = (players_arr[0]["initialDealtRoles"] as Array).duplicate()
+		players_arr[1]["draftPack"] = (players_arr[1]["initialDealtRoles"] as Array).duplicate()
+		s["phase"] = "setup_draft_role"
+		s["activePlayerIndex"] = 1
+		(s["logs"] as Array).append("天赋轮抽完毕，进入角色轮抽")
+	elif cur_phase == "setup_draft_role":
+		var pick_role_cnt: int = 2 if bool(s["dualRoleMode"]) else 1
+		var pick_tal_cnt: int = int(_balance.get("setupPickTalentsCount", 2))
+		for p in players_arr:
+			var sel: Dictionary = p["setupSelection"]
+			sel["roleIds"] = (p["draftedRoles"] as Array).slice(0, pick_role_cnt)
+			sel["roleId"] = (sel["roleIds"] as Array)[0] if not (sel["roleIds"] as Array).is_empty() else null
+			sel["talentIds"] = (p["draftedTalents"] as Array).slice(0, pick_tal_cnt)
+		s["phase"] = "setup_select"
+		s["activePlayerIndex"] = 0
+		(s["logs"] as Array).append("轮抽全部完成，请确认角色天赋选配并购买起始手牌")
+	elif cur_phase == "morning_draft":
+		s["phase"] = "morning_buy"
+		s["activePlayerIndex"] = int(s["firstPlayerIndex"])
+		(s["logs"] as Array).append("第 %d 天晨间轮抽完毕，请选择要买留的手牌" % int(s["day"]))
+
+	_undo_stack.clear()
+	_set_state(s)
+	return {"ok": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
+
+
+func _push_draft_item_to_pool(p: Dictionary, phase_name: String, item_id: String) -> void:
+	if phase_name == "setup_draft_hand_1" or phase_name == "setup_draft_hand_2":
+		(p["draftedCards"] as Array).append(item_id)
+	elif phase_name == "setup_draft_talent":
+		(p["draftedTalents"] as Array).append(item_id)
+	elif phase_name == "setup_draft_role":
+		(p["draftedRoles"] as Array).append(item_id)
+	elif phase_name == "morning_draft":
+		(p["morningCandidates"] as Array).append(item_id)
+
+
+func submit_morning_draft_pick(player_id: String, card_id: String) -> Dictionary:
+	if String(state["phase"]) != "morning_draft":
+		return {"ok": false, "reason": "当前不在晨间轮抽阶段"}
+	return submit_draft_pick(player_id, card_id)
+
+
+func _get_roles_base_starting_stamina(role_ids: Array, dual_role: bool) -> int:
+	var valid_roles: Array = []
+	for rid in role_ids:
+		var rs: String = String(rid)
+		if _roles_by_id.has(rs):
+			valid_roles.append(_roles_by_id[rs])
+	if valid_roles.is_empty():
+		return 0
+	var total: int = 0
+	for r in valid_roles:
+		total += int(r.get("startingStamina", 0))
+	if dual_role and valid_roles.size() >= 2:
+		return maxi(0, total - int(_balance.get("dualRoleStaminaDeduction", 42)))
+	return total
+
+
+func _get_setup_starting_stamina(role_ids: Array, talent_ids: Array, dual_role: bool) -> int:
+	var total: int = _get_roles_base_starting_stamina(role_ids, dual_role)
+	for rid in role_ids:
+		var rs: String = String(rid)
+		if _roles_by_id.has(rs):
+			var r_res: Dictionary = _roles_by_id[rs].get("startingResources", {})
+			total += int(r_res.get("stamina", 0))
+	for tid in talent_ids:
+		var ts: String = String(tid)
+		if _talents_by_id.has(ts):
+			var t_eff: Dictionary = _talents_by_id[ts].get("effect", {})
+			var t_gain: Dictionary = t_eff.get("resourcesGain", {})
+			total += int(t_gain.get("stamina", 0))
+	return total
+
+
+func _compute_merged_starting_sanity(chosen_roles: Array) -> int:
+	if chosen_roles.is_empty():
+		return 0
+	var sum_san: int = 0
+	for r in chosen_roles:
+		sum_san += int(r.get("startingSanity", 70))
+	return int(floor(float(sum_san) / float(chosen_roles.size()) + 0.5))
+
+
+func _validate_setup_loadout_internal(player: Dictionary, role_ids: Array, talent_ids: Array, keep_card_ids: Array, dual_role: bool) -> Dictionary:
+	var drafted_roles: Array = player["draftedRoles"]
+	var req_roles: int = mini(2 if dual_role else 1, drafted_roles.size())
+	var role_seen: Dictionary = {}
+	for rid in role_ids:
+		var rs: String = String(rid)
+		if not drafted_roles.has(rs) or role_seen.has(rs):
+			return {"ok": false, "reason": "请选择 %d 名有效候选角色" % req_roles, "remaining_stamina": 0}
+		role_seen[rs] = true
+	if role_ids.size() != req_roles:
+		return {"ok": false, "reason": "请选择 %d 名角色" % req_roles, "remaining_stamina": 0}
+
+	var drafted_talents: Array = player["draftedTalents"]
+	var req_talents: int = mini(int(_balance.get("setupPickTalentsCount", 2)), drafted_talents.size())
+	var tal_seen: Dictionary = {}
+	for tid in talent_ids:
+		var ts: String = String(tid)
+		if not drafted_talents.has(ts) or tal_seen.has(ts):
+			return {"ok": false, "reason": "请选择 %d 张有效候选天赋" % req_talents, "remaining_stamina": 0}
+		tal_seen[ts] = true
+	if talent_ids.size() != req_talents:
+		return {"ok": false, "reason": "请选择 %d 张天赋" % req_talents, "remaining_stamina": 0}
+
+	var drafted_cards: Array = player["draftedCards"]
+	var card_seen: Dictionary = {}
+	for cid in keep_card_ids:
+		var cs: String = String(cid)
+		if not drafted_cards.has(cs) or card_seen.has(cs):
+			return {"ok": false, "reason": "所选起始手牌包含非候选卡牌", "remaining_stamina": 0}
+		card_seen[cs] = true
+
+	var start_sta: int = _get_setup_starting_stamina(role_ids, talent_ids, dual_role)
+	var buy_cost: int = keep_card_ids.size() * int(_balance.get("cardBuyCost", 3))
+	var rem_sta: int = start_sta - buy_cost
+	if rem_sta < 0:
+		return {"ok": false, "reason": "起始体力不足以支付所勾选的手牌费用", "remaining_stamina": rem_sta}
+
+	return {"ok": true, "reason": "", "remaining_stamina": rem_sta, "starting_stamina": start_sta, "buy_cost": buy_cost}
+
+
+func preview_setup_loadout(player_id: String, role_ids: Array, talent_ids: Array, keep_card_ids: Array) -> Dictionary:
+	var p_idx: int = _find_player_index(state, player_id)
+	if p_idx < 0:
+		return {"ok": false, "reason": "未找到对应玩家"}
+
+	var base_p: Dictionary = (state["players"] as Array)[p_idx]
+	var dual_role: bool = bool(state["dualRoleMode"])
+	var val_res: Dictionary = _validate_setup_loadout_internal(base_p, role_ids, talent_ids, keep_card_ids, dual_role)
+
+	var preview: Dictionary = _clone_canonical_player(base_p)
+	var chosen_roles: Array = []
+	var norm_role_ids: Array = []
+	for rid in role_ids:
+		var rs: String = String(rid)
+		if _roles_by_id.has(rs):
+			chosen_roles.append(_roles_by_id[rs])
+			norm_role_ids.append(rs)
+
+	preview["roleIds"] = norm_role_ids
+	preview["roleId"] = norm_role_ids[0] if not norm_role_ids.is_empty() else null
+	var norm_talents: Array = []
+	for tid in talent_ids:
+		norm_talents.append(String(tid))
+	preview["talentIds"] = norm_talents
+
+	var init_exp: int = int(_balance.get("soloInitialExpValue", _balance.get("initialExpValue", 20))) if String(state["mode"]) == "solo" else int(_balance.get("initialExpValue", 20))
+	preview["expValue"] = init_exp
+	preview["bond"] = int(_balance.get("initialBond", 25))
+	preview["sanity"] = _compute_merged_starting_sanity(chosen_roles)
+
+	var p_attrs: Dictionary = preview["attributes"]
+	for ak in ALL_ATTR_KEYS:
+		p_attrs[ak] = 0
+	var p_res: Dictionary = preview["resources"]
+	for rk in ALL_RES_KEYS:
+		p_res[rk] = 0
+	p_res["stamina"] = _get_roles_base_starting_stamina(norm_role_ids, dual_role)
+
+	var role_attr_sum: Dictionary = {}
+	for ak in ALL_ATTR_KEYS:
+		role_attr_sum[ak] = 0
+	for r in chosen_roles:
+		var s_attrs: Dictionary = r.get("startingAttributes", {})
+		for ak in ALL_ATTR_KEYS:
+			role_attr_sum[ak] = int(role_attr_sum[ak]) + int(s_attrs.get(ak, 0))
+		var s_res: Dictionary = r.get("startingResources", {})
+		for rk in s_res.keys():
+			p_res[String(rk)] = int(p_res.get(String(rk), 0)) + int(s_res[rk])
+
+	var min_phy: int = int(_balance.get("minPhysique", -5))
+	for ak in ALL_ATTR_KEYS:
+		var floor_v: int = min_phy if ak == "physique" else 0
+		p_attrs[ak] = maxi(floor_v, int(role_attr_sum[ak]))
+
+	var max_san: int = int(_balance.get("maxSanity", 100))
+	var max_bond: int = int(_balance.get("maxBond", 100))
+	for ts in norm_talents:
+		if not _talents_by_id.has(ts):
+			continue
+		var ef: Dictionary = _talents_by_id[ts].get("effect", {})
+		if ef.has("sanitySpend") and not chosen_roles.is_empty():
+			preview["sanity"] = maxi(0, int(preview["sanity"]) - int(ef["sanitySpend"]))
+		if ef.has("sanityGain") and not chosen_roles.is_empty():
+			preview["sanity"] = mini(max_san, int(preview["sanity"]) + int(ef["sanityGain"]))
+		if ef.has("bondLose"):
+			preview["bond"] = maxi(0, int(preview["bond"]) - int(ef["bondLose"]))
+		if ef.has("bondGain"):
+			preview["bond"] = mini(max_bond, int(preview["bond"]) + int(ef["bondGain"]))
+		if ef.has("expValue"):
+			preview["expValue"] = int(preview["expValue"]) + int(ef["expValue"])
+		if ef.has("advanceAuthority"):
+			preview["expValue"] = int(preview["expValue"]) + int(ef["advanceAuthority"])
+		if ef.has("lightOuterMapNodes") or ef.has("lightMapNodes"):
+			preview["expValue"] = int(preview["expValue"]) + int(ef.get("lightOuterMapNodes", 0)) + int(ef.get("lightMapNodes", 0))
+		if ef.has("attributes"):
+			var t_at: Dictionary = ef["attributes"]
+			for ak in ALL_ATTR_KEYS:
+				if t_at.has(ak):
+					var floor_v2: int = min_phy if ak == "physique" else 0
+					p_attrs[ak] = maxi(floor_v2, int(p_attrs[ak]) + int(t_at[ak]))
+		if ef.has("resourcesGain"):
+			var t_rg: Dictionary = ef["resourcesGain"]
+			for rk in t_rg.keys():
+				p_res[String(rk)] = int(p_res.get(String(rk), 0)) + int(t_rg[rk])
+
+	p_res["opp"] = int(p_res["opp"]) + maxi(0, int(p_attrs["freedom"]))
+	var buy_cost_total: int = keep_card_ids.size() * int(_balance.get("cardBuyCost", 3))
+	var start_sta_before_buy: int = int(p_res["stamina"])
+	p_res["stamina"] = start_sta_before_buy - buy_cost_total
+	preview["hand"] = keep_card_ids.duplicate()
+	_attach_player_aliases(preview)
+
+	return {
+		"ok": bool(val_res["ok"]),
+		"valid": bool(val_res["ok"]),
+		"reason": String(val_res.get("reason", "")),
+		"starting_stamina": start_sta_before_buy,
+		"buy_cost": buy_cost_total,
+		"remaining_stamina": int(p_res["stamina"]),
+		"sanity": int(preview["sanity"]),
+		"bond": int(preview["bond"]),
+		"expValue": int(preview["expValue"]),
+		"exp_value": int(preview["expValue"]),
+		"attributes": (preview["attributes"] as Dictionary).duplicate(true),
+		"resources": (preview["resources"] as Dictionary).duplicate(true),
+		"tags": _count_player_in_play_tags(preview),
+		"player": preview
+	}
+
+
+func confirm_setup_loadout(player_id: String, role_ids: Array, talent_ids: Array, keep_card_ids: Array) -> Dictionary:
+	if String(state["phase"]) != "setup_select":
+		return {"ok": false, "reason": "当前不在开局选配阶段"}
+
+	var s: Dictionary = _clone_canonical_state(state)
+	var p_idx: int = _find_player_index(s, player_id)
+	if p_idx < 0:
+		return {"ok": false, "reason": "未找到对应玩家"}
+
+	var player: Dictionary = (s["players"] as Array)[p_idx]
+	var val_res: Dictionary = _validate_setup_loadout_internal(player, role_ids, talent_ids, keep_card_ids, bool(s["dualRoleMode"]))
+	if not bool(val_res["ok"]):
+		return val_res
+
+	var norm_roles: Array = []
+	for rid in role_ids:
+		norm_roles.append(String(rid))
+	var norm_talents: Array = []
+	for tid in talent_ids:
+		norm_talents.append(String(tid))
+	var norm_cards: Array = []
+	for cid in keep_card_ids:
+		norm_cards.append(String(cid))
+
+	player["setupSelection"] = {
+		"roleId": norm_roles[0] if not norm_roles.is_empty() else null,
+		"roleIds": norm_roles,
+		"talentIds": norm_talents,
+		"boughtCardIds": norm_cards,
+		"confirmed": true
+	}
+
+	var players_arr: Array = s["players"]
+	var next_unconfirmed: int = -1
+	for i in range(players_arr.size()):
+		if not bool((players_arr[i]["setupSelection"] as Dictionary)["confirmed"]):
+			next_unconfirmed = i
+			break
+
+	if next_unconfirmed != -1:
+		s["activePlayerIndex"] = next_unconfirmed
+		_undo_stack.clear()
+		_set_state(s)
+		return {"ok": true, "waiting_other": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
+
+	var step_events: Array[Dictionary] = []
+	var init_exp: int = int(_balance.get("soloInitialExpValue", _balance.get("initialExpValue", 20))) if String(s["mode"]) == "solo" else int(_balance.get("initialExpValue", 20))
+	var min_phy: int = int(_balance.get("minPhysique", -5))
+	var card_buy_cost: int = int(_balance.get("cardBuyCost", 3))
+
+	for p in players_arr:
+		var pid: String = String(p["id"])
+		var sel: Dictionary = p["setupSelection"]
+		var chosen_roles: Array = []
+		var chosen_role_ids: Array = []
+		for rid in sel["roleIds"]:
+			var rs: String = String(rid)
+			if _roles_by_id.has(rs):
+				chosen_roles.append(_roles_by_id[rs])
+				chosen_role_ids.append(rs)
+
+		p["roleIds"] = chosen_role_ids
+		p["roleId"] = chosen_role_ids[0] if not chosen_role_ids.is_empty() else null
+		p["talentIds"] = (sel["talentIds"] as Array).duplicate()
+		p["sanity"] = _compute_merged_starting_sanity(chosen_roles)
+		p["bond"] = int(_balance.get("initialBond", 25))
+		p["expValue"] = init_exp
+
+		var p_res: Dictionary = p["resources"]
+		for rk in ALL_RES_KEYS:
+			p_res[rk] = 0
+		p_res["stamina"] = _get_roles_base_starting_stamina(chosen_role_ids, bool(s["dualRoleMode"]))
+
+		var role_attr_sum: Dictionary = {}
+		for ak in ALL_ATTR_KEYS:
+			role_attr_sum[ak] = 0
+		for r in chosen_roles:
+			var s_attrs: Dictionary = r.get("startingAttributes", {})
+			for ak in ALL_ATTR_KEYS:
+				role_attr_sum[ak] = int(role_attr_sum[ak]) + int(s_attrs.get(ak, 0))
+			var s_res: Dictionary = r.get("startingResources", {})
+			for rk in s_res.keys():
+				p_res[String(rk)] = int(p_res.get(String(rk), 0)) + int(s_res[rk])
+
+		var p_attrs: Dictionary = p["attributes"]
+		for ak in ALL_ATTR_KEYS:
+			var floor_v: int = min_phy if ak == "physique" else 0
+			p_attrs[ak] = maxi(floor_v, int(p_attrs[ak]) + int(role_attr_sum[ak]))
+
+		for tid in sel["talentIds"]:
+			var ts: String = String(tid)
+			if _talents_by_id.has(ts):
+				var tal: Dictionary = _talents_by_id[ts]
+				_apply_effect_mutable(s, p, tal.get("effect", {}), String(tal["name"]), "", "talent", false, step_events)
+
+		var init_opp_from_freedom: int = maxi(0, int(p_attrs["freedom"]))
+		if init_opp_from_freedom > 0:
+			p_res["opp"] = int(p_res["opp"]) + init_opp_from_freedom
+
+		var bought_set: Dictionary = {}
+		for cid in sel["boughtCardIds"]:
+			bought_set[String(cid)] = true
+		var buy_cost: int = (sel["boughtCardIds"] as Array).size() * card_buy_cost
+		p_res["stamina"] = int(p_res["stamina"]) - buy_cost
+		var p_st: Dictionary = _ensure_stats(s, pid)
+		p_st["staminaSpent"] = int(p_st["staminaSpent"]) + buy_cost
+
+		for cid in p["draftedCards"]:
+			var cs: String = String(cid)
+			if bought_set.has(cs):
+				(p["hand"] as Array).append(cs)
+			else:
+				(s["discardPile"] as Array).append(cs)
+
+		if not (p["hand"] as Array).is_empty():
+			step_events.append({
+				"type": "card_drawn",
+				"player_id": pid,
+				"count": (p["hand"] as Array).size()
+			})
+
+		var r_names: PackedStringArray = PackedStringArray()
+		var r_plain_names: PackedStringArray = PackedStringArray()
+		for r in chosen_roles:
+			r_names.append("【%s】" % String(r["name"]))
+			r_plain_names.append(String(r["name"]))
+		_record_moment(s, pid, "role", "作为 %s 苏醒" % " · ".join(r_plain_names))
+		(s["logs"] as Array).append("%s 选定 %s，购入 %d 张起始手牌，剩余体力 %d" % [
+			String(p["name"]),
+			" + ".join(r_names),
+			(sel["boughtCardIds"] as Array).size(),
+			int(p_res["stamina"])
+		])
+
+	s["day"] = 1
+	s["phase"] = "day_action"
+	s["activePlayerIndex"] = int(s["firstPlayerIndex"])
+	s["isSetupResolution"] = true
+	_drain_deferred_queue_mutable(s, step_events)
+	if s["pendingPrompt"] == null and (s["deferredQueue"] as Array).is_empty():
+		s["isSetupResolution"] = false
+		_record_daily_snapshot(s, "开局")
+	(s["logs"] as Array).append("第 1 天开始，进入日间阶段")
+
+	_undo_stack.clear()
+	_set_state(s)
+	_push_step_events(step_events)
+	return {"ok": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
+
+
+func submit_morning_buy(player_id: String, buy_card_ids: Array) -> Dictionary:
+	if String(state["phase"]) != "morning_buy":
+		return {"ok": false, "reason": "当前不在晨间买牌阶段"}
+
+	var s: Dictionary = _clone_canonical_state(state)
+	var p_idx: int = _find_player_index(s, player_id)
+	if p_idx < 0:
+		return {"ok": false, "reason": "未找到对应玩家"}
+
+	var player: Dictionary = (s["players"] as Array)[p_idx]
+	var candidates: Array = player["morningCandidates"]
+	var seen: Dictionary = {}
+	var norm_ids: Array = []
+	for cid in buy_card_ids:
+		var cs: String = String(cid)
+		if not candidates.has(cs) or seen.has(cs):
+			return {"ok": false, "reason": "包含非晨间候选卡牌"}
+		seen[cs] = true
+		norm_ids.append(cs)
+
+	var card_buy_cost: int = int(_balance.get("cardBuyCost", 3))
+	var total_cost: int = norm_ids.size() * card_buy_cost
+	if int((player["resources"] as Dictionary)["stamina"]) < total_cost:
+		return {"ok": false, "reason": "当前体力不足以买下所选手牌"}
+
+	player["morningSelection"] = {
+		"boughtCardIds": norm_ids,
+		"confirmed": true
+	}
+
+	var players_arr: Array = s["players"]
+	var next_unconfirmed: int = -1
+	for i in range(players_arr.size()):
+		if not bool((players_arr[i]["morningSelection"] as Dictionary)["confirmed"]):
+			next_unconfirmed = i
+			break
+
+	if next_unconfirmed != -1:
+		s["activePlayerIndex"] = next_unconfirmed
+		_undo_stack.clear()
+		_set_state(s)
+		return {"ok": true, "waiting_other": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
+
+	var step_events: Array[Dictionary] = []
+	for p in players_arr:
+		var pid: String = String(p["id"])
+		var m_sel: Dictionary = p["morningSelection"]
+		var b_ids: Array = m_sel["boughtCardIds"]
+		var b_set: Dictionary = {}
+		for cid in b_ids:
+			b_set[String(cid)] = true
+		var cost: int = b_ids.size() * card_buy_cost
+		var p_res: Dictionary = p["resources"]
+		p_res["stamina"] = int(p_res["stamina"]) - cost
+		if cost > 0:
+			step_events.append({
+				"type": "res_delta",
+				"player_id": pid,
+				"res": "stamina",
+				"delta": -cost
+			})
+		var p_st: Dictionary = _ensure_stats(s, pid)
+		p_st["staminaSpent"] = int(p_st["staminaSpent"]) + cost
+
+		for cid in p["morningCandidates"]:
+			var cs: String = String(cid)
+			if b_set.has(cs):
+				(p["hand"] as Array).append(cs)
+			else:
+				(s["discardPile"] as Array).append(cs)
+
+		if not b_ids.is_empty():
+			step_events.append({
+				"type": "card_drawn",
+				"player_id": pid,
+				"count": b_ids.size()
+			})
+
+		p["morningCandidates"] = []
+		p["morningSelection"] = {"boughtCardIds": [], "confirmed": false}
+		(s["logs"] as Array).append("%s 在晨间购入 %d 张手牌，消耗 %d 点体力" % [String(p["name"]), b_ids.size(), cost])
+
+	s["phase"] = "day_action"
+	s["activePlayerIndex"] = int(s["firstPlayerIndex"])
+	(s["logs"] as Array).append("第 %d 天进入日间阶段" % int(s["day"]))
+
+	_undo_stack.clear()
+	_set_state(s)
+	_push_step_events(step_events)
+	return {"ok": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
+
+
+# ==================== 基础查询与被动计算器 ====================
+
+func get_phase() -> String:
+	return String(state.get("phase", "deck_box"))
+
+
+func get_pending_prompt() -> Variant:
+	return state.get("pendingPrompt", null)
+
+
+func get_active_player_id() -> String:
+	if state.get("pendingPrompt", null) != null:
+		var pr: Dictionary = state["pendingPrompt"]
+		return String(pr.get("player_id", pr.get("playerId", "p1")))
+	var players_arr: Array = state.get("players", [])
+	if players_arr.is_empty():
+		return "p1"
+	var idx: int = clampi(int(state.get("activePlayerIndex", 0)), 0, players_arr.size() - 1)
+	return String(players_arr[idx]["id"])
+
+
+func get_player(player_id: String) -> Dictionary:
+	var idx: int = _find_player_index(state, player_id)
+	if idx < 0:
+		return {}
+	return (state["players"] as Array)[idx]
+
+
+func _find_player_index(s: Dictionary, player_id: String) -> int:
+	var players_arr: Array = s.get("players", [])
+	for i in range(players_arr.size()):
+		if String(players_arr[i]["id"]) == player_id:
+			return i
+	return -1
+
+
+func _get_player_roles(player: Dictionary) -> Array:
+	var ids: Array = player.get("roleIds", [])
+	if ids.is_empty() and player.get("roleId", null) != null:
+		ids = [String(player["roleId"])]
+	var out: Array = []
+	for rid in ids:
+		var rs: String = String(rid)
+		if _roles_by_id.has(rs):
+			out.append(_roles_by_id[rs])
+	return out
+
+
+func _get_player_passive_entries(player: Dictionary) -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	for r in _get_player_roles(player):
+		if r.has("passive") and typeof(r["passive"]) == TYPE_DICTIONARY:
+			entries.append({"passive": r["passive"], "sourceCardId": ""})
+	for cid in player.get("inPlayBlues", []):
+		var cs: String = String(cid)
+		if _cards_by_id.has(cs):
+			var c: Dictionary = _cards_by_id[cs]
+			if c.has("passive") and typeof(c["passive"]) == TYPE_DICTIONARY:
+				entries.append({"passive": c["passive"], "sourceCardId": cs})
+	return entries
+
+
+func _count_player_in_play_tags(player: Dictionary) -> Dictionary:
+	var counts: Dictionary = {}
+	for tk in ALL_TAG_KEYS:
+		counts[tk] = 0
+
+	for r in _get_player_roles(player):
+		for tg in r.get("tags", []):
+			var ts: String = String(tg)
+			counts[ts] = int(counts.get(ts, 0)) + 1
+
+	for tid in player.get("talentIds", []):
+		var t_id: String = String(tid)
+		if _talents_by_id.has(t_id):
+			for tg in _talents_by_id[t_id].get("tags", []):
+				var ts2: String = String(tg)
+				counts[ts2] = int(counts.get(ts2, 0)) + 1
+
+	for cid in player.get("inPlayGreens", []):
+		var cs: String = String(cid)
+		if _cards_by_id.has(cs):
+			for tg in _cards_by_id[cs].get("tags", []):
+				var ts3: String = String(tg)
+				counts[ts3] = int(counts.get(ts3, 0)) + 1
+
+	for cid in player.get("inPlayBlues", []):
+		var cs2: String = String(cid)
+		if _cards_by_id.has(cs2):
+			for tg in _cards_by_id[cs2].get("tags", []):
+				var ts4: String = String(tg)
+				counts[ts4] = int(counts.get(ts4, 0)) + 1
+
+	for tg in player.get("bonusTags", []):
+		var ts5: String = String(tg)
+		counts[ts5] = int(counts.get(ts5, 0)) + 1
+
+	return counts
+
+
+func count_player_tags(player_id: String) -> Dictionary:
+	var p: Dictionary = get_player(player_id)
+	if p.is_empty():
+		return {}
+	return _count_player_in_play_tags(p)
+
+
+func _get_psy_conversion_rate(player: Dictionary) -> int:
+	var bonus: int = 0
+	for entry in _get_player_passive_entries(player):
+		var pas: Dictionary = entry["passive"]
+		bonus += int(pas.get("psyRateBonus", 0))
+	return int(_balance.get("basePsyRate", 2)) + bonus
+
+
+func _get_trust_conversion_rate(player: Dictionary) -> int:
+	var bonus: int = 0
+	for entry in _get_player_passive_entries(player):
+		var pas: Dictionary = entry["passive"]
+		bonus += int(pas.get("trustRateBonus", 0))
+	return int(_balance.get("baseTrustRate", 3)) + bonus
+
+
+func get_psy_rate(player_id: String) -> int:
+	var p: Dictionary = get_player(player_id)
+	if p.is_empty():
+		return int(_balance.get("basePsyRate", 2))
+	return _get_psy_conversion_rate(p)
+
+
+func get_trust_rate(player_id: String) -> int:
+	var p: Dictionary = get_player(player_id)
+	if p.is_empty():
+		return int(_balance.get("baseTrustRate", 3))
+	return _get_trust_conversion_rate(p)
+
+
+func _get_effective_card_cost(player: Dictionary, card: Dictionary) -> int:
+	var discount: int = 0
+	var c_tags: Array = card.get("tags", [])
+	for entry in _get_player_passive_entries(player):
+		var pas: Dictionary = entry["passive"]
+		discount += int(pas.get("globalCardDiscount", 0))
+		if pas.has("tagDiscounts"):
+			var td: Dictionary = pas["tagDiscounts"]
+			for tg in c_tags:
+				discount += int(td.get(String(tg), 0))
+		if pas.has("anyTagDiscounts"):
+			for rule in pas["anyTagDiscounts"]:
+				var r_tags: Array = rule.get("tags", [])
+				var matched: bool = false
+				for tg in c_tags:
+					if r_tags.has(String(tg)):
+						matched = true
+						break
+				if matched:
+					discount += int(rule.get("amount", 0))
+	return maxi(0, int(card.get("cost", 0)) - discount)
+
+
+func _get_standard_action_cost(player: Dictionary, action_key: String) -> int:
+	var sa: Dictionary = _balance.get("standardActions", {})
+	var base: int = 0
+	match action_key:
+		"act_cute": base = int(sa.get("actCuteStaminaCost", 12))
+		"meditate": base = int(sa.get("meditateStaminaCost", 10))
+		"cooperate_exp": base = int(sa.get("cooperateStaminaCost", 16))
+		"scout_route": base = int(sa.get("scoutRouteStaminaCost", 18))
+		"sabotage": base = int(sa.get("sabotageStaminaCost", 14))
+		_: base = 0
+	var discount: int = 0
+	for entry in _get_player_passive_entries(player):
+		var pas: Dictionary = entry["passive"]
+		if pas.has("standardActionDiscounts"):
+			var sad: Dictionary = pas["standardActionDiscounts"]
+			discount += int(sad.get(action_key, 0))
+	return maxi(0, base - discount)
+
+
+func _get_build_relation_trust_cost(player: Dictionary, panel_def: Dictionary) -> int:
+	var base: int = int(panel_def.get("relationCost", _balance.get("buildRelationTrustCost", 4)))
+	var discount: int = 0
+	for entry in _get_player_passive_entries(player):
+		var pas: Dictionary = entry["passive"]
+		discount += int(pas.get("buildRelationTrustDiscount", 0))
+	return maxi(0, base - discount)
+
+
+func _get_talk_trust_cost(_player: Dictionary) -> int:
+	return int(_balance.get("talkTrustCost", 3))
+
+
+func _get_autonomy_cursor_bonus(player: Dictionary) -> int:
+	var bonus: int = 0
+	for entry in _get_player_passive_entries(player):
+		var pas: Dictionary = entry["passive"]
+		bonus += int(pas.get("autonomyCursorBonus", 0))
+	return bonus
+
+
+func _get_player_autonomy_limit_dict(player: Dictionary) -> int:
+	var pas_bonus: int = 0
+	for entry in _get_player_passive_entries(player):
+		var pas: Dictionary = entry["passive"]
+		pas_bonus += int(pas.get("extraAutonomyLimit", 0))
+	return int(_balance.get("baseAutonomyDailyLimit", 1)) + int(player.get("extraAutonomyLimit", 0)) + pas_bonus
+
+
+func get_player_autonomy_limit(player_id: String) -> int:
+	var p: Dictionary = get_player(player_id)
+	if p.is_empty():
+		return int(_balance.get("baseAutonomyDailyLimit", 1))
+	return _get_player_autonomy_limit_dict(p)
+
+
+# ==================== 选牌门槛校验与混合支付计算 ====================
+
+func _get_reserved_resources(card: Dictionary) -> Dictionary:
+	var reserve: Dictionary = {}
+	for rk in ALL_RES_KEYS:
+		reserve[rk] = 0
+	var imm: Dictionary = card.get("immediateEffect", {})
+	if imm.has("resourcesSpend"):
+		var sp: Dictionary = imm["resourcesSpend"]
+		for rk in sp.keys():
+			reserve[String(rk)] = int(reserve.get(String(rk), 0)) + int(sp[rk])
+	return reserve
+
+
+func _get_max_spendable_for_card(player: Dictionary, card: Dictionary) -> Dictionary:
+	var reserve: Dictionary = _get_reserved_resources(card)
+	var p_res: Dictionary = player["resources"]
+	for rk in ALL_RES_KEYS:
+		if int(p_res.get(rk, 0)) < int(reserve[rk]):
+			return {"can_meet_reserve": false, "max_stamina": 0, "max_psy": 0, "max_trust": 0}
+	var c_tags: Array = card.get("tags", [])
+	var can_psy: bool = c_tags.has("psy")
+	var can_trust: bool = c_tags.has("trust")
+	return {
+		"can_meet_reserve": true,
+		"max_stamina": int(p_res["stamina"]) - int(reserve["stamina"]),
+		"max_psy": (int(p_res["psy"]) - int(reserve["psy"])) if can_psy else 0,
+		"max_trust": (int(p_res["trust"]) - int(reserve["trust"])) if can_trust else 0
+	}
+
+
+func _build_default_payment_plan(player: Dictionary, card: Dictionary) -> Dictionary:
+	var eff_cost: int = _get_effective_card_cost(player, card)
+	var sp: Dictionary = _get_max_spendable_for_card(player, card)
+	var max_sta: int = int(sp["max_stamina"])
+	var max_psy: int = int(sp["max_psy"])
+	var max_trust: int = int(sp["max_trust"])
+	var psy_rate: int = _get_psy_conversion_rate(player)
+	var trust_rate: int = _get_trust_conversion_rate(player)
+
+	if eff_cost <= 0:
+		return {"stamina": 0, "psy": 0, "trust": 0}
+
+	var remaining: int = eff_cost
+	var psy_used: int = mini(max_psy, int(floor(float(remaining) / float(psy_rate))))
+	remaining -= psy_used * psy_rate
+
+	var trust_used: int = 0
+	if remaining > max_sta and max_trust > 0:
+		var deficit: int = remaining - max_sta
+		trust_used = mini(max_trust, int(ceil(float(deficit) / float(trust_rate))))
+		remaining = maxi(0, remaining - trust_used * trust_rate)
+
+	var final_psy: int = psy_used
+	if remaining > max_sta and final_psy < max_psy:
+		var deficit2: int = remaining - max_sta
+		var extra_psy: int = mini(max_psy - final_psy, int(ceil(float(deficit2) / float(psy_rate))))
+		final_psy += extra_psy
+		remaining = maxi(0, remaining - extra_psy * psy_rate)
+
+	var sta_used: int = mini(max_sta, remaining)
+	return {"stamina": sta_used, "psy": final_psy, "trust": trust_used, "valid": true}
+
+
+func _validate_payment_plan_dict(player: Dictionary, card: Dictionary, plan: Dictionary) -> Dictionary:
+	var p_sta: int = int(plan.get("stamina", -1))
+	var p_psy: int = int(plan.get("psy", 0))
+	var p_trust: int = int(plan.get("trust", 0))
+	if p_sta < 0 or p_psy < 0 or p_trust < 0:
+		return {"ok": false, "reason": "支付数量不能为负数"}
+
+	var sp: Dictionary = _get_max_spendable_for_card(player, card)
+	if not bool(sp["can_meet_reserve"]):
+		return {"ok": false, "reason": "卡牌效果所需消耗的资源不足"}
+
+	var c_tags: Array = card.get("tags", [])
+	if p_psy > 0 and not c_tags.has("psy"):
+		return {"ok": false, "reason": "该卡牌不带异能标志，不可用异能抵扣"}
+	if p_trust > 0 and not c_tags.has("trust"):
+		return {"ok": false, "reason": "该卡牌不带信任标志，不可用信任度抵扣"}
+	if p_sta > int(sp["max_stamina"]) or p_psy > int(sp["max_psy"]) or p_trust > int(sp["max_trust"]):
+		return {"ok": false, "reason": "所选支付资源超出当前可用库存"}
+
+	var eff_cost: int = _get_effective_card_cost(player, card)
+	var psy_rate: int = _get_psy_conversion_rate(player)
+	var trust_rate: int = _get_trust_conversion_rate(player)
+	var covered: int = p_sta + p_psy * psy_rate + p_trust * trust_rate
+	if covered < eff_cost:
+		return {"ok": false, "reason": "支付总额不足以抵扣卡牌费用"}
+
+	return {"ok": true, "reason": ""}
+
+
+func _check_card_requirements(s: Dictionary, player: Dictionary, card: Dictionary) -> Dictionary:
+	var req: Dictionary = card.get("requirements", {})
+	var tags: Dictionary = _count_player_in_play_tags(player)
+	var tracks: Dictionary = s["tracks"]
+	var tag_labels: Dictionary = _labels.get("tags", {})
+	var res_labels: Dictionary = _labels.get("resources", {})
+
+	if not req.is_empty():
+		if req.has("minTruth") and int(tags.get("truth", 0)) < int(req["minTruth"]):
+			return {"ok": false, "reason": "需要至少 %d 个真相标志" % int(req["minTruth"])}
+		if req.has("minTag"):
+			var mt: Dictionary = req["minTag"]
+			var t_key: String = String(mt["tag"])
+			var t_cnt: int = int(mt["count"])
+			if int(tags.get(t_key, 0)) < t_cnt:
+				var t_name: String = String(tag_labels.get(t_key, t_key))
+				return {"ok": false, "reason": "需要至少 %d 个%s标志" % [t_cnt, t_name]}
+		if req.has("minSanity") and int(player["sanity"]) < int(req["minSanity"]):
+			return {"ok": false, "reason": "需要理智不低于 %d" % int(req["minSanity"])}
+		if req.has("minChaos") and int(tracks["chaos"]) < int(req["minChaos"]):
+			return {"ok": false, "reason": "需要全局混乱达到 %d" % int(req["minChaos"])}
+		if req.has("maxChaos") and int(tracks["chaos"]) > int(req["maxChaos"]):
+			return {"ok": false, "reason": "需要全局混乱不超过 %d" % int(req["maxChaos"])}
+		if req.has("minAuthority") and int(tracks["authority"]) < int(req["minAuthority"]):
+			return {"ok": false, "reason": "需要全局权限达到 %d" % int(req["minAuthority"])}
+		if req.has("minRoute") and int(tracks["route"]) < int(req["minRoute"]):
+			return {"ok": false, "reason": "需要全局路线达到 %d" % int(req["minRoute"])}
+		if req.has("minBond") and int(player["bond"]) < int(req["minBond"]):
+			return {"ok": false, "reason": "需要羁绊不低于 %d" % int(req["minBond"])}
+		if req.has("minResource"):
+			var mr: Dictionary = req["minResource"]
+			var r_key: String = String(mr["resource"])
+			var r_cnt: int = int(mr["count"])
+			if int((player["resources"] as Dictionary).get(r_key, 0)) < r_cnt:
+				var r_name: String = String(res_labels.get(r_key, r_key))
+				return {"ok": false, "reason": "需要持有至少 %d 点%s" % [r_cnt, r_name]}
+		if req.has("minPersonRelations"):
+			var person_seats: int = 0
+			var pid: String = String(player["id"])
+			for p_def in _balance.get("autonomyPanels", []):
+				if String(p_def.get("category", "")) == "person":
+					var pan_st: Dictionary = (s["autonomyPanels"] as Dictionary).get(String(p_def["id"]), {})
+					if (pan_st.get("seats", []) as Array).has(pid):
+						person_seats += 1
+			if person_seats < int(req["minPersonRelations"]):
+				return {"ok": false, "reason": "需要先与至少 %d 名话事人打好关系" % int(req["minPersonRelations"])}
+		if req.has("familiarWithPanelOrMinTag"):
+			var fp: Dictionary = req["familiarWithPanelOrMinTag"]
+			var pan_id: String = String(fp["panelId"])
+			var t_k: String = String(fp["tag"])
+			var t_c: int = int(fp["count"])
+			var pan_st2: Dictionary = (s["autonomyPanels"] as Dictionary).get(pan_id, {})
+			var has_fam: bool = (pan_st2.get("seats", []) as Array).has(String(player["id"]))
+			if not has_fam and int(tags.get(t_k, 0)) < t_c:
+				return {"ok": false, "reason": "需要熟悉指定地点或满足标志数量要求"}
+
+	var imm: Dictionary = card.get("immediateEffect", {})
+	if imm.has("attributes"):
+		var attr_changes: Dictionary = imm["attributes"]
+		var p_attrs: Dictionary = player["attributes"]
+		var min_phy: int = int(_balance.get("minPhysique", -5))
+		for ak in attr_changes.keys():
+			var a_str: String = String(ak)
+			var next_v: int = int(p_attrs.get(a_str, 0)) + int(attr_changes[ak])
+			var floor_v: int = min_phy if a_str == "physique" else 0
+			if next_v < floor_v:
+				return {"ok": false, "reason": "对应人物属性不足以扣减"}
+
+	return {"ok": true, "reason": ""}
+
+
+func _can_afford_card_dict(player: Dictionary, card: Dictionary) -> bool:
+	var imm: Dictionary = card.get("immediateEffect", {})
+	var san_spend: int = int(imm.get("sanitySpend", 0))
+	if int(player["sanity"]) < san_spend:
+		return false
+	var sp: Dictionary = _get_max_spendable_for_card(player, card)
+	if not bool(sp["can_meet_reserve"]):
+		return false
+	var eff_cost: int = _get_effective_card_cost(player, card)
+	var psy_rate: int = _get_psy_conversion_rate(player)
+	var trust_rate: int = _get_trust_conversion_rate(player)
+	var power: int = int(sp["max_stamina"]) + int(sp["max_psy"]) * psy_rate + int(sp["max_trust"]) * trust_rate
+	return power >= eff_cost
+
+
+func can_play_card(player_id: String, card_id: String) -> Dictionary:
+	if not _cards_by_id.has(card_id):
+		return {"ok": false, "reason": "未知卡牌", "base_cost": 0, "effective_cost": 0, "psy_rate": 2, "trust_rate": 3, "max_psy": 0, "max_trust": 0, "max_stamina": 0, "auto_plan": {"stamina": 0, "psy": 0, "trust": 0}, "target_mode": "none"}
+
+	var card: Dictionary = _cards_by_id[card_id]
+	var base_cost: int = int(card.get("cost", 0))
+	var imm: Dictionary = card.get("immediateEffect", {})
+	var target_mode: String = "none"
+	if int(imm.get("lightOuterMapNodes", 0)) > 0:
+		target_mode = "map_outer"
+	elif int(imm.get("lightMapNodes", 0)) > 0:
+		target_mode = "map_any"
+
+	var p_idx: int = _find_player_index(state, player_id)
+	if p_idx < 0:
+		return {"ok": false, "reason": "未找到对应玩家", "base_cost": base_cost, "effective_cost": base_cost, "psy_rate": 2, "trust_rate": 3, "max_psy": 0, "max_trust": 0, "max_stamina": 0, "auto_plan": {"stamina": base_cost, "psy": 0, "trust": 0}, "target_mode": target_mode}
+
+	var player: Dictionary = (state["players"] as Array)[p_idx]
+	var eff_cost: int = _get_effective_card_cost(player, card)
+	var psy_rate: int = _get_psy_conversion_rate(player)
+	var trust_rate: int = _get_trust_conversion_rate(player)
+	var sp: Dictionary = _get_max_spendable_for_card(player, card)
+	var auto_plan: Dictionary = _build_default_payment_plan(player, card)
+
+	var base_info: Dictionary = {
+		"ok": false,
+		"reason": "",
+		"base_cost": base_cost,
+		"effective_cost": eff_cost,
+		"psy_rate": psy_rate,
+		"trust_rate": trust_rate,
+		"max_psy": int(sp["max_psy"]),
+		"max_trust": int(sp["max_trust"]),
+		"max_stamina": int(sp["max_stamina"]),
+		"auto_plan": auto_plan,
+		"target_mode": target_mode
+	}
+
+	if String(state["phase"]) != "day_action":
+		base_info["reason"] = "当前不在日间行动阶段"
+		return base_info
+	if state["pendingPrompt"] != null:
+		base_info["reason"] = "请先完成当前待决选择"
+		return base_info
+	if get_active_player_id() != player_id or bool(player["passedToday"]):
+		base_info["reason"] = "当前未轮到该玩家行动"
+		return base_info
+	if not (player["hand"] as Array).has(card_id):
+		base_info["reason"] = "该卡牌不在手牌中"
+		return base_info
+	if int(player["sanity"]) <= 0:
+		base_info["reason"] = "理智归零处于疯狂状态，仅可执行标准行动"
+		return base_info
+
+	var req_res: Dictionary = _check_card_requirements(state, player, card)
+	if not bool(req_res["ok"]):
+		base_info["reason"] = String(req_res["reason"])
+		return base_info
+
+	if not _can_afford_card_dict(player, card):
+		base_info["reason"] = "可用体力、抵扣资源或理智不足"
+		return base_info
+
+	if target_mode != "none":
+		var san_res: int = int(imm.get("sanitySpend", 0))
+		var auth_boost: int = int(imm.get("advanceAuthority", 0))
+		var outer_only: bool = target_mode == "map_outer"
+		var valid_nodes: Array = _get_valid_next_map_nodes(state, player, san_res, outer_only, auth_boost)
+		var route_max: int = int(_balance.get("routeMax", 12))
+		if valid_nodes.is_empty() and int((state["tracks"] as Dictionary)["route"]) < route_max:
+			base_info["reason"] = "当前没有可负担理智代价点亮的相邻地图节点"
+			return base_info
+
+	base_info["ok"] = true
+	return base_info
+
+
+func compute_payment_plan(player_id: String, card_id: String, psy_units: int, trust_units: int) -> Dictionary:
+	var p_idx: int = _find_player_index(state, player_id)
+	if p_idx < 0 or not _cards_by_id.has(card_id):
+		return {"ok": false, "reason": "无效的玩家或卡牌", "stamina": 0, "psy": 0, "trust": 0}
+
+	var player: Dictionary = (state["players"] as Array)[p_idx]
+	var card: Dictionary = _cards_by_id[card_id]
+	var eff_cost: int = _get_effective_card_cost(player, card)
+	var psy_rate: int = _get_psy_conversion_rate(player)
+	var trust_rate: int = _get_trust_conversion_rate(player)
+
+	var sub_cover: int = psy_units * psy_rate + trust_units * trust_rate
+	var sta_needed: int = maxi(0, eff_cost - sub_cover)
+	var plan: Dictionary = {
+		"stamina": sta_needed,
+		"psy": psy_units,
+		"trust": trust_units
+	}
+	var val_res: Dictionary = _validate_payment_plan_dict(player, card, plan)
+	var is_ok: bool = bool(val_res["ok"])
+	plan["valid"] = is_ok
+	return {
+		"ok": is_ok,
+		"valid": is_ok,
+		"reason": String(val_res.get("reason", "")),
+		"stamina": sta_needed,
+		"psy": psy_units,
+		"trust": trust_units,
+		"effective_cost": eff_cost,
+		"psy_rate": psy_rate,
+		"trust_rate": trust_rate,
+		"covered": sta_needed + sub_cover,
+		"overpaid": maxi(0, sub_cover - eff_cost),
+		"plan": plan
+	}
+
+
+# ==================== 地图、轨道、效果结算核心（Mutable） ====================
+
+func _get_panel_max_seats(panel_def: Dictionary) -> int:
+	return int(panel_def.get("maxSeats", _balance.get("maxSeatsPerPanel", 2)))
+
+
+func _get_map_node_sanity_cost_for_state(s: Dictionary, node_def: Dictionary, auth_boost: int = 0) -> int:
+	var eff_auth: int = int((s["tracks"] as Dictionary)["authority"]) + auth_boost
+	var ring: int = int(node_def.get("ring", 1))
+	if ring == 2 and eff_auth < int(_balance.get("midRingAuthorityReq", 3)):
+		return int(_balance.get("midRingSanityPenalty", 12))
+	if ring == 3 and eff_auth < int(_balance.get("coreRingAuthorityReq", 5)):
+		return int(_balance.get("coreRingSanityPenalty", 24))
+	return 0
+
+
+func get_map_node_sanity_cost(node_id: String, authority_boost: int = 0) -> int:
+	if not _map_nodes_by_id.has(node_id):
+		return 0
+	return _get_map_node_sanity_cost_for_state(state, _map_nodes_by_id[node_id], authority_boost)
+
+
+func _get_valid_next_map_nodes(s: Dictionary, player: Dictionary, reserved_sanity: int = 0, outer_only: bool = false, auth_boost: int = 0) -> Array:
+	var avail_san: int = int(player["sanity"]) - reserved_sanity
+	var pid: String = String(player["id"])
+	var own_anchor: String = "p2" if pid == "p2" else "p1"
+	var owners: Dictionary = s["mapNodeOwners"]
+
+	var connected: Dictionary = {}
+	for n_def in _balance.get("mapNodes", []):
+		var nid: String = String(n_def["id"])
+		if String(n_def.get("isStartAnchor", "")) == own_anchor:
+			connected[nid] = true
+		elif String(owners.get(nid, "")) == pid:
+			connected[nid] = true
+
+	var cand_seen: Dictionary = {}
+	var out: Array = []
+	for cid in connected.keys():
+		if not _map_nodes_by_id.has(String(cid)):
+			continue
+		var node_def: Dictionary = _map_nodes_by_id[String(cid)]
+		for nb_id in node_def.get("neighbors", []):
+			var nbs: String = String(nb_id)
+			if cand_seen.has(nbs) or not _map_nodes_by_id.has(nbs):
+				continue
+			var nb_def: Dictionary = _map_nodes_by_id[nbs]
+			if nb_def.has("isStartAnchor"):
+				continue
+			if outer_only and int(nb_def.get("ring", 1)) != 1:
+				continue
+			if owners.has(nbs):
+				continue
+			cand_seen[nbs] = true
+			if _get_map_node_sanity_cost_for_state(s, nb_def, auth_boost) <= avail_san:
+				out.append(nb_def)
+	return out
+
+
+func get_legal_map_nodes(player_id: String, outer_only: bool = false) -> Array[String]:
+	var out: Array[String] = []
+	var p: Dictionary = get_player(player_id)
+	if p.is_empty():
+		return out
+	for n_def in _get_valid_next_map_nodes(state, p, 0, outer_only, 0):
+		out.append(String(n_def["id"]))
+	return out
+
+
+func _change_res_mutable(player: Dictionary, rkey: String, delta: int, step_events: Array[Dictionary]) -> void:
+	if delta == 0:
+		return
+	var p_res: Dictionary = player["resources"]
+	var before: int = int(p_res.get(rkey, 0))
+	var after: int = maxi(0, before + delta)
+	p_res[rkey] = after
+	var real_d: int = after - before
+	if real_d != 0:
+		step_events.append({
+			"type": "res_delta",
+			"player_id": String(player["id"]),
+			"res": rkey,
+			"delta": real_d
+		})
+
+
+func _change_vital_mutable(player: Dictionary, vkey: String, delta: int, step_events: Array[Dictionary]) -> int:
+	if delta == 0:
+		return 0
+	var before: int = int(player.get(vkey, 0))
+	var after: int = before + delta
+	if vkey == "sanity":
+		after = clampi(after, 0, int(_balance.get("maxSanity", 100)))
+	elif vkey == "bond":
+		after = clampi(after, 0, int(_balance.get("maxBond", 100)))
+	player[vkey] = after
+	var real_d: int = after - before
+	if real_d != 0:
+		step_events.append({
+			"type": "vital_delta",
+			"player_id": String(player["id"]),
+			"vital": vkey,
+			"delta": real_d
+		})
+	return real_d
+
+
+func _change_attr_mutable(player: Dictionary, akey: String, delta: int, step_events: Array[Dictionary]) -> int:
+	if delta == 0:
+		return 0
+	var p_attrs: Dictionary = player["attributes"]
+	var before: int = int(p_attrs.get(akey, 0))
+	var floor_v: int = int(_balance.get("minPhysique", -5)) if akey == "physique" else 0
+	var after: int = maxi(floor_v, before + delta)
+	p_attrs[akey] = after
+	var real_d: int = after - before
+	if real_d != 0:
+		step_events.append({
+			"type": "attr_delta",
+			"player_id": String(player["id"]),
+			"attr": akey,
+			"delta": real_d
+		})
+	return real_d
+
+
+func _spend_player_sanity_mutable(s: Dictionary, player: Dictionary, amount: int, trigger_role_loss: bool, step_events: Array[Dictionary]) -> void:
+	if amount <= 0:
+		return
+	var before: int = int(player["sanity"])
+	var real_d: int = _change_vital_mutable(player, "sanity", -amount, step_events)
+	var lost: int = -real_d
+	if lost > 0:
+		var pid: String = String(player["id"])
+		var st: Dictionary = _ensure_stats(s, pid)
+		st["sanityLost"] = int(st["sanityLost"]) + lost
+		if before > 0 and int(player["sanity"]) == 0:
+			st["madnessCount"] = int(st["madnessCount"]) + 1
+			_record_moment(s, pid, "crisis", "理智归零，陷入疯狂状态")
+		if trigger_role_loss:
+			for entry in _get_player_passive_entries(player):
+				var pas: Dictionary = entry["passive"]
+				var sta_gain: int = int(pas.get("onSanityLostGainStamina", 0))
+				if sta_gain > 0:
+					_change_res_mutable(player, "stamina", sta_gain, step_events)
+					(s["logs"] as Array).append("%s 因理智降低触发角色被动，获得 %d 点体力" % [String(player["name"]), sta_gain])
+
+
+func _grant_bonus_tag_mutable(s: Dictionary, player: Dictionary, tag_key: String, step_events: Array[Dictionary]) -> void:
+	(player["bonusTags"] as Array).append(tag_key)
+	for entry in _get_player_passive_entries(player):
+		var pas: Dictionary = entry["passive"]
+		if pas.has("onGainBonusTagTrigger"):
+			var trig: Dictionary = pas["onGainBonusTagTrigger"]
+			if String(trig.get("tag", "")) == tag_key:
+				var rew: Dictionary = trig.get("reward", {})
+				for rk in rew.keys():
+					var add_v: int = int(rew[rk])
+					if add_v > 0:
+						_change_res_mutable(player, String(rk), add_v, step_events)
+						(s["logs"] as Array).append("%s 获得常驻标志触发被动，额外获得资源" % String(player["name"]))
+
+
+func _advance_authority_mutable(s: Dictionary, player: Dictionary, steps: int, step_events: Array[Dictionary]) -> void:
+	var tracks: Dictionary = s["tracks"]
+	var auth_max: int = int(_balance.get("authorityMax", 7))
+	var pid: String = String(player["id"])
+	for _i in range(steps):
+		var old_v: int = int(tracks["authority"])
+		if old_v < auth_max:
+			var new_v: int = old_v + 1
+			tracks["authority"] = new_v
+			step_events.append({"type": "track_advance", "track": "authority", "from": old_v, "to": new_v})
+			_change_vital_mutable(player, "expValue", 1, step_events)
+			var st: Dictionary = _ensure_stats(s, pid)
+			st["authoritySteps"] = int(st["authoritySteps"]) + 1
+			(s["logs"] as Array).append("%s 推进 1 格权限（%d/%d），实验价值 +1" % [String(player["name"]), new_v, auth_max])
+
+
+func _advance_chaos_mutable(s: Dictionary, player: Dictionary, steps: int, suppress_passive: bool, step_events: Array[Dictionary]) -> void:
+	var tracks: Dictionary = s["tracks"]
+	var chaos_max: int = int(_balance.get("chaosMax", 9))
+	var auth_max: int = int(_balance.get("authorityMax", 7))
+	var pid: String = String(player["id"])
+	var advanced_any: bool = false
+
+	for _i in range(steps):
+		var old_v: int = int(tracks["chaos"])
+		if old_v < chaos_max:
+			var new_v: int = old_v + 1
+			tracks["chaos"] = new_v
+			advanced_any = true
+			step_events.append({"type": "track_advance", "track": "chaos", "from": old_v, "to": new_v})
+			_change_vital_mutable(player, "expValue", 1, step_events)
+			var st: Dictionary = _ensure_stats(s, pid)
+			st["chaosSteps"] = int(st["chaosSteps"]) + 1
+			(s["logs"] as Array).append("%s 推进 1 格混乱（%d/%d），实验价值 +1" % [String(player["name"]), new_v, chaos_max])
+
+			var claimed_steps: Array = s["claimedChaosSteps"]
+			for bonus in _balance.get("chaosTrackBonuses", []):
+				var b_step: int = int(bonus["step"])
+				if b_step == new_v and not claimed_steps.has(b_step):
+					claimed_steps.append(b_step)
+					(s["logs"] as Array).append("%s 获得混乱第 %d 格先手奖励" % [String(player["name"]), b_step])
+					var rew: Dictionary = bonus.get("reward", {})
+					var use_fb: bool = int(rew.get("advanceAuthority", 0)) > 0 and int(tracks["authority"]) >= auth_max and bonus.has("fallbackReward")
+					var chosen_eff: Dictionary = bonus["fallbackReward"] if use_fb else rew
+					_apply_effect_mutable(s, player, chosen_eff, "混乱轨道第 %d 格" % b_step, "", "board", false, step_events)
+
+	if advanced_any and not suppress_passive:
+		for entry in _get_player_passive_entries(player):
+			var pas: Dictionary = entry["passive"]
+			var haz_gain: int = int(pas.get("onSchemeOrAdvanceChaosGainHazard", 0))
+			if haz_gain > 0:
+				_change_res_mutable(player, "hazard", haz_gain, step_events)
+				(s["logs"] as Array).append("%s 推进混乱触发被动，获得 %d 点隐患" % [String(player["name"]), haz_gain])
+
+
+func _light_specific_map_node_mutable(s: Dictionary, player: Dictionary, node_id: String, step_events: Array[Dictionary]) -> void:
+	if not _map_nodes_by_id.has(node_id):
+		return
+	var node_def: Dictionary = _map_nodes_by_id[node_id]
+	var owners: Dictionary = s["mapNodeOwners"]
+	if node_def.has("isStartAnchor") or owners.has(node_id):
+		return
+
+	var san_cost: int = _get_map_node_sanity_cost_for_state(s, node_def, 0)
+	if san_cost > 0:
+		(s["logs"] as Array).append("%s 越权探索【%s】，扣除 %d 点理智" % [String(player["name"]), String(node_def["name"]), san_cost])
+		_spend_player_sanity_mutable(s, player, san_cost, true, step_events)
+
+	var pid: String = String(player["id"])
+	var ring: int = int(node_def.get("ring", 1))
+	var had_mid_before: bool = false
+	if ring == 2:
+		for k_nid in owners.keys():
+			if String(owners[k_nid]) == pid and _map_nodes_by_id.has(String(k_nid)) and int(_map_nodes_by_id[String(k_nid)].get("ring", 1)) == 2:
+				had_mid_before = true
+				break
+
+	owners[node_id] = pid
+	step_events.append({
+		"type": "map_lit",
+		"player_id": pid,
+		"node_id": node_id,
+		"ring": ring
+	})
+
+	if ring == 2 and not had_mid_before:
+		_record_moment(s, pid, "ring", "首次踏入中环 · %s" % String(node_def["name"]))
+	elif ring == 3:
+		_record_moment(s, pid, "ring", "突入核心中枢 · %s" % String(node_def["name"]))
+
+	var tracks: Dictionary = s["tracks"]
+	var route_max: int = int(_balance.get("routeMax", 12))
+	var old_route: int = int(tracks["route"])
+	if old_route < route_max:
+		var new_route: int = old_route + 1
+		tracks["route"] = new_route
+		step_events.append({"type": "track_advance", "track": "route", "from": old_route, "to": new_route})
+		_change_vital_mutable(player, "expValue", 1, step_events)
+		var st: Dictionary = _ensure_stats(s, pid)
+		st["routeSteps"] = int(st["routeSteps"]) + 1
+		(s["logs"] as Array).append("%s 点亮地图节点【%s】，推进路线（%d/%d），实验价值 +1" % [String(player["name"]), String(node_def["name"]), new_route, route_max])
+	else:
+		(s["logs"] as Array).append("%s 点亮地图节点【%s】" % [String(player["name"]), String(node_def["name"])])
+
+	if node_def.has("reward"):
+		_apply_effect_mutable(s, player, node_def["reward"], String(node_def["name"]), "", "board", false, step_events)
+
+	for entry in _get_player_passive_entries(player):
+		var pas: Dictionary = entry["passive"]
+		if pas.has("onLightMapNode"):
+			var lm: Dictionary = pas["onLightMapNode"]
+			var sg: int = int(lm.get("staminaGain", 0))
+			if sg > 0:
+				_change_res_mutable(player, "stamina", sg, step_events)
+			var cg: int = int(lm.get("innerRingClueGain", 0))
+			if (ring == 2 or ring == 3) and cg > 0:
+				_change_res_mutable(player, "clue", cg, step_events)
+
+
+func _place_free_relation_seat_mutable(s: Dictionary, player: Dictionary, panel_id: String, step_events: Array[Dictionary]) -> void:
+	if not _panels_by_id.has(panel_id):
+		return
+	var pan_def: Dictionary = _panels_by_id[panel_id]
+	var pan_st: Dictionary = (s["autonomyPanels"] as Dictionary).get(panel_id, {})
+	if pan_st.is_empty():
+		return
+	var pid: String = String(player["id"])
+	var seats: Array = pan_st["seats"]
+	if seats.has(pid) or seats.size() >= _get_panel_max_seats(pan_def):
+		return
+
+	seats.append(pid)
+	step_events.append({
+		"type": "seat_built",
+		"player_id": pid,
+		"panel_id": panel_id
+	})
+	var st: Dictionary = _ensure_stats(s, pid)
+	st["relationsBuilt"] = int(st["relationsBuilt"]) + 1
+	var m_txt: String = "与%s打好关系" % String(pan_def["name"]) if String(pan_def.get("category", "")) == "person" else "购买%s地图" % String(pan_def["name"])
+	_record_moment(s, pid, "relation", m_txt)
+
+	if int(pan_st["cursorIndex"]) < seats.size():
+		pan_st["cursorIndex"] = seats.size()
+
+	var freedom_before: int = int((player["attributes"] as Dictionary)["freedom"])
+	var rel_rew: Dictionary = pan_def.get("relationReward", {})
+	if rel_rew.has("grantTag"):
+		_grant_bonus_tag_mutable(s, player, String(rel_rew["grantTag"]), step_events)
+	if rel_rew.has("effect"):
+		_apply_effect_mutable(s, player, rel_rew["effect"], String(pan_def["name"]), "", "board", false, step_events)
+
+	if bool(s.get("isSetupResolution", false)):
+		var freedom_after: int = int((player["attributes"] as Dictionary)["freedom"])
+		if freedom_after > freedom_before:
+			_change_res_mutable(player, "opp", freedom_after - freedom_before, step_events)
+
+	(s["logs"] as Array).append("%s 免费在【%s】放置常驻标记" % [String(player["name"]), String(pan_def["name"])])
+
+
+func _enqueue_task(s: Dictionary, task: Dictionary) -> void:
+	var q: Array = s["deferredQueue"]
+	q.append(task)
+	q.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["priority"]) < int(b["priority"])
+	)
+
+
+func _apply_effect_mutable(
+	s: Dictionary,
+	player: Dictionary,
+	effect: Dictionary,
+	source_label: String,
+	self_card_id: String,
+	source_kind: String,
+	suppress_chaos_passive: bool,
+	step_events: Array[Dictionary]
+) -> void:
+	if effect.is_empty():
+		return
+	var pid: String = String(player["id"])
+
+	if effect.has("sanitySpend"):
+		_spend_player_sanity_mutable(s, player, int(effect["sanitySpend"]), source_kind == "card", step_events)
+
+	if effect.has("resourcesSpend"):
+		var r_sp: Dictionary = effect["resourcesSpend"]
+		for rk in r_sp.keys():
+			_change_res_mutable(player, String(rk), -int(r_sp[rk]), step_events)
+
+	if effect.has("spendSelfTokens") and self_card_id != "":
+		var c_toks: Dictionary = player["cardTokens"]
+		var cur_t: int = int(c_toks.get(self_card_id, 0))
+		c_toks[self_card_id] = maxi(0, cur_t - int(effect["spendSelfTokens"]))
+
+	if effect.has("bondLose"):
+		_change_vital_mutable(player, "bond", -int(effect["bondLose"]), step_events)
+	if effect.has("bondGain"):
+		_change_vital_mutable(player, "bond", int(effect["bondGain"]), step_events)
+	if effect.has("sanityGain"):
+		_change_vital_mutable(player, "sanity", int(effect["sanityGain"]), step_events)
+	if effect.has("expValue"):
+		_change_vital_mutable(player, "expValue", int(effect["expValue"]), step_events)
+
+	if effect.has("attributes"):
+		var at_d: Dictionary = effect["attributes"]
+		for ak in at_d.keys():
+			_change_attr_mutable(player, String(ak), int(at_d[ak]), step_events)
+
+	if effect.has("resourcesGain"):
+		var rg_d: Dictionary = effect["resourcesGain"]
+		for rk in rg_d.keys():
+			_change_res_mutable(player, String(rk), int(rg_d[rk]), step_events)
+
+	if effect.has("scaledGain"):
+		var sg: Dictionary = effect["scaledGain"]
+		var factor: int = 0
+		if sg.has("perTag"):
+			var t_counts: Dictionary = _count_player_in_play_tags(player)
+			factor = int(t_counts.get(String(sg["perTag"]), 0))
+		elif sg.has("perAllSpendResource"):
+			var sp_r: String = String(sg["perAllSpendResource"])
+			factor = int((player["resources"] as Dictionary).get(sp_r, 0))
+			if factor > 0:
+				_change_res_mutable(player, sp_r, -factor, step_events)
+		var total_gain: int = factor * int(sg.get("amount", 0))
+		if total_gain > 0:
+			var target_r: String = String(sg["resource"])
+			if target_r == "sanity" or target_r == "expValue":
+				_change_vital_mutable(player, target_r, total_gain, step_events)
+			else:
+				_change_res_mutable(player, target_r, total_gain, step_events)
+
+	if effect.has("addSelfTokens") and self_card_id != "":
+		var c_toks2: Dictionary = player["cardTokens"]
+		c_toks2[self_card_id] = int(c_toks2.get(self_card_id, 0)) + int(effect["addSelfTokens"])
+
+	if effect.has("extraAutonomyLimit"):
+		player["extraAutonomyLimit"] = int(player["extraAutonomyLimit"]) + int(effect["extraAutonomyLimit"])
+
+	if effect.has("advanceAuthority"):
+		_advance_authority_mutable(s, player, int(effect["advanceAuthority"]), step_events)
+
+	if effect.has("advanceChaos"):
+		_advance_chaos_mutable(s, player, int(effect["advanceChaos"]), suppress_chaos_passive, step_events)
+
+	if effect.has("drawCards"):
+		var drawn: Array[String] = _draw_cards_mutable(s, int(effect["drawCards"]), pid, step_events)
+		(player["hand"] as Array).append_array(drawn)
+
+	if effect.has("chooseOne"):
+		var opts: Array = effect["chooseOne"]
+		if not opts.is_empty():
+			_enqueue_task(s, {
+				"priority": PRIO_CHOOSE_EFFECT,
+				"playerId": pid,
+				"kind": "choose_effect",
+				"options": opts.duplicate(true),
+				"sourceLabel": source_label
+			})
+
+	if effect.has("burstResource"):
+		_enqueue_task(s, {
+			"priority": PRIO_BURST_RESOURCE,
+			"playerId": pid,
+			"kind": "burst_resource",
+			"burstSpec": (effect["burstResource"] as Dictionary).duplicate(true),
+			"sourceLabel": source_label
+		})
+
+	if effect.has("freeRelationCategory"):
+		_enqueue_task(s, {
+			"priority": PRIO_FREE_RELATION,
+			"playerId": pid,
+			"kind": "free_autonomy_relation",
+			"relationCategory": String(effect["freeRelationCategory"]),
+			"sourceLabel": source_label
+		})
+
+	if effect.has("addAnyItemTokens"):
+		_enqueue_task(s, {
+			"priority": PRIO_SELECT_ITEM_TOKEN,
+			"playerId": pid,
+			"kind": "add_any_item_token",
+			"amount": int(effect["addAnyItemTokens"]),
+			"sourceLabel": source_label
+		})
+
+	if effect.has("lightOuterMapNodes"):
+		for _i in range(int(effect["lightOuterMapNodes"])):
+			_enqueue_task(s, {
+				"priority": PRIO_LIGHT_MAP_NODE,
+				"playerId": pid,
+				"kind": "light_outer_map_node",
+				"sourceLabel": source_label
+			})
+
+	if effect.has("lightMapNodes"):
+		for _i in range(int(effect["lightMapNodes"])):
+			_enqueue_task(s, {
+				"priority": PRIO_LIGHT_MAP_NODE,
+				"playerId": pid,
+				"kind": "light_map_node",
+				"sourceLabel": source_label
+			})
+
+	if effect.has("lookTopPickOne") or bool(effect.get("peekTop2Pick1Free", false)):
+		var look_n: int = int(effect.get("lookTopPickOne", 2))
+		_enqueue_task(s, {
+			"priority": PRIO_LOOK_TOP_PICK_ONE,
+			"playerId": pid,
+			"kind": "look_top_pick_one",
+			"amount": look_n,
+			"sourceLabel": source_label
+		})
+
+	if effect.has("salvageFromDiscard"):
+		_enqueue_task(s, {
+			"priority": PRIO_SALVAGE_DISCARD,
+			"playerId": pid,
+			"kind": "salvage_discard",
+			"amount": int(effect["salvageFromDiscard"]),
+			"sourceLabel": source_label
+		})
+
+	if effect.has("drawThenDiscard"):
+		_enqueue_task(s, {
+			"priority": PRIO_DRAW_THEN_DISCARD,
+			"playerId": pid,
+			"kind": "draw_then_discard",
+			"amount": int(effect["drawThenDiscard"]),
+			"sourceLabel": source_label
+		})
+
+	if int(effect.get("peekTopBuyCount", 0)) > 0:
+		_enqueue_task(s, {
+			"priority": PRIO_PEEK_TOP_BUY,
+			"playerId": pid,
+			"kind": "peek_buy_top",
+			"amount": int(effect["peekTopBuyCount"]),
+			"sourceLabel": source_label
+		})
+	elif bool(effect.get("peekTopBuyOrDiscard", false)):
+		_enqueue_task(s, {
+			"priority": PRIO_PEEK_TOP_BUY,
+			"playerId": pid,
+			"kind": "peek_buy_top",
+			"amount": 1,
+			"sourceLabel": source_label
+		})
+
+
+func _format_effect_option_label(eff: Dictionary) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	var res_labels: Dictionary = _labels.get("resources", {})
+	var attr_labels: Dictionary = _labels.get("attributes", {})
+	if eff.has("resourcesGain"):
+		var rg: Dictionary = eff["resourcesGain"]
+		for rk in rg.keys():
+			parts.append("%s +%d" % [String(res_labels.get(String(rk), String(rk))), int(rg[rk])])
+	if eff.has("sanityGain"):
+		parts.append("理智 +%d" % int(eff["sanityGain"]))
+	if eff.has("bondGain"):
+		parts.append("羁绊 +%d" % int(eff["bondGain"]))
+	if eff.has("expValue"):
+		parts.append("实验价值 +%d" % int(eff["expValue"]))
+	if eff.has("attributes"):
+		var at: Dictionary = eff["attributes"]
+		for ak in at.keys():
+			parts.append("%s +%d" % [String(attr_labels.get(String(ak), String(ak))), int(at[ak])])
+	if eff.has("drawCards"):
+		parts.append("摸 %d 张牌" % int(eff["drawCards"]))
+	if parts.is_empty():
+		return "执行该项效果"
+	return " · ".join(parts)
+
+
+func _drain_deferred_queue_mutable(s: Dictionary, step_events: Array[Dictionary]) -> void:
+	var q: Array = s["deferredQueue"]
+	while s["pendingPrompt"] == null and not q.is_empty():
+		var task: Dictionary = q.pop_front()
+		var pid: String = String(task["playerId"])
+		var p_idx: int = _find_player_index(s, pid)
+		if p_idx < 0:
+			continue
+		var player: Dictionary = (s["players"] as Array)[p_idx]
+		var t_kind: String = String(task["kind"])
+		var src_lbl: String = String(task.get("sourceLabel", ""))
+
+		if t_kind == "reset_panel_cursor":
+			var pan_id: String = String(task.get("panelId", ""))
+			if (s["autonomyPanels"] as Dictionary).has(pan_id):
+				var pan_st: Dictionary = (s["autonomyPanels"] as Dictionary)[pan_id]
+				pan_st["cursorIndex"] = mini(6, (pan_st["seats"] as Array).size())
+			continue
+
+		if t_kind == "choose_effect":
+			var opts: Array = task.get("options", [])
+			if opts.is_empty():
+				continue
+			if opts.size() == 1:
+				_apply_effect_mutable(s, player, opts[0]["effect"], src_lbl, "", "card", false, step_events)
+				continue
+			var enriched_opts: Array = []
+			for o in opts:
+				var od: Dictionary = (o as Dictionary).duplicate(true)
+				if not od.has("label"):
+					od["label"] = _format_effect_option_label(od.get("effect", {}))
+				enriched_opts.append(od)
+			s["pendingPrompt"] = {
+				"kind": "choose_effect",
+				"player_id": pid,
+				"playerId": pid,
+				"options": enriched_opts,
+				"source_label": src_lbl,
+				"sourceLabel": src_lbl
+			}
+			break
+
+		if t_kind == "burst_resource":
+			var bs: Dictionary = task.get("burstSpec", {})
+			if bs.is_empty():
+				continue
+			var b_res: String = String(bs["resource"])
+			var b_min: int = int(bs["min"])
+			var b_max: int = int(bs["max"])
+			var sta_per: int = int(bs["staminaPerUnit"])
+			var bonus_at: int = int(bs.get("bonusDrawAtLeast", 0))
+			var avail: int = int((player["resources"] as Dictionary).get(b_res, 0))
+			if avail < b_min:
+				continue
+			var max_allow: int = mini(b_max, avail)
+			if max_allow == b_min:
+				_change_res_mutable(player, b_res, -b_min, step_events)
+				_change_res_mutable(player, "stamina", b_min * sta_per, step_events)
+				if bonus_at > 0 and b_min >= bonus_at:
+					var dr: Array[String] = _draw_cards_mutable(s, 1, pid, step_events)
+					(player["hand"] as Array).append_array(dr)
+				continue
+			s["pendingPrompt"] = {
+				"kind": "choose_burst_amount",
+				"player_id": pid,
+				"playerId": pid,
+				"resource": b_res,
+				"min": b_min,
+				"max": max_allow,
+				"stamina_per_unit": sta_per,
+				"staminaPerUnit": sta_per,
+				"bonus_draw_at_least": bonus_at,
+				"bonusDrawAtLeast": bonus_at,
+				"source_label": src_lbl,
+				"sourceLabel": src_lbl
+			}
+			break
+
+		if t_kind == "free_autonomy_relation":
+			var rel_cat: String = String(task.get("relationCategory", "place"))
+			var eligible_ids: Array = []
+			for pd in _balance.get("autonomyPanels", []):
+				var pan_id2: String = String(pd["id"])
+				var ps2: Dictionary = (s["autonomyPanels"] as Dictionary).get(pan_id2, {})
+				if ps2.is_empty():
+					continue
+				var seats2: Array = ps2["seats"]
+				if seats2.has(pid) or seats2.size() >= _get_panel_max_seats(pd):
+					continue
+				if rel_cat == "person_except_ye":
+					if String(pd.get("category", "")) == "person" and pan_id2 != "teacher_ye":
+						eligible_ids.append(pan_id2)
+				else:
+					if String(pd.get("category", "")) == "place":
+						eligible_ids.append(pan_id2)
+			if eligible_ids.is_empty():
+				continue
+			if eligible_ids.size() == 1:
+				_place_free_relation_seat_mutable(s, player, String(eligible_ids[0]), step_events)
+				continue
+			s["pendingPrompt"] = {
+				"kind": "free_relation",
+				"player_id": pid,
+				"playerId": pid,
+				"valid_panel_ids": eligible_ids,
+				"validPanelIds": eligible_ids,
+				"candidate_panel_ids": eligible_ids,
+				"candidatePanelIds": eligible_ids,
+				"source_label": src_lbl,
+				"sourceLabel": src_lbl
+			}
+			break
+
+		if t_kind == "add_any_item_token":
+			var item_blues: Array = []
+			for cid in player["inPlayBlues"]:
+				var cs: String = String(cid)
+				if _cards_by_id.has(cs) and bool(_cards_by_id[cs].get("hasItemTokens", false)):
+					item_blues.append(cs)
+			if item_blues.is_empty():
+				continue
+			var add_n: int = int(task.get("amount", 1))
+			if item_blues.size() == 1:
+				var target_cid: String = String(item_blues[0])
+				var c_toks: Dictionary = player["cardTokens"]
+				c_toks[target_cid] = int(c_toks.get(target_cid, 0)) + add_n
+				(s["logs"] as Array).append("%s 在【%s】上放置了 %d 枚标记" % [String(player["name"]), String(_cards_by_id[target_cid]["name"]), add_n])
+				continue
+			s["pendingPrompt"] = {
+				"kind": "place_item_token",
+				"player_id": pid,
+				"playerId": pid,
+				"valid_card_ids": item_blues,
+				"validCardIds": item_blues,
+				"candidate_card_ids": item_blues,
+				"candidateCardIds": item_blues,
+				"tokens_to_add": add_n,
+				"tokensToAdd": add_n,
+				"source_label": src_lbl,
+				"sourceLabel": src_lbl
+			}
+			break
+
+		if t_kind == "light_outer_map_node" or t_kind == "light_map_node":
+			var outer_only: bool = t_kind == "light_outer_map_node"
+			var valid_nodes: Array = _get_valid_next_map_nodes(s, player, 0, outer_only, 0)
+			if valid_nodes.is_empty():
+				continue
+			var n_ids: Array = []
+			for nd in valid_nodes:
+				n_ids.append(String(nd["id"]))
+			s["pendingPrompt"] = {
+				"kind": "light_map_node",
+				"player_id": pid,
+				"playerId": pid,
+				"outer_only": outer_only,
+				"valid_node_ids": n_ids,
+				"validNodeIds": n_ids,
+				"source_label": src_lbl,
+				"sourceLabel": src_lbl
+			}
+			break
+
+		if t_kind == "look_top_pick_one":
+			var look_cnt: int = int(task.get("amount", 2))
+			var drawn_look: Array[String] = _draw_cards_mutable(s, look_cnt)
+			if drawn_look.is_empty():
+				continue
+			if drawn_look.size() == 1:
+				(player["hand"] as Array).append(drawn_look[0])
+				step_events.append({"type": "card_drawn", "player_id": pid, "count": 1})
+				(s["logs"] as Array).append("%s 将牌堆顶仅剩的 1 张牌纳入手牌" % String(player["name"]))
+				continue
+			var cand_arr: Array = []
+			for c_s in drawn_look:
+				cand_arr.append(c_s)
+			s["pendingPrompt"] = {
+				"kind": "peek_two_pick_one",
+				"player_id": pid,
+				"playerId": pid,
+				"candidate_card_ids": cand_arr,
+				"candidateCardIds": cand_arr,
+				"card_ids": cand_arr,
+				"source_label": src_lbl,
+				"sourceLabel": src_lbl
+			}
+			break
+
+		if t_kind == "salvage_discard":
+			var sal_cnt: int = int(task.get("amount", 1))
+			var disc: Array = s["discardPile"]
+			if disc.is_empty() or sal_cnt <= 0:
+				(s["logs"] as Array).append("%s 翻找公共弃牌堆，但当前弃牌堆为空" % String(player["name"]))
+				continue
+			var rng := SeededRng.new(int(s["rngState"]))
+			var shuf_disc: Array = rng.shuffle(disc)
+			s["rngState"] = rng.get_state()
+			var cands: Array = shuf_disc.slice(0, mini(sal_cnt, shuf_disc.size()))
+			if cands.size() == 1:
+				var picked_one: String = String(cands[0])
+				var d_idx: int = disc.find(picked_one)
+				if d_idx >= 0:
+					disc.remove_at(d_idx)
+				(player["hand"] as Array).append(picked_one)
+				step_events.append({"type": "card_drawn", "player_id": pid, "count": 1})
+				(s["logs"] as Array).append("%s 从公共弃牌堆取回 1 张手牌" % String(player["name"]))
+				continue
+			s["pendingPrompt"] = {
+				"kind": "salvage_discard",
+				"player_id": pid,
+				"playerId": pid,
+				"candidate_card_ids": cands,
+				"candidateCardIds": cands,
+				"card_ids": cands,
+				"source_label": src_lbl,
+				"sourceLabel": src_lbl
+			}
+			break
+
+		if t_kind == "draw_then_discard":
+			var d_cnt: int = int(task.get("amount", 1))
+			var dr_cards: Array[String] = _draw_cards_mutable(s, d_cnt, pid, step_events)
+			var hand_arr: Array = player["hand"]
+			hand_arr.append_array(dr_cards)
+			if hand_arr.is_empty():
+				continue
+			s["pendingPrompt"] = {
+				"kind": "discard_hand",
+				"player_id": pid,
+				"playerId": pid,
+				"count": mini(d_cnt, hand_arr.size()),
+				"source_label": src_lbl,
+				"sourceLabel": src_lbl
+			}
+			break
+
+		if t_kind == "peek_buy_top":
+			var buy_cnt: int = int(task.get("amount", 1))
+			var dr_buy: Array[String] = _draw_cards_mutable(s, buy_cnt)
+			if dr_buy.is_empty():
+				continue
+			var buy_arr: Array = []
+			for c_s2 in dr_buy:
+				buy_arr.append(c_s2)
+			var b_cost: int = int(_balance.get("cardBuyCost", 3))
+			s["pendingPrompt"] = {
+				"kind": "peek_buy_top",
+				"player_id": pid,
+				"playerId": pid,
+				"card_id": buy_arr[0],
+				"cardId": buy_arr[0],
+				"card_ids": buy_arr,
+				"cardIds": buy_arr,
+				"candidate_card_ids": buy_arr,
+				"candidateCardIds": buy_arr,
+				"buy_cost": b_cost,
+				"buyCost": b_cost,
+				"source_label": src_lbl,
+				"sourceLabel": src_lbl
+			}
+			break
+
+
+func _find_next_active_player_index(s: Dictionary, from_idx: int) -> int:
+	var players_arr: Array = s["players"]
+	var n: int = players_arr.size()
+	for offset in range(1, n + 1):
+		var idx: int = (from_idx + offset) % n
+		if not bool(players_arr[idx]["passedToday"]):
+			return idx
+	return -1
+
+
+func _finalize_single_day_action_if_idle(s: Dictionary) -> void:
+	if String(s["phase"]) != "day_action" or s["pendingPrompt"] != null:
+		return
+	if bool(s.get("isSetupResolution", false)):
+		return
+	var players_arr: Array = s["players"]
+	var act_idx: int = int(s["activePlayerIndex"])
+	if act_idx < 0 or act_idx >= players_arr.size():
+		return
+	var active_p: Dictionary = players_arr[act_idx]
+	if bool(active_p["passedToday"]):
+		return
+
+	var taken: int = int(active_p["actionsTakenThisTurn"]) + 1
+	active_p["actionsTakenThisTurn"] = taken
+	var st: Dictionary = _ensure_stats(s, String(active_p["id"]))
+	st["actionsTaken"] = int(st["actionsTaken"]) + 1
+
+	if taken >= 2:
+		active_p["actionsTakenThisTurn"] = 0
+		var next_idx: int = _find_next_active_player_index(s, act_idx)
+		if next_idx != -1:
+			s["activePlayerIndex"] = next_idx
+
+
+# ==================== 待决子步骤解析 ====================
+
+func resolve_pending_prompt(choice_payload: Dictionary) -> Dictionary:
+	if state["pendingPrompt"] == null:
+		return {"ok": false, "reason": "当前没有待决选择"}
+
+	var prev_s: Dictionary = _clone_canonical_state(state)
+	var s: Dictionary = _clone_canonical_state(state)
+	var prompt: Dictionary = s["pendingPrompt"]
+	var p_kind: String = String(prompt["kind"])
+	var pid: String = String(prompt.get("player_id", prompt.get("playerId", "")))
+	var p_idx: int = _find_player_index(s, pid)
+	if p_idx < 0:
+		return {"ok": false, "reason": "未找到对应玩家"}
+
+	var player: Dictionary = (s["players"] as Array)[p_idx]
+	var step_events: Array[Dictionary] = []
+
+	if p_kind == "discard_hand":
+		var raw_ids: Array = []
+		if choice_payload.has("card_ids"):
+			raw_ids = choice_payload["card_ids"]
+		elif choice_payload.has("cardIds"):
+			raw_ids = choice_payload["cardIds"]
+		elif choice_payload.has("card_id"):
+			raw_ids = [choice_payload["card_id"]]
+		elif choice_payload.has("cardId"):
+			raw_ids = [choice_payload["cardId"]]
+
+		var need_cnt: int = int(prompt["count"])
+		if raw_ids.size() != need_cnt:
+			return {"ok": false, "reason": "需要选择 %d 张手牌弃置" % need_cnt}
+
+		var hand_copy: Array = (player["hand"] as Array).duplicate()
+		for cid in raw_ids:
+			var cs: String = String(cid)
+			var h_idx: int = hand_copy.find(cs)
+			if h_idx < 0:
+				return {"ok": false, "reason": "所选弃置卡牌不在手牌中"}
+			hand_copy.remove_at(h_idx)
+
+		for cid in raw_ids:
+			var cs2: String = String(cid)
+			var idx2: int = (player["hand"] as Array).find(cs2)
+			if idx2 >= 0:
+				(player["hand"] as Array).remove_at(idx2)
+				(s["discardPile"] as Array).append(cs2)
+		(s["logs"] as Array).append("%s 弃置 %d 张手牌进入公共弃牌堆" % [String(player["name"]), raw_ids.size()])
+		s["pendingPrompt"] = null
+
+	elif p_kind == "salvage_discard":
+		var pick_cid: String = String(choice_payload.get("card_id", choice_payload.get("cardId", choice_payload.get("picked_id", ""))))
+		var cands: Array = prompt["candidate_card_ids"]
+		if not cands.has(pick_cid):
+			return {"ok": false, "reason": "请选择候选范围内的弃牌"}
+		var d_idx: int = (s["discardPile"] as Array).find(pick_cid)
+		if d_idx >= 0:
+			(s["discardPile"] as Array).remove_at(d_idx)
+		(player["hand"] as Array).append(pick_cid)
+		step_events.append({"type": "card_drawn", "player_id": pid, "count": 1})
+		(s["logs"] as Array).append("%s 从公共弃牌堆挑回 1 张手牌" % String(player["name"]))
+		s["pendingPrompt"] = null
+
+	elif p_kind == "peek_two_pick_one":
+		var pick_top: String = String(choice_payload.get("card_id", choice_payload.get("cardId", choice_payload.get("picked_id", ""))))
+		var cands_top: Array = prompt["candidate_card_ids"]
+		if not cands_top.has(pick_top):
+			return {"ok": false, "reason": "请选择展示的牌堆顶卡牌"}
+		var picked_done: bool = false
+		for cid in cands_top:
+			var cs: String = String(cid)
+			if cs == pick_top and not picked_done:
+				(player["hand"] as Array).append(cs)
+				picked_done = true
+			else:
+				(s["discardPile"] as Array).append(cs)
+		step_events.append({"type": "card_drawn", "player_id": pid, "count": 1})
+		(s["logs"] as Array).append("%s 查看牌堆顶后选取 1 张纳入手牌，其余置入公共弃牌堆" % String(player["name"]))
+		s["pendingPrompt"] = null
+
+	elif p_kind == "peek_buy_top":
+		var cand_cards: Array = prompt["card_ids"]
+		var buy_cost: int = int(prompt["buy_cost"])
+		var bought_list: Array = []
+		if choice_payload.has("buy_card_ids"):
+			bought_list = choice_payload["buy_card_ids"]
+		elif choice_payload.has("bought_card_ids"):
+			bought_list = choice_payload["bought_card_ids"]
+		elif choice_payload.has("boughtCardIds"):
+			bought_list = choice_payload["boughtCardIds"]
+		elif choice_payload.has("cardIds"):
+			bought_list = choice_payload["cardIds"]
+		elif choice_payload.has("card_ids"):
+			bought_list = choice_payload["card_ids"]
+		elif choice_payload.has("buy"):
+			if bool(choice_payload["buy"]) and not cand_cards.is_empty():
+				bought_list = [cand_cards[0]]
+
+		var b_set: Dictionary = {}
+		for cid in bought_list:
+			var cs: String = String(cid)
+			if not cand_cards.has(cs) or b_set.has(cs):
+				return {"ok": false, "reason": "包含非牌堆顶展示卡牌"}
+			b_set[cs] = true
+
+		var total_b_cost: int = b_set.size() * buy_cost
+		if int((player["resources"] as Dictionary)["stamina"]) < total_b_cost:
+			return {"ok": false, "reason": "当前体力不足以买下所选牌堆顶卡牌"}
+
+		if total_b_cost > 0:
+			_change_res_mutable(player, "stamina", -total_b_cost, step_events)
+			var st_b: Dictionary = _ensure_stats(s, pid)
+			st_b["staminaSpent"] = int(st_b["staminaSpent"]) + total_b_cost
+
+		for cid in cand_cards:
+			var cs2: String = String(cid)
+			if b_set.has(cs2):
+				(player["hand"] as Array).append(cs2)
+			else:
+				(s["discardPile"] as Array).append(cs2)
+
+		if not b_set.is_empty():
+			step_events.append({"type": "card_drawn", "player_id": pid, "count": b_set.size()})
+			(s["logs"] as Array).append("%s 查看牌堆顶后买留 %d 张卡牌，消耗 %d 点体力" % [String(player["name"]), b_set.size(), total_b_cost])
+		else:
+			(s["logs"] as Array).append("%s 未购买牌堆顶卡牌，置入公共弃牌堆" % String(player["name"]))
+		s["pendingPrompt"] = null
+
+	elif p_kind == "light_map_node":
+		var nid: String = String(choice_payload.get("node_id", choice_payload.get("nodeId", choice_payload.get("target_node_id", ""))))
+		var valid_nids: Array = prompt["valid_node_ids"]
+		if not valid_nids.has(nid):
+			return {"ok": false, "reason": "请选择可点亮的相邻地图节点"}
+		s["pendingPrompt"] = null
+		_light_specific_map_node_mutable(s, player, nid, step_events)
+
+	elif p_kind == "place_item_token":
+		var t_cid: String = String(choice_payload.get("card_id", choice_payload.get("cardId", "")))
+		var valid_cids: Array = prompt["valid_card_ids"]
+		if not valid_cids.has(t_cid):
+			return {"ok": false, "reason": "请选择在场可承载标记的蓝牌"}
+		var add_toks: int = int(prompt["tokens_to_add"])
+		var c_toks: Dictionary = player["cardTokens"]
+		c_toks[t_cid] = int(c_toks.get(t_cid, 0)) + add_toks
+		(s["logs"] as Array).append("%s 在【%s】上放置了 %d 枚标记" % [String(player["name"]), String(_cards_by_id[t_cid]["name"]), add_toks])
+		s["pendingPrompt"] = null
+
+	elif p_kind == "free_relation":
+		var pan_id: String = String(choice_payload.get("panel_id", choice_payload.get("panelId", "")))
+		var valid_pans: Array = prompt["valid_panel_ids"]
+		if not valid_pans.has(pan_id):
+			return {"ok": false, "reason": "请选择合法的话事人或地点面板"}
+		s["pendingPrompt"] = null
+		_place_free_relation_seat_mutable(s, player, pan_id, step_events)
+
+	elif p_kind == "choose_effect":
+		var opt_id: String = String(choice_payload.get("option_id", choice_payload.get("optionId", "")))
+		var opts: Array = prompt["options"]
+		var chosen_opt: Dictionary = {}
+		if opt_id != "":
+			for o in opts:
+				if String(o["id"]) == opt_id:
+					chosen_opt = o
+					break
+		elif choice_payload.has("index"):
+			var o_idx: int = int(choice_payload["index"])
+			if o_idx >= 0 and o_idx < opts.size():
+				chosen_opt = opts[o_idx]
+		if chosen_opt.is_empty():
+			return {"ok": false, "reason": "请选择有效的分支效果"}
+		s["pendingPrompt"] = null
+		_apply_effect_mutable(s, player, chosen_opt.get("effect", {}), String(prompt.get("source_label", "")), "", "card", false, step_events)
+
+	elif p_kind == "choose_burst_amount":
+		var amt: int = int(choice_payload.get("amount", choice_payload.get("count", choice_payload.get("value", -1))))
+		var b_res: String = String(prompt["resource"])
+		var b_min: int = int(prompt["min"])
+		var b_max: int = int(prompt["max"])
+		var sta_per: int = int(prompt["stamina_per_unit"])
+		var bonus_at: int = int(prompt.get("bonus_draw_at_least", 0))
+		if amt < b_min or amt > b_max or int((player["resources"] as Dictionary).get(b_res, 0)) < amt:
+			return {"ok": false, "reason": "所选爆发数量不在有效范围内"}
+		_change_res_mutable(player, b_res, -amt, step_events)
+		var sta_gain: int = amt * sta_per
+		_change_res_mutable(player, "stamina", sta_gain, step_events)
+		if bonus_at > 0 and amt >= bonus_at:
+			var dr_b: Array[String] = _draw_cards_mutable(s, 1, pid, step_events)
+			(player["hand"] as Array).append_array(dr_b)
+		(s["logs"] as Array).append("%s 消耗 %d 点资源换取 %d 点体力" % [String(player["name"]), amt, sta_gain])
+		s["pendingPrompt"] = null
+
+	else:
+		return {"ok": false, "reason": "未知的待决选择类型"}
+
+	_drain_deferred_queue_mutable(s, step_events)
+
+	if bool(s.get("isSetupResolution", false)):
+		if s["pendingPrompt"] == null and (s["deferredQueue"] as Array).is_empty():
+			s["isSetupResolution"] = false
+			s["activePlayerIndex"] = int(s["firstPlayerIndex"])
+			_record_daily_snapshot(s, "开局")
+		_undo_stack.clear()
+		_set_state(s)
+		_push_step_events(step_events)
+		return {"ok": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
+
+	if String(s["phase"]) == "day_action":
+		_finalize_single_day_action_if_idle(s)
+
+	_commit_day_mutation(prev_s, s, step_events)
+	return {"ok": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
+
+
+# ==================== 日间核心行动接口 ====================
+
+func play_card(player_id: String, card_id: String, payment_plan: Dictionary = {}) -> Dictionary:
+	var check: Dictionary = can_play_card(player_id, card_id)
+	if not bool(check["ok"]):
+		return {"ok": false, "reason": String(check["reason"])}
+
+	var prev_s: Dictionary = _clone_canonical_state(state)
+	var s: Dictionary = _clone_canonical_state(state)
+	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
+	var card: Dictionary = _cards_by_id[card_id]
+
+	var actual_plan: Dictionary = check["auto_plan"]
+	if not payment_plan.is_empty():
+		if payment_plan.has("plan") and typeof(payment_plan["plan"]) == TYPE_DICTIONARY:
+			actual_plan = payment_plan["plan"]
+		elif payment_plan.has("stamina") or payment_plan.has("psy") or payment_plan.has("trust"):
+			actual_plan = {
+				"stamina": int(payment_plan.get("stamina", 0)),
+				"psy": int(payment_plan.get("psy", 0)),
+				"trust": int(payment_plan.get("trust", 0))
+			}
+
+	var plan_val: Dictionary = _validate_payment_plan_dict(player, card, actual_plan)
+	if not bool(plan_val["ok"]):
+		return plan_val
+
+	var step_events: Array[Dictionary] = []
+	var pay_sta: int = int(actual_plan["stamina"])
+	var pay_psy: int = int(actual_plan["psy"])
+	var pay_trust: int = int(actual_plan["trust"])
+
+	_change_res_mutable(player, "stamina", -pay_sta, step_events)
+	_change_res_mutable(player, "psy", -pay_psy, step_events)
+	_change_res_mutable(player, "trust", -pay_trust, step_events)
+
+	var st: Dictionary = _ensure_stats(s, player_id)
+	st["staminaSpent"] = int(st["staminaSpent"]) + pay_sta
+	if int(card.get("cost", 0)) >= 16 or (String(card.get("pack", "")) == "memory" and card.has("vp")):
+		_record_moment(s, player_id, "memory", "打出【%s】" % String(card["name"]))
+
+	var hand_arr: Array = player["hand"]
+	var h_idx: int = hand_arr.find(card_id)
+	if h_idx >= 0:
+		hand_arr.remove_at(h_idx)
+
+	var c_type: String = String(card.get("type", "green"))
+	if c_type == "green":
+		(player["inPlayGreens"] as Array).append(card_id)
+	elif c_type == "blue":
+		(player["inPlayBlues"] as Array).append(card_id)
+		if bool(card.get("hasItemTokens", false)):
+			var c_toks: Dictionary = player["cardTokens"]
+			if not c_toks.has(card_id):
+				c_toks[card_id] = 0
+	else:
+		(player["settledEvents"] as Array).append(card_id)
+
+	step_events.append({
+		"type": "card_played",
+		"player_id": player_id,
+		"card_id": card_id,
+		"card_type": c_type
+	})
+
+	var pay_parts: PackedStringArray = PackedStringArray(["体力 %d" % pay_sta])
+	if pay_psy > 0:
+		pay_parts.append("异能 %d" % pay_psy)
+	if pay_trust > 0:
+		pay_parts.append("信任度 %d" % pay_trust)
+	(s["logs"] as Array).append("%s 打出【%s】（支付%s）" % [String(player["name"]), String(card["name"]), " · ".join(pay_parts)])
+
+	var chaos_before: int = int((s["tracks"] as Dictionary)["chaos"])
+	if card.has("immediateEffect"):
+		_apply_effect_mutable(s, player, card["immediateEffect"], String(card["name"]), card_id, "card", true, step_events)
+
+	var did_adv_chaos: bool = int((s["tracks"] as Dictionary)["chaos"]) > chaos_before
+	var c_tags: Array = card.get("tags", [])
+	if c_tags.has("scheme") or did_adv_chaos:
+		for entry in _get_player_passive_entries(player):
+			var pas: Dictionary = entry["passive"]
+			var hg: int = int(pas.get("onSchemeOrAdvanceChaosGainHazard", 0))
+			if hg > 0:
+				_change_res_mutable(player, "hazard", hg, step_events)
+
+	for entry in _get_player_passive_entries(player):
+		var pas2: Dictionary = entry["passive"]
+		var src_cid: String = String(entry["sourceCardId"])
+
+		if pas2.has("onPlayTagTrigger"):
+			var leg: Dictionary = pas2["onPlayTagTrigger"]
+			var leg_tag: String = String(leg.get("tag", ""))
+			if leg_tag != "" and src_cid != card_id and c_tags.has(leg_tag):
+				var leg_rew: Dictionary = leg.get("reward", {})
+				for rk in leg_rew.keys():
+					var rk_s: String = String(rk)
+					var rv: int = int(leg_rew[rk])
+					if rk_s == "sanity" or rk_s == "bond":
+						_change_vital_mutable(player, rk_s, rv, step_events)
+					else:
+						_change_res_mutable(player, rk_s, rv, step_events)
+
+		if pas2.has("onPlayTagTriggers"):
+			for trig in pas2["onPlayTagTriggers"]:
+				var inc_self: bool = bool(trig.get("includeSelf", false))
+				if not inc_self and src_cid == card_id:
+					continue
+				var t_tags: Array = trig.get("tags", [])
+				var hit_tag: bool = false
+				for ct in c_tags:
+					if t_tags.has(String(ct)):
+						hit_tag = true
+						break
+				if not hit_tag:
+					continue
+
+				if trig.has("reward"):
+					var t_rew: Dictionary = trig["reward"]
+					for rk2 in t_rew.keys():
+						var rk2_s: String = String(rk2)
+						var rv2: int = int(t_rew[rk2])
+						if rk2_s == "sanity" or rk2_s == "bond":
+							_change_vital_mutable(player, rk2_s, rv2, step_events)
+						else:
+							_change_res_mutable(player, rk2_s, rv2, step_events)
+
+				if trig.has("addSelfTokens") and src_cid != "":
+					var c_toks2: Dictionary = player["cardTokens"]
+					c_toks2[src_cid] = int(c_toks2.get(src_cid, 0)) + int(trig["addSelfTokens"])
+
+				if trig.has("chooseOne"):
+					var c_opts: Array = trig["chooseOne"]
+					if not c_opts.is_empty():
+						var trig_lbl: String = String(_cards_by_id[src_cid]["name"]) if (src_cid != "" and _cards_by_id.has(src_cid)) else String(card["name"])
+						_enqueue_task(s, {
+							"priority": PRIO_CHOOSE_EFFECT,
+							"playerId": player_id,
+							"kind": "choose_effect",
+							"options": c_opts.duplicate(true),
+							"sourceLabel": trig_lbl
+						})
+
+	_drain_deferred_queue_mutable(s, step_events)
+
+	var opt_target_node: String = String(payment_plan.get("target_node_id", ""))
+	if opt_target_node != "" and s["pendingPrompt"] != null:
+		var pr: Dictionary = s["pendingPrompt"]
+		if String(pr.get("kind", "")) == "light_map_node" and (pr["valid_node_ids"] as Array).has(opt_target_node):
+			s["pendingPrompt"] = null
+			_light_specific_map_node_mutable(s, player, opt_target_node, step_events)
+			_drain_deferred_queue_mutable(s, step_events)
+
+	_finalize_single_day_action_if_idle(s)
+	_commit_day_mutation(prev_s, s, step_events)
+	return {"ok": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
+
+
+func _check_role_action_usable(s: Dictionary, player: Dictionary, role_id: String) -> Dictionary:
+	if int(player["sanity"]) <= 0:
+		return {"ok": false, "reason": "理智归零处于疯狂状态，仅可执行标准行动"}
+	var has_role: bool = false
+	for r in _get_player_roles(player):
+		if String(r["id"]) == role_id:
+			has_role = true
+			break
+	if not has_role or not _roles_by_id.has(role_id):
+		return {"ok": false, "reason": "未拥有该角色"}
+	if (player["activatedRolesToday"] as Array).has(role_id):
+		return {"ok": false, "reason": "该角色主动技能今日已使用"}
+
+	var role_def: Dictionary = _roles_by_id[role_id]
+	var act: Dictionary = role_def.get("activeAction", role_def.get("roleAction", {}))
+	if act.is_empty():
+		return {"ok": false, "reason": "该角色无主动技能"}
+	if act.has("sanitySpend") and int(player["sanity"]) < int(act["sanitySpend"]):
+		return {"ok": false, "reason": "理智不足以发动该技能"}
+	if act.has("resourcesSpend"):
+		var sp: Dictionary = act["resourcesSpend"]
+		var p_res: Dictionary = player["resources"]
+		for rk in sp.keys():
+			if int(p_res.get(String(rk), 0)) < int(sp[rk]):
+				return {"ok": false, "reason": "发动技能所需资源不足"}
+	if int(act.get("lookTopPickOne", 0)) > 0 and (s["drawPile"] as Array).size() + (s["discardPile"] as Array).size() == 0:
+		return {"ok": false, "reason": "牌堆与弃牌堆均已抽空"}
+	return {"ok": true, "reason": ""}
+
+
+func _check_blue_card_usable(s: Dictionary, player: Dictionary, card_id: String) -> Dictionary:
+	if int(player["sanity"]) <= 0:
+		return {"ok": false, "reason": "理智归零处于疯狂状态，仅可执行标准行动"}
+	if not (player["inPlayBlues"] as Array).has(card_id) or not _cards_by_id.has(card_id):
+		return {"ok": false, "reason": "该蓝牌不在场"}
+	if (player["activatedBluesToday"] as Array).has(card_id):
+		return {"ok": false, "reason": "该常驻蓝牌今日已激活过"}
+
+	var card: Dictionary = _cards_by_id[card_id]
+	var act: Dictionary = card.get("blueAction", {})
+	if act.is_empty():
+		return {"ok": false, "reason": "该蓝牌无主动激活效果"}
+	if act.has("sanitySpend") and int(player["sanity"]) < int(act["sanitySpend"]):
+		return {"ok": false, "reason": "理智不足以激活该蓝牌"}
+	if act.has("spendSelfTokens"):
+		var cur_tok: int = int((player["cardTokens"] as Dictionary).get(card_id, 0))
+		if cur_tok < int(act["spendSelfTokens"]):
+			return {"ok": false, "reason": "牌面承载标记不足"}
+	if act.has("resourcesSpend"):
+		var sp: Dictionary = act["resourcesSpend"]
+		var p_res: Dictionary = player["resources"]
+		for rk in sp.keys():
+			if int(p_res.get(String(rk), 0)) < int(sp[rk]):
+				return {"ok": false, "reason": "激活所需资源不足"}
+	if act.has("burstResource"):
+		var bs: Dictionary = act["burstResource"]
+		if int((player["resources"] as Dictionary).get(String(bs["resource"]), 0)) < int(bs["min"]):
+			return {"ok": false, "reason": "爆发所需资源未达最低数量"}
+	if int(act.get("lookTopPickOne", 0)) > 0 and (s["drawPile"] as Array).size() + (s["discardPile"] as Array).size() == 0:
+		return {"ok": false, "reason": "牌堆与弃牌堆均已抽空"}
+	return {"ok": true, "reason": ""}
+
+
+func _check_token_redeem_usable(player: Dictionary, card_id: String) -> Dictionary:
+	if int(player["sanity"]) <= 0:
+		return {"ok": false, "reason": "理智归零处于疯狂状态，仅可执行标准行动"}
+	if not (player["inPlayBlues"] as Array).has(card_id) or not _cards_by_id.has(card_id):
+		return {"ok": false, "reason": "该蓝牌不在场"}
+	var card: Dictionary = _cards_by_id[card_id]
+	if not card.has("tokenRedeem"):
+		return {"ok": false, "reason": "该蓝牌不支持标记兑现"}
+	var tr: Dictionary = card["tokenRedeem"]
+	var cur: int = int((player["cardTokens"] as Dictionary).get(card_id, 0))
+	if cur < int(tr["minTokens"]):
+		return {"ok": false, "reason": "标记数量未达兑现门槛"}
+	return {"ok": true, "reason": ""}
+
+
+func get_activatable_skills(player_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var p: Dictionary = get_player(player_id)
+	if p.is_empty():
+		return out
+
+	var turn_ok: bool = String(state["phase"]) == "day_action" and state["pendingPrompt"] == null and get_active_player_id() == player_id and not bool(p["passedToday"])
+
+	for r in _get_player_roles(p):
+		var rid: String = String(r["id"])
+		var act: Dictionary = r.get("activeAction", r.get("roleAction", {}))
+		if not act.is_empty():
+			var chk: Dictionary = _check_role_action_usable(state, p, rid)
+			var ok_flag: bool = turn_ok and bool(chk["ok"])
+			var r_reason: String = String(chk["reason"]) if not bool(chk["ok"]) else ("" if turn_ok else "当前未轮到该玩家行动")
+			out.append({
+				"kind": "role_action",
+				"id": rid,
+				"role_id": rid,
+				"name": String(r["name"]),
+				"used_today": (p["activatedRolesToday"] as Array).has(rid),
+				"ok": ok_flag,
+				"can_activate": ok_flag,
+				"reason": r_reason,
+				"effect": act
+			})
+
+	for cid in p["inPlayBlues"]:
+		var cs: String = String(cid)
+		if not _cards_by_id.has(cs):
+			continue
+		var card: Dictionary = _cards_by_id[cs]
+		if card.has("blueAction"):
+			var chk_b: Dictionary = _check_blue_card_usable(state, p, cs)
+			var ok_b: bool = turn_ok and bool(chk_b["ok"])
+			var b_reason: String = String(chk_b["reason"]) if not bool(chk_b["ok"]) else ("" if turn_ok else "当前未轮到该玩家行动")
+			out.append({
+				"kind": "blue_action",
+				"id": cs,
+				"card_id": cs,
+				"name": String(card["name"]),
+				"tokens": int((p["cardTokens"] as Dictionary).get(cs, 0)),
+				"token_name": String(card.get("tokenName", "标记")),
+				"used_today": (p["activatedBluesToday"] as Array).has(cs),
+				"ok": ok_b,
+				"can_activate": ok_b,
+				"reason": b_reason,
+				"effect": card["blueAction"]
+			})
+		if card.has("tokenRedeem"):
+			var chk_t: Dictionary = _check_token_redeem_usable(p, cs)
+			var ok_t: bool = turn_ok and bool(chk_t["ok"])
+			var t_reason: String = String(chk_t["reason"]) if not bool(chk_t["ok"]) else ("" if turn_ok else "当前未轮到该玩家行动")
+			out.append({
+				"kind": "token_redeem",
+				"id": cs,
+				"card_id": cs,
+				"name": String(card["name"]),
+				"tokens": int((p["cardTokens"] as Dictionary).get(cs, 0)),
+				"token_name": String(card.get("tokenName", "标记")),
+				"ok": ok_t,
+				"can_activate": ok_t,
+				"reason": t_reason
+			})
+
+	return out
+
+
+func activate_role_action(player_id: String, role_id: String = "") -> Dictionary:
+	if String(state["phase"]) != "day_action" or state["pendingPrompt"] != null:
+		return {"ok": false, "reason": "当前无法发动角色技能"}
+	if get_active_player_id() != player_id:
+		return {"ok": false, "reason": "当前未轮到该玩家行动"}
+
+	var prev_s: Dictionary = _clone_canonical_state(state)
+	var s: Dictionary = _clone_canonical_state(state)
+	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
+	if bool(player["passedToday"]):
+		return {"ok": false, "reason": "今日已结束行动"}
+
+	var target_rid: String = role_id
+	if target_rid == "":
+		for r in _get_player_roles(player):
+			var cand_rid: String = String(r["id"])
+			if bool(_check_role_action_usable(s, player, cand_rid)["ok"]):
+				target_rid = cand_rid
+				break
+		if target_rid == "" and not (player["roleIds"] as Array).is_empty():
+			target_rid = String((player["roleIds"] as Array)[0])
+
+	var chk: Dictionary = _check_role_action_usable(s, player, target_rid)
+	if not bool(chk["ok"]):
+		return chk
+
+	var role_def: Dictionary = _roles_by_id[target_rid]
+	var act: Dictionary = role_def.get("activeAction", role_def.get("roleAction", {}))
+	var step_events: Array[Dictionary] = []
+
+	(player["activatedRolesToday"] as Array).append(target_rid)
+	(s["logs"] as Array).append("%s 发动角色技能【%s】" % [String(player["name"]), String(role_def["name"])])
+
+	_apply_effect_mutable(s, player, act, String(role_def["name"]), "", "role", false, step_events)
+	_drain_deferred_queue_mutable(s, step_events)
+	_finalize_single_day_action_if_idle(s)
+	_commit_day_mutation(prev_s, s, step_events)
+	return {"ok": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
+
+
+func activate_blue_card(player_id: String, card_id: String) -> Dictionary:
+	if String(state["phase"]) != "day_action" or state["pendingPrompt"] != null:
+		return {"ok": false, "reason": "当前无法激活常驻蓝牌"}
+	if get_active_player_id() != player_id:
+		return {"ok": false, "reason": "当前未轮到该玩家行动"}
+
+	var prev_s: Dictionary = _clone_canonical_state(state)
+	var s: Dictionary = _clone_canonical_state(state)
+	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
+	if bool(player["passedToday"]):
+		return {"ok": false, "reason": "今日已结束行动"}
+
+	var chk: Dictionary = _check_blue_card_usable(s, player, card_id)
+	if not bool(chk["ok"]):
+		return chk
+
+	var card: Dictionary = _cards_by_id[card_id]
+	var step_events: Array[Dictionary] = []
+	(player["activatedBluesToday"] as Array).append(card_id)
+	(s["logs"] as Array).append("%s 激活常驻蓝牌【%s】" % [String(player["name"]), String(card["name"])])
+
+	_apply_effect_mutable(s, player, card["blueAction"], String(card["name"]), card_id, "card", false, step_events)
+	_drain_deferred_queue_mutable(s, step_events)
+	_finalize_single_day_action_if_idle(s)
+	_commit_day_mutation(prev_s, s, step_events)
+	return {"ok": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
+
+
+func redeem_item_tokens(player_id: String, card_id: String) -> Dictionary:
+	if String(state["phase"]) != "day_action" or state["pendingPrompt"] != null:
+		return {"ok": false, "reason": "当前无法兑现物品标记"}
+	if get_active_player_id() != player_id:
+		return {"ok": false, "reason": "当前未轮到该玩家行动"}
+
+	var prev_s: Dictionary = _clone_canonical_state(state)
+	var s: Dictionary = _clone_canonical_state(state)
+	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
+	if bool(player["passedToday"]):
+		return {"ok": false, "reason": "今日已结束行动"}
+
+	var chk: Dictionary = _check_token_redeem_usable(player, card_id)
+	if not bool(chk["ok"]):
+		return chk
+
+	var card: Dictionary = _cards_by_id[card_id]
+	var spec: Dictionary = card["tokenRedeem"]
+	var c_toks: Dictionary = player["cardTokens"]
+	var cur: int = int(c_toks.get(card_id, 0))
+	var sta_gain: int = cur * int(spec["staminaPerToken"])
+	c_toks[card_id] = 0
+
+	var step_events: Array[Dictionary] = []
+	_change_res_mutable(player, "stamina", sta_gain, step_events)
+	(s["logs"] as Array).append("%s 移去【%s】上的 %d 枚标记，换取 %d 点体力" % [String(player["name"]), String(card["name"]), cur, sta_gain])
+
+	_commit_day_mutation(prev_s, s, step_events)
+	return {"ok": true, "redeemed": cur, "stamina_gain": sta_gain}
+
+
+# ==================== 外围自主面板访问与常驻关系 ====================
+
+func get_panel_action_info(player_id: String, panel_id: String) -> Dictionary:
+	if not _panels_by_id.has(panel_id):
+		return {"ok": false, "reason": "未知面板"}
+
+	var pan_def: Dictionary = _panels_by_id[panel_id]
+	var pan_st: Dictionary = (state["autonomyPanels"] as Dictionary).get(panel_id, {})
+	var p: Dictionary = get_player(player_id)
+	if p.is_empty() or pan_st.is_empty():
+		return {"ok": false, "reason": "面板或玩家不存在"}
+
+	var cat: String = String(pan_def.get("category", "person"))
+	var seats: Array = pan_st["seats"]
+	var max_seats: int = _get_panel_max_seats(pan_def)
+	var has_seat: bool = seats.has(player_id)
+	var cur_idx: int = int(pan_st["cursorIndex"])
+	var eff_cur: int = mini(6, cur_idx + _get_autonomy_cursor_bonus(p))
+	var t_vals: Array = pan_def.get("trackValues", [0, 0, 0, 0, 0, 0, 0])
+	var cur_rew_val: int = int(t_vals[eff_cur])
+	var used_today: int = int(p["autonomyUsedToday"])
+	var daily_limit: int = _get_player_autonomy_limit_dict(p)
+	var visited_by: Variant = pan_st["visitedTodayBy"]
+
+	var turn_ok: bool = String(state["phase"]) == "day_action" and state["pendingPrompt"] == null and get_active_player_id() == player_id and not bool(p["passedToday"])
+	var opp_cost: int = int(_balance.get("talkOpportunityCost", 1)) if cat == "person" else int(_balance.get("placeVisitOpportunityCost", 1))
+	var trust_cost: int = _get_talk_trust_cost(p)
+	var p_res: Dictionary = p["resources"]
+
+	var can_visit_opp: bool = false
+	var can_visit_trust: bool = false
+	var visit_reason: String = ""
+
+	if not turn_ok:
+		visit_reason = "当前未轮到该玩家行动"
+	elif int(p["sanity"]) <= 0:
+		visit_reason = "理智归零处于疯狂状态，仅可执行标准行动"
+	elif used_today >= daily_limit:
+		visit_reason = "今日外围外出次数已用尽"
+	elif visited_by != null:
+		visit_reason = "该面板今日已被访问过"
+	else:
+		can_visit_opp = int(p_res["opp"]) >= opp_cost
+		if cat == "person" and has_seat:
+			can_visit_trust = int(p_res["trust"]) >= trust_cost
+		if not can_visit_opp and not can_visit_trust:
+			visit_reason = "机会或信任度不足"
+
+	var seat_cost_res: String = "trust" if cat == "person" else "clue"
+	var seat_cost: int = _get_build_relation_trust_cost(p, pan_def) if cat == "person" else int(pan_def.get("relationCost", _balance.get("buyMapClueCost", 4)))
+	var can_build: bool = false
+	var build_reason: String = ""
+
+	if not turn_ok:
+		build_reason = "当前未轮到该玩家行动"
+	elif int(p["sanity"]) <= 0:
+		build_reason = "理智归零处于疯狂状态，仅可执行标准行动"
+	elif has_seat:
+		build_reason = "已在该面板拥有常驻标记"
+	elif seats.size() >= max_seats:
+		build_reason = "该面板常驻席位已满"
+	elif int(p_res.get(seat_cost_res, 0)) < seat_cost:
+		build_reason = "所需信任度不足" if cat == "person" else "所需线索不足"
+	else:
+		can_build = true
+
+	var res_labels: Dictionary = _labels.get("resources", {})
+	var tag_labels: Dictionary = _labels.get("tags", {})
+	var rew_type_str: String = String(pan_def.get("trackRewardType", "stamina"))
+	var visit_rew_txt: String = ""
+	match rew_type_str:
+		"sanity": visit_rew_txt = "理智 +%d" % cur_rew_val
+		"draw": visit_rew_txt = "摸 %d 张牌" % cur_rew_val
+		"salvage": visit_rew_txt = "弃牌堆抽 %d 选 1" % cur_rew_val
+		_: visit_rew_txt = "%s +%d" % [String(res_labels.get(rew_type_str, rew_type_str)), cur_rew_val]
+	if has_seat:
+		visit_rew_txt += " · 含常驻收获"
+
+	var rel_rew_d: Dictionary = pan_def.get("relationReward", {})
+	var seat_rew_txt: String = ""
+	if rel_rew_d.has("grantTag"):
+		var gt: String = String(rel_rew_d["grantTag"])
+		seat_rew_txt = "永久获得 1 个%s标志" % String(tag_labels.get(gt, gt))
+	elif rel_rew_d.has("effect"):
+		var r_ef: Dictionary = rel_rew_d["effect"]
+		if r_ef.has("advanceAuthority"):
+			seat_rew_txt = "推进 %d 格权限并提升实验价值" % int(r_ef["advanceAuthority"])
+		else:
+			seat_rew_txt = _format_effect_option_label(r_ef)
+
+	var seat_btn_lbl: String = ("花 %d 信任打好关系" % seat_cost) if cat == "person" else ("花 %d 线索购买地图" % seat_cost)
+
+	return {
+		"ok": true,
+		"panel_id": panel_id,
+		"name": String(pan_def["name"]),
+		"category": cat,
+		"max_seats": max_seats,
+		"seats": seats.duplicate(),
+		"has_seat": has_seat,
+		"cursor_index": cur_idx,
+		"effective_cursor": eff_cur,
+		"track_values": t_vals.duplicate(),
+		"current_reward_value": cur_rew_val,
+		"track_reward_type": rew_type_str,
+		"visit_reward_text": visit_rew_txt,
+		"visited_today_by": visited_by,
+		"autonomy_used_today": used_today,
+		"autonomy_daily_limit": daily_limit,
+		"opp_cost": opp_cost,
+		"trust_cost": trust_cost,
+		"visit_trust_cost": trust_cost,
+		"can_visit_opp": can_visit_opp,
+		"can_visit_trust": can_visit_trust,
+		"can_visit": can_visit_opp or can_visit_trust,
+		"visit_reason": visit_reason,
+		"seat_cost_res": seat_cost_res,
+		"seat_cost": seat_cost,
+		"seat_reward_text": seat_rew_txt,
+		"seat_button_label": seat_btn_lbl,
+		"can_build_seat": can_build,
+		"build_reason": build_reason
+	}
+
+
+func visit_autonomy_panel(player_id: String, panel_id: String, pay_mode: String = "auto") -> Dictionary:
+	var info: Dictionary = get_panel_action_info(player_id, panel_id)
+	if not bool(info.get("ok", false)):
+		return {"ok": false, "reason": String(info.get("reason", "面板不可用"))}
+	if not bool(info["can_visit"]):
+		return {"ok": false, "reason": String(info["visit_reason"])}
+
+	var use_trust: bool = false
+	if pay_mode == "trust":
+		if not bool(info["can_visit_trust"]):
+			return {"ok": false, "reason": "尚未打好关系或信任度不足，无法用信任度交谈"}
+		use_trust = true
+	elif pay_mode == "opp":
+		if not bool(info["can_visit_opp"]):
+			return {"ok": false, "reason": "当前机会不足"}
+		use_trust = false
+	else:
+		if bool(info["can_visit_opp"]):
+			use_trust = false
+		elif bool(info["can_visit_trust"]):
+			use_trust = true
+		else:
+			return {"ok": false, "reason": String(info["visit_reason"])}
+
+	var prev_s: Dictionary = _clone_canonical_state(state)
+	var s: Dictionary = _clone_canonical_state(state)
+	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
+	var pan_def: Dictionary = _panels_by_id[panel_id]
+	var pan_st: Dictionary = (s["autonomyPanels"] as Dictionary)[panel_id]
+	var step_events: Array[Dictionary] = []
+
+	if String(pan_def.get("category", "")) == "person":
+		if use_trust:
+			var t_cost: int = _get_talk_trust_cost(player)
+			_change_res_mutable(player, "trust", -t_cost, step_events)
+			for entry in _get_player_passive_entries(player):
+				var pas: Dictionary = entry["passive"]
+				if pas.has("onTrustTalkReward"):
+					var t_rew: Dictionary = pas["onTrustTalkReward"]
+					for rk in t_rew.keys():
+						_change_res_mutable(player, String(rk), int(t_rew[rk]), step_events)
+		else:
+			_change_res_mutable(player, "opp", -int(_balance.get("talkOpportunityCost", 1)), step_events)
+	else:
+		_change_res_mutable(player, "opp", -int(_balance.get("placeVisitOpportunityCost", 1)), step_events)
+
+	player["autonomyUsedToday"] = int(player["autonomyUsedToday"]) + 1
+	var st: Dictionary = _ensure_stats(s, player_id)
+	st["autonomyVisits"] = int(st["autonomyVisits"]) + 1
+	pan_st["visitedTodayBy"] = player_id
+
+	step_events.append({
+		"type": "panel_visited",
+		"player_id": player_id,
+		"panel_id": panel_id
+	})
+
+	var eff_cur: int = mini(6, int(pan_st["cursorIndex"]) + _get_autonomy_cursor_bonus(player))
+	var t_vals: Array = pan_def["trackValues"]
+	var track_val: int = int(t_vals[eff_cur])
+	var rew_type: String = String(pan_def["trackRewardType"])
+	(s["logs"] as Array).append("%s：%s" % [String(player["name"]), String(pan_def.get("visitQuote", ""))])
+
+	if track_val > 0:
+		if rew_type == "sanity":
+			_apply_effect_mutable(s, player, {"sanityGain": track_val}, String(pan_def["name"]), "", "board", false, step_events)
+		elif rew_type == "draw":
+			_apply_effect_mutable(s, player, {"drawCards": track_val}, String(pan_def["name"]), "", "board", false, step_events)
+		elif rew_type == "salvage":
+			_apply_effect_mutable(s, player, {"salvageFromDiscard": track_val}, String(pan_def["name"]), "", "board", false, step_events)
+		else:
+			_apply_effect_mutable(s, player, {"resourcesGain": {rew_type: track_val}}, String(pan_def["name"]), "", "board", false, step_events)
+
+	for seat_pid in pan_st["seats"]:
+		var sp_idx: int = _find_player_index(s, String(seat_pid))
+		if sp_idx >= 0:
+			var seat_p: Dictionary = (s["players"] as Array)[sp_idx]
+			_apply_effect_mutable(s, seat_p, pan_def.get("residentBonus", {}), "%s常驻收获" % String(pan_def["name"]), "", "board", false, step_events)
+
+	for cid in player["inPlayBlues"]:
+		var cs: String = String(cid)
+		if _cards_by_id.has(cs):
+			var c_pas: Dictionary = _cards_by_id[cs].get("passive", {})
+			if c_pas.has("addSelfTokenOnVisitPanels"):
+				var vt: Dictionary = c_pas["addSelfTokenOnVisitPanels"]
+				if (vt.get("panelIds", []) as Array).has(panel_id):
+					var c_toks: Dictionary = player["cardTokens"]
+					c_toks[cs] = int(c_toks.get(cs, 0)) + int(vt.get("amount", 1))
+
+	_enqueue_task(s, {
+		"priority": PRIO_RESET_PANEL_CURSOR,
+		"playerId": player_id,
+		"kind": "reset_panel_cursor",
+		"panelId": panel_id,
+		"sourceLabel": String(pan_def["name"])
+	})
+
+	_drain_deferred_queue_mutable(s, step_events)
+	_finalize_single_day_action_if_idle(s)
+	_commit_day_mutation(prev_s, s, step_events)
+	return {"ok": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
+
+
+func build_panel_seat(player_id: String, panel_id: String) -> Dictionary:
+	var info: Dictionary = get_panel_action_info(player_id, panel_id)
+	if not bool(info.get("ok", false)):
+		return {"ok": false, "reason": String(info.get("reason", "面板不可用"))}
+	if not bool(info["can_build_seat"]):
+		return {"ok": false, "reason": String(info["build_reason"])}
+
+	var prev_s: Dictionary = _clone_canonical_state(state)
+	var s: Dictionary = _clone_canonical_state(state)
+	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
+	var pan_def: Dictionary = _panels_by_id[panel_id]
+	var pan_st: Dictionary = (s["autonomyPanels"] as Dictionary)[panel_id]
+	var step_events: Array[Dictionary] = []
+
+	var cat: String = String(pan_def.get("category", "person"))
+	if cat == "person":
+		var rel_cost: int = _get_build_relation_trust_cost(player, pan_def)
+		_change_res_mutable(player, "trust", -rel_cost, step_events)
+		(s["logs"] as Array).append("%s 与【%s】打好关系" % [String(player["name"]), String(pan_def["name"])])
+	else:
+		var place_cost: int = int(pan_def.get("relationCost", _balance.get("buyMapClueCost", 4)))
+		_change_res_mutable(player, "clue", -place_cost, step_events)
+		(s["logs"] as Array).append("%s 购买【%s】地图熟悉环境" % [String(player["name"]), String(pan_def["name"])])
+
+	var seats: Array = pan_st["seats"]
+	seats.append(player_id)
+	step_events.append({
+		"type": "seat_built",
+		"player_id": player_id,
+		"panel_id": panel_id
+	})
+
+	var st: Dictionary = _ensure_stats(s, player_id)
+	st["relationsBuilt"] = int(st["relationsBuilt"]) + 1
+	var m_txt: String = "与%s打好关系" % String(pan_def["name"]) if cat == "person" else "购买%s地图" % String(pan_def["name"])
+	_record_moment(s, player_id, "relation", m_txt)
+
+	if int(pan_st["cursorIndex"]) < seats.size():
+		pan_st["cursorIndex"] = seats.size()
+
+	var rel_rew: Dictionary = pan_def.get("relationReward", {})
+	if rel_rew.has("grantTag"):
+		_grant_bonus_tag_mutable(s, player, String(rel_rew["grantTag"]), step_events)
+	if rel_rew.has("effect"):
+		_apply_effect_mutable(s, player, rel_rew["effect"], String(pan_def["name"]), "", "board", false, step_events)
+
+	_drain_deferred_queue_mutable(s, step_events)
+	_finalize_single_day_action_if_idle(s)
+	_commit_day_mutation(prev_s, s, step_events)
+	return {"ok": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
+
+
+# ==================== 线索探路、隐患推混乱、标准行动 ====================
+
+func can_advance_route_with_clues(player_id: String) -> Dictionary:
+	var cost: int = int(_balance.get("advanceRouteClueCost", 4))
+	var valid_ids: Array[String] = get_legal_map_nodes(player_id, false)
+	var p: Dictionary = get_player(player_id)
+	if p.is_empty():
+		return {"ok": false, "reason": "未找到对应玩家", "clue_cost": cost, "valid_node_ids": valid_ids}
+	if String(state["phase"]) != "day_action" or state["pendingPrompt"] != null:
+		return {"ok": false, "reason": "当前不在日间行动阶段", "clue_cost": cost, "valid_node_ids": valid_ids}
+	if get_active_player_id() != player_id or bool(p["passedToday"]):
+		return {"ok": false, "reason": "当前未轮到该玩家行动", "clue_cost": cost, "valid_node_ids": valid_ids}
+	if int(p["sanity"]) <= 0:
+		return {"ok": false, "reason": "理智归零处于疯狂状态，仅可执行标准行动", "clue_cost": cost, "valid_node_ids": valid_ids}
+	if int((p["resources"] as Dictionary)["clue"]) < cost:
+		return {"ok": false, "reason": "需要至少 %d 点线索" % cost, "clue_cost": cost, "valid_node_ids": valid_ids}
+	if valid_ids.is_empty():
+		return {"ok": false, "reason": "当前没有可点亮的相邻地图节点", "clue_cost": cost, "valid_node_ids": valid_ids}
+	return {"ok": true, "reason": "", "clue_cost": cost, "valid_node_ids": valid_ids}
+
+
+func advance_route_with_clues(player_id: String, target_node_id: String = "") -> Dictionary:
+	var chk: Dictionary = can_advance_route_with_clues(player_id)
+	if not bool(chk["ok"]):
+		return {"ok": false, "reason": String(chk["reason"])}
+
+	var prev_s: Dictionary = _clone_canonical_state(state)
+	var s: Dictionary = _clone_canonical_state(state)
+	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
+	var step_events: Array[Dictionary] = []
+	var cost: int = int(_balance.get("advanceRouteClueCost", 4))
+
+	_change_res_mutable(player, "clue", -cost, step_events)
+	var valid_ids: Array = chk["valid_node_ids"]
+	if target_node_id != "" and valid_ids.has(target_node_id):
+		_light_specific_map_node_mutable(s, player, target_node_id, step_events)
+	else:
+		_enqueue_task(s, {
+			"priority": PRIO_LIGHT_MAP_NODE,
+			"playerId": player_id,
+			"kind": "light_map_node",
+			"sourceLabel": "线索探路"
+		})
+
+	_drain_deferred_queue_mutable(s, step_events)
+	_finalize_single_day_action_if_idle(s)
+	_commit_day_mutation(prev_s, s, step_events)
+	return {"ok": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
+
+
+func can_advance_chaos_with_hazards(player_id: String) -> Dictionary:
+	var cost: int = int(_balance.get("advanceChaosHazardCost", 4))
+	var cur_chaos: int = int((state["tracks"] as Dictionary)["chaos"])
+	var chaos_max: int = int(_balance.get("chaosMax", 9))
+	var p: Dictionary = get_player(player_id)
+	if p.is_empty():
+		return {"ok": false, "reason": "未找到对应玩家", "hazard_cost": cost, "current_chaos": cur_chaos, "chaos_max": chaos_max}
+	if String(state["phase"]) != "day_action" or state["pendingPrompt"] != null:
+		return {"ok": false, "reason": "当前不在日间行动阶段", "hazard_cost": cost, "current_chaos": cur_chaos, "chaos_max": chaos_max}
+	if get_active_player_id() != player_id or bool(p["passedToday"]):
+		return {"ok": false, "reason": "当前未轮到该玩家行动", "hazard_cost": cost, "current_chaos": cur_chaos, "chaos_max": chaos_max}
+	if int(p["sanity"]) <= 0:
+		return {"ok": false, "reason": "理智归零处于疯狂状态，仅可执行标准行动", "hazard_cost": cost, "current_chaos": cur_chaos, "chaos_max": chaos_max}
+	if cur_chaos >= chaos_max:
+		return {"ok": false, "reason": "全局混乱进度已满", "hazard_cost": cost, "current_chaos": cur_chaos, "chaos_max": chaos_max}
+	if int((p["resources"] as Dictionary)["hazard"]) < cost:
+		return {"ok": false, "reason": "需要至少 %d 点隐患" % cost, "hazard_cost": cost, "current_chaos": cur_chaos, "chaos_max": chaos_max}
+	return {"ok": true, "reason": "", "hazard_cost": cost, "current_chaos": cur_chaos, "chaos_max": chaos_max}
+
+
+func advance_chaos_with_hazards(player_id: String) -> Dictionary:
+	var chk: Dictionary = can_advance_chaos_with_hazards(player_id)
+	if not bool(chk["ok"]):
+		return {"ok": false, "reason": String(chk["reason"])}
+
+	var prev_s: Dictionary = _clone_canonical_state(state)
+	var s: Dictionary = _clone_canonical_state(state)
+	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
+	var step_events: Array[Dictionary] = []
+	var cost: int = int(_balance.get("advanceChaosHazardCost", 4))
+
+	_change_res_mutable(player, "hazard", -cost, step_events)
+	_advance_chaos_mutable(s, player, 1, false, step_events)
+
+	_drain_deferred_queue_mutable(s, step_events)
+	_finalize_single_day_action_if_idle(s)
+	_commit_day_mutation(prev_s, s, step_events)
+	return {"ok": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
+
+
+func get_standard_actions_status(player_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var p: Dictionary = get_player(player_id)
+	if p.is_empty():
+		return out
+
+	var sa: Dictionary = _balance.get("standardActions", {})
+	var tracks: Dictionary = state["tracks"]
+	var turn_ok: bool = String(state["phase"]) == "day_action" and state["pendingPrompt"] == null and get_active_player_id() == player_id and not bool(p["passedToday"])
+	var p_sta: int = int((p["resources"] as Dictionary)["stamina"])
+
+	var defs: Array[Dictionary] = [
+		{"key": "discard_card", "name": "舍弃手牌", "icon": "stamina", "base": 0, "summary": "弃 1 张手牌换取 %d 点体力" % int(sa.get("discardCardStaminaGain", 1))},
+		{"key": "act_cute", "name": "卖萌讨巧", "icon": "opp", "base": int(sa.get("actCuteStaminaCost", 12)), "summary": "提升 %d 点自由属性" % int(sa.get("actCuteFreedomGain", 1))},
+		{"key": "meditate", "name": "静心冥想", "icon": "sanity", "base": int(sa.get("meditateStaminaCost", 10)), "summary": "恢复 %d 点理智" % int(sa.get("meditateSanityGain", 15))},
+		{"key": "cooperate_exp", "name": "配合实验", "icon": "authority", "base": int(sa.get("cooperateStaminaCost", 16)), "summary": "推进 1 格权限并提升 1 点实验价值"},
+		{"key": "scout_route", "name": "侦查路线", "icon": "route", "base": int(sa.get("scoutRouteStaminaCost", 18)), "summary": "点亮 1 个相邻地图节点推进路线"},
+		{"key": "sabotage", "name": "蓄意破坏", "icon": "chaos", "base": int(sa.get("sabotageStaminaCost", 14)), "summary": "推进 1 格混乱并提升 1 点实验价值"}
+	]
+
+	for d in defs:
+		var a_key: String = String(d["key"])
+		var cost: int = _get_standard_action_cost(p, a_key)
+		var base_c: int = int(d["base"])
+		var ok_flag: bool = true
+		var reason: String = ""
+
+		if not turn_ok:
+			ok_flag = false
+			reason = "当前未轮到该玩家行动"
+		elif a_key == "discard_card":
+			if (p["hand"] as Array).is_empty():
+				ok_flag = false
+				reason = "当前没有可弃置的手牌"
+		else:
+			if p_sta < cost:
+				ok_flag = false
+				reason = "需要 %d 点体力" % cost
+			elif a_key == "meditate" and int(p["sanity"]) >= int(_balance.get("maxSanity", 100)):
+				ok_flag = false
+				reason = "当前理智已满"
+			elif a_key == "cooperate_exp" and int(tracks["authority"]) >= int(_balance.get("authorityMax", 7)):
+				ok_flag = false
+				reason = "全局权限进度已满"
+			elif a_key == "scout_route" and _get_valid_next_map_nodes(state, p).is_empty():
+				ok_flag = false
+				reason = "当前没有可点亮的相邻地图节点"
+			elif a_key == "sabotage" and int(tracks["chaos"]) >= int(_balance.get("chaosMax", 9)):
+				ok_flag = false
+				reason = "全局混乱进度已满"
+
+		out.append({
+			"key": a_key,
+			"action_key": a_key,
+			"name": String(d["name"]),
+			"icon": String(d["icon"]),
+			"summary": String(d["summary"]),
+			"effect_label": String(d["summary"]),
+			"base_cost": base_c,
+			"stamina_cost": cost,
+			"cost": cost,
+			"ok": ok_flag,
+			"can_perform": ok_flag,
+			"reason": reason
+		})
+
+	return out
+
+
+func perform_standard_action(player_id: String, action_key: String, discard_card_id: String = "") -> Dictionary:
+	var statuses: Array[Dictionary] = get_standard_actions_status(player_id)
+	var target_st: Dictionary = {}
+	for st_item in statuses:
+		if String(st_item["key"]) == action_key:
+			target_st = st_item
+			break
+	if target_st.is_empty():
+		return {"ok": false, "reason": "未知的标准行动类型"}
+	if not bool(target_st["ok"]):
+		return {"ok": false, "reason": String(target_st["reason"])}
+
+	var prev_s: Dictionary = _clone_canonical_state(state)
+	var s: Dictionary = _clone_canonical_state(state)
+	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
+	var sa: Dictionary = _balance.get("standardActions", {})
+	var cost: int = _get_standard_action_cost(player, action_key)
+	var step_events: Array[Dictionary] = []
+
+	if action_key == "discard_card":
+		var gain_sta: int = int(sa.get("discardCardStaminaGain", 1))
+		var hand_arr: Array = player["hand"]
+		if discard_card_id != "" and hand_arr.has(discard_card_id):
+			var h_idx: int = hand_arr.find(discard_card_id)
+			hand_arr.remove_at(h_idx)
+			(s["discardPile"] as Array).append(discard_card_id)
+			_change_res_mutable(player, "stamina", gain_sta, step_events)
+			(s["logs"] as Array).append("%s 执行标准行动舍弃 1 张手牌，换取 %d 点体力" % [String(player["name"]), gain_sta])
+		else:
+			_change_res_mutable(player, "stamina", gain_sta, step_events)
+			s["pendingPrompt"] = {
+				"kind": "discard_hand",
+				"player_id": player_id,
+				"playerId": player_id,
+				"count": 1,
+				"source_label": "标准行动 · 舍弃手牌",
+				"sourceLabel": "标准行动 · 舍弃手牌"
+			}
+			_commit_day_mutation(prev_s, s, step_events)
+			return {"ok": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
+
+	elif action_key == "act_cute":
+		_change_res_mutable(player, "stamina", -cost, step_events)
+		var st_p: Dictionary = _ensure_stats(s, player_id)
+		st_p["staminaSpent"] = int(st_p["staminaSpent"]) + cost
+		var f_gain: int = int(sa.get("actCuteFreedomGain", 1))
+		_change_attr_mutable(player, "freedom", f_gain, step_events)
+		(s["logs"] as Array).append("%s 执行标准行动【卖萌讨巧】，消耗 %d 点体力，自由 +%d" % [String(player["name"]), cost, f_gain])
+
+	elif action_key == "meditate":
+		_change_res_mutable(player, "stamina", -cost, step_events)
+		var st_m: Dictionary = _ensure_stats(s, player_id)
+		st_m["staminaSpent"] = int(st_m["staminaSpent"]) + cost
+		var s_gain: int = int(sa.get("meditateSanityGain", 15))
+		_change_vital_mutable(player, "sanity", s_gain, step_events)
+		(s["logs"] as Array).append("%s 执行标准行动【静心冥想】，消耗 %d 点体力，理智恢复至 %d" % [String(player["name"]), cost, int(player["sanity"])])
+
+	elif action_key == "cooperate_exp":
+		_change_res_mutable(player, "stamina", -cost, step_events)
+		var st_c: Dictionary = _ensure_stats(s, player_id)
+		st_c["staminaSpent"] = int(st_c["staminaSpent"]) + cost
+		(s["logs"] as Array).append("%s 执行标准行动【配合实验】" % String(player["name"]))
+		_advance_authority_mutable(s, player, 1, step_events)
+
+	elif action_key == "scout_route":
+		_change_res_mutable(player, "stamina", -cost, step_events)
+		var st_r: Dictionary = _ensure_stats(s, player_id)
+		st_r["staminaSpent"] = int(st_r["staminaSpent"]) + cost
+		(s["logs"] as Array).append("%s 执行标准行动【侦查路线】" % String(player["name"]))
+		_enqueue_task(s, {
+			"priority": PRIO_LIGHT_MAP_NODE,
+			"playerId": player_id,
+			"kind": "light_map_node",
+			"sourceLabel": "标准行动 · 侦查路线"
+		})
+
+	elif action_key == "sabotage":
+		_change_res_mutable(player, "stamina", -cost, step_events)
+		var st_sb: Dictionary = _ensure_stats(s, player_id)
+		st_sb["staminaSpent"] = int(st_sb["staminaSpent"]) + cost
+		(s["logs"] as Array).append("%s 执行标准行动【蓄意破坏】" % String(player["name"]))
+		_advance_chaos_mutable(s, player, 1, false, step_events)
+
+	_drain_deferred_queue_mutable(s, step_events)
+	_finalize_single_day_action_if_idle(s)
+	_commit_day_mutation(prev_s, s, step_events)
+	return {"ok": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
+
+
+# ==================== 里程碑与终局奖项 ====================
+
+func _get_milestone_metric_value(s: Dictionary, player: Dictionary, metric: String) -> int:
+	var pid: String = String(player["id"])
+	var owners: Dictionary = s["mapNodeOwners"]
+	match metric:
+		"lit_nodes":
+			var cnt: int = 0
+			for k in owners.keys():
+				if String(owners[k]) == pid:
+					cnt += 1
+			return cnt
+		"inner_lit_nodes":
+			var cnt_in: int = 0
+			for k2 in owners.keys():
+				if String(owners[k2]) == pid and _map_nodes_by_id.has(String(k2)):
+					var r: int = int(_map_nodes_by_id[String(k2)].get("ring", 1))
+					if r == 2 or r == 3:
+						cnt_in += 1
+			return cnt_in
+		"truth_tags":
+			return int(_count_player_in_play_tags(player).get("truth", 0))
+		"autonomy_seats":
+			var s_cnt: int = 0
+			var pans: Dictionary = s["autonomyPanels"]
+			for pan_id in pans.keys():
+				if (pans[pan_id]["seats"] as Array).has(pid):
+					s_cnt += 1
+			return s_cnt
+		"in_play_cards":
+			return (player["inPlayGreens"] as Array).size() + (player["inPlayBlues"] as Array).size()
+		"bond_value":
+			return int(player["bond"])
+		"sanity_value":
+			return int(player["sanity"])
+		"exp_value":
+			return int(player["expValue"])
+		"settled_events":
+			return (player["settledEvents"] as Array).size()
+		"total_attributes":
+			var at: Dictionary = player["attributes"]
+			return maxi(0, int(at["physique"])) + int(at["compute"]) + int(at["charm"]) + int(at["freedom"]) + int(at["perception"]) + int(at["scheme"])
+		"algebraic_attributes":
+			var at2: Dictionary = player["attributes"]
+			return int(at2["physique"]) + int(at2["compute"]) + int(at2["charm"]) + int(at2["freedom"]) + int(at2["perception"]) + int(at2["scheme"])
+		"item_outside_tags":
+			var tgs: Dictionary = _count_player_in_play_tags(player)
+			return int(tgs.get("item", 0)) + int(tgs.get("outside", 0))
+		"sub_resources_stock":
+			var rs: Dictionary = player["resources"]
+			return int(rs["psy"]) + int(rs["trust"]) + int(rs["clue"]) + int(rs["hazard"])
+		"item_tokens":
+			var tok_sum: int = 0
+			var c_toks: Dictionary = player["cardTokens"]
+			for cid in player["inPlayBlues"]:
+				var cs: String = String(cid)
+				if _cards_by_id.has(cs) and bool(_cards_by_id[cs].get("hasItemTokens", false)):
+					tok_sum += int(c_toks.get(cs, 0))
+			return tok_sum
+	return 0
+
+
+func _get_milestone_target(s: Dictionary, m_def: Dictionary) -> int:
+	if String(s["mode"]) == "solo" and m_def.has("soloTargetValue"):
+		return int(m_def["soloTargetValue"])
+	return int(m_def.get("targetValue", 1))
+
+
+func get_milestones_status(player_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var p: Dictionary = get_player(player_id)
+	if p.is_empty():
+		return out
+
+	var claimed_list: Array = state["claimedMilestones"]
+	var max_claimed: int = int(_balance.get("maxClaimedMilestones", 3))
+	var claim_cost: int = int(_balance.get("milestoneClaimStaminaCost", 8))
+	var turn_ok: bool = String(state["phase"]) == "day_action" and state["pendingPrompt"] == null and get_active_player_id() == player_id and not bool(p["passedToday"])
+	var p_sta: int = int((p["resources"] as Dictionary)["stamina"])
+
+	for m_def in _balance.get("milestones", []):
+		var mid: String = String(m_def["id"])
+		var cur_val: int = _get_milestone_metric_value(state, p, String(m_def["metric"]))
+		var target_val: int = _get_milestone_target(state, m_def)
+		var claimed_by: String = ""
+		for cm in claimed_list:
+			if String(cm["milestoneId"]) == mid:
+				claimed_by = String(cm["playerId"])
+				break
+
+		var ok_flag: bool = false
+		var reason: String = ""
+		if claimed_by != "":
+			reason = "已被宣告锁定"
+		elif claimed_list.size() >= max_claimed:
+			reason = "本局里程碑名额已满"
+		elif not turn_ok:
+			reason = "当前未轮到该玩家行动"
+		elif int(p["sanity"]) <= 0:
+			reason = "理智归零处于疯狂状态，仅可执行标准行动"
+		elif m_def.has("minDay") and int(state["day"]) < int(m_def["minDay"]):
+			reason = "尚未到达可宣告天数"
+		elif cur_val < target_val:
+			reason = "条件进度尚未达标（%d/%d）" % [cur_val, target_val]
+		elif p_sta < claim_cost:
+			reason = "需要 %d 点体力" % claim_cost
+		else:
+			ok_flag = true
+
+		out.append({
+			"id": mid,
+			"milestone_id": mid,
+			"name": String(m_def["name"]),
+			"icon_tag": String(m_def.get("iconTag", "")),
+			"metric": String(m_def["metric"]),
+			"current": cur_val,
+			"target": target_val,
+			"current_value": cur_val,
+			"target_value": target_val,
+			"desc": "当前进度 %d / %d" % [cur_val, target_val],
+			"vp": int(m_def.get("vp", 4)),
+			"stamina_cost": claim_cost,
+			"claimed_by": claimed_by,
+			"ok": ok_flag,
+			"can_claim": ok_flag,
+			"reason": reason
+		})
+
+	return out
+
+
+func claim_milestone(player_id: String, milestone_id: String) -> Dictionary:
+	var statuses: Array[Dictionary] = get_milestones_status(player_id)
+	var target_m: Dictionary = {}
+	for ms in statuses:
+		if String(ms["id"]) == milestone_id:
+			target_m = ms
+			break
+	if target_m.is_empty():
+		return {"ok": false, "reason": "未知的里程碑"}
+	if not bool(target_m["ok"]):
+		return {"ok": false, "reason": String(target_m["reason"])}
+
+	var prev_s: Dictionary = _clone_canonical_state(state)
+	var s: Dictionary = _clone_canonical_state(state)
+	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
+	var cost: int = int(_balance.get("milestoneClaimStaminaCost", 8))
+	var step_events: Array[Dictionary] = []
+
+	_change_res_mutable(player, "stamina", -cost, step_events)
+	var st: Dictionary = _ensure_stats(s, player_id)
+	st["staminaSpent"] = int(st["staminaSpent"]) + cost
+	(s["claimedMilestones"] as Array).append({"milestoneId": milestone_id, "playerId": player_id})
+	step_events.append({
+		"type": "milestone_claimed",
+		"player_id": player_id,
+		"milestone_id": milestone_id
+	})
+	_record_moment(s, player_id, "milestone", "宣告里程碑【%s】" % String(target_m["name"]))
+	(s["logs"] as Array).append("%s 花 %d 点体力宣告里程碑【%s】" % [String(player["name"]), cost, String(target_m["name"])])
+
+	_finalize_single_day_action_if_idle(s)
+	_commit_day_mutation(prev_s, s, step_events)
+	return {"ok": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
+
+
+func _get_next_award_fund_cost(s: Dictionary) -> int:
+	var costs: Array = _balance.get("awardFundStaminaCosts", [6, 12, 18])
+	if costs.is_empty():
+		return 6
+	var idx: int = mini((s["fundedAwards"] as Array).size(), costs.size() - 1)
+	return int(costs[idx])
+
+
+func get_awards_status(player_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var p: Dictionary = get_player(player_id)
+	if p.is_empty():
+		return out
+
+	var funded_list: Array = state["fundedAwards"]
+	var max_funded: int = int(_balance.get("maxFundedAwards", 3))
+	var next_cost: int = _get_next_award_fund_cost(state)
+	var turn_ok: bool = String(state["phase"]) == "day_action" and state["pendingPrompt"] == null and get_active_player_id() == player_id and not bool(p["passedToday"])
+	var p_sta: int = int((p["resources"] as Dictionary)["stamina"])
+
+	for a_def in _balance.get("awards", []):
+		var aid: String = String(a_def["id"])
+		var metric: String = String(a_def["metric"])
+		var cur_val: int = _get_milestone_metric_value(state, p, metric)
+		var player_vals: Dictionary = {}
+		for pl in state["players"]:
+			player_vals[String(pl["id"])] = _get_milestone_metric_value(state, pl, metric)
+
+		var funded_by: String = ""
+		for fa in funded_list:
+			if String(fa["awardId"]) == aid:
+				funded_by = String(fa["fundedByPlayerId"])
+				break
+
+		var ok_flag: bool = false
+		var reason: String = ""
+		if funded_by != "":
+			reason = "该奖项已被开启"
+		elif funded_list.size() >= max_funded:
+			reason = "本局奖项名额已满"
+		elif not turn_ok:
+			reason = "当前未轮到该玩家行动"
+		elif int(p["sanity"]) <= 0:
+			reason = "理智归零处于疯狂状态，仅可执行标准行动"
+		elif p_sta < next_cost:
+			reason = "需要 %d 点体力" % next_cost
+		else:
+			ok_flag = true
+
+		var solo_th: int = int(a_def.get("soloThreshold", 1))
+		var aw_desc: String = ("单人门槛 %d · 当前 %d" % [solo_th, cur_val]) if String(state["mode"]) == "solo" else ("我方 %d · 对手 %d" % [int(player_vals.get("p1", 0)), int(player_vals.get("p2", 0))])
+		out.append({
+			"id": aid,
+			"award_id": aid,
+			"name": String(a_def["name"]),
+			"icon_tag": String(a_def.get("iconTag", "")),
+			"metric": metric,
+			"solo_threshold": solo_th,
+			"first_place_vp": int(a_def.get("firstPlaceVp", 4)),
+			"current": cur_val,
+			"current_value": cur_val,
+			"desc": aw_desc,
+			"player_values": player_vals,
+			"funded_by": funded_by,
+			"fund_cost": next_cost,
+			"next_cost": next_cost,
+			"ok": ok_flag,
+			"can_fund": ok_flag,
+			"reason": reason
+		})
+
+	return out
+
+
+func fund_award(player_id: String, award_id: String) -> Dictionary:
+	var statuses: Array[Dictionary] = get_awards_status(player_id)
+	var target_a: Dictionary = {}
+	for aw in statuses:
+		if String(aw["id"]) == award_id:
+			target_a = aw
+			break
+	if target_a.is_empty():
+		return {"ok": false, "reason": "未知的奖项"}
+	if not bool(target_a["ok"]):
+		return {"ok": false, "reason": String(target_a["reason"])}
+
+	var prev_s: Dictionary = _clone_canonical_state(state)
+	var s: Dictionary = _clone_canonical_state(state)
+	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
+	var cost: int = _get_next_award_fund_cost(s)
+	var step_events: Array[Dictionary] = []
+
+	_change_res_mutable(player, "stamina", -cost, step_events)
+	var st: Dictionary = _ensure_stats(s, player_id)
+	st["staminaSpent"] = int(st["staminaSpent"]) + cost
+	(s["fundedAwards"] as Array).append({"awardId": award_id, "fundedByPlayerId": player_id})
+	step_events.append({
+		"type": "award_funded",
+		"player_id": player_id,
+		"award_id": award_id
+	})
+	_record_moment(s, player_id, "award", "开启奖项【%s】" % String(target_a["name"]))
+	(s["logs"] as Array).append("%s 花 %d 点体力开启奖项【%s】" % [String(player["name"]), cost, String(target_a["name"])])
+
+	_finalize_single_day_action_if_idle(s)
+	_commit_day_mutation(prev_s, s, step_events)
+	return {"ok": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
+
+
+# ==================== 结束今日行动与夜间结算 ====================
+
+func pass_turn(player_id: String) -> Dictionary:
+	if String(state["phase"]) != "day_action" or state["pendingPrompt"] != null:
+		return {"ok": false, "reason": "当前无法结束今日行动"}
+	if get_active_player_id() != player_id:
+		return {"ok": false, "reason": "当前未轮到该玩家行动"}
+
+	var prev_s: Dictionary = _clone_canonical_state(state)
+	var s: Dictionary = _clone_canonical_state(state)
+	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
+	if bool(player["passedToday"]):
+		return {"ok": false, "reason": "今日已结束行动"}
+
+	var step_events: Array[Dictionary] = []
+	player["passedToday"] = true
+	player["actionsTakenThisTurn"] = 0
+	(s["logs"] as Array).append("%s 宣布结束今日行动" % String(player["name"]))
+
+	var all_passed: bool = true
+	for p in s["players"]:
+		if not bool(p["passedToday"]):
+			all_passed = false
+			break
+
+	if all_passed:
+		_run_night_phase_mutable(s, step_events)
+		_undo_stack.clear()
+		_set_state(s)
+		_push_step_events(step_events)
+		return {"ok": true, "night_settled": true, "phase": String(state["phase"]), "day": int(state["day"]), "active_player_id": get_active_player_id()}
+
+	var next_idx: int = _find_next_active_player_index(s, int(s["activePlayerIndex"]))
+	if next_idx != -1:
+		s["activePlayerIndex"] = next_idx
+
+	_commit_day_mutation(prev_s, s, step_events)
+	return {"ok": true, "night_settled": false, "phase": String(state["phase"]), "day": int(state["day"]), "active_player_id": get_active_player_id()}
+
+
+func _run_night_phase_mutable(s: Dictionary, step_events: Array[Dictionary]) -> void:
+	var from_day: int = int(s["day"])
+	_record_daily_snapshot(s, "D%d" % from_day)
+
+	var tracks: Dictionary = s["tracks"]
+	var all_tracks_max: bool = (
+		int(tracks["route"]) >= int(_balance.get("routeMax", 12))
+		and int(tracks["authority"]) >= int(_balance.get("authorityMax", 7))
+		and int(tracks["chaos"]) >= int(_balance.get("chaosMax", 9))
+	)
+
+	if all_tracks_max:
+		s["phase"] = "game_over"
+		s["escapeSucceeded"] = true
+		for p in s["players"]:
+			_record_moment(s, String(p["id"]), "escape", "三轨全满，冲破圣心医院封锁")
+		(s["logs"] as Array).append("第 %d 天入夜，路线、权限、混乱三轨全部推满，成功逃离圣心医院" % from_day)
+		step_events.append({
+			"type": "night_transition",
+			"from_day": from_day,
+			"to_day": from_day,
+			"summary": {"game_over": true, "escape_succeeded": true}
+		})
+		return
+
+	if String(s["mode"]) == "solo" and from_day >= int(_balance.get("soloMaxDays", 10)):
+		s["phase"] = "game_over"
+		s["escapeSucceeded"] = false
+		var p1_id: String = String((s["players"] as Array)[0]["id"])
+		_record_moment(s, p1_id, "crisis", "封锁合拢，未能在规定天数内逃离")
+		(s["logs"] as Array).append("第 %d 天入夜，已达天数上限仍未推满全部轨道，逃离失败" % from_day)
+		step_events.append({
+			"type": "night_transition",
+			"from_day": from_day,
+			"to_day": from_day,
+			"summary": {"game_over": true, "escape_succeeded": false}
+		})
+		return
+
+	(s["logs"] as Array).append("第 %d 天进入夜间休整阶段" % from_day)
+	var summary_players: Dictionary = {}
+
+	for p in s["players"]:
+		var pid: String = String(p["id"])
+		var high_san_triggered: bool = false
+		for entry in _get_player_passive_entries(p):
+			var pas: Dictionary = entry["passive"]
+			if pas.has("nightHighSanityBonus"):
+				var nb: Dictionary = pas["nightHighSanityBonus"]
+				if int(p["sanity"]) >= int(nb.get("minSanity", 80)):
+					var nb_sta: int = int(nb.get("staminaGain", 0))
+					var nb_bond: int = int(nb.get("bondGain", 0))
+					_change_res_mutable(p, "stamina", nb_sta, step_events)
+					_change_vital_mutable(p, "bond", nb_bond, step_events)
+					high_san_triggered = true
+					(s["logs"] as Array).append("%s 保持高理智触发夜间被动，获得 %d 点体力并提升 %d 点羁绊" % [String(p["name"]), nb_sta, nb_bond])
+
+		var p_res: Dictionary = p["resources"]
+		var unused_opp: int = int(p_res["opp"])
+		var san_recovered: int = 0
+		if unused_opp > 0:
+			var san_before: int = int(p["sanity"])
+			san_recovered = _change_vital_mutable(p, "sanity", unused_opp, step_events)
+			_change_res_mutable(p, "opp", -unused_opp, step_events)
+			(s["logs"] as Array).append("%s 将闲置的 %d 点机会转化为理智（%d -> %d）" % [String(p["name"]), unused_opp, san_before, int(p["sanity"])])
+		else:
+			p_res["opp"] = 0
+
+		var p_attrs: Dictionary = p["attributes"]
+		var sta_gain: int = maxi(0, int(p["expValue"]) + int(p_attrs["physique"]))
+		var psy_gain: int = maxi(0, int(p_attrs["compute"]))
+		var trust_gain: int = maxi(0, int(p_attrs["charm"]))
+		var clue_gain: int = maxi(0, int(p_attrs["perception"]))
+		var hazard_gain: int = maxi(0, int(p_attrs["scheme"]))
+		var new_opp: int = maxi(0, int(p_attrs["freedom"]))
+
+		_change_res_mutable(p, "stamina", sta_gain, step_events)
+		_change_res_mutable(p, "psy", psy_gain, step_events)
+		_change_res_mutable(p, "trust", trust_gain, step_events)
+		_change_res_mutable(p, "clue", clue_gain, step_events)
+		_change_res_mutable(p, "hazard", hazard_gain, step_events)
+		_change_res_mutable(p, "opp", new_opp, step_events)
+
+		summary_players[pid] = {
+			"unused_opp": unused_opp,
+			"sanity_recovered": san_recovered,
+			"stamina_gain": sta_gain,
+			"psy_gain": psy_gain,
+			"trust_gain": trust_gain,
+			"clue_gain": clue_gain,
+			"hazard_gain": hazard_gain,
+			"new_opp": new_opp,
+			"high_sanity_bonus": high_san_triggered
+		}
+
+	var advanced_panels: Array[String] = []
+	var pans: Dictionary = s["autonomyPanels"]
+	for pan_def in _balance.get("autonomyPanels", []):
+		var pan_id: String = String(pan_def["id"])
+		if not pans.has(pan_id):
+			continue
+		var ps: Dictionary = pans[pan_id]
+		if ps["visitedTodayBy"] == null:
+			var old_c: int = int(ps["cursorIndex"])
+			var new_c: int = mini(6, old_c + 1)
+			ps["cursorIndex"] = new_c
+			if new_c > old_c:
+				advanced_panels.append(pan_id)
+		else:
+			ps["visitedTodayBy"] = null
+
+	for p in s["players"]:
+		p["autonomyUsedToday"] = 0
+		p["activatedBluesToday"] = []
+		p["activatedRolesToday"] = []
+		p["passedToday"] = false
+		p["actionsTakenThisTurn"] = 0
+
+	var to_day: int = from_day + 1
+	s["day"] = to_day
+	var players_arr: Array = s["players"]
+	if players_arr.size() == 2:
+		s["firstPlayerIndex"] = 1 - int(s["firstPlayerIndex"])
+	s["activePlayerIndex"] = int(s["firstPlayerIndex"])
+
+	var m_draw: int = int(_balance.get("morningDrawCount", 4))
+	if String(s["mode"]) == "solo":
+		var p1: Dictionary = players_arr[0]
+		p1["morningCandidates"] = _draw_cards_mutable(s, m_draw)
+		p1["morningSelection"] = {"boughtCardIds": [], "confirmed": false}
+		s["phase"] = "morning_buy"
+		(s["logs"] as Array).append("第 %d 天晨间，抽取 %d 张候选牌" % [to_day, (p1["morningCandidates"] as Array).size()])
+	else:
+		players_arr[0]["draftPack"] = _draw_cards_mutable(s, m_draw)
+		players_arr[1]["draftPack"] = _draw_cards_mutable(s, m_draw)
+		players_arr[0]["morningCandidates"] = []
+		players_arr[1]["morningCandidates"] = []
+		players_arr[0]["morningSelection"] = {"boughtCardIds": [], "confirmed": false}
+		players_arr[1]["morningSelection"] = {"boughtCardIds": [], "confirmed": false}
+
+		var len0: int = (players_arr[0]["draftPack"] as Array).size()
+		var len1: int = (players_arr[1]["draftPack"] as Array).size()
+		if len0 <= 1 or len1 <= 1 or len0 != len1:
+			players_arr[0]["morningCandidates"] = (players_arr[0]["draftPack"] as Array).duplicate()
+			players_arr[1]["morningCandidates"] = (players_arr[1]["draftPack"] as Array).duplicate()
+			players_arr[0]["draftPack"] = []
+			players_arr[1]["draftPack"] = []
+			s["phase"] = "morning_buy"
+		else:
+			s["phase"] = "morning_draft"
+		var first_name: String = String(players_arr[int(s["firstPlayerIndex"])]["name"])
+		(s["logs"] as Array).append("第 %d 天晨间，%s 接过先手标记，开始晨间轮抽" % [to_day, first_name])
+
+	step_events.append({
+		"type": "night_transition",
+		"from_day": from_day,
+		"to_day": to_day,
+		"summary": {
+			"game_over": false,
+			"players": summary_players,
+			"advanced_panels": advanced_panels
+		}
+	})
+
+
+# ==================== 终局与实时因果力计分 ====================
+
+func _calculate_card_vp(player: Dictionary, card: Dictionary) -> int:
+	if not card.has("vp"):
+		return 0
+	var vp: Dictionary = card["vp"]
+	var score: int = int(vp.get("fixed", 0))
+	var mult: int = int(vp.get("multiplier", 1))
+
+	if vp.has("perBond") and int(vp["perBond"]) > 0:
+		score += int(floor(float(int(player["bond"])) / float(int(vp["perBond"])))) * mult
+	if vp.has("perSelfToken") and int(vp["perSelfToken"]) > 0:
+		var cid: String = String(card["id"])
+		var toks: int = int((player["cardTokens"] as Dictionary).get(cid, 0))
+		score += int(floor(float(toks) / float(int(vp["perSelfToken"])))) * mult
+	if vp.has("perTag"):
+		var pt: Dictionary = vp["perTag"]
+		var per_n: int = maxi(1, int(pt.get("per", 1)))
+		var t_cnt: int = int(_count_player_in_play_tags(player).get(String(pt["tag"]), 0))
+		score += int(floor(float(t_cnt) / float(per_n))) * mult
+
+	if vp.has("maxTotal"):
+		score = mini(int(vp["maxTotal"]), score)
+	elif vp.has("maxVp"):
+		score = mini(int(vp["maxVp"]), score)
+	return score
+
+
+func _calculate_scores_for_state(s: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var owners: Dictionary = s["mapNodeOwners"]
+	var players_arr: Array = s["players"]
+
+	for p in players_arr:
+		var pid: String = String(p["id"])
+		var exp_vp: int = int(p["expValue"])
+
+		var map_vp: int = 0
+		for nid in owners.keys():
+			if String(owners[nid]) == pid and _map_nodes_by_id.has(String(nid)):
+				map_vp += int(_map_nodes_by_id[String(nid)].get("vp", 0))
+
+		var cards_vp: int = 0
+		var all_played: Array = []
+		all_played.append_array(p["inPlayGreens"])
+		all_played.append_array(p["inPlayBlues"])
+		all_played.append_array(p["settledEvents"])
+		for cid in all_played:
+			var cs: String = String(cid)
+			if _cards_by_id.has(cs):
+				cards_vp += _calculate_card_vp(p, _cards_by_id[cs])
+
+		var ms_vp: int = 0
+		for cm in s["claimedMilestones"]:
+			if String(cm["playerId"]) == pid:
+				var mid: String = String(cm["milestoneId"])
+				if _milestones_by_id.has(mid):
+					ms_vp += int(_milestones_by_id[mid].get("vp", 4))
+				else:
+					ms_vp += 4
+
+		var aw_vp: int = 0
+		for fa in s["fundedAwards"]:
+			var aid: String = String(fa["awardId"])
+			if not _awards_by_id.has(aid):
+				continue
+			var a_def: Dictionary = _awards_by_id[aid]
+			var metric: String = String(a_def["metric"])
+			var first_vp: int = int(a_def.get("firstPlaceVp", 4))
+
+			if String(s["mode"]) == "solo":
+				if _get_milestone_metric_value(s, p, metric) >= int(a_def.get("soloThreshold", 1)):
+					aw_vp += first_vp
+			else:
+				var max_val: int = 0
+				var vals: Array[Dictionary] = []
+				for pl in players_arr:
+					var v: int = _get_milestone_metric_value(s, pl, metric)
+					vals.append({"id": String(pl["id"]), "val": v})
+					if v > max_val:
+						max_val = v
+				if max_val > 0:
+					var winners: Array[String] = []
+					for item in vals:
+						if int(item["val"]) == max_val:
+							winners.append(String(item["id"]))
+					if winners.has(pid):
+						aw_vp += int(floor(float(first_vp) / 2.0)) if winners.size() > 1 else first_vp
+
+		var total_vp: int = exp_vp + map_vp + cards_vp + ms_vp + aw_vp
+		out.append({
+			"player_id": pid,
+			"playerId": pid,
+			"player_name": String(p["name"]),
+			"playerName": String(p["name"]),
+			"exp_vp": exp_vp,
+			"exp_value_vp": exp_vp,
+			"expValueVp": exp_vp,
+			"vital_vp": 0,
+			"map_vp": map_vp,
+			"map_nodes_vp": map_vp,
+			"mapNodesVp": map_vp,
+			"card_vp": cards_vp,
+			"cards_vp": cards_vp,
+			"cardsVp": cards_vp,
+			"milestone_vp": ms_vp,
+			"milestones_vp": ms_vp,
+			"milestonesVp": ms_vp,
+			"award_vp": aw_vp,
+			"awards_vp": aw_vp,
+			"awardsVp": aw_vp,
+			"total_vp": total_vp,
+			"totalVp": total_vp,
+			"stamina_tiebreaker": int((p["resources"] as Dictionary)["stamina"])
+		})
+
+	return out
+
+
+func _get_solo_rank(total_vp: int, escape_ok: Variant) -> String:
+	if escape_ok == false:
+		return "F"
+	for r in _balance.get("soloRankThresholds", []):
+		if total_vp >= int(r["minVp"]):
+			return String(r["rank"])
+	return "C"
+
+
+func compute_all_scores() -> Array[Dictionary]:
+	var scores: Array[Dictionary] = _calculate_scores_for_state(state)
+	var sorted_s: Array[Dictionary] = scores.duplicate(true)
+	sorted_s.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a["total_vp"]) != int(b["total_vp"]):
+			return int(a["total_vp"]) > int(b["total_vp"])
+		return int(a["stamina_tiebreaker"]) > int(b["stamina_tiebreaker"])
+	)
+
+	var winner_id: String = ""
+	if String(state["mode"]) == "solo":
+		winner_id = "p1" if state["escapeSucceeded"] == true else ""
+	elif sorted_s.size() >= 2:
+		if int(sorted_s[0]["total_vp"]) == int(sorted_s[1]["total_vp"]) and int(sorted_s[0]["stamina_tiebreaker"]) == int(sorted_s[1]["stamina_tiebreaker"]):
+			winner_id = "tie"
+		else:
+			winner_id = String(sorted_s[0]["player_id"])
+
+	for sc in sorted_s:
+		var r_str: String = _get_solo_rank(int(sc["total_vp"]), state["escapeSucceeded"]) if String(state["mode"]) == "solo" else ""
+		sc["escape_succeeded"] = state["escapeSucceeded"]
+		sc["solo_rank"] = r_str
+		sc["rank"] = r_str
+		sc["winner_id"] = winner_id
+	return sorted_s
+
+
+func compute_score_breakdown(player_id: String) -> Dictionary:
+	var all_sc: Array[Dictionary] = compute_all_scores()
+	for sc in all_sc:
+		if String(sc["player_id"]) == player_id:
+			return sc
+	return {
+		"player_id": player_id,
+		"playerId": player_id,
+		"player_name": "",
+		"playerName": "",
+		"exp_value_vp": 0,
+		"expValueVp": 0,
+		"map_nodes_vp": 0,
+		"mapNodesVp": 0,
+		"cards_vp": 0,
+		"cardsVp": 0,
+		"milestones_vp": 0,
+		"milestonesVp": 0,
+		"awards_vp": 0,
+		"awardsVp": 0,
+		"total_vp": 0,
+		"totalVp": 0,
+		"stamina_tiebreaker": 0,
+		"escape_succeeded": state.get("escapeSucceeded", null),
+		"solo_rank": "",
+		"winner_id": ""
+	}

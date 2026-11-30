@@ -56,7 +56,6 @@ export const HudPanel: React.FC<{
   isSetupPreview?: boolean
   hidePlayerSwitcher?: boolean
   onSelectViewingPlayer?: (idx: number) => void
-  onActivateRole?: (roleId: string) => void
   onOpenCardViewer?: () => void
 }> = ({
   state,
@@ -68,7 +67,6 @@ export const HudPanel: React.FC<{
   isSetupPreview = false,
   hidePlayerSwitcher = false,
   onSelectViewingPlayer,
-  onActivateRole,
   onOpenCardViewer
 }) => {
   const viewingRoles = getPlayerRoles(viewingPlayer)
@@ -215,15 +213,8 @@ export const HudPanel: React.FC<{
                       compact={true}
                     />
                   )}
-                  {!isSetupPreview && role.activeAction && onActivateRole && (
-                    <button
-                      type="button"
-                      className="wh-btn wh-btn-xs wh-btn-blue wh-role-act-btn"
-                      disabled={!canUse || usedToday}
-                      onClick={() => onActivateRole(role.id)}
-                    >
-                      {usedToday ? '已用' : '发动'}
-                    </button>
+                  {!isSetupPreview && role.activeAction && canUse && !usedToday && (
+                    <i className="wh-blue-ready-dot" />
                   )}
                 </div>
               )
@@ -259,12 +250,6 @@ export const HudPanel: React.FC<{
             </div>
           )
         })}
-
-        {isSetupPreview && (
-          <span className="wh-hud-preview-hint">
-            开局面板实时预览 · 随下方选择自动计算
-          </span>
-        )}
       </div>
 
       {/* 唯一一块干净的个人状态与资源面板 */}
@@ -272,7 +257,11 @@ export const HudPanel: React.FC<{
         <div className="wh-hud-row1">
           <div className="wh-hud-tile wh-tile-day">
             <div className="wh-tile-hdr">
-              {isSetupPreview ? '开局准备' : `第 ${state.day} 天`}
+              {isSetupPreview
+                ? '开局配置'
+                : state.mode === 'solo'
+                  ? `第 ${state.day}/${config.soloMaxDays} 天`
+                  : `第 ${state.day} 天`}
             </div>
             <div className="wh-day-status">
               {isFirstPlayer ? (

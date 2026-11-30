@@ -1,34 +1,11 @@
-/* ==================== 开局准备实时预览与分步操作指引样式 ==================== */
-
-.wh-hud-preview-hint {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 11px;
-  border-radius: 999px;
-  background: #eaf3f7;
-  border: 1px solid #bdd0dc;
-  color: #365264;
-  font-size: 11.5px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.wh-hud-preview-hint::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #138784;
-}
+/* ==================== 极简清爽开局配置样式（零冗余说明文字） ==================== */
 
 .wh-setup-steps-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin: 4px 0 14px;
+  margin: 4px 0 12px;
   padding: 5px 8px;
   width: fit-content;
   max-width: 100%;
@@ -51,12 +28,6 @@
   border: 1px solid #9fd2bd;
 }
 
-.wh-setup-step-chip.wh-step-upcoming:not(.active) {
-  border: 1px dashed #b7c6d2;
-  color: #5b7080;
-  background: #f5f8fa;
-}
-
 .wh-setup-card-shell {
   padding: 0 !important;
   overflow: visible !important;
@@ -64,14 +35,15 @@
 
 .wh-setup-dark-hdr {
   border-radius: 15px 15px 0 0;
-  padding: 12px 18px;
+  padding: 11px 18px;
 }
 
 .wh-wf-header.wh-setup-dark-hdr .wh-btn-primary:not(:disabled) {
   background: linear-gradient(180deg, #1fa09b 0%, #10777a 100%) !important;
   border-color: #29b5b0 !important;
   color: #ffffff !important;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 4px 12px -4px rgba(16, 119, 122, 0.7) !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.28) inset,
+    0 4px 12px -4px rgba(16, 119, 122, 0.7) !important;
 }
 
 .wh-wf-header.wh-setup-dark-hdr .wh-btn-primary:not(:disabled):hover {
@@ -84,151 +56,45 @@
   color: #9bb1bd !important;
 }
 
-.wh-setup-guide-banner {
-  padding: 10px 18px;
-  background: linear-gradient(90deg, #e6f4f2 0%, #f2f8fa 100%);
-  border-bottom: 1px solid #bfe0dc;
-  color: #134e4d;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.55;
-}
-
-.wh-setup-checklist {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  padding: 14px 18px;
-  background: #f2f6f9;
-  border-bottom: 1px solid var(--wh-line);
-}
-
-@media (max-width: 920px) {
-  .wh-setup-checklist {
-    grid-template-columns: 1fr;
-  }
-}
-
-.wh-setup-task-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 11px 14px;
-  border-radius: 11px;
-  border: 1.5px solid var(--wh-line-2);
-  background: #ffffff;
-  text-align: left;
-  cursor: pointer;
-  box-shadow: var(--wh-shadow-1);
-  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.wh-setup-task-card:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 14px -8px rgba(11, 19, 24, 0.25);
-}
-
-.wh-setup-task-card.is-todo {
-  border-color: #e0ba6b;
-  background: linear-gradient(180deg, #fffdf8 0%, #fcf5e4 100%);
-}
-
-.wh-setup-task-card.is-done {
-  border-color: #88cbb4;
-  background: linear-gradient(180deg, #f7fcfa 0%, #eaf7f1 100%);
-}
-
-.wh-setup-task-card.is-opt {
-  border-color: #adc8df;
-  background: linear-gradient(180deg, #f9fcfe 0%, #eef5fc 100%);
-}
-
-.wh-task-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.wh-task-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
-  background: #e9eff4;
-  color: #364e5e;
-}
-
-.wh-setup-task-card.is-todo .wh-task-badge {
-  background: #f9e6b8;
-  color: #7c4d05;
-}
-
-.wh-setup-task-card.is-done .wh-task-badge {
-  background: #cbeee0;
-  color: #0f5c43;
-}
-
-.wh-setup-task-card.is-opt .wh-task-badge {
-  background: #dcebf8;
-  color: #1c5388;
-}
-
-.wh-task-title {
-  font-size: 13.5px;
-  font-weight: 900;
-  color: var(--wh-ink);
-}
-
-.wh-task-desc {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--wh-ink-2);
-}
-
 .wh-setup-inner-body {
-  padding: 14px 20px 22px;
+  padding: 14px 18px 20px;
 }
 
 .wh-setup-sec-hdr {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 14px;
-  margin: 18px 0 10px;
-  padding: 8px 12px;
-  border-radius: 10px;
+  gap: 8px 12px;
+  margin: 16px 0 10px;
+  padding: 6px 11px;
+  border-radius: 9px;
   background: var(--wh-paper-2);
   border: 1px solid var(--wh-line);
   scroll-margin-top: 16px;
 }
 
 .wh-setup-inner-body > .wh-setup-sec-hdr:first-child {
-  margin-top: 2px;
+  margin-top: 0;
 }
 
 .wh-setup-sec-title {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  font-size: 14.5px;
+  gap: 8px;
+  font-size: 13.5px;
   font-weight: 900;
   color: var(--wh-ink);
+  letter-spacing: 0.4px;
 }
 
 .wh-sec-pill {
   display: inline-flex;
   align-items: center;
-  padding: 2px 9px;
+  padding: 1px 8px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
+  font-family: var(--wh-mono, ui-monospace, monospace);
 }
 
 .wh-sec-pill.need {
@@ -249,31 +115,42 @@
   color: #1c5388;
 }
 
-.wh-setup-sec-hint {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--wh-ink-2);
-}
-
-.wh-ready-inline {
+.wh-sec-cost-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--wh-ink-3);
+}
+
+.wh-setup-submit-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.wh-setup-summary-footer {
+  position: static !important;
+  box-shadow: var(--wh-shadow-1) !important;
+}
+
+.wh-setup-hdr-sta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e2eff4;
+  font-size: 11.5px;
   font-weight: 800;
-  color: #136f52;
 }
 
-.wh-ready-inline::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #18986f;
-}
-
-.wh-handover-sub {
-  margin: -4px 0 6px;
-  font-size: 13px;
-  color: var(--wh-ink-2);
+.wh-setup-hdr-sta.is-neg {
+  background: rgba(225, 29, 72, 0.25);
+  border-color: rgba(251, 113, 133, 0.5);
+  color: #fecdd3;
 }

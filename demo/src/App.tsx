@@ -305,7 +305,8 @@ export const App: React.FC = () => {
             <span className="wh-topbar-title">白屋</span>
           </span>
           <span className="wh-stat-pill wh-pill-day">
-            第 {state.day} 天 · {PHASE_LABELS[state.phase] ?? state.phase}
+            第 {state.mode === 'solo' ? `${state.day}/${config.soloMaxDays}` : state.day}{' '}
+            天 · {PHASE_LABELS[state.phase] ?? state.phase}
           </span>
           {(
             [
@@ -319,7 +320,10 @@ export const App: React.FC = () => {
               { key: 'chaos', label: '混乱', val: state.tracks.chaos, max: config.chaosMax }
             ] as const
           ).map((tr) => (
-            <span key={tr.key} className="wh-stat-pill">
+            <span
+              key={tr.key}
+              className={`wh-stat-pill ${tr.val >= tr.max ? 'wh-pill-track-done' : ''}`}
+            >
               <ResourceIcon type={tr.key} size={16} />
               <span>{tr.label}</span>
               <b>
@@ -359,7 +363,7 @@ export const App: React.FC = () => {
               className="wh-btn wh-btn-xs wh-btn-outline"
               onClick={handleTogglePrivacy}
             >
-              {privacyShield ? '已开遮罩' : '同屏明牌'}
+              {privacyShield ? '遮罩：开' : '遮罩：关'}
             </button>
           )}
           <button
@@ -415,9 +419,6 @@ export const App: React.FC = () => {
         canActNow={canActNow}
         config={config}
         onSelectViewingPlayer={(idx) => setViewingIdx(idx)}
-        onActivateRole={(roleId) =>
-          commitState(activateRoleAction(state, activePlayer.id, roleId, config))
-        }
         onOpenCardViewer={() => setShowCardViewer(true)}
       />
 

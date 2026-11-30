@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "codex": "vite-node lab/gen-codex.tsx"
+    "codex": "vite-node lab/gen-codex.tsx && vite-node lab/gen-doc-svgs.tsx"
   },
   "dependencies": {
     "react": "^18.3.1",

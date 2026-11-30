@@ -20,39 +20,20 @@ import { ResourceIcon } from './Icons'
 import { MilestonesAwardsBoard } from './MilestonesAwardsBoard'
 
 const PVP_SETUP_STEPS: { key: string, label: string }[] = [
-  { key: 'setup_draft_hand_1', label: '1. 手牌轮抽 I' },
-  { key: 'setup_draft_hand_2', label: '2. 手牌轮抽 II' },
-  { key: 'setup_draft_talent', label: '3. 天赋轮抽' },
-  { key: 'setup_draft_role', label: '4. 角色轮抽' },
-  { key: 'setup_select', label: '5. 开局选配与买牌' },
-  { key: 'day_1_target', label: '6. 开始第 1 天' }
+  { key: 'setup_draft_hand_1', label: '手牌轮抽 I' },
+  { key: 'setup_draft_hand_2', label: '手牌轮抽 II' },
+  { key: 'setup_draft_talent', label: '天赋轮抽' },
+  { key: 'setup_draft_role', label: '角色轮抽' },
+  { key: 'setup_select', label: '开局配置' }
 ]
 
-const DRAFT_GUIDE_TEXT: Record<string, { title: string, desc: string }> = {
-  setup_draft_hand_1: {
-    title: '手牌轮抽 I · 从当前牌包点选 1 张留下',
-    desc: '请点击下方任意 1 张卡牌留入你的候选池，其余卡牌会传给对手。本步只是免费留候选牌，等轮抽全部结束后再统一决定花体力买哪几张。'
-  },
-  setup_draft_hand_2: {
-    title: '手牌轮抽 II · 从当前牌包点选 1 张留下',
-    desc: '请继续点击下方任意 1 张卡牌留入你的候选池，其余卡牌会传给对手。'
-  },
-  setup_draft_talent: {
-    title: '天赋轮抽 · 从当前牌包点选 1 张天赋留下',
-    desc: '请点击下方任意 1 张天赋卡留下，其余传给对手。轮抽结束后你将从留下的天赋中免费启用 2 张。'
-  },
-  setup_draft_role: {
-    title: '角色轮抽 · 从当前牌包点选 1 名角色留下',
-    desc: '请点击下方任意 1 名角色留下，其余传给对手。下一步将确定你的最终出场角色与起始手牌。'
-  }
+const DRAFT_TITLES: Record<string, string> = {
+  setup_draft_hand_1: '手牌轮抽 I',
+  setup_draft_hand_2: '手牌轮抽 II',
+  setup_draft_talent: '天赋轮抽',
+  setup_draft_role: '角色轮抽'
 }
 
-/**
- * 开局轮抽与选配页面：
- * 1. 顶部常驻个人面板实时预览（明确标注「开局准备」，绝不误标为第 1 天）
- * 2. 顶部阶段进度条清晰展示「开局选配 ➔ 开始第 1 天」所处位置
- * 3. 醒目的三步任务清单与实时买牌体力公式，让零经验玩家一眼明白当前要做什么
- */
 export const SetupDraftScreen: React.FC<{
   state: GameState
   config: BalanceConfig
@@ -127,7 +108,6 @@ export const SetupDraftScreen: React.FC<{
             {player.name}
           </div>
           <h2>交接操作权</h2>
-          <p className="wh-handover-sub">请将屏幕交给当前实验体玩家后点击下方按钮继续开局准备</p>
           <button
             type="button"
             className="wh-btn wh-btn-primary wh-btn-lg"
@@ -161,19 +141,11 @@ export const SetupDraftScreen: React.FC<{
     config
   )
 
-  const renderStepRibbon = () => {
-    if (state.mode === 'solo') {
-      return (
-        <div className="wh-setup-steps-bar" aria-label="开局阶段进度">
-          <span className="wh-setup-step-chip active">1. 开局选配与买牌</span>
-          <span className="wh-setup-step-arrow">➔</span>
-          <span className="wh-setup-step-chip wh-step-upcoming">2. 正式开始第 1 天</span>
-        </div>
-      )
-    }
+  const renderPvpStepRibbon = () => {
+    if (state.mode !== 'pvp') return null
     const curIdx = PVP_SETUP_STEPS.findIndex((s) => s.key === state.phase)
     return (
-      <div className="wh-setup-steps-bar" aria-label="双人开局阶段进度">
+      <div className="wh-setup-steps-bar" aria-label="双人轮抽阶段">
         {PVP_SETUP_STEPS.map((st, idx) => {
           const isDone = curIdx > idx
           const isActive = curIdx === idx
@@ -184,8 +156,7 @@ export const SetupDraftScreen: React.FC<{
                 className={[
                   'wh-setup-step-chip',
                   isActive ? 'active' : '',
-                  isDone ? 'done' : '',
-                  idx === PVP_SETUP_STEPS.length - 1 ? 'wh-step-upcoming' : ''
+                  isDone ? 'done' : ''
                 ]
                   .filter(Boolean)
                   .join(' ')}
@@ -201,9 +172,7 @@ export const SetupDraftScreen: React.FC<{
 
   const renderBoardAccordion = () => (
     <details id="setup-board-preview" className="wh-setup-board-accordion">
-      <summary className="wh-setup-accordion-hdr">
-        点击展开查看本局医院地图、里程碑奖项与外围话事人分布
-      </summary>
+      <summary className="wh-setup-accordion-hdr">版图与话事人</summary>
       <div className="wh-board-split wh-mt-8">
         <div className="wh-left-col">
           <CentralBoard
@@ -227,17 +196,9 @@ export const SetupDraftScreen: React.FC<{
     </details>
   )
 
-  const scrollToSection = (id: string) => {
-    const el = document.getElementById(id)
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
   // ==================== 双人逆向轮抽视图 ====================
   if (state.phase !== 'setup_select') {
-    const draftMeta = DRAFT_GUIDE_TEXT[state.phase] ?? {
-      title: '开局轮抽 · 点选 1 张留下',
-      desc: '请从下方当前牌包中点选 1 张留下，其余传给对手。'
-    }
+    const draftTitle = DRAFT_TITLES[state.phase] ?? '开局轮抽'
 
     return (
       <div className="wh-screen-shell">
@@ -252,7 +213,7 @@ export const SetupDraftScreen: React.FC<{
           hidePlayerSwitcher={true}
         />
 
-        {renderStepRibbon()}
+        {renderPvpStepRibbon()}
 
         <div className={`wh-setup-frame wh-setup-card-shell wh-wf-border-${player.color}`}>
           <div className="wh-wf-header wh-setup-dark-hdr">
@@ -260,7 +221,7 @@ export const SetupDraftScreen: React.FC<{
               <span className={`wh-player-pill wh-pill-${player.color}`}>
                 {player.name}
               </span>
-              <h2 className="wh-wf-title">{draftMeta.title}</h2>
+              <h2 className="wh-wf-title">{draftTitle}</h2>
             </div>
 
             <div className="wh-wf-hdr-right">
@@ -284,7 +245,7 @@ export const SetupDraftScreen: React.FC<{
                   className="wh-btn wh-btn-xs wh-btn-outline"
                   onClick={onBackToDeckBox}
                 >
-                  返回牌盒
+                  牌盒
                 </button>
               )}
               {state.mode === 'pvp' && (
@@ -293,7 +254,7 @@ export const SetupDraftScreen: React.FC<{
                   className="wh-btn wh-btn-xs wh-btn-outline"
                   onClick={onTogglePrivacy}
                 >
-                  {privacyShield ? '已开遮罩' : '明牌测试'}
+                  {privacyShield ? '遮罩：开' : '遮罩：关'}
                 </button>
               )}
               <button
@@ -302,12 +263,10 @@ export const SetupDraftScreen: React.FC<{
                 disabled={!draftChoice}
                 onClick={() => draftChoice && onSubmitDraft(player.id, draftChoice)}
               >
-                {draftChoice ? '确认留牌并传包' : '请先点选 1 张牌'}
+                {draftChoice ? '确认留牌' : '点选 1 张'}
               </button>
             </div>
           </div>
-
-          <div className="wh-setup-guide-banner">{draftMeta.desc}</div>
 
           <div className="wh-setup-inner-body">
             <div className="wh-draft-pack-row">
@@ -359,7 +318,7 @@ export const SetupDraftScreen: React.FC<{
               {player.draftedCards.length > 0 && (
                 <div className="wh-preview-block">
                   <div className="wh-section-heading">
-                    已留候选起始手牌 · {player.draftedCards.length} 张
+                    已留手牌 · {player.draftedCards.length}
                   </div>
                   <div className="wh-cards-grid wh-grid-compact">
                     {player.draftedCards.map((cid) => (
@@ -370,33 +329,39 @@ export const SetupDraftScreen: React.FC<{
               )}
 
               <div className="wh-preview-split">
-                <div>
-                  <div className="wh-section-heading">
-                    {player.draftedRoles.length > 0 ? '已留角色' : '本局发牌角色预览'}
+                {(state.phase !== 'setup_draft_role' ||
+                  player.draftedRoles.length > 0) && (
+                  <div>
+                    <div className="wh-section-heading">
+                      {player.draftedRoles.length > 0 ? '已留角色' : '发牌角色'}
+                    </div>
+                    <div className="wh-role-row">
+                      {(player.draftedRoles.length > 0
+                        ? player.draftedRoles
+                        : player.initialDealtRoles
+                      ).map((rid) => (
+                        <RoleCardView key={rid} role={ROLE_MAP[rid]} />
+                      ))}
+                    </div>
                   </div>
-                  <div className="wh-role-row">
-                    {(player.draftedRoles.length > 0
-                      ? player.draftedRoles
-                      : player.initialDealtRoles
-                    ).map((rid) => (
-                      <RoleCardView key={rid} role={ROLE_MAP[rid]} />
-                    ))}
-                  </div>
-                </div>
+                )}
 
-                <div>
-                  <div className="wh-section-heading">
-                    {player.draftedTalents.length > 0 ? '已留天赋' : '本局发牌天赋预览'}
+                {(state.phase !== 'setup_draft_talent' ||
+                  player.draftedTalents.length > 0) && (
+                  <div>
+                    <div className="wh-section-heading">
+                      {player.draftedTalents.length > 0 ? '已留天赋' : '发牌天赋'}
+                    </div>
+                    <div className="wh-role-row">
+                      {(player.draftedTalents.length > 0
+                        ? player.draftedTalents
+                        : player.initialDealtTalents
+                      ).map((tid) => (
+                        <TalentCardView key={tid} talent={TALENT_MAP[tid]} />
+                      ))}
+                    </div>
                   </div>
-                  <div className="wh-role-row">
-                    {(player.draftedTalents.length > 0
-                      ? player.draftedTalents
-                      : player.initialDealtTalents
-                    ).map((tid) => (
-                      <TalentCardView key={tid} talent={TALENT_MAP[tid]} />
-                    ))}
-                  </div>
-                </div>
+                )}
               </div>
             </div>
           </div>
@@ -407,7 +372,7 @@ export const SetupDraftScreen: React.FC<{
     )
   }
 
-  // ==================== 最终选配表单（选角色 ➔ 免费选天赋 ➔ 买起始手牌 ➔ 进入第 1 天） ====================
+  // ==================== 极简清爽的开局配置视图（对标殖民火星 SelectInitialCards.vue） ====================
   const requiredRoles = Math.min(
     state.dualRoleMode ? 2 : 1,
     player.draftedRoles.length
@@ -478,10 +443,10 @@ export const SetupDraftScreen: React.FC<{
   }
 
   const confirmBtnText = !check.ok
-    ? check.reason ?? '请先完成必选步骤'
+    ? check.reason ?? '请完成选择'
     : confirmZeroCards && boughtIds.length === 0
-      ? '确认 0 手牌，开始第 1 天'
-      : '确认完毕，开始第 1 天'
+      ? '确认 0 手牌开局'
+      : '开始对局'
 
   return (
     <div className="wh-screen-shell">
@@ -496,19 +461,23 @@ export const SetupDraftScreen: React.FC<{
         hidePlayerSwitcher={true}
       />
 
-      {renderStepRibbon()}
+      {renderPvpStepRibbon()}
 
       <div className={`wh-setup-frame wh-setup-card-shell wh-wf-border-${player.color}`}>
-        {/* 顶部深石板指引栏：一眼看清当前处于「开局准备」以及顶部快捷确认入口 */}
         <div className="wh-wf-header wh-setup-dark-hdr">
           <div className="wh-wf-hdr-left">
             <span className={`wh-player-pill wh-pill-${player.color}`}>
               {player.name}
             </span>
-            <h2 className="wh-wf-title">开局准备 · 请依次选定角色、天赋与起始手牌</h2>
+            <h2 className="wh-wf-title">开局配置</h2>
           </div>
 
           <div className="wh-wf-hdr-right">
+            <span
+              className={`wh-setup-hdr-sta ${previewRemainingSta < 0 ? 'is-neg' : ''}`}
+            >
+              剩余 <ResourceIcon type="stamina" size={19} value={previewRemainingSta} />
+            </span>
             <button
               type="button"
               className="wh-btn wh-btn-xs wh-btn-outline"
@@ -529,7 +498,7 @@ export const SetupDraftScreen: React.FC<{
                 className="wh-btn wh-btn-xs wh-btn-outline"
                 onClick={onBackToDeckBox}
               >
-                返回牌盒
+                牌盒
               </button>
             )}
             {state.mode === 'pvp' && (
@@ -538,7 +507,7 @@ export const SetupDraftScreen: React.FC<{
                 className="wh-btn wh-btn-xs wh-btn-outline"
                 onClick={onTogglePrivacy}
               >
-                {privacyShield ? '已开遮罩' : '明牌测试'}
+                {privacyShield ? '遮罩：开' : '遮罩：关'}
               </button>
             )}
             <button
@@ -552,72 +521,14 @@ export const SetupDraftScreen: React.FC<{
           </div>
         </div>
 
-        {/* 三步任务实时状态条：零经验玩家一眼知道要干哪三件事、哪步还没选 */}
-        <div className="wh-setup-checklist">
-          <button
-            type="button"
-            className={`wh-setup-task-card ${roleDone ? 'is-done' : 'is-todo'}`}
-            onClick={() => scrollToSection('setup-sec-role')}
-          >
-            <div className="wh-task-top">
-              <span className="wh-task-badge">
-                {roleDone ? '✓ 已选妥' : '第 1 步 · 必选'}
-              </span>
-              <strong className="wh-task-title">
-                选择角色 · {roleIds.length}/{requiredRoles}
-              </strong>
-            </div>
-            <p className="wh-task-desc">
-              点选 {requiredRoles} 名角色，决定初始体力、初始理智与专属技能
-            </p>
-          </button>
-
-          <button
-            type="button"
-            className={`wh-setup-task-card ${talentDone ? 'is-done' : 'is-todo'}`}
-            onClick={() => scrollToSection('setup-sec-talent')}
-          >
-            <div className="wh-task-top">
-              <span className="wh-task-badge">
-                {talentDone ? '✓ 已选妥' : '第 2 步 · 必选'}
-              </span>
-              <strong className="wh-task-title">
-                免费选天赋 · {talentIds.length}/{requiredTalents}
-              </strong>
-            </div>
-            <p className="wh-task-desc">
-              点选 {requiredTalents} 张开局天赋，完全免费不花体力
-            </p>
-          </button>
-
-          <button
-            type="button"
-            className="wh-setup-task-card is-opt"
-            onClick={() => scrollToSection('setup-sec-cards')}
-          >
-            <div className="wh-task-top">
-              <span className="wh-task-badge">第 3 步 · 按需买留</span>
-              <strong className="wh-task-title">
-                买起始手牌 · 已选 {boughtIds.length} 张
-              </strong>
-            </div>
-            <p className="wh-task-desc">
-              每买留 1 张花 {config.cardBuyCost} 点体力，未选的进弃牌堆，剩余体力全部带入第 1 天
-            </p>
-          </button>
-        </div>
-
         <div className="wh-setup-inner-body">
           <div id="setup-sec-role" className="wh-setup-sec-hdr">
             <div className="wh-setup-sec-title">
-              <span>① 选择角色</span>
+              <span>角色</span>
               <span className={`wh-sec-pill ${roleDone ? 'ok' : 'need'}`}>
-                必选 {requiredRoles} 名 · 已选 {roleIds.length}/{requiredRoles}
+                {roleIds.length} / {requiredRoles}
               </span>
             </div>
-            <span className="wh-setup-sec-hint">
-              点击角色卡即可选中，最上方的个人面板会同步预览你的初始属性与体力
-            </span>
           </div>
           <div className="wh-role-row">
             {player.draftedRoles.map((rid) => (
@@ -632,14 +543,11 @@ export const SetupDraftScreen: React.FC<{
 
           <div id="setup-sec-talent" className="wh-setup-sec-hdr">
             <div className="wh-setup-sec-title">
-              <span>② 免费选择天赋</span>
+              <span>天赋</span>
               <span className={`wh-sec-pill ${talentDone ? 'ok' : 'need'}`}>
-                免费必选 {requiredTalents} 张 · 已选 {talentIds.length}/{requiredTalents}
+                {talentIds.length} / {requiredTalents}
               </span>
             </div>
-            <span className="wh-setup-sec-hint">
-              点击挑选 {requiredTalents} 张天赋卡，不消耗任何体力，直接计入开局面板
-            </span>
           </div>
           <div className="wh-role-row">
             {player.draftedTalents.map((tid) => (
@@ -654,15 +562,19 @@ export const SetupDraftScreen: React.FC<{
 
           <div id="setup-sec-cards" className="wh-setup-sec-hdr">
             <div className="wh-setup-sec-title">
-              <span>③ 购买起始手牌</span>
+              <span>起始手牌</span>
               <span className="wh-sec-pill opt">
-                可选任意张 · 每张花 {config.cardBuyCost} 点体力 · 已选 {boughtIds.length}/
-                {player.draftedCards.length}
+                {boughtIds.length} / {player.draftedCards.length}
+              </span>
+              <span className="wh-sec-cost-chip">
+                <ResourceIcon
+                  type="stamina"
+                  size={18}
+                  value={`-${config.cardBuyCost}`}
+                />
+                <span>/ 张</span>
               </span>
             </div>
-            <span className="wh-setup-sec-hint">
-              点击勾选要留到手里的牌，牌面左上角数字是进入对局后打出它的费用，未勾选的牌将放入弃牌堆
-            </span>
           </div>
           <div className="wh-cards-grid">
             {player.draftedCards.map((cid) => (
@@ -675,23 +587,20 @@ export const SetupDraftScreen: React.FC<{
             ))}
           </div>
 
-          {/* 底部吸底实时体力核算与总提交栏 */}
           <div className="wh-setup-summary-footer">
             <div className="wh-stamina-budget-bar">
               <span className="wh-budget-item">
-                初始体力{' '}
-                <ResourceIcon type="stamina" size={22} value={startSta} />
+                起始 <ResourceIcon type="stamina" size={22} value={startSta} />
               </span>
               <span className="wh-budget-op">−</span>
               <span className="wh-budget-item">
-                买牌花费{' '}
-                <ResourceIcon type="stamina" size={22} value={buyCost} />
+                买牌 <ResourceIcon type="stamina" size={22} value={buyCost} />
               </span>
               <span className="wh-budget-op">=</span>
               <span
                 className={`wh-budget-item ${previewRemainingSta < 0 ? 'wh-text-danger' : 'wh-text-ok'}`}
               >
-                带入第 1 天体力{' '}
+                剩余{' '}
                 <ResourceIcon
                   type="stamina"
                   size={24}
@@ -701,12 +610,8 @@ export const SetupDraftScreen: React.FC<{
             </div>
 
             <div className="wh-setup-submit-group">
-              {!check.ok && check.reason ? (
+              {!check.ok && check.reason && (
                 <span className="wh-warn-inline">{check.reason}</span>
-              ) : (
-                <span className="wh-ready-inline">
-                  开局选配就绪，确认后正式开始第 1 天
-                </span>
               )}
               <button
                 type="button"
@@ -714,9 +619,7 @@ export const SetupDraftScreen: React.FC<{
                 disabled={!check.ok}
                 onClick={handleSubmitInitial}
               >
-                {confirmZeroCards && boughtIds.length === 0
-                  ? '确认 0 手牌，开始第 1 天'
-                  : '确认完毕，开始第 1 天'}
+                {confirmBtnText}
               </button>
             </div>
           </div>

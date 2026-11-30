@@ -1,35 +1,43 @@
-# 《白屋》硬核模式可玩 Web 原型（持续迭代版）
+# 《白屋 · 逃离圣心医院》可玩版本入口与原型说明
 
-> **当前状态**：持续迭代开发中的可玩原型（WIP Demo），支持单人模式与双人轮抽对战全流程结算，界面细节与交互体验仍在持续打磨中。
+## 最新更新发布版入口（Godot 4 实体卡牌牌桌版 · `v1.0.0`）
 
-本工程为《白屋》硬核模式的前端可玩原型，采用 TypeScript + React + Vite + Vitest 构建，遵循《白屋总纲》第四章系统规则、`数值与单卡设计/01_白屋数值基准与公共版图定标草案.md`、`数值与单卡设计/02_白屋首批角色天赋与核心骨架单卡表.md` 以及 `美术资产与规范/` 设计规范。
+> **重要提示**：《白屋》卡牌玩法的最新主力版本已全面升级为 **Godot 4 引擎实体卡牌牌桌版**（工程位于 [`../godot/`](../godot)）。无论在线试玩还是本地运行，请优先使用下方最新发布版入口。
 
-## 目录结构
+| 体验方式 | 适用环境 | 直达入口 |
+| :--- | :--- | :--- |
+| **浏览器在线即点即玩版** | 电脑浏览器免下载直开（Godot 4 WebAssembly） | **[立即在线启动《白屋》Godot 4 发布版](https://lilywittt.github.io/the-White-Room/)** |
+| **Windows 独立客户端包** | Windows 10 / 11 60 帧原生单文件 `.exe`（约 41 MB） | **[一键下载最新客户端 WhiteRoom_Godot4_Win64.zip](https://github.com/Lilywittt/the-White-Room/releases/latest/download/WhiteRoom_Godot4_Win64.zip)** |
+| **版本发布页与更新记录** | 查看历史归档与每次更新日志 | **[前往 GitHub Releases 最新发布页](https://github.com/Lilywittt/the-White-Room/releases/latest)** |
+| **Godot 4 完整工程源码** | 查阅 GDScript 状态机、AI、着色器与自动化测试 | **[打开 `../godot/` 引擎工程目录](../godot)** |
 
-- `src/data/balanceConfig.ts`：解耦的全局数值配置表，包含同心三环拓扑与节点收获、三条全局进度条刻度、基础定价与抵扣汇率、6 项标准行动标价、外围 7 块面板独立常驻席位上限 `maxSeats` 与轨道数据、8 项里程碑与 8 项奖项定义、单人天数上限与评级线。
-- `src/data/cards.ts` 与 `src/data/cardDescriptions.ts`：接入 `cards_v1.json` 正式数据与牌面规则说明，包含首批 8 名可选实验体角色（支撑双人 4×2 完整角色轮抽）、14 张正式天赋与 `C01`～`C90` 共 90 张核心单卡（36 张系统基础牌包 + 54 张按章节组织的【记忆】碎片）。
-- `src/engine/`：零 UI 耦合的纯函数状态机引擎，支持单角色与双角色叠加模式、混合支付求解器、前置条件校验、角色专属被动与每日主动技能、卡牌联动触发器与异步等待队列、以及四部分【因果力】终局计分器。
-- `src/components/`：界面与牌面渲染组件，采用双层上图下文可读性结构与悬停原著台词展示，SVG 矢量图标内部严格保持零文字。
-- `src/engine/__tests__/gameEngine.test.ts`：覆盖核心规则、双角色模式、独立席位上限、角色天赋单卡钩子与全流程仿真的自动化单元测试套件。
+### 最新 Godot 4 引擎发布版实机画面
 
-## 本地启动与测试方式
+| 圣心医院日间完整牌桌 | 手牌弹簧抬起与混合支付条 |
+| :---: | :---: |
+| ![日间完整牌桌](../godot/screenshots/03_tabletop_day.png) | ![手牌抬起与混合支付](../godot/screenshots/04_card_hover_and_payment.png) |
+| **发光贝塞尔曲线磁吸瞄准房间** | **22:00 病房熄灯入夜光影与筹码飞入** |
+| ![贝塞尔瞄准地图房间](../godot/screenshots/05_bezier_targeting_map.png) | ![夜间熄灯与筹码飞入](../godot/screenshots/06_night_lights_out_vfx.png) |
 
-可直接双击仓库根目录下的 `启动白屋可玩原型.bat`，或在终端进入 `demo` 目录运行：
+---
+
+## 当前目录（`demo/`）早期 Web 规则验证原型说明
+
+当前 `demo/` 子目录保留的是早期基于 TypeScript + React + Vite + Vitest 搭建的网页规则验证原型，主要用于前期验证 148 张卡牌数据配置、混合支付规则与单元测试对照，已完成历史使命并由上方 [`../godot/`](../godot) 引擎正式版接替。
+
+### 早期网页原型目录结构
+
+- `src/data/balanceConfig.ts`：解耦的全局数值配置表，包含同心三环房间连接与节点奖励、三条全局进度条刻度、基础定价与抵扣汇率、标准行动标价、外围 7 块面板常驻席位上限与轨道数据、8 项里程碑与 8 项奖项定义、单人天数上限与评级线。
+- `src/data/cards.ts` 与 `src/data/cardDescriptions.ts`：包含 8 名可选实验体角色、14 张天赋与 148 张完整卡牌数据及原著台词。
+- `lab/export-godot-assets.tsx`：向 [`../godot/`](../godot) 导出统一静态卡牌 JSON 数据库与 38 枚零文字纯矢量临床图标的资产同步工具。
+- `src/engine/` 与 `src/engine/__tests__/gameEngine.test.ts`：早期 TypeScript 纯函数状态机与自动化单元测试套件。
+
+### 本地运行早期网页原型（仅供代码对照）
+
+如需在本地查看早期网页版，可进入 `demo` 目录运行：
 
 ```bash
 cd demo
 npm.cmd install
 npm.cmd run dev
-```
-
-运行核心规则自动化单元测试：
-
-```bash
-npm.cmd test
-```
-
-执行类型检查与生产构建：
-
-```bash
-npm.cmd run build
 ```

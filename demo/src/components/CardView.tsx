@@ -82,6 +82,19 @@ const TYPE_RIBBON: Record<CardDef['type'], string> = {
   red: '事件牌'
 }
 
+const EPISODE_BADGE_LABELS: Record<string, string> = {
+  'Episode-01': '第一幕',
+  'Episode-02': '第二幕',
+  'Episode-03': '第三幕',
+  'Episode-04': '第四幕',
+  'Episode-05': '第五幕',
+  'Episode-06': '第六幕',
+  'S2-穹窿': '穹窿',
+  'OLD-忘川': '忘川',
+  'EX-番外': '番外',
+  'DRAFT-旧稿': '旧稿'
+}
+
 export const ProjectCardView: React.FC<{
   card: CardDef
   effectiveCost?: number
@@ -168,7 +181,11 @@ export const ProjectCardView: React.FC<{
           {card.pack === 'memory' && (
             <span className="wh-memory-badge">
               <ResourceIcon type="memory" size={13} />
-              <span>{card.storyEpisode ?? '记忆'}</span>
+              <span>
+                {(card.storyEpisode && EPISODE_BADGE_LABELS[card.storyEpisode]) ??
+                  card.storyEpisode ??
+                  '记忆'}
+              </span>
             </span>
           )}
           {tokensOnCard !== undefined && (

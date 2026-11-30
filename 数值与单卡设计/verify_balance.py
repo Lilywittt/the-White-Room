@@ -1,60 +1,64 @@
 # -*- coding: utf-8 -*-
 """
-《白屋》硬核模式数值基准校验与蒙特卡洛对局模拟脚本 (verify_balance.py)
-职责：
-1. 校验全局基础常数、6 项公共【标准行动】保底溢价一致性、疯狂状态防死锁不等式与双【角色】合并公式
-2. 校验首批 7 块外围面板轨道当量曲线与【杨代】面板防无损自循环不等式（含 R05 + C12 + C13 组合穷举）
-3. 蒙特卡洛模拟单人模式（PvE）在 8 / 9 / 10 天限期下的通关率与终局【因果力】分位数分布
-4. 蒙特卡洛模拟双人对战（1v1 PvP）完赛天数分布、先手胜率平衡与快慢流派博弈胜率
-5. 定量模拟 1:1 闲置【机会】夜间回【理智】铁律下的三条典型理智收支曲线
-6. 演算【羁绊】三条路线（归零速推 / 归零后修补冲分 / 纯正向高羁绊）的临界交叉天数，并对 02 单卡表（6角色+14天赋+60单卡）做逐项净值审计
+《白屋》硬核模式全量卡池净值审计与多牌盒蒙特卡洛验证器 (verify_balance.py)
+核心功能：
+1. 动态读取 cards_v1.json 全量角色、天赋与单卡（支持 90 张旧池与 108 张新池全字段自动解析）
+2. 校验全局基础常数、标准行动保底税、双角色合并公式(-42)、【杨代】防自循环不等式与 04 配比规范合规度
+3. 对全量角色（8张）、天赋（14张）与全部单卡（108张）执行自动化静态净值与 ±15% 护栏审计
+4. 针对「纯基础包(60张)」「基础+前3幕(84张)」「全开卡池(108张)」三种牌盒配置，分别运行：
+   - 单人模式（PvE 10天限期）通关率与终局【因果力】分位数模拟
+   - 双人对战（1v1 PvP）完赛天数分布、先后手胜率、四部分得分占比与 8 角色胜率极差模拟
 """
 
+import collections
+import json
 import math
+import os
 import random
 import statistics
-from dataclasses import dataclass
-from typing import Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+CARDS_JSON_PATH = os.path.join(BASE_DIR, "cards_v1.json")
 
 # ==============================================================================
-# 一、全局价值换算尺（以 1 点【体力】 = 1.0 为基准单位）
+# 一、全局价值换算标尺（严格对齐 01_白屋数值基准与公共版图定标草案）
 # ==============================================================================
 VAL = {
-    "stamina": 1.00,        # 1 点即时【体力】
-    "psy": 1.65,            # 1 点即时【异能】（默认抵 2 体力，受标志与不找零折损）
-    "trust": 2.50,          # 1 点即时【信任度】（默认抵 3 体力 + 话事人社交用途）
-    "opp": 2.20,            # 1 点即时【机会】（支撑外围访问与蓝牌运转，闲置入夜回 1 理智）
-    "clue": 2.50,           # 1 点即时【线索】（4 点推进路线或购买特殊地点地图）
-    "hazard": 1.85,         # 1 点即时【隐患】（4 点推进混乱或蓝牌爆发转化）
-    "card_draw": 3.80,      # 免费摸 1 张牌纳入手牌（省 3 买牌费 + 0.8 检索深度）
-    "card_peek": 1.00,      # 查看牌顶 1 张决定是否付 3 体力买留
-    "loot_1": 1.50,         # 摸 1 张牌后弃 1 张牌
-    "sanity": 0.40,         # 1 点【理智】常规回复/消耗当量（5 理智 = 2.0 体力）
-    "bond_gain": 0.20,      # 1 点正向【羁绊】基准当量（+10 羁绊 = 2.0 体力）
-    "bond_lose": 0.26,      # 妥协牌每扣 1 点【羁绊】允许补偿的折抵当量（单卡封顶 4.0）
-    "vp": 5.00,             # 终局 1 点纯【因果力】
-    # 六门日常产出属性（按 8~9 天局中期约 4.2~4.5 晚有效产出锚定）
-    "physique": 4.50,       # +1 【体质】
-    "compute": 7.20,        # +1 【算力】
-    "charm": 10.50,         # +1 【魅力】
-    "freedom": 8.00,        # +1 【自由】
-    "perception": 10.00,    # +1 【感知】
-    "scheme": 7.00,         # +1 【筹谋】
-    "exp_value": 9.50,      # +1 【实验价值】（约 4.5 晚体力 + 终局 1 点因果力）
-    # 推进全局进度条（含 +1 实验价值与版图/轨道附加期望）
-    "adv_chaos": 9.80,      # 推进 1 格【混乱】（+1 实验价值 + 轨道先手奖分摊）
-    "adv_auth": 11.50,      # 提升 1 格【权限】（+1 实验价值 + 无面板产出稀缺性与内圈解锁溢价）
-    "adv_route": 13.50,     # 点亮 1 处外环基准节点（+1 实验价值 + 节点平均收获 4.0）
-    # 常驻标志隐性价值
-    "tag_truth": 1.80,      # 常驻【真相】标志（支撑 3~7 阶梯）
-    "tag_normal": 0.40,     # 其余常驻标志
+    "stamina": 1.00,
+    "psy": 1.65,
+    "trust": 2.50,
+    "opp": 2.20,
+    "clue": 2.50,
+    "hazard": 1.85,
+    "card_draw": 3.80,
+    "card_peek": 1.00,
+    "loot_1": 1.50,
+    "sanity": 0.40,
+    "bond_gain": 0.20,
+    "bond_lose": 0.26,
+    "vp": 5.00,
+    "physique": 4.50,
+    "physique_neg": 4.20,
+    "compute": 7.20,
+    "charm": 10.50,
+    "freedom": 8.00,
+    "perception": 10.00,
+    "scheme": 7.00,
+    "exp_value": 9.50,
+    "adv_chaos": 9.80,
+    "adv_auth": 11.50,
+    "adv_route": 13.50,
+    "tag_truth": 1.80,
+    "tag_normal": 0.40,
 }
 
 # ==============================================================================
-# 二、定标全局常数与公共版图参数
+# 二、实机正式定标常数、同心三环 14 节点拓扑与外围 7 面板（对齐 demo/balanceConfig.ts）
 # ==============================================================================
 GLOBAL_CONST = {
     "initial_exp_value": 20,
+    "solo_challenge_exp_value": 18,
     "max_sanity": 100,
     "initial_bond": 25,
     "max_bond": 100,
@@ -65,31 +69,26 @@ GLOBAL_CONST = {
     "setup_hand_candidates": 10,
     "setup_talents_deal": 4,
     "setup_talents_pick": 2,
-    "dual_role_stamina_deduct": 32,
-    "idle_opp_to_sanity_rate": 1,  # 严格遵守白屋总纲：1 点闲置【机会】夜间恢复 1 点【理智】
-    # 全局三进度条（合计 28 格）
-    "route_max": 12,        # 地图共 14 处可点亮节点，点亮 12 处即满格
-    "chaos_max": 9,         # 第 3 格(+5体力)、第 6 格(+2线索)、第 8 格(+1权限)
-    "authority_max": 7,     # 第 3 格解锁中环，第 5 格解锁中枢
+    "dual_role_stamina_deduct": 42,
+    "idle_opp_to_sanity_rate": 1,
+    "route_max": 12,
+    "chaos_max": 9,
+    "authority_max": 7,
     "mid_ring_auth_req": 3,
     "core_ring_auth_req": 5,
     "mid_ring_sanity_cost": 12,
     "core_ring_sanity_cost": 24,
     "route_clue_cost": 4,
     "chaos_hazard_cost": 4,
-    # 外围自主行动
     "daily_autonomy_limit": 1,
     "visit_opp_cost": 1,
     "familiar_talk_trust_cost": 3,
-    "max_seats_per_panel": 3,
-    # 6 项公共标准行动
-    "std_act_cute_cost": 12,        # +1 【自由】
-    "std_meditate_cost": 10,        # +15 【理智】
+    "std_act_cute_cost": 12,
+    "std_meditate_cost": 10,
     "std_meditate_sanity": 15,
-    "std_sabotage_cost": 14,        # +1 【混乱】
-    "std_cooperate_cost": 16,       # +1 【权限】
-    "std_scout_cost": 18,           # +1 【路线】
-    # 里程碑与奖项
+    "std_sabotage_cost": 14,
+    "std_cooperate_cost": 16,
+    "std_scout_cost": 18,
     "milestone_cost": 8,
     "milestone_vp": 4,
     "milestone_max": 3,
@@ -97,1246 +96,1689 @@ GLOBAL_CONST = {
     "award_vp_1st": 4,
     "award_vp_tie": 2,
     "award_max": 3,
-    "solo_max_days": 9,
+    "solo_max_days": 10,
+}
+
+MAP_NODES = {
+    "anchor_left": {"ring": 1, "start": 0, "neighbors": ["o_nw", "o_sw"], "vp": 0, "reward": {}},
+    "anchor_right": {"ring": 1, "start": 1, "neighbors": ["o_ne", "o_se"], "vp": 0, "reward": {}},
+    "o_nw": {"ring": 1, "neighbors": ["anchor_left", "o_n", "m_nw"], "vp": 0, "reward": {"stamina": 4}},
+    "o_n": {"ring": 1, "neighbors": ["o_nw", "o_ne", "m_n"], "vp": 0, "reward": {"draw": 1}},
+    "o_ne": {"ring": 1, "neighbors": ["o_n", "anchor_right", "m_ne"], "vp": 0, "reward": {"sanity": 5, "clue": 1}},
+    "o_se": {"ring": 1, "neighbors": ["anchor_right", "o_s", "m_se"], "vp": 0, "reward": {"stamina": 4}},
+    "o_s": {"ring": 1, "neighbors": ["o_se", "o_sw", "m_s"], "vp": 0, "reward": {"draw": 1}},
+    "o_sw": {"ring": 1, "neighbors": ["o_s", "anchor_left", "m_sw"], "vp": 0, "reward": {"sanity": 5, "clue": 1}},
+    "m_nw": {"ring": 2, "neighbors": ["o_nw", "m_n", "m_sw", "c_n"], "vp": 1, "reward": {"psy": 3}},
+    "m_n": {"ring": 2, "neighbors": ["o_n", "m_nw", "m_ne", "c_n"], "vp": 1, "reward": {"draw": 1, "stamina": 2}},
+    "m_ne": {"ring": 2, "neighbors": ["o_ne", "m_n", "m_se", "c_n"], "vp": 1, "reward": {"trust": 2}},
+    "m_se": {"ring": 2, "neighbors": ["o_se", "m_ne", "m_s", "c_s"], "vp": 1, "reward": {"psy": 3}},
+    "m_s": {"ring": 2, "neighbors": ["o_s", "m_se", "m_sw", "c_s"], "vp": 1, "reward": {"draw": 1, "stamina": 2}},
+    "m_sw": {"ring": 2, "neighbors": ["o_sw", "m_s", "m_nw", "c_s"], "vp": 1, "reward": {"trust": 2}},
+    "c_n": {"ring": 3, "neighbors": ["m_nw", "m_n", "m_ne", "c_s"], "vp": 3, "reward": {"draw": 2}},
+    "c_s": {"ring": 3, "neighbors": ["m_sw", "m_s", "m_se", "c_n"], "vp": 3, "reward": {"psy": 2, "trust": 2}},
 }
 
 PANELS = {
-    "护士": {
-        "cat": "person", "seat_cost_type": "trust", "seat_cost": 4,
-        "seat_gain_val": 2 * VAL["physique"],
-        "track": [2, 4, 6, 8, 11, 14, 17], "unit_val": VAL["stamina"],
-        "resident": 2, "resident_val": 2 * VAL["stamina"],
-    },
-    "岸本": {
-        "cat": "person", "seat_cost_type": "trust", "seat_cost": 4,
-        "seat_gain_val": 1 * VAL["compute"],
-        "track": [1, 2, 3, 4, 5, 7, 9], "unit_val": VAL["psy"],
-        "resident": 1, "resident_val": 1 * VAL["psy"],
-    },
-    "杨代": {
-        "cat": "person", "seat_cost_type": "trust", "seat_cost": 5,
-        "seat_gain_val": 1 * VAL["charm"],
-        "track": [0, 1, 1, 2, 3, 4, 5], "unit_val": VAL["trust"],
-        "resident": 1, "resident_val": 1 * VAL["trust"],
-    },
-    "刘岚": {
-        "cat": "person", "seat_cost_type": "trust", "seat_cost": 4,
-        "seat_gain_val": 1 * VAL["scheme"],
-        "track": [1, 2, 3, 4, 5, 7, 9], "unit_val": VAL["hazard"],
-        "resident": 1, "resident_val": 1 * VAL["hazard"],
-    },
-    "叶老师": {
-        "cat": "person", "seat_cost_type": "trust", "seat_cost": 6,
-        "seat_gain_val": VAL["adv_auth"],
-        "track": [0, 1, 1, 2, 2, 3, 3], "unit_val": VAL["card_draw"],
-        "resident": 1, "resident_val": VAL["loot_1"],
-    },
-    "天空之树": {
-        "cat": "place", "seat_cost_type": "clue", "seat_cost": 4,
-        "seat_gain_val": 1 * VAL["freedom"],
-        "track": [6, 10, 14, 18, 22, 26, 30], "unit_val": VAL["sanity"],
-        "resident": 4, "resident_val": 4 * VAL["sanity"],
-    },
-    "荒废木屋": {
-        "cat": "place", "seat_cost_type": "clue", "seat_cost": 4,
-        "seat_gain_val": VAL["tag_truth"] + 2.0,  # +1 真相标志及门槛解锁价值
-        "track": [1, 2, 3, 4, 5, 6, 7], "unit_val": 0.0,  # 特殊计算：弃牌堆 n 选 1
-        "resident": 1, "resident_val": VAL["card_peek"],
-    },
+    "nurse": {"name": "护士", "cat": "person", "max_seats": 2, "cost_res": "trust", "cost": 4, "track": [2, 4, 6, 8, 11, 14, 17], "unit": "stamina", "res_gain": 2},
+    "kishimoto": {"name": "岸本", "cat": "person", "max_seats": 2, "cost_res": "trust", "cost": 4, "track": [1, 2, 3, 4, 5, 7, 9], "unit": "psy", "res_gain": 1},
+    "yangdai": {"name": "杨代", "cat": "person", "max_seats": 2, "cost_res": "trust", "cost": 5, "track": [0, 1, 1, 2, 3, 4, 5], "unit": "trust", "res_gain": 1},
+    "liulan": {"name": "刘岚", "cat": "person", "max_seats": 2, "cost_res": "trust", "cost": 4, "track": [1, 2, 3, 4, 5, 7, 9], "unit": "hazard", "res_gain": 1},
+    "teacher_ye": {"name": "叶老师", "cat": "person", "max_seats": 1, "cost_res": "trust", "cost": 6, "track": [0, 1, 1, 2, 2, 3, 3], "unit": "draw", "res_gain": 1},
+    "sky_tree": {"name": "天空之树", "cat": "place", "max_seats": 2, "cost_res": "clue", "cost": 4, "track": [6, 10, 14, 18, 22, 26, 30], "unit": "sanity", "res_gain": 4},
+    "wooden_cabin": {"name": "荒废木屋", "cat": "place", "max_seats": 2, "cost_res": "clue", "cost": 4, "track": [1, 2, 3, 4, 5, 6, 7], "unit": "salvage", "res_gain": 1},
 }
 
 
-def wooden_cabin_val(n: int) -> float:
-    return 3.5 + 0.35 * min(n, 7)
+# ==============================================================================
+# 三、动态解析 cards_v1.json 与静态净值精确评估器
+# ==============================================================================
+def load_card_pool(json_path: str = CARDS_JSON_PATH) -> Dict[str, Any]:
+    with open(json_path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def eval_effect_value(eff: Optional[Dict[str, Any]], is_late_card: bool = False) -> Tuple[float, float]:
+    """返回 (正向毛收益当量, 额外负面消耗成本当量)"""
+    if not eff:
+        return 0.0, 0.0
+    gain = 0.0
+    extra_cost = 0.0
+
+    # 属性变化
+    for attr_k, delta in (eff.get("attributes") or {}).items():
+        if delta > 0:
+            gain += delta * VAL[attr_k]
+        elif delta < 0:
+            if attr_k == "physique":
+                extra_cost += (-delta) * VAL["physique_neg"]
+            else:
+                extra_cost += (-delta) * VAL[attr_k]
+
+    # 即时资源获得与消耗
+    for res_k, amt in (eff.get("resourcesGain") or {}).items():
+        gain += amt * VAL[res_k]
+    for res_k, amt in (eff.get("resourcesSpend") or {}).items():
+        extra_cost += amt * VAL[res_k]
+
+    # 多选一获得 (chooseOneGain / chooseOne)
+    if "chooseOneGain" in eff and eff["chooseOneGain"]:
+        opts = [sum(v * VAL[k] for k, v in opt.items()) for opt in eff["chooseOneGain"]]
+        gain += max(opts) + 0.35  # 多模态灵活溢价
+    if "chooseOne" in eff and eff["chooseOne"]:
+        opts = [eval_effect_value(opt.get("effect"))[0] for opt in eff["chooseOne"]]
+        gain += max(opts) + 0.35
+
+    # 核心状态与手牌
+    if eff.get("expValue"):
+        exp_unit = 7.20 if is_late_card else VAL["exp_value"]
+        gain += eff["expValue"] * exp_unit
+    if eff.get("sanityGain"):
+        gain += eff["sanityGain"] * VAL["sanity"]
+    if eff.get("sanitySpend"):
+        extra_cost += eff["sanitySpend"] * VAL["sanity"]
+    if eff.get("bondGain"):
+        gain += eff["bondGain"] * VAL["bond_gain"]
+    if eff.get("bondLose"):
+        extra_cost += min(4.0, eff["bondLose"] * VAL["bond_lose"])
+
+    if eff.get("drawCards"):
+        gain += eff["drawCards"] * VAL["card_draw"]
+    if eff.get("drawThenDiscard"):
+        gain += eff["drawThenDiscard"] * VAL["loot_1"]
+    if eff.get("peekTopBuyOrDiscard"):
+        gain += VAL["card_peek"]
+    if eff.get("peekTopBuyCount"):
+        gain += eff["peekTopBuyCount"] * VAL["card_peek"]
+    if eff.get("peekTopCount"):
+        gain += eff["peekTopCount"] * VAL["card_peek"]
+    if eff.get("peekTop2Pick1Free"):
+        gain += 4.20
+    if eff.get("lookTopPickFree"):
+        lk = eff["lookTopPickFree"]
+        n_look = lk.get("look", 2) if isinstance(lk, dict) else int(lk)
+        gain += 3.50 + 0.35 * min(n_look, 5)
+    if eff.get("lookTopPickOne"):
+        gain += 3.50 + 0.35 * min(int(eff["lookTopPickOne"]), 5)
+    if eff.get("salvageFromDiscard"):
+        n_sal = int(eff["salvageFromDiscard"])
+        gain += 3.50 + 0.35 * min(n_sal, 7)
+
+    # 进度条推进与外围
+    if eff.get("advanceChaos"):
+        gain += eff["advanceChaos"] * VAL["adv_chaos"]
+    if eff.get("advanceAuthority"):
+        gain += eff["advanceAuthority"] * VAL["adv_auth"]
+    if eff.get("lightMapNodes") or eff.get("lightOuterMapNodes"):
+        cnt = (eff.get("lightMapNodes") or 0) + (eff.get("lightOuterMapNodes") or 0)
+        gain += cnt * VAL["adv_route"]
+    if eff.get("extraAutonomyLimit"):
+        gain += eff["extraAutonomyLimit"] * 10.50
+    if eff.get("freeRelationCategory") == "person_except_ye":
+        gain += 15.0
+    elif eff.get("freeRelationCategory") == "place":
+        gain += 12.0
+
+    # 按标志或资源缩放收益
+    if eff.get("scaledGain"):
+        sg = eff["scaledGain"]
+        u_val = VAL["sanity"] if sg["resource"] == "sanity" else (VAL["exp_value"] if sg["resource"] == "expValue" else VAL[sg["resource"]])
+        gain += 3.5 * sg["amount"] * u_val
+
+    # 为其他物品牌充能
+    if eff.get("addAnyItemTokens"):
+        gain += eff["addAnyItemTokens"] * 2.00
+
+    # 集中引爆隐患/资源
+    if eff.get("spendHazardRange") or eff.get("burstResource"):
+        gain += 3.00  # 单次主动净转化溢价（在蓝牌中乘回合数约合 12.0~12.6）
+
+    return gain, extra_cost
+
+
+def eval_requirement_credit(req: Optional[Dict[str, Any]], has_per_bond_vp: bool = False) -> float:
+    """评估前置条件带来的卡手/晚出补偿额度 Δ_req"""
+    credit = 0.0
+    if req:
+        if "minTruth" in req:
+            mt = req["minTruth"]
+            credit += {1: 0.8, 2: 1.5, 3: 3.0, 4: 5.0, 5: 7.5, 6: 9.0, 7: 13.0}.get(mt, mt * 1.8)
+        if "minAuthority" in req:
+            ma = req["minAuthority"]
+            credit += {1: 1.0, 2: 2.0, 3: 3.2, 4: 4.8, 5: 6.5}.get(ma, ma * 1.3)
+        if "minChaos" in req:
+            mc = req["minChaos"]
+            credit += {1: 0.8, 2: 1.5, 3: 2.8, 4: 3.6, 5: 4.8, 6: 6.0}.get(mc, mc * 0.9)
+        if "maxChaos" in req:
+            mxc = req["maxChaos"]
+            credit += 2.5 if mxc <= 4 else 2.0
+        if "minRoute" in req:
+            credit += req["minRoute"] * 0.6
+        if "minSanity" in req:
+            ms = req["minSanity"]
+            if ms >= 85:
+                credit += 4.2
+            elif ms >= 70:
+                credit += 3.0
+        if "minBond" in req:
+            mb = req["minBond"]
+            if mb >= 60:
+                credit += 3.5
+            elif mb >= 40:
+                credit += 2.0
+        if "minHazard" in req or "minHazardStock" in req:
+            mh = req.get("minHazard") or req.get("minHazardStock") or 0
+            credit += 4.2 if mh >= 6 else 2.2
+        if "minPersonRelations" in req or req.get("hasPersonRelation"):
+            n_rel = req.get("minPersonRelations", 1)
+            credit += 1.5 * n_rel
+        if "minTag" in req:
+            cnt = req["minTag"].get("count", 1)
+            credit += 1.2 * cnt
+        if "or" in req or "familiarWithPanelOrMinTag" in req:
+            credit += 2.0
+    if has_per_bond_vp:
+        # 终局按最终羁绊换分的大牌需要玩家投入大量动作维持/修补高羁绊至 80~100
+        credit += 6.0
+    return credit
+
+
+def audit_single_card(card: Dict[str, Any]) -> Dict[str, Any]:
+    cost = card["cost"]
+    ctype = card["type"]
+    tags = card.get("tags") or []
+    req = card.get("requirements") or {}
+    imm = card.get("immediateEffect") or {}
+    blue = card.get("blueAction") or {}
+    pas = card.get("passive") or {}
+    vp = card.get("vp") or {}
+
+    is_late = (req.get("minTruth", 0) >= 6) or (req.get("minAuthority", 0) >= 4) or (req.get("minChaos", 0) >= 6)
+    imm_gain, imm_extra_cost = eval_effect_value(imm, is_late_card=is_late)
+    real_cost = cost + GLOBAL_CONST["card_buy_cost"] + imm_extra_cost
+
+    gross_val = imm_gain
+
+    # 常驻标志价值（红牌不留标志）
+    if ctype in ("green", "blue"):
+        for t in tags:
+            if t == "truth":
+                gross_val += VAL["tag_truth"]
+            elif t != "event":
+                gross_val += VAL["tag_normal"]
+
+    # 决定蓝牌持续生效期望次数
+    act_turns = 4.2
+    if req.get("minTruth", 0) >= 5 or req.get("minAuthority", 0) >= 4:
+        act_turns = 2.8
+    elif req.get("minTruth", 0) >= 3 or req.get("minChaos", 0) >= 3 or req.get("minSanity", 0) >= 80:
+        act_turns = 3.5
+
+    # 物品标记型蓝牌特殊精确核算
+    init_tokens = imm.get("addSelfTokens", 0)
+    passive_tokens = 0.0
+    if pas.get("onTalkPanelsAddToken") or pas.get("addSelfTokenOnVisitPanels"):
+        spec = pas.get("onTalkPanelsAddToken") or pas.get("addSelfTokenOnVisitPanels")
+        passive_tokens += 1.6 * spec.get("amount", 1)
+    if pas.get("onVisitCabinOrPlayTruthAddToken"):
+        passive_tokens += 3.5 * pas["onVisitCabinOrPlayTruthAddToken"]
+    if pas.get("onPlayTagTrigger") and pas["onPlayTagTrigger"].get("addSelfTokens"):
+        passive_tokens += 3.5 * pas["onPlayTagTrigger"]["addSelfTokens"]
+    for trig in (pas.get("onPlayTagTriggers") or []):
+        if trig.get("addSelfTokens"):
+            passive_tokens += 3.5 * trig["addSelfTokens"]
+
+    if blue:
+        b_gain, b_spend = eval_effect_value(blue)
+        if blue.get("spendSelfTokens"):
+            spend_n = blue["spendSelfTokens"]
+            total_tokens = init_tokens + passive_tokens
+            uses = min(act_turns, total_tokens / max(1, spend_n))
+            gross_val += uses * max(0.0, b_gain - b_spend)
+        elif blue.get("addSelfTokens"):
+            # 主动攒标记（用于终局 vp.perSelfToken 或 tokenRedeem）
+            added_per_use = blue["addSelfTokens"]
+            per_tok_val = 0.0
+            if vp.get("perSelfToken"):
+                per_tok_val = max(per_tok_val, (vp.get("multiplier", 1) * VAL["vp"]) / vp["perSelfToken"])
+            if card.get("tokenRedeem"):
+                per_tok_val = max(per_tok_val, card["tokenRedeem"]["staminaPerToken"] * 1.0)
+            net_per_use = b_gain + added_per_use * per_tok_val - b_spend
+            gross_val += act_turns * max(0.0, net_per_use)
+        else:
+            gross_val += act_turns * max(0.0, b_gain - b_spend)
+    elif (init_tokens + passive_tokens) > 0 and vp.get("perSelfToken"):
+        per_tok_val = (vp.get("multiplier", 1) * VAL["vp"]) / vp["perSelfToken"]
+        max_vp_val = (vp.get("maxVp") or vp.get("maxTotal") or 6) * VAL["vp"]
+        gross_val += min(max_vp_val, (init_tokens + passive_tokens) * per_tok_val)
+
+    # 常驻被动核算
+    if pas.get("psyRateBonus"):
+        gross_val += (9.5 if req else 10.2) * pas["psyRateBonus"]
+    if pas.get("trustRateBonus"):
+        gross_val += 10.0 * pas["trustRateBonus"]
+    if pas.get("globalCardDiscount"):
+        gross_val += 8.0 * pas["globalCardDiscount"]
+    if pas.get("tagDiscounts"):
+        for _t, d_amt in pas["tagDiscounts"].items():
+            gross_val += 4.2 * d_amt
+    if pas.get("anyOfTagDiscount"):
+        d_spec = pas["anyOfTagDiscount"]
+        n_t = len(d_spec.get("tags") or [])
+        gross_val += (4.2 if n_t == 1 else 5.2) * d_spec.get("discount", 1)
+    for d_spec in (pas.get("anyTagDiscounts") or []):
+        n_t = len(d_spec.get("tags") or [])
+        gross_val += (4.2 if n_t == 1 else 5.2) * d_spec.get("amount", 1)
+    if pas.get("autonomyCursorBonus") or pas.get("autonomyTrackOffset"):
+        off = pas.get("autonomyCursorBonus") or pas.get("autonomyTrackOffset") or 1
+        gross_val += 5.0 * 2.2 * off
+    if pas.get("extraAutonomyLimit"):
+        gross_val += 10.5 * pas["extraAutonomyLimit"]
+    if pas.get("onTrustTalkReward"):
+        rw = sum(v * VAL[k] for k, v in pas["onTrustTalkReward"].items())
+        gross_val += 2.8 * rw
+    if pas.get("onLightMapNodeReward") or pas.get("onLightMapNode"):
+        spec = pas.get("onLightMapNodeReward") or pas.get("onLightMapNode")
+        sta_g = spec.get("stamina") or spec.get("staminaGain") or 0
+        clu_g = spec.get("innerRingExtraClue") or spec.get("innerRingClueGain") or 0
+        gross_val += 3.8 * sta_g + 2.2 * clu_g * VAL["clue"]
+    if pas.get("nightIfMinSanity") or pas.get("nightHighSanityBonus"):
+        ns = pas.get("nightIfMinSanity") or pas.get("nightHighSanityBonus")
+        per_night = ns.get("staminaGain", 0) * VAL["stamina"] + ns.get("bondGain", 0) * VAL["bond_gain"]
+        gross_val += 3.8 * per_night
+    if pas.get("onPlayOtherAnyOfTagsChoose"):
+        ch = pas["onPlayOtherAnyOfTagsChoose"]
+        opts = [eval_effect_value({"resourcesGain": o.get("resourcesGain"), "sanityGain": o.get("sanityGain"), "bondGain": o.get("bondGain")})[0] for o in ch.get("options", [])]
+        best_o = max(opts) if opts else 1.8
+        gross_val += 4.5 * best_o
+    if pas.get("onPlayTagTrigger"):
+        tr = pas["onPlayTagTrigger"]
+        rw = tr.get("reward") or {}
+        rw_val = sum(v * (VAL["sanity"] if k == "sanity" else (VAL["bond_gain"] if k == "bond" else VAL[k])) for k, v in rw.items())
+        if rw_val > 0:
+            gross_val += 4.2 * rw_val
+    for tr in (pas.get("onPlayTagTriggers") or []):
+        rw = tr.get("reward") or {}
+        rw_val = sum(v * (VAL["sanity"] if k == "sanity" else (VAL["bond_gain"] if k == "bond" else VAL[k])) for k, v in rw.items())
+        if tr.get("chooseOne"):
+            rw_val = max(eval_effect_value(o.get("effect"))[0] for o in tr["chooseOne"])
+        cnt_est = (4.5 if len(tr.get("tags", [])) >= 2 else 3.8) + (1.0 if tr.get("includeSelf") else 0.0)
+        gross_val += cnt_est * rw_val
+
+    # 终局固定分与条件分
+    if vp.get("fixed"):
+        gross_val += vp["fixed"] * VAL["vp"]
+    has_per_bond = bool(vp.get("perBond"))
+    if has_per_bond:
+        expected_bond_units = 90.0 / vp["perBond"]
+        max_b_vp = vp.get("maxVp") or vp.get("maxTotal") or 5
+        gross_val += min(max_b_vp, expected_bond_units * vp.get("multiplier", 1)) * VAL["vp"]
+    if vp.get("perTag"):
+        pt = vp["perTag"]
+        gross_val += (4.5 / max(1, pt.get("per", 1))) * vp.get("multiplier", 1) * VAL["vp"]
+
+    req_credit = eval_requirement_credit(req, has_per_bond_vp=has_per_bond)
+    adj_val = gross_val - req_credit
+    dev_pct = (adj_val - real_cost) / real_cost * 100.0
+
+    # 妥协牌归零超额检查
+    zero_bond_surplus = 0.0
+    if imm.get("bondLose", 0) > 0:
+        zero_cost = cost + GLOBAL_CONST["card_buy_cost"] + (imm_extra_cost - min(4.0, imm["bondLose"] * VAL["bond_lose"]))
+        zero_bond_surplus = adj_val - zero_cost
+
+    return {
+        "id": card["id"],
+        "name": card["name"],
+        "pack": card["pack"],
+        "episode": card.get("storyEpisode", "BASE"),
+        "type": ctype,
+        "cost": cost,
+        "real_cost": round(real_cost, 2),
+        "gross_val": round(gross_val, 2),
+        "req_credit": round(req_credit, 2),
+        "adj_val": round(adj_val, 2),
+        "dev_pct": round(dev_pct, 1),
+        "zero_bond_surplus": round(zero_bond_surplus, 2),
+    }
 
 
 # ==============================================================================
-# 模块 1：全局常数、标准行动溢价与双角色合并公式校验
+# 四、模块 1 & 2：配比规范合规检验与全量条目静态净值审计
 # ==============================================================================
-def verify_global_constants():
-    print("=== [模块 1] 全局常数、标准行动保底税与双角色合并公式校验 ===")
-    std_checks = [
-        ("卖萌 (+1自由)", GLOBAL_CONST["std_act_cute_cost"], VAL["freedom"]),
-        ("冥想 (+15理智)", GLOBAL_CONST["std_meditate_cost"], GLOBAL_CONST["std_meditate_sanity"] * VAL["sanity"]),
-        ("蓄意破坏 (+1混乱)", GLOBAL_CONST["std_sabotage_cost"], VAL["adv_chaos"]),
-        ("配合实验 (+1权限)", GLOBAL_CONST["std_cooperate_cost"], VAL["adv_auth"]),
-        ("侦查路线 (+1路线)", GLOBAL_CONST["std_scout_cost"], VAL["adv_route"]),
+def verify_structure_and_static_balance(pool: Dict[str, Any]):
+    cards = pool["cards"]
+    roles = pool["roles"]
+    talents = pool["talents"]
+
+    print("=== [模块 1] 全局常数、防死锁、【杨代】防自循环与卡池配比结构检验 ===")
+    min_income = GLOBAL_CONST["initial_exp_value"] + GLOBAL_CONST["min_physique"]
+    assert min_income > GLOBAL_CONST["std_meditate_cost"]
+    # 双角色 8 选 2 共 28 种组合合并体力检验 (-42)
+    dual_sta = [
+        roles[i]["startingStamina"] + roles[j]["startingStamina"] - GLOBAL_CONST["dual_role_stamina_deduct"]
+        for i in range(len(roles)) for j in range(i + 1, len(roles))
     ]
-    for name, cost, fair_val in std_checks:
-        tax = cost - fair_val
-        markup = (cost / fair_val - 1.0) * 100
-        print(f"  {name:<16} | 标价: {cost:>2} 体力 | 卡牌公允值: {fair_val:>5.2f} | 保底税: +{tax:>4.2f} 体力 (+{markup:>4.1f}%)")
-        assert 3.8 <= tax <= 4.6, f"标准行动 {name} 保底税偏离目标区间!"
+    print(f"  [常数校验] 单晚极限保底体力={min_income} > 冥想10 | 双角色(-42)共{len(dual_sta)}种组合起始体力区间: [{min(dual_sta)}, {max(dual_sta)}] (均值 {statistics.mean(dual_sta):.1f})")
 
-    min_night_income = GLOBAL_CONST["initial_exp_value"] + GLOBAL_CONST["min_physique"]
-    assert min_night_income > GLOBAL_CONST["std_meditate_cost"], "疯狂状态存在体力死锁风险!"
-    print(f"  [防死锁校验通过] 极限负体质单晚最低体力收入 = {min_night_income} > 冥想消耗 {GLOBAL_CONST['std_meditate_cost']}")
-
-    roles = [
-        ("R01 单小林", 46, 70),
-        ("R02 单小伊", 42, 80),
-        ("R03 单小喵", 44, 55),
-        ("R04 珂珂", 38, 75),
-        ("R05 诗琪", 50, 65),
-        ("R06 小丑面具", 38, 75),
-    ]
-    dual_staminas = []
-    dual_sanities = []
-    for i in range(len(roles)):
-        for j in range(i + 1, len(roles)):
-            st = roles[i][1] + roles[j][1] - GLOBAL_CONST["dual_role_stamina_deduct"]
-            sa = (roles[i][2] + roles[j][2]) // 2
-            dual_staminas.append(st)
-            dual_sanities.append(sa)
-    print(f"  [双角色15种组合校验通过] 合并起始体力区间: [{min(dual_staminas)}, {max(dual_staminas)}] (均值 {statistics.mean(dual_staminas):.1f}), 合并初始理智区间: [{min(dual_sanities)}, {max(dual_sanities)}]")
-
-
-# ==============================================================================
-# 模块 2：外围 7 块面板当量曲线与【杨代】防自循环不等式穷举校验
-# ==============================================================================
-def verify_panels_and_yangdai():
-    print("\n=== [模块 2] 外围 7 块面板当量曲线与【杨代】防自循环穷举校验 ===")
-    for name, p in PANELS.items():
-        vals = [
-            (wooden_cabin_val(x) if name == "荒废木屋" else x * p["unit_val"])
-            for x in p["track"]
-        ]
-        cost_equiv = p["seat_cost"] * VAL[p["seat_cost_type"]]
-        print(f"  {name:<6} | 落座费: {p['seat_cost']}{p['seat_cost_type']}({cost_equiv:>4.1f}) | 落座即时值: {p['seat_gain_val']:>5.1f} | 轨道当量[0->6]: {[round(v, 1) for v in vals]} | 常驻值: {p['resident_val']:.2f}")
-
-    # 穷举【杨代】面板在保底格上的信任度净收支
-    yang = PANELS["杨代"]["track"]
-    res_trust = PANELS["杨代"]["resident"]
-    base_talk_cost = GLOBAL_CONST["familiar_talk_trust_cost"]  # 3
-
-    print("  --- 【杨代】熟人交谈防自循环检验（对比 C13 调优前减 1 信任度 vs 调优后返 2 体力）---")
-    for seats in [1, 2]:  # 单人/双人局最多 2 人占座，保底游标停在下标 seats
+    # 【杨代】防自循环穷举
+    yang_track = PANELS["yangdai"]["track"]
+    for seats in [1, 2]:
         for has_c12 in [False, True]:
-            eff_idx = min(6, seats + (1 if has_c12 else 0))
-            gain_trust = yang[eff_idx] + res_trust
-            # 调优前 C13 减 1 信任度（消耗 2）
-            net_old_c13 = gain_trust - (base_talk_cost - 1)
-            # 调优后 C13 不减信任度消耗（固定消耗 3）
-            net_new = gain_trust - base_talk_cost
-            print(f"    常驻席数={seats} (保底下标={seats}), C12右移1格={str(has_c12):<5} -> 实领信任度={gain_trust} | 原C13净信任度={net_old_c13:+d} | 调优后净信任度={net_new:+d}")
-            assert net_new <= 0, "调优后仍存在正向信任度套利!"
+            idx = min(6, seats + (1 if has_c12 else 0))
+            gain_t = yang_track[idx] + PANELS["yangdai"]["res_gain"]
+            assert gain_t <= GLOBAL_CONST["familiar_talk_trust_cost"], "杨代自循环超标!"
             if seats == 1 or not has_c12:
-                assert net_new < 0, "常规保底格未严格小于消耗!"
+                assert gain_t < GLOBAL_CONST["familiar_talk_trust_cost"]
+    print("  [外围校验] 【杨代】面板在 1~2 席及 C12 叠加下净信任度变动 <= 0，无损自循环严格为 0")
+
+    # 卡池结构统计
+    base_cards = [c for c in cards if c["pack"] == "base"]
+    mem_cards = [c for c in cards if c["pack"] == "memory"]
+
+    def summarize_subset(title: str, sub: List[Dict[str, Any]]):
+        n = len(sub)
+        if n == 0:
+            return
+        tc = collections.Counter(c["type"] for c in sub)
+        pure = sum(1 for c in sub if "psy" not in c["tags"] and "trust" not in c["tags"])
+        psy_c = [c["cost"] for c in sub if "psy" in c["tags"]]
+        tru_c = [c["cost"] for c in sub if "trust" in c["tags"]]
+        overlap = sum(1 for c in sub if "psy" in c["tags"] and "trust" in c["tags"])
+        truth_perm = sum(1 for c in sub if "truth" in c["tags"] and c["type"] in ("green", "blue"))
+        truth_red = sum(1 for c in sub if "truth" in c["tags"] and c["type"] == "red")
+        low = sum(1 for c in sub if c["cost"] <= 6)
+        mid = sum(1 for c in sub if 7 <= c["cost"] <= 15)
+        high = sum(1 for c in sub if c["cost"] >= 16)
+        assert overlap == 0, f"{title} 存在【异能】与【信任】双抵扣重叠!"
+        assert truth_red == 0, f"{title} 存在贴【真相】标的红牌!"
+        print(
+            f"  {title:<22} | 总数={n:>3} | 绿:蓝:红={tc['green']:>2}:{tc['blue']:>2}:{tc['red']:>2} "
+            f"({tc['green']/n*100:>4.1f}%:{tc['blue']/n*100:>4.1f}%:{tc['red']/n*100:>4.1f}%) | "
+            f"纯体力={pure:>2}({pure/n*100:>4.1f}%) | 低:中:高费={low}:{mid}:{high} | 常驻真相={truth_perm}({truth_perm/n*100:>4.1f}%)"
+        )
+        if psy_c and tru_c:
+            print(f"    -> 【异能】牌 {len(psy_c)} 张(均价 {statistics.mean(psy_c):.2f}) vs 【信任】牌 {len(tru_c)} 张(均价 {statistics.mean(tru_c):.2f})")
+
+    s1_eps = {"Episode-01", "Episode-02", "Episode-03", "Episode-04", "Episode-05", "Episode-06"}
+    ext4_eps = {"S2-穹窿", "OLD-忘川", "EX-番外", "DRAFT-旧稿"}
+    s1_cards = [c for c in mem_cards if c.get("storyEpisode") in s1_eps]
+    ext4_cards = [c for c in mem_cards if c.get("storyEpisode") in ext4_eps]
+
+    summarize_subset("系统基础牌包 (base)", base_cards)
+    summarize_subset("第一卷前六幕 (S1)", s1_cards)
+    if ext4_cards:
+        summarize_subset("四套外传旧稿 (EXT4)", ext4_cards)
+    summarize_subset("全开总卡池 (total)", cards)
+
+    by_ep = collections.defaultdict(list)
+    for c in mem_cards:
+        by_ep[c.get("storyEpisode", "UNKNOWN")].append(c)
+    for ep_k in sorted(by_ep.keys()):
+        sub_ep = by_ep[ep_k]
+        summarize_subset(f"  包 {ep_k}", sub_ep)
+        if ep_k in ext4_eps:
+            tc_ep = collections.Counter(c["type"] for c in sub_ep)
+            pure_ep = sum(1 for c in sub_ep if "psy" not in c["tags"] and "trust" not in c["tags"])
+            psy_ep = [c for c in sub_ep if "psy" in c["tags"]]
+            tru_ep = [c for c in sub_ep if "trust" in c["tags"]]
+            low_ep = sum(1 for c in sub_ep if c["cost"] <= 6)
+            mid_ep = sum(1 for c in sub_ep if 7 <= c["cost"] <= 14)
+            high_ep = sum(1 for c in sub_ep if c["cost"] >= 15)
+            noreq_ep = sum(1 for c in sub_ep if not c.get("requirements"))
+            maxc_ep = sum(1 for c in sub_ep if (c.get("requirements") or {}).get("maxChaos") is not None)
+            minreq_ep = len(sub_ep) - noreq_ep - maxc_ep
+            truth_ep = sum(1 for c in sub_ep if "truth" in c["tags"] and c["type"] in ("green", "blue"))
+            assert len(sub_ep) == 10, f"{ep_k} 张数应为 10，实际为 {len(sub_ep)}"
+            assert (tc_ep["green"], tc_ep["blue"], tc_ep["red"]) == (5, 3, 2), f"{ep_k} 绿蓝红应为 5:3:2，实际为 {dict(tc_ep)}"
+            assert 6 <= pure_ep <= 7 and len(psy_ep) == 2 and 1 <= len(tru_ep) <= 2, f"{ep_k} 抵扣配比越界: 纯体={pure_ep}, 异能={len(psy_ep)}, 信任={len(tru_ep)}"
+            assert all(c["cost"] % 3 == 0 for c in tru_ep), f"{ep_k} 存在非 3 倍数费用的【信任】牌: {[c['id'] for c in tru_ep if c['cost'] % 3 != 0]}"
+            assert 2 <= low_ep <= 3 and 5 <= mid_ep <= 6 and 1 <= high_ep <= 2, f"{ep_k} 费用段(<=6/7-14/>=15)越界: {low_ep}:{mid_ep}:{high_ep}"
+            assert 6 <= noreq_ep <= 7 and 2 <= minreq_ep <= 3 and 0 <= maxc_ep <= 1, f"{ep_k} 前提条件配比越界: 无门槛={noreq_ep}, 下限/消耗={minreq_ep}, 混乱上限={maxc_ep}"
+            assert truth_ep == 2, f"{ep_k} 常驻【真相】牌应为 2 张，实际为 {truth_ep}"
+
+    # 稀有机制硬上限统计与 148 张防膨胀红线断言
+    psy_rate_cards = [c["id"] for c in cards if (c.get("passive") or {}).get("psyRateBonus")]
+    tru_rate_cards = [c["id"] for c in cards if (c.get("passive") or {}).get("trustRateBonus")]
+    global_disc_cards = [c["id"] for c in cards if (c.get("passive") or {}).get("globalCardDiscount")]
+    extra_auto_cards = [c["id"] for c in cards if (c.get("immediateEffect") or {}).get("extraAutonomyLimit") or (c.get("passive") or {}).get("extraAutonomyLimit")]
+    big_bond_cards = [c["id"] for c in cards if (c.get("vp") or {}).get("perBond")]
+    print(f"  [稀有机制统计] 异能转率+1={psy_rate_cards} | 信任转率+1={tru_rate_cards} | 全场减费={global_disc_cards} | 自主次数+1={extra_auto_cards} | 羁绊终局大牌={big_bond_cards}")
+
+    assert len(psy_rate_cards) == 2 and all(c["pack"] == "base" for c in cards if c["id"] in psy_rate_cards), f"异能转率+1 必须锁死基础包 2 张: {psy_rate_cards}"
+    assert len(tru_rate_cards) == 1 and all(c["pack"] == "base" for c in cards if c["id"] in tru_rate_cards), f"信任转率+1 必须锁死基础包 1 张: {tru_rate_cards}"
+    assert len(global_disc_cards) == 1 and all(c["pack"] == "base" for c in cards if c["id"] in global_disc_cards), f"全场减费必须锁死基础包 1 张: {global_disc_cards}"
+    ext4_auto = [c for c in ext4_cards if (c.get("immediateEffect") or {}).get("extraAutonomyLimit") or (c.get("passive") or {}).get("extraAutonomyLimit")]
+    assert len(ext4_auto) <= 1, f"四套新扩展包自主次数+1 最多 1 张: {[c['id'] for c in ext4_auto]}"
+    for c in ext4_auto:
+        assert c["cost"] >= 18 and bool(c.get("requirements")), f"新扩展包自主次数+1 蓝牌必须 >=18 费且带严苛门槛: {c['id']}"
+    ext4_big_bond = [c["id"] for c in ext4_cards if (c.get("vp") or {}).get("perBond")]
+    assert len(ext4_big_bond) <= 1 and len(big_bond_cards) <= 4, f"按最终【羁绊】换分大牌超上限: 新包={ext4_big_bond}, 总池={big_bond_cards}"
+
+    disc_tag_owners = collections.defaultdict(list)
+    for c in cards:
+        pas = c.get("passive") or {}
+        covered_tags = set((pas.get("tagDiscounts") or {}).keys())
+        for grp in (pas.get("anyTagDiscounts") or []):
+            covered_tags.update(grp.get("tags") or [])
+        if c in ext4_cards:
+            assert "psy" not in covered_tags and "bond" not in covered_tags, f"新扩展包严禁设计【异能】或【羁绊】减费蓝牌: {c['id']} ({covered_tags})"
+        for t_k in covered_tags:
+            disc_tag_owners[t_k].append(c["id"])
+    dup_disc = {k: v for k, v in disc_tag_owners.items() if len(v) > 1}
+    assert not dup_disc, f"存在同一标志跨包重复减费蓝牌叠加风险: {dup_disc}"
+
+    print(f"\n=== [模块 2] 8 角色 + 14 天赋 + {len(cards)} 单卡 静态净值与 ±15% 护栏审计 ===")
+    # 角色静态起跑净值估算（锚点 60.5 体力当量）
+    role_passive_est = {
+        "R01": 5.0 * VAL["clue"],            # 整局约获5个真相标送5线索
+        "R02": 5.5 * 2.0,                    # 整局约打5.5张异能/羁绊牌减2费
+        "R03": 3.5 * 3.0 + 4.0,              # 掉理智补体力 + 标准行动减4费
+        "R04": 4.5 * (4.20 - 2 * VAL["psy"]) + 1.5,  # 每日看2选1精滤引擎溢价(扣除动作机会成本)
+        "R05": 2.2 * VAL["trust"] + 3.0 * VAL["trust"],  # 关系减1信任 + 打信任牌返1信任
+        "R06": 7.5 * VAL["hazard"],          # 筹谋牌与推混乱返隐患
+        "R07": 3.5 * (2.0 + 3 * VAL["sanity"]),  # 外界牌减2费回3理智
+        "R08": 5.0 * 2.0,                    # 物品/地点牌减2费
+    }
+    r_vals = []
+    for r in roles:
+        rid = r["id"]
+        rv = float(r["startingStamina"]) + (r["startingSanity"] - 70) * VAL["sanity"]
+        for ak, av in (r.get("startingAttributes") or {}).items():
+            rv += av * (VAL[ak] if av > 0 else VAL["physique_neg"])
+        for rk, r_amt in (r.get("startingResources") or {}).items():
+            rv += r_amt * VAL[rk]
+        for t in (r.get("tags") or []):
+            rv += VAL["tag_truth"] if t == "truth" else VAL["tag_normal"]
+        rv += role_passive_est.get(rid, 10.0)
+        r_vals.append((rid, r["name"], rv))
+    print("  [8角色静态起跑净值] (基准锚点 60.5):")
+    for rid, rname, rv in r_vals:
+        print(f"    - {rid} {rname:<14}: 静态估算={rv:>5.1f} ({(rv-60.5)/60.5*100:>+5.1f}%)")
+
+    # 14 张天赋静态净值估算（锚点 21.5 体力当量）
+    t_vals = []
+    for tal in talents:
+        tg, tc = eval_effect_value(tal.get("effect"))
+        tv = tg - tc + sum(VAL["tag_truth"] if t == "truth" else VAL["tag_normal"] for t in (tal.get("tags") or []))
+        t_vals.append((tal["id"], tal["name"], tv))
+    t_devs = [(tv - 21.5) / 21.5 * 100 for _, _, tv in t_vals]
+    print(f"  [14天赋静态起跑净值] (基准锚点 21.5): 均值={statistics.mean(tv for _,_,tv in t_vals):.2f}, 偏离极值=[{min(t_devs):+.1f}%, {max(t_devs):+.1f}%]")
+
+    results = [audit_single_card(c) for c in cards]
+    outliers_15 = [r for r in results if abs(r["dev_pct"]) > 15.0 or r["zero_bond_surplus"] > 4.2]
+    outliers_18 = [r for r in results if abs(r["dev_pct"]) > 18.0 or r["zero_bond_surplus"] > 4.5]
+    devs = [r["dev_pct"] for r in results]
+    print(f"  全池 {len(results)} 张单卡净值偏离均值: {statistics.mean(devs):+.2f}%, 标准差: {statistics.stdev(devs):.2f}%, 极值区间: [{min(devs):+.1f}%, {max(devs):+.1f}%]")
+    print(f"  超出 ±15.0% 护栏(或妥协超额>4.2)张数: {len(outliers_15)} 张 | 超出 ±18.0% 强红线张数: {len(outliers_18)} 张")
+    for r in outliers_15:
+        extra_note = f", 归零超额={r['zero_bond_surplus']}" if r["zero_bond_surplus"] > 0 else ""
+        print(f"    [待核对] {r['id']} {r['name']:<11} ({r['episode']:<10}) | 费={r['cost']:>2} 总成本={r['real_cost']:>5.1f} | 有效净值={r['adj_val']:>5.1f} | 偏离={r['dev_pct']:>+6.1f}%{extra_note}")
+    return results
 
 
 # ==============================================================================
-# 模块 3：单人模式（PvE）限期通关率与终局【因果力】模拟
+# 五、实机规则级对局仿真引擎（支持三种牌盒配置 × 单人模式 / 双人 8 角色对战）
 # ==============================================================================
-def simulate_solo_game(max_days: int, strategy: str, rng: random.Random) -> Tuple[bool, int, Dict[str, int]]:
-    """
-    模拟一局单人硬核模式对局：
-    strategy: 'balanced' (均衡推条运营) | 'greedy' (前期贪分慢推) | 'reckless' (重度越权卖血)
-    """
-    exp = GLOBAL_CONST["initial_exp_value"]  # 20
-    sanity = rng.choice([55, 65, 70, 75, 75, 80])
-    bond = 25
-    # 开局角色 + 2张天赋带来的平均初始属性与资源
-    physique = rng.choice([0, 1, 2, 3])
-    compute = rng.choice([0, 1, 2])
-    charm = rng.choice([0, 1])
-    freedom = rng.choice([1, 1, 2])
-    perception = rng.choice([0, 1, 1])
-    scheme = rng.choice([0, 1, 2])
-
-    stamina = 43 + 10 - 6 * 3  # 选角+双天赋现钱 - 买留6张起手牌(18体力) = 35
-    psy = rng.choice([0, 2, 4])
-    trust = rng.choice([0, 2, 4])
-    opp = 1 if freedom >= 2 else 0
-    clue = rng.choice([0, 2, 4])
-    hazard = rng.choice([0, 2, 4])
-    hand = 6
-
-    route = 1 if rng.random() < 0.25 else 0
-    chaos = 0
-    auth = 1 if rng.random() < 0.20 else 0
-    if route:
-        exp += 1
-    if auth:
-        exp += 1
-
-    chaos_bonuses_claimed = set()
-    panel_cursors = {"护士": 1, "岸本": 1, "杨代": 1, "刘岚": 1, "叶老师": 1, "天空之树": 1, "荒废木屋": 1}
-    panel_seats = {k: 0 for k in panel_cursors}
-    cards_vp = 0
-    map_vp = 0
-    truth_tags = 1 + (1 if rng.random() < 0.35 else 0)
-    in_play_cards = 0
-    milestones_claimed = 0
-    awards_funded = 0
-
-    for day in range(1, max_days + 1):
-        if day >= 2:
-            # 晨间抽 4 张买牌
-            rem_days = max_days - day
-            want_buy = 3 if rem_days >= 3 else (2 if rem_days >= 1 else 1)
-            can_buy = min(want_buy, stamina // 3)
-            stamina -= can_buy * 3
-            hand += can_buy
-
-        # 日间行动：先尝试打好关系 / 买地图（前中期）
-        if day <= max_days - 2:
-            if trust >= 6 and panel_seats["叶老师"] == 0 and auth < GLOBAL_CONST["authority_max"]:
-                trust -= 6
-                panel_seats["叶老师"] = 1
-                auth += 1
-                exp += 1
-            elif trust >= 4 and panel_seats["刘岚"] == 0:
-                trust -= 4
-                panel_seats["刘岚"] = 1
-                scheme += 1
-            elif trust >= 4 and panel_seats["护士"] == 0:
-                trust -= 4
-                panel_seats["护士"] = 1
-                physique += 2
-
-            if clue >= 4 and panel_seats["天空之树"] == 0 and day <= 4:
-                clue -= 4
-                panel_seats["天空之树"] = 1
-                freedom += 1
-            elif clue >= 4 and panel_seats["荒废木屋"] == 0 and day <= 5 and strategy == "greedy":
-                clue -= 4
-                panel_seats["荒废木屋"] = 1
-                truth_tags += 1
-
-        # 自主行动（每日 1 次）
-        visited_today = None
-        if sanity > 0 and (opp >= 1 or (trust >= 3 and any(panel_seats[p] > 0 for p in ["护士", "岸本", "刘岚", "叶老师"]))):
-            # 选择最优外围目标
-            if sanity < 35 and opp >= 1:
-                visited_today = "天空之树"
-                opp -= 1
-                sanity = min(100, sanity + PANELS["天空之树"]["track"][panel_cursors["天空之树"]] + (4 if panel_seats["天空之树"] else 0))
-            elif chaos < GLOBAL_CONST["chaos_max"] and opp >= 1 and panel_cursors["刘岚"] >= 2:
-                visited_today = "刘岚"
-                opp -= 1
-                hazard += PANELS["刘岚"]["track"][panel_cursors["刘岚"]] + (1 if panel_seats["刘岚"] else 0)
-            elif opp >= 1 and panel_cursors["护士"] >= 2:
-                visited_today = "护士"
-                opp -= 1
-                stamina += PANELS["护士"]["track"][panel_cursors["护士"]] + (2 if panel_seats["护士"] else 0)
-            elif opp >= 1:
-                visited_today = "岸本"
-                opp -= 1
-                psy += PANELS["岸本"]["track"][panel_cursors["岸本"]] + (1 if panel_seats["岸本"] else 0)
-            elif trust >= 3 and panel_seats["刘岚"] > 0 and panel_cursors["刘岚"] >= 2:
-                visited_today = "刘岚"
-                trust -= 3
-                hazard += PANELS["刘岚"]["track"][panel_cursors["刘岚"]] + 1
-
-            if visited_today:
-                panel_cursors[visited_today] = panel_seats[visited_today]
-
-        # 若处于疯狂状态，先执行冥想自救
-        if sanity == 0 and stamina >= GLOBAL_CONST["std_meditate_cost"]:
-            stamina -= GLOBAL_CONST["std_meditate_cost"]
-            sanity += GLOBAL_CONST["std_meditate_sanity"]
-
-        # 打出手牌（前中期侧重属性成长，中后期侧重推条与得分）
-        rem_days = max_days - day
-        growth_cutoff = 5 if strategy == "greedy" else 3
-        plays = min(hand, 3 if day >= 4 else 2)
-        for _ in range(plays):
-            if sanity == 0 or hand <= 0:
-                break
-            eff_power = stamina + min(psy, 2) * 2 + min(trust, 1) * 3
-            if eff_power < 7:
-                break
-            # 支付约 9 点混合费用
-            cost = rng.randint(6, 13)
-            if eff_power < cost:
-                continue
-            # 优先抵扣
-            if rng.random() < 0.25 and psy > 0:
-                use_p = min(psy, cost // 2)
-                psy -= use_p
-                cost -= use_p * 2
-            elif rng.random() < 0.20 and trust > 0:
-                use_t = min(trust, cost // 3)
-                trust -= use_t
-                cost -= use_t * 3
-            if stamina < cost:
-                continue
-            stamina -= cost
-            hand -= 1
-            in_play_cards += 1
-
-            if strategy == "reckless" and sanity >= 15 and rng.random() < 0.35:
-                # 主动打卖理智爆发红牌
-                sanity -= 15
-                if chaos < GLOBAL_CONST["chaos_max"]:
-                    chaos += 1
-                    exp += 1
-                psy += 2
-                clue += 1
-            elif day <= growth_cutoff:
-                # 发育牌
-                roll = rng.random()
-                if roll < 0.25:
-                    perception += 1
-                    clue += 1
-                elif roll < 0.50:
-                    scheme += 1
-                    hazard += 1
-                elif roll < 0.72:
-                    physique += 1
-                    charm += (1 if rng.random() < 0.4 else 0)
-                else:
-                    compute += 1
-                    truth_tags += 1
-            else:
-                # 中后期推条与功能分牌
-                roll = rng.random()
-                if auth < GLOBAL_CONST["authority_max"] and roll < 0.38:
-                    auth += 1
-                    exp += 1
-                    clue += 1
-                elif route < GLOBAL_CONST["route_max"] and roll < 0.58:
-                    clue += 3
-                    cards_vp += 1
-                elif chaos < GLOBAL_CONST["chaos_max"] and roll < 0.78:
-                    chaos += 1
-                    exp += 1
-                    cards_vp += 1
-                else:
-                    cards_vp += 2
-                    bond = min(100, bond + 12)
-
-        # 消耗【线索】点亮中央地图推进【路线】
-        while clue >= GLOBAL_CONST["route_clue_cost"] and route < GLOBAL_CONST["route_max"] and sanity > 0:
-            # 判断当前点亮层级（前6格尽量走外环，7~10格走中环，11~12格走中枢）
-            need_san = 0
-            node_vp = 0
-            if route < 5:
-                need_san = 0
-                node_vp = 0
-                stamina += 2
-            elif route < 10:
-                if auth < GLOBAL_CONST["mid_ring_auth_req"]:
-                    if strategy == "greedy" and rem_days > 2:
-                        break
-                    need_san = GLOBAL_CONST["mid_ring_sanity_cost"]
-                node_vp = 1
-                psy += 1
-            else:
-                if auth < GLOBAL_CONST["core_ring_auth_req"]:
-                    if strategy != "reckless" and rem_days > 1:
-                        break
-                    need_san = GLOBAL_CONST["core_ring_sanity_cost"]
-                node_vp = 3
-                hand += 1
-
-            if sanity < need_san:
-                if stamina >= GLOBAL_CONST["std_meditate_cost"] and rem_days <= 2:
-                    stamina -= GLOBAL_CONST["std_meditate_cost"]
-                    sanity = min(100, sanity + GLOBAL_CONST["std_meditate_sanity"])
-                if sanity < need_san:
-                    break
-
-            clue -= GLOBAL_CONST["route_clue_cost"]
-            sanity -= need_san
-            route += 1
-            exp += 1
-            map_vp += node_vp
-
-        # 消耗【隐患】推进【混乱】
-        while hazard >= GLOBAL_CONST["chaos_hazard_cost"] and chaos < GLOBAL_CONST["chaos_max"] and sanity > 0:
-            hazard -= GLOBAL_CONST["chaos_hazard_cost"]
-            chaos += 1
-            exp += 1
-            if chaos == 3 and 3 not in chaos_bonuses_claimed:
-                chaos_bonuses_claimed.add(3)
-                stamina += 5
-            elif chaos == 6 and 6 not in chaos_bonuses_claimed:
-                chaos_bonuses_claimed.add(6)
-                clue += 2
-            elif chaos == 8 and 8 not in chaos_bonuses_claimed:
-                chaos_bonuses_claimed.add(8)
-                if auth < GLOBAL_CONST["authority_max"]:
-                    auth += 1
-                    exp += 1
-                else:
-                    stamina += 5
-
-        # 中后期使用剩余【体力】冲刺进度条保底标准行动或宣告里程碑/奖项
-        if rem_days <= 2 or (strategy == "balanced" and stamina >= 24):
-            # 补齐短板进度条
-            while stamina >= 14:
-                deficits = [
-                    (GLOBAL_CONST["authority_max"] - auth, "auth", GLOBAL_CONST["std_cooperate_cost"]),
-                    (GLOBAL_CONST["route_max"] - route, "route", GLOBAL_CONST["std_scout_cost"]),
-                    (GLOBAL_CONST["chaos_max"] - chaos, "chaos", GLOBAL_CONST["std_sabotage_cost"]),
-                ]
-                deficits = [d for d in deficits if d[0] > 0]
-                if not deficits:
-                    break
-                # 优先补缺口最大的或最难自动产出的权限
-                deficits.sort(key=lambda x: (x[0] + (1.5 if x[1] == "auth" else 0)), reverse=True)
-                chosen = None
-                for rem_step, kind, c_cost in deficits:
-                    if stamina >= c_cost:
-                        if kind == "route":
-                            need_s = 0
-                            if 5 <= route < 10 and auth < GLOBAL_CONST["mid_ring_auth_req"]:
-                                need_s = GLOBAL_CONST["mid_ring_sanity_cost"]
-                            elif route >= 10 and auth < GLOBAL_CONST["core_ring_auth_req"]:
-                                need_s = GLOBAL_CONST["core_ring_sanity_cost"]
-                            if sanity < need_s:
-                                if stamina >= c_cost + GLOBAL_CONST["std_meditate_cost"]:
-                                    stamina -= GLOBAL_CONST["std_meditate_cost"]
-                                    sanity = min(100, sanity + GLOBAL_CONST["std_meditate_sanity"])
-                                else:
-                                    continue
-                            sanity -= need_s
-                            map_vp += (0 if route < 5 else (1 if route < 10 else 3))
-                        chosen = (kind, c_cost)
-                        break
-                if not chosen:
-                    break
-                kind, c_cost = chosen
-                stamina -= c_cost
-                exp += 1
-                if kind == "auth":
-                    auth += 1
-                elif kind == "route":
-                    route += 1
-                elif kind == "chaos":
-                    chaos += 1
-                    if chaos == 3 and 3 not in chaos_bonuses_claimed:
-                        chaos_bonuses_claimed.add(3)
-                        stamina += 5
-                    elif chaos == 6 and 6 not in chaos_bonuses_claimed:
-                        chaos_bonuses_claimed.add(6)
-                        clue += 2
-                    elif chaos == 8 and 8 not in chaos_bonuses_claimed:
-                        chaos_bonuses_claimed.add(8)
-                        if auth < GLOBAL_CONST["authority_max"]:
-                            auth += 1
-                            exp += 1
-
-        # 最后一天若差临门一脚，【舍弃】多余手牌换 1 体力冲线
-        if rem_days == 0 and (route < GLOBAL_CONST["route_max"] or chaos < GLOBAL_CONST["chaos_max"] or auth < GLOBAL_CONST["authority_max"]):
-            while hand > 0:
-                hand -= 1
-                stamina += GLOBAL_CONST["discard_stamina_gain"]
-            if auth < GLOBAL_CONST["authority_max"] and stamina >= GLOBAL_CONST["std_cooperate_cost"]:
-                stamina -= GLOBAL_CONST["std_cooperate_cost"]
-                auth += 1
-                exp += 1
-            if chaos < GLOBAL_CONST["chaos_max"] and stamina >= GLOBAL_CONST["std_sabotage_cost"]:
-                stamina -= GLOBAL_CONST["std_sabotage_cost"]
-                chaos += 1
-                exp += 1
-            if route < GLOBAL_CONST["route_max"] and stamina >= GLOBAL_CONST["std_scout_cost"] and sanity >= 0:
-                need_s = GLOBAL_CONST["core_ring_sanity_cost"] if (route >= 10 and auth < GLOBAL_CONST["core_ring_auth_req"]) else 0
-                if sanity >= need_s:
-                    stamina -= GLOBAL_CONST["std_scout_cost"]
-                    sanity -= need_s
-                    route += 1
-                    exp += 1
-                    map_vp += (3 if route >= 11 else 1)
-
-        # 富余体力宣告里程碑与奖项
-        if milestones_claimed < 3 and in_play_cards >= 5 and stamina >= 8 and (day >= 5 or route + chaos + auth >= 24):
-            stamina -= 8
-            milestones_claimed += 1
-        if awards_funded < 2 and day >= max_days - 1 and stamina >= GLOBAL_CONST["award_costs"][awards_funded] + (0 if route + chaos + auth >= 28 else 16):
-            stamina -= GLOBAL_CONST["award_costs"][awards_funded]
-            awards_funded += 1
-
-        # 夜间结算：检查是否全满完赛
-        if route >= GLOBAL_CONST["route_max"] and chaos >= GLOBAL_CONST["chaos_max"] and auth >= GLOBAL_CONST["authority_max"]:
-            total_vp = exp + map_vp + cards_vp + milestones_claimed * 4 + awards_funded * 4
-            return True, day, {"vp": total_vp, "exp": exp, "map_vp": map_vp, "cards_vp": cards_vp}
-
-        # 未完赛且未超限期，执行夜间三步
-        # 第一步：闲置【机会】 1:1 恢复【理智】
-        sanity = min(GLOBAL_CONST["max_sanity"], sanity + opp * GLOBAL_CONST["idle_opp_to_sanity_rate"])
-        opp = 0
-        # 第二步：补充六门资源
-        stamina += max(0, exp + physique)
-        psy += compute
-        trust += charm
-        clue += perception
-        hazard += scheme
-        opp = freedom
-        # 第三步：无人访问面板游标右移 1 格
-        for p_name in panel_cursors:
-            if p_name != visited_today:
-                panel_cursors[p_name] = min(6, panel_cursors[p_name] + 1)
-
-    return False, max_days, {"vp": 0, "exp": exp, "map_vp": map_vp, "cards_vp": cards_vp}
+def build_deck_subset(cards: List[Dict[str, Any]], box_mode: str) -> List[Dict[str, Any]]:
+    s1_eps = {"Episode-01", "Episode-02", "Episode-03", "Episode-04", "Episode-05", "Episode-06"}
+    ext4_eps = {"S2-穹窿", "OLD-忘川", "EX-番外", "DRAFT-旧稿"}
+    if box_mode == "base_only":
+        return [c for c in cards if c["pack"] == "base"]
+    if box_mode == "base_s1":
+        return [c for c in cards if c["pack"] == "base" or c.get("storyEpisode") in s1_eps]
+    if box_mode == "base_ext4":
+        return [c for c in cards if c["pack"] == "base" or c.get("storyEpisode") in ext4_eps or (c["pack"] == "memory" and c.get("storyEpisode") not in s1_eps)]
+    if box_mode == "full_all":
+        return list(cards)
+    return list(cards)
 
 
-def run_solo_simulations():
-    print("\n=== [模块 3] 单人模式（PvE）限期通关率与终局【因果力】模拟 (N=5,000/组) ===")
-    for days in [8, 9, 10]:
-        for strat, label in [("balanced", "均衡推条策略"), ("greedy", "贪婪发育策略"), ("reckless", "激进卖血策略")]:
-            rng = random.Random(20261128 + days * 100 + len(strat))
-            wins = 0
-            vps = []
-            finish_days = []
-            for _ in range(5000):
-                ok, f_day, info = simulate_solo_game(days, strat, rng)
-                if ok:
-                    wins += 1
-                    vps.append(info["vp"])
-                    finish_days.append(f_day)
-            win_rate = wins / 5000 * 100
-            if vps:
-                vps_sorted = sorted(vps)
-                p10 = vps_sorted[int(0.10 * len(vps_sorted))]
-                p50 = vps_sorted[int(0.50 * len(vps_sorted))]
-                p90 = vps_sorted[int(0.90 * len(vps_sorted))]
-                avg_d = statistics.mean(finish_days)
-                print(f"  限期 {days:>2} 天 | {label} | 通关率: {win_rate:>5.1f}% | 平均通关日: {avg_d:.2f} | 通关总分 P10/P50/P90: {p10} / {p50} / {p90}")
-            else:
-                print(f"  限期 {days:>2} 天 | {label} | 通关率: {win_rate:>5.1f}%")
-
-
-# ==============================================================================
-# 模块 4：双人对战（1v1 PvP）完赛天数节奏与快慢对抗模拟
-# ==============================================================================
-# 真实 60 张骨架牌池的精确效果抽样池（严格映射 02 单卡表 60 张卡的真实密度）
-# 字段: (cost, tag_psy, tag_tru, req_type, d_phy, d_cmp, d_chm, d_fre, d_per, d_sch, d_exp, d_san, d_bnd, g_sta, g_psy, g_tru, g_opp, g_clu, g_haz, g_draw, adv_r, adv_c, adv_a, vp, is_truth, is_big_bond)
-REAL_DECK_60 = [
-    # C01-C08 异能 (8)
-    (10, 1, 0, "none", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-    (12, 1, 0, "auth2", 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0),
-    (6, 1, 0, "none", 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-    (8, 1, 0, "none", 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0),
-    (9, 1, 0, "truth3", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2, 0, 0, 0, 0, 1, 0),
-    (11, 1, 0, "truth3", 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 3, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0),
-    (13, 1, 0, "auth2", 0, 1, 0, 0, 1, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-    (9, 1, 0, "none", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0),
-    # C09-C16 信任 (8)
-    (12, 0, 1, "none", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0),
-    (9, 0, 1, "none", 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-    (15, 0, 1, "none", 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0),
-    (12, 0, 1, "none", 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0),
-    (15, 0, 1, "seat1", 0, 0, 0, 1, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0),
-    (12, 0, 1, "none", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0),
-    (21, 0, 1, "auth3", 2, 0, 1, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0),
-    (12, 0, 1, "none", 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0),
-    # C17-C27 下三门 (11)
-    (8, 0, 0, "none", 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0),
-    (9, 0, 0, "chaos3", 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0),
-    (11, 0, 0, "chaos5", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 1, 0, 0, 0, 1, 1, 0),
-    (8, 0, 0, "none", 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0),
-    (5, 0, 0, "none", 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0),
-    (8, 0, 0, "haz6", 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0),
-    (9, 0, 0, "none", 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, -3, 1, 0, 0, 0, 0, 0, 0),
-    (4, 0, 0, "chaos_le4", 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-    (7, 0, 0, "fre1", 1, 0, 0, -1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0),
-    (8, 0, 0, "none", 0, 0, 0, 1, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-    (7, 0, 0, "none", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 3, 0, 0, 0, 0, 1, 0, 0),
-    # C28-C34 理智 (7)
-    (8, 1, 0, "san70", 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-    (9, 0, 1, "san70", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0),
-    (14, 0, 0, "san85", 2, 0, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0),
-    (2, 0, 0, "san20", 0, 0, 0, 0, 0, 0, 0, -20, 0, 4, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0),
-    (4, 0, 0, "san15", 0, 0, 0, 0, 0, 0, 0, -15, 0, 0, 2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0),
-    (5, 0, 0, "san15", 0, 0, 0, 0, 0, 0, 0, -15, 15, 0, 1, 0, 0, 2, 0, 0, 0, 0, 0, 1, 0, 0),
-    (3, 0, 0, "san15", -1, 0, 0, 0, 0, 0, 0, -15, 0, 0, 0, 2, 1, 0, 3, 1, 0, 0, 0, 0, 0, 0),
-    # C35-C43 真相 (9)
-    (5, 0, 0, "none", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 1, 0),
-    (8, 0, 0, "none", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1, 0),
-    (11, 0, 0, "truth3", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 1, 0),
-    (11, 0, 0, "truth3", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0),
-    (13, 0, 0, "truth4", 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1, 0),
-    (13, 1, 0, "truth4", 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0),
-    (17, 0, 0, "truth5", 2, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0),
-    (16, 0, 0, "truth6", 2, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0),
-    (20, 0, 0, "truth7", 0, 0, 0, 0, 0, 0, 2, 0, 15, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 4, 1, 0),
-    # C44-C52 羁绊 (9)
-    (6, 0, 1, "none", 2, 0, 0, 0, 0, 0, 0, 0, -10, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-    (7, 1, 0, "none", 0, 1, 0, 0, 0, 1, 0, 0, -12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-    (9, 0, 1, "none", 0, 0, 0, 0, 0, 0, 1, 0, -15, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-    (7, 0, 0, "chaos_le5", 0, 0, 0, 1, 0, 0, 0, 6, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-    (7, 0, 0, "none", 0, 0, 0, 0, 0, 0, 0, 15, 26, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-    (12, 0, 0, "none", 0, 0, 0, 0, 0, 0, 1, 0, 20, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-    (20, 1, 0, "none", 0, 1, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1),
-    (23, 0, 0, "none", 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1),
-    (24, 0, 0, "none", 0, 0, 0, 0, 0, 0, 0, 15, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1),
-    # C53-C60 复合 (8)
-    (10, 0, 0, "none", 0, 0, 0, 0, 0, 0, 0, 25, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-    (9, 0, 0, "none", 0, 0, 0, 0, 0, 0, 0, 10, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0),
-    (10, 0, 0, "none", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 1, 0, 0, 0, 1, 1, 0),
-    (12, 0, 0, "none", 1, 0, 0, 0, 0, 0, 0, 18, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-    (11, 0, 0, "none", 1, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0),
-    (8, 0, 0, "none", 2, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-    (7, 0, 0, "none", 0, 0, 0, 0, 0, 0, 0, 15, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0),
-    (10, 1, 0, "none", 0, 0, 0, 0, 0, 0, 1, 8, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-]
-
-
-def can_play_card(c, p, route, chaos, auth):
-    req = c[3]
-    if req == "none":
+def check_card_req(c: Dict[str, Any], p: Dict[str, Any], tracks: Dict[str, int], seat_owners: Dict[str, Set[int]], p_idx: int) -> bool:
+    req = c.get("requirements") or {}
+    if not req:
         return True
-    if req == "auth2":
-        return auth >= 2
-    if req == "auth3":
-        return auth >= 3
-    if req == "truth3":
-        return p["truth_tags"] >= 3
-    if req == "truth4":
-        return p["truth_tags"] >= 4
-    if req == "truth5":
-        return p["truth_tags"] >= 5
-    if req == "truth6":
-        return p["truth_tags"] >= 6
-    if req == "truth7":
-        return p["truth_tags"] >= 7
-    if req == "chaos3":
-        return chaos >= 3
-    if req == "chaos5":
-        return chaos >= 5
-    if req == "chaos_le4":
-        return chaos <= 4
-    if req == "chaos_le5":
-        return chaos <= 5
-    if req == "haz6":
-        return p["hazard"] >= 6
-    if req == "fre1":
-        return p["freedom"] >= 1
-    if req == "seat1":
-        return p["seats"] >= 1
-    if req == "san70":
-        return p["sanity"] >= 70
-    if req == "san85":
-        return p["sanity"] >= 85
-    if req == "san20":
-        return p["sanity"] >= 20
-    if req == "san15":
-        return p["sanity"] >= 15
+    if "minTruth" in req and p["tags"]["truth"] < req["minTruth"]:
+        return False
+    if "minAuthority" in req and tracks["authority"] < req["minAuthority"]:
+        return False
+    if "minChaos" in req and tracks["chaos"] < req["minChaos"]:
+        return False
+    if "maxChaos" in req and tracks["chaos"] > req["maxChaos"]:
+        return False
+    if "minRoute" in req and tracks["route"] < req["minRoute"]:
+        return False
+    if "minSanity" in req and p["sanity"] < req["minSanity"]:
+        return False
+    if "minBond" in req and p["bond"] < req["minBond"]:
+        return False
+    if ("minHazard" in req and p["res"]["hazard"] < req["minHazard"]) or ("minHazardStock" in req and p["res"]["hazard"] < req["minHazardStock"]):
+        return False
+    if "minAttribute" in req:
+        ma = req["minAttribute"]
+        if p["attr"][ma["key"]] < ma["value"]:
+            return False
+    if "minFreedomAttr" in req and p["attr"]["freedom"] < req["minFreedomAttr"]:
+        return False
+    if "minPersonRelations" in req:
+        person_cnt = sum(1 for k, v in PANELS.items() if v["cat"] == "person" and p_idx in seat_owners[k])
+        if person_cnt < req["minPersonRelations"]:
+            return False
+    if req.get("hasPersonRelation"):
+        person_cnt = sum(1 for k, v in PANELS.items() if v["cat"] == "person" and p_idx in seat_owners[k])
+        if person_cnt < 1:
+            return False
+    if "minTag" in req:
+        mt = req["minTag"]
+        if p["tags"][mt["tag"]] < mt["count"]:
+            return False
+    if "or" in req:
+        ok_any = False
+        for cond in req["or"]:
+            if "hasPlaceSeat" in cond and p_idx in seat_owners.get(cond["hasPlaceSeat"], set()):
+                ok_any = True
+            if "minTag" in cond and p["tags"][cond["minTag"]["tag"]] >= cond["minTag"]["count"]:
+                ok_any = True
+        if not ok_any:
+            return False
+    if "familiarWithPanelOrMinTag" in req:
+        fw = req["familiarWithPanelOrMinTag"]
+        if p_idx not in seat_owners.get(fw["panelId"], set()) and p["tags"][fw["tag"]] < fw["count"]:
+            return False
+    # 检查即时负面代价是否够付
+    imm = c.get("immediateEffect") or {}
+    if imm.get("sanitySpend", 0) > p["sanity"]:
+        return False
+    if (imm.get("attributes") or {}).get("freedom", 0) < 0 and p["attr"]["freedom"] < -(imm["attributes"]["freedom"]):
+        return False
+    if (imm.get("attributes") or {}).get("physique", 0) < 0 and p["attr"]["physique"] + imm["attributes"]["physique"] < -5:
+        return False
+    for rk, rv in (imm.get("resourcesSpend") or {}).items():
+        if p["res"][rk] < rv:
+            return False
     return True
 
 
-def card_priority(c, arch, day):
-    # 按流派评估候选牌优先级
-    score = 0.0
-    if day <= 4:
-        score += (c[4] * 4 + c[5] * 6 + c[6] * 8 + c[7] * 7 + c[8] * 9 + c[9] * 6)
-    else:
-        score += (c[23] * 5 + c[25] * 14 + c[20] * 10 + c[21] * 8 + c[22] * 10)
-    if arch == "rush":
-        score += (c[8] * 8 + c[9] * 8 + c[17] * 3 + c[18] * 3 + c[20] * 12 + c[21] * 12 + c[22] * 12)
-        if c[12] < 0 and day <= 4:
-            score += 6  # 快攻前中期乐意打妥协牌抢节奏
-    elif arch == "engine":
-        score += (c[24] * 10 + c[25] * 16 + (c[12] * 0.5 if c[12] > 0 else -10) + c[19] * 4)
-    else:
-        score += (c[6] * 5 + c[22] * 8 + c[23] * 4 + (c[12] * 0.3 if c[12] > 0 else 0))
-    return score
+def calc_effective_cost(c: Dict[str, Any], p: Dict[str, Any]) -> int:
+    disc = p["global_disc"]
+    ctags = c.get("tags") or []
+    for t in ctags:
+        disc += p["tag_disc"].get(t, 0)
+    for group_tags, amt in p["any_tag_disc"]:
+        if any(t in ctags for t in group_tags):
+            disc += amt
+    return max(0, c["cost"] - disc)
 
 
-def simulate_pvp_game(archetype_p1: str, archetype_p2: str, rng: random.Random) -> Dict:
-    """基于真实 60 张牌库洗牌轮抽与 28 格全局三进度条的 1v1 对局模拟"""
-    deck = list(range(len(REAL_DECK_60))) * 2  # 双人局基础+记忆扩展约 120 张牌池厚度
+def can_afford_card(c: Dict[str, Any], p: Dict[str, Any]) -> Optional[Tuple[int, int, int]]:
+    net_c = calc_effective_cost(c, p)
+    if net_c == 0:
+        return (0, 0, 0)
+    ctags = c.get("tags") or []
+    use_p = 0
+    use_t = 0
+    rem = net_c
+    if "psy" in ctags and p["res"]["psy"] > 0:
+        rate_p = 2 + p["psy_rate_bonus"]
+        # 先尽量不浪费，不够体力时允许溢出1~2点
+        exact_p = min(p["res"]["psy"], rem // rate_p)
+        if p["res"]["stamina"] >= rem - exact_p * rate_p:
+            use_p = exact_p
+        else:
+            use_p = min(p["res"]["psy"], (rem + rate_p - 1) // rate_p)
+        rem = max(0, rem - use_p * rate_p)
+    if "trust" in ctags and p["res"]["trust"] > 0 and rem > 0:
+        rate_t = 3 + p["trust_rate_bonus"]
+        exact_t = min(p["res"]["trust"], rem // rate_t)
+        if p["res"]["stamina"] >= rem - exact_t * rate_t:
+            use_t = exact_t
+        else:
+            use_t = min(p["res"]["trust"], (rem + rate_t - 1) // rate_t)
+        rem = max(0, rem - use_t * rate_t)
+    if p["res"]["stamina"] < rem:
+        return None
+    return (rem, use_p, use_t)
+
+
+def score_card_for_ai(c: Dict[str, Any], p: Dict[str, Any], day: int, max_day_est: int = 9, is_solo: bool = False, tracks: Optional[Dict[str, int]] = None) -> float:
+    rem_nights = max(0.5, max_day_est - day)
+    imm = c.get("immediateEffect") or {}
+    pas = c.get("passive") or {}
+    vp = c.get("vp") or {}
+    ctags = c.get("tags") or []
+    val = 0.0
+    for ak, dv in (imm.get("attributes") or {}).items():
+        u = {"physique": 1.05, "compute": 1.65, "charm": 2.5, "freedom": 1.95, "perception": 2.45, "scheme": 1.75}[ak]
+        if is_solo and ak in ("perception", "scheme", "freedom"):
+            u *= 1.25
+        val += dv * u * rem_nights
+    for rk, rv in (imm.get("resourcesGain") or {}).items():
+        w = VAL[rk] * (1.25 if (is_solo and rk in ("clue", "hazard", "opp")) else 1.0)
+        val += rv * w
+    val += (imm.get("expValue") or 0) * (rem_nights + 5.0)
+    val += (imm.get("drawCards") or 0) * (3.8 if len(p["hand"]) <= 5 else 2.2)
+    auth_bonus = 10.5 if is_solo else 7.0
+    chaos_bonus = 8.0 if is_solo else 5.5
+    route_bonus = 11.0 if is_solo else 8.5
+    if tracks:
+        if tracks["authority"] >= 7:
+            auth_bonus = 0.0
+        if tracks["chaos"] >= 9:
+            chaos_bonus = 0.0
+        if tracks["route"] >= 12:
+            route_bonus = 2.0
+    val += (imm.get("advanceAuthority") or 0) * (rem_nights + auth_bonus)
+    val += (imm.get("advanceChaos") or 0) * (rem_nights + chaos_bonus)
+    val += ((imm.get("lightMapNodes") or 0) + (imm.get("lightOuterMapNodes") or 0)) * (rem_nights + route_bonus)
+    val += (imm.get("sanityGain") or 0) * (0.60 if p["sanity"] < 50 else 0.25)
+    val -= (imm.get("sanitySpend") or 0) * (0.25 if p["role_id"] == "R03" else 0.42)
+    if c["type"] == "blue":
+        val += rem_nights * 2.5
+        if pas.get("psyRateBonus") and (p["attr"]["compute"] >= 1 or p["role_id"] in ("R02", "R04")):
+            val += 6.0
+        if pas.get("trustRateBonus") and (p["attr"]["charm"] >= 1 or p["role_id"] == "R05"):
+            val += 6.0
+    # 8 名角色各自的流派协同估值（公平无偏）
+    rid = p["role_id"]
+    if c["type"] != "red" and "truth" in ctags:
+        val += 3.0 if rid == "R01" else 1.8
+    if rid == "R02" and ("psy" in ctags or "bond" in ctags):
+        val += 2.2
+    if rid == "R04" and "psy" in ctags:
+        val += 2.0
+    if rid == "R05" and "trust" in ctags:
+        val += 2.8
+    if rid == "R06" and "scheme" in ctags:
+        val += 2.2
+    if rid == "R07" and "outside" in ctags:
+        val += 3.2
+    if rid == "R08" and ("item" in ctags or "place" in ctags):
+        val += 2.2
+    if vp.get("fixed"):
+        if is_solo and day <= 6:
+            val += vp["fixed"] * 1.5
+        else:
+            val += vp["fixed"] * (3.5 if day <= 3 else 5.2)
+    if vp.get("perBond"):
+        if is_solo and day <= 7:
+            val += 4.0
+        else:
+            val += (20.0 if p["bond"] >= 30 else 8.0) if day >= 4 else 10.0
+    eff_c = calc_effective_cost(c, p)
+    return val - eff_c * 0.85
+
+
+def init_sim_player(role: Dict[str, Any], picked_talents: List[Dict[str, Any]], init_exp: int) -> Dict[str, Any]:
+    p = {
+        "role_id": role["id"],
+        "role_name": role["name"],
+        "role_def": role,
+        "exp": init_exp,
+        "sanity": role["startingSanity"],
+        "bond": GLOBAL_CONST["initial_bond"],
+        "attr": {k: 0 for k in ["physique", "compute", "charm", "freedom", "perception", "scheme"]},
+        "res": {k: 0 for k in ["stamina", "psy", "trust", "opp", "clue", "hazard"]},
+        "tags": collections.Counter(),
+        "hand": [],
+        "in_play_greens": [],
+        "in_play_blues": [],
+        "settled_events": [],
+        "tokens": collections.Counter(),
+        "psy_rate_bonus": 0,
+        "trust_rate_bonus": 0,
+        "global_disc": 0,
+        "tag_disc": collections.Counter(),
+        "any_tag_disc": [],
+        "std_disc": collections.Counter(),
+        "rel_trust_disc": 0,
+        "cursor_bonus": 0,
+        "extra_auto": 0,
+        "trust_talk_sta": 0,
+        "on_san_lost_sta": 0,
+        "on_scheme_haz": 0,
+        "on_truth_clue": 0,
+        "light_node_bonus": None,
+        "night_high_san": [],
+        "play_triggers": [],
+        "talk_token_triggers": [],
+        "cabin_truth_token_cards": [],
+        "lit_nodes": set(),
+        "inner_lit": 0,
+        "map_vp": 0,
+        "ms_vp": 0,
+    }
+    p["res"]["stamina"] = role["startingStamina"]
+    for ak, av in (role.get("startingAttributes") or {}).items():
+        p["attr"][ak] += av
+    for rk, rv in (role.get("startingResources") or {}).items():
+        p["res"][rk] += rv
+    for t in (role.get("tags") or []):
+        p["tags"][t] += 1
+
+    # 注册角色被动
+    rpas = role.get("passive") or {}
+    for tk, tv in (rpas.get("tagDiscounts") or {}).items():
+        p["tag_disc"][tk] += tv
+    if rpas.get("anyTagDiscounts"):
+        for d in rpas["anyTagDiscounts"]:
+            p["any_tag_disc"].append((d["tags"], d["amount"]))
+    if rpas.get("anyOfTagDiscount"):
+        d = rpas["anyOfTagDiscount"]
+        p["any_tag_disc"].append((d["tags"], d.get("discount", 2)))
+    if rpas.get("standardActionDiscounts"):
+        for sk, sv in rpas["standardActionDiscounts"].items():
+            p["std_disc"][sk] += sv
+    if rpas.get("scoutSabotageDiscount"):
+        p["std_disc"]["scout_route"] += rpas["scoutSabotageDiscount"]
+        p["std_disc"]["sabotage"] += rpas["scoutSabotageDiscount"]
+    if rpas.get("buildRelationTrustDiscount") or rpas.get("relationTrustDiscount"):
+        p["rel_trust_disc"] += (rpas.get("buildRelationTrustDiscount") or rpas.get("relationTrustDiscount") or 0)
+    if rpas.get("onSanityLostGainStamina") or rpas.get("onSanityLossStamina"):
+        p["on_san_lost_sta"] += (rpas.get("onSanityLostGainStamina") or rpas.get("onSanityLossStamina") or 0)
+    if rpas.get("onSchemeOrAdvanceChaosGainHazard") or rpas.get("onChaosAdvanceHazard"):
+        p["on_scheme_haz"] += (rpas.get("onSchemeOrAdvanceChaosGainHazard") or rpas.get("onChaosAdvanceHazard") or 0)
+    if rpas.get("onGainBonusTagTrigger") and rpas["onGainBonusTagTrigger"].get("tag") == "truth":
+        p["on_truth_clue"] += rpas["onGainBonusTagTrigger"]["reward"].get("clue", 0)
+    for tr in (rpas.get("onPlayTagTriggers") or []):
+        p["play_triggers"].append((tr["tags"], tr.get("reward") or {}))
+    if rpas.get("onPlayTagTrigger"):
+        tr = rpas["onPlayTagTrigger"]
+        tlist = tr.get("tags") or ([tr["tag"]] if tr.get("tag") else [])
+        p["play_triggers"].append((tlist, tr.get("reward") or {}))
+
+    # 结算两张天赋的基础属性与标志（需版图联动的在开局统一结算）
+    for tal in picked_talents:
+        for t in (tal.get("tags") or []):
+            p["tags"][t] += 1
+            if t == "truth" and p["on_truth_clue"]:
+                p["res"]["clue"] += p["on_truth_clue"]
+        teff = tal.get("effect") or {}
+        for ak, av in (teff.get("attributes") or {}).items():
+            p["attr"][ak] += av
+        for rk, rv in (teff.get("resourcesGain") or {}).items():
+            p["res"][rk] += rv
+        if teff.get("expValue"):
+            p["exp"] += teff["expValue"]
+        if teff.get("sanityGain"):
+            p["sanity"] = min(100, p["sanity"] + teff["sanityGain"])
+        if teff.get("sanitySpend"):
+            p["sanity"] = max(0, p["sanity"] - teff["sanitySpend"])
+            if p["on_san_lost_sta"]:
+                p["res"]["stamina"] += p["on_san_lost_sta"]
+        if teff.get("bondGain"):
+            p["bond"] = min(100, p["bond"] + teff["bondGain"])
+        if teff.get("bondLose"):
+            p["bond"] = max(0, p["bond"] - teff["bondLose"])
+    return p
+
+
+def light_one_adjacent_node(p: Dict[str, Any], p_idx: int, map_owners: Dict[str, int], tracks: Dict[str, int], draw_fn, allow_inner_penalty: bool = True) -> bool:
+    anchor = "anchor_left" if p_idx == 0 else "anchor_right"
+    owned = set(p["lit_nodes"]) | {anchor}
+    cands = []
+    for nid, ndef in MAP_NODES.items():
+        if nid.startswith("anchor_") or nid in map_owners:
+            continue
+        if any(nb in owned for nb in ndef["neighbors"]):
+            ring = ndef["ring"]
+            pen = 0
+            if ring == 2 and tracks["authority"] < GLOBAL_CONST["mid_ring_auth_req"]:
+                pen = GLOBAL_CONST["mid_ring_sanity_cost"]
+            elif ring == 3 and tracks["authority"] < GLOBAL_CONST["core_ring_auth_req"]:
+                pen = GLOBAL_CONST["core_ring_sanity_cost"]
+            if pen > 0 and (not allow_inner_penalty or p["sanity"] < pen + (0 if p["role_id"] == "R03" else 10)):
+                continue
+            # 评分：优先抢中枢与中环高分节点
+            score = ndef["vp"] * 5.5 + (3.0 if ring >= 2 else 1.0) - pen * (0.20 if p["role_id"] == "R03" else 0.42)
+            cands.append((score, nid, ndef, pen))
+    if not cands:
+        return False
+    cands.sort(key=lambda x: x[0], reverse=True)
+    _, nid, ndef, pen = cands[0]
+    if pen > 0:
+        p["sanity"] = max(0, p["sanity"] - pen)
+        if p["on_san_lost_sta"]:
+            p["res"]["stamina"] += p["on_san_lost_sta"]
+    map_owners[nid] = p_idx
+    p["lit_nodes"].add(nid)
+    if ndef["ring"] >= 2:
+        p["inner_lit"] += 1
+    p["map_vp"] += ndef["vp"]
+    if tracks["route"] < GLOBAL_CONST["route_max"]:
+        tracks["route"] += 1
+        p["exp"] += 1
+    # 节点即时奖励
+    rw = ndef["reward"]
+    for rk in ["stamina", "psy", "trust", "clue"]:
+        if rk in rw:
+            p["res"][rk] += rw[rk]
+    if "sanity" in rw:
+        p["sanity"] = min(100, p["sanity"] + rw["sanity"])
+    if "draw" in rw:
+        p["hand"].extend(draw_fn(rw["draw"]))
+    if p["light_node_bonus"]:
+        p["res"]["stamina"] += p["light_node_bonus"][0]
+        if ndef["ring"] >= 2:
+            p["res"]["clue"] += p["light_node_bonus"][1]
+    return True
+
+
+def advance_chaos_step(p: Dict[str, Any], tracks: Dict[str, int], chaos_claimed: Set[int]):
+    if tracks["chaos"] < GLOBAL_CONST["chaos_max"]:
+        tracks["chaos"] += 1
+        p["exp"] += 1
+        if p["on_scheme_haz"]:
+            p["res"]["hazard"] += p["on_scheme_haz"]
+        c_step = tracks["chaos"]
+        if c_step == 3 and 3 not in chaos_claimed:
+            chaos_claimed.add(3)
+            p["res"]["stamina"] += 5
+        elif c_step == 6 and 6 not in chaos_claimed:
+            chaos_claimed.add(6)
+            p["res"]["clue"] += 2
+        elif c_step == 8 and 8 not in chaos_claimed:
+            chaos_claimed.add(8)
+            if tracks["authority"] < GLOBAL_CONST["authority_max"]:
+                tracks["authority"] += 1
+                p["exp"] += 1
+            else:
+                p["res"]["stamina"] += 5
+
+
+def apply_card_play(c: Dict[str, Any], p: Dict[str, Any], p_idx: int, map_owners: Dict[str, int], tracks: Dict[str, int], chaos_claimed: Set[int], draw_fn):
+    ctags = c.get("tags") or []
+    # 触发在场打出标志被动（不含自身）
+    for trig_tags, rw in p["play_triggers"]:
+        if any(t in ctags for t in trig_tags):
+            for rk, rv in rw.items():
+                if rk == "sanity":
+                    p["sanity"] = min(100, p["sanity"] + rv)
+                elif rk == "bond":
+                    p["bond"] = min(100, p["bond"] + rv)
+                else:
+                    p["res"][rk] += rv
+    if "scheme" in ctags and p["on_scheme_haz"]:
+        p["res"]["hazard"] += p["on_scheme_haz"]
+    if "truth" in ctags:
+        for cid in p["cabin_truth_token_cards"]:
+            p["tokens"][cid] += 1
+
+    # 叠放标志
+    if c["type"] == "green":
+        p["in_play_greens"].append(c)
+        for t in ctags:
+            p["tags"][t] += 1
+    elif c["type"] == "blue":
+        p["in_play_blues"].append(c)
+        for t in ctags:
+            p["tags"][t] += 1
+    else:
+        p["settled_events"].append(c)
+
+    # 结算即时效果
+    imm = c.get("immediateEffect") or {}
+    for ak, av in (imm.get("attributes") or {}).items():
+        if ak == "physique":
+            p["attr"][ak] = max(-5, p["attr"][ak] + av)
+        else:
+            p["attr"][ak] = max(0, p["attr"][ak] + av)
+    for rk, rv in (imm.get("resourcesGain") or {}).items():
+        p["res"][rk] += rv
+    for rk, rv in (imm.get("resourcesSpend") or {}).items():
+        p["res"][rk] = max(0, p["res"][rk] - rv)
+    if imm.get("expValue"):
+        p["exp"] += imm["expValue"]
+    if imm.get("sanitySpend"):
+        p["sanity"] = max(0, p["sanity"] - imm["sanitySpend"])
+        if p["on_san_lost_sta"]:
+            p["res"]["stamina"] += p["on_san_lost_sta"]
+    if imm.get("sanityGain"):
+        p["sanity"] = min(100, p["sanity"] + imm["sanityGain"])
+    if imm.get("bondLose"):
+        p["bond"] = max(0, p["bond"] - imm["bondLose"])
+    if imm.get("bondGain"):
+        p["bond"] = min(100, p["bond"] + imm["bondGain"])
+    if imm.get("drawCards"):
+        p["hand"].extend(draw_fn(imm["drawCards"]))
+    if imm.get("peekTopBuyCount") or imm.get("peekTopBuyOrDiscard"):
+        n_peek = imm.get("peekTopBuyCount", 1)
+        peeked = draw_fn(n_peek)
+        for pc in peeked:
+            if p["res"]["stamina"] >= 3 and pc["cost"] <= 14:
+                p["res"]["stamina"] -= 3
+                p["hand"].append(pc)
+    if imm.get("salvageFromDiscard"):
+        p["hand"].extend(draw_fn(1))
+    if imm.get("lookTopPickFree") or imm.get("lookTopPickOne") or imm.get("peekTop2Pick1Free"):
+        p["hand"].extend(draw_fn(1))
+    if imm.get("advanceAuthority") and tracks["authority"] < GLOBAL_CONST["authority_max"]:
+        steps = min(imm["advanceAuthority"], GLOBAL_CONST["authority_max"] - tracks["authority"])
+        tracks["authority"] += steps
+        p["exp"] += steps
+    if imm.get("advanceChaos"):
+        for _ in range(imm["advanceChaos"]):
+            advance_chaos_step(p, tracks, chaos_claimed)
+    if imm.get("lightMapNodes") or imm.get("lightOuterMapNodes"):
+        cnt = (imm.get("lightMapNodes") or 0) + (imm.get("lightOuterMapNodes") or 0)
+        for _ in range(cnt):
+            light_one_adjacent_node(p, p_idx, map_owners, tracks, draw_fn)
+    if imm.get("extraAutonomyLimit"):
+        p["extra_auto"] += imm["extraAutonomyLimit"]
+    if imm.get("addSelfTokens"):
+        p["tokens"][c["id"]] += imm["addSelfTokens"]
+    if imm.get("addAnyItemTokens") and p["in_play_blues"]:
+        for bc in p["in_play_blues"]:
+            if bc.get("hasItemTokens"):
+                p["tokens"][bc["id"]] += imm["addAnyItemTokens"]
+                break
+
+    # 注册蓝牌常驻被动
+    if c["type"] == "blue":
+        pas = c.get("passive") or {}
+        if pas.get("psyRateBonus"):
+            p["psy_rate_bonus"] += pas["psyRateBonus"]
+        if pas.get("trustRateBonus"):
+            p["trust_rate_bonus"] += pas["trustRateBonus"]
+        if pas.get("globalCardDiscount"):
+            p["global_disc"] += pas["globalCardDiscount"]
+        for tk, tv in (pas.get("tagDiscounts") or {}).items():
+            p["tag_disc"][tk] += tv
+        if pas.get("anyOfTagDiscount"):
+            d = pas["anyOfTagDiscount"]
+            p["any_tag_disc"].append((d["tags"], d.get("discount", 2)))
+        for d in (pas.get("anyTagDiscounts") or []):
+            p["any_tag_disc"].append((d["tags"], d["amount"]))
+        if pas.get("autonomyCursorBonus") or pas.get("autonomyTrackOffset"):
+            p["cursor_bonus"] += (pas.get("autonomyCursorBonus") or pas.get("autonomyTrackOffset") or 1)
+        if pas.get("extraAutonomyLimit"):
+            p["extra_auto"] += pas["extraAutonomyLimit"]
+        if pas.get("onTrustTalkReward"):
+            p["trust_talk_sta"] += pas["onTrustTalkReward"].get("stamina", 0)
+        if pas.get("onLightMapNodeReward") or pas.get("onLightMapNode"):
+            sp = pas.get("onLightMapNodeReward") or pas.get("onLightMapNode")
+            p["light_node_bonus"] = (sp.get("stamina") or sp.get("staminaGain") or 0, sp.get("innerRingExtraClue") or sp.get("innerRingClueGain") or 0)
+        if pas.get("nightIfMinSanity") or pas.get("nightHighSanityBonus"):
+            p["night_high_san"].append(pas.get("nightIfMinSanity") or pas.get("nightHighSanityBonus"))
+        if pas.get("onPlayOtherAnyOfTagsChoose"):
+            ch = pas["onPlayOtherAnyOfTagsChoose"]
+            p["play_triggers"].append((ch["tags"], {"psy": 1}))
+        if pas.get("onPlayTagTrigger"):
+            tr = pas["onPlayTagTrigger"]
+            tlist = tr.get("tags") or ([tr["tag"]] if tr.get("tag") else [])
+            if tr.get("reward"):
+                p["play_triggers"].append((tlist, tr["reward"]))
+        for tr in (pas.get("onPlayTagTriggers") or []):
+            if tr.get("reward"):
+                p["play_triggers"].append((tr["tags"], tr["reward"]))
+        if pas.get("onTalkPanelsAddToken") or pas.get("addSelfTokenOnVisitPanels"):
+            sp = pas.get("onTalkPanelsAddToken") or pas.get("addSelfTokenOnVisitPanels")
+            p["talk_token_triggers"].append((c["id"], set(sp.get("panels") or sp.get("panelIds") or []), sp.get("amount", 1)))
+        if pas.get("onVisitCabinOrPlayTruthAddToken"):
+            p["cabin_truth_token_cards"].append(c["id"])
+
+
+def calc_final_cards_vp(p: Dict[str, Any]) -> int:
+    vp_sum = 0
+    all_played = p["in_play_greens"] + p["in_play_blues"] + p["settled_events"]
+    for c in all_played:
+        vp = c.get("vp") or {}
+        c_vp = vp.get("fixed", 0)
+        if vp.get("perBond"):
+            b_vp = (p["bond"] // vp["perBond"]) * vp.get("multiplier", 1)
+            c_vp += b_vp
+        if vp.get("perSelfToken"):
+            t_vp = (p["tokens"][c["id"]] // vp["perSelfToken"]) * vp.get("multiplier", 1)
+            c_vp += t_vp
+        if vp.get("perTag"):
+            pt = vp["perTag"]
+            c_vp += (p["tags"][pt["tag"]] // max(1, pt.get("per", 1))) * vp.get("multiplier", 1)
+        max_c = vp.get("maxVp") or vp.get("maxTotal")
+        if max_c is not None:
+            c_vp = min(c_vp, max_c)
+        vp_sum += c_vp
+    return vp_sum
+
+
+def simulate_match(mode: str, deck_cards: List[Dict[str, Any]], roles: List[Dict[str, Any]], talents: List[Dict[str, Any]], rng: random.Random, forced_roles: Optional[Tuple[int, int]] = None, solo_init_exp: int = 20) -> Dict[str, Any]:
+    deck = list(deck_cards)
     rng.shuffle(deck)
-    ptr = 0
+    discard_pile: List[Dict[str, Any]] = []
 
-    def draw_n(n):
-        nonlocal ptr
-        if ptr + n > len(deck):
-            rng.shuffle(deck)
-            ptr = 0
-        res = deck[ptr:ptr + n]
-        ptr += n
-        return res
+    def draw_cards_fn(n: int) -> List[Dict[str, Any]]:
+        nonlocal deck, discard_pile
+        out = []
+        for _ in range(n):
+            if not deck:
+                if not discard_pile:
+                    break
+                deck = list(discard_pile)
+                discard_pile = []
+                rng.shuffle(deck)
+            out.append(deck.pop())
+        return out
+
+    n_players = 1 if mode == "solo" else 2
+    if forced_roles and mode == "pvp":
+        chosen_roles = [roles[forced_roles[0]], roles[forced_roles[1]]]
+    else:
+        chosen_roles = rng.sample(roles, n_players)
+
+    tal_pool = list(talents)
+    rng.shuffle(tal_pool)
+
+    tracks = {"route": 0, "chaos": 0, "authority": 0}
+    chaos_claimed: Set[int] = set()
+    map_owners: Dict[str, int] = {}
+    cursors = {k: 1 for k in PANELS}
+    seat_owners: Dict[str, Set[int]] = {k: set() for k in PANELS}
 
     players = []
-    for arch in [archetype_p1, archetype_p2]:
-        cands = draw_n(10)
-        cands.sort(key=lambda idx: card_priority(REAL_DECK_60[idx], arch, 1), reverse=True)
-        buy_n = 5 if arch == "rush" else 6
-        bought = cands[:buy_n]
-        # 角色 + 2张天赋的真实起跑均值
-        players.append({
-            "arch": arch,
-            "exp": 20,
-            "sanity": rng.choice([65, 70, 75, 80]),
-            "bond": 25,
-            "physique": 2 if arch == "balanced" else 1,
-            "compute": 1 if arch == "engine" else 0,
-            "charm": 1 if arch == "balanced" else 0,
-            "freedom": 1,
-            "perception": 1 if arch == "rush" else 0,
-            "scheme": 1 if arch == "rush" else 0,
-            "stamina": 43 + 8 - buy_n * 3,
-            "psy": 2 if arch == "engine" else 1,
-            "trust": 3 if arch == "balanced" else 1,
-            "opp": 1,
-            "clue": 3 if arch == "rush" else 1,
-            "hazard": 3 if arch == "rush" else 1,
-            "hand": bought,
-            "map_vp": 0,
-            "cards_vp": 0,
-            "ms_vp": 0,
-            "truth_tags": 2 if arch == "engine" else 1,
-            "bond_big_cards": 0,
-            "lit_nodes": 0,
-            "seats": 0,
-            "in_play": 0,
-        })
+    for i in range(n_players):
+        t_cands = tal_pool[i * 4:(i + 1) * 4]
+        picked_t = t_cands[:2]
+        init_e = solo_init_exp if mode == "solo" else GLOBAL_CONST["initial_exp_value"]
+        p = init_sim_player(chosen_roles[i], picked_t, init_e)
+        # 处理天赋版图与抽牌效果
+        for tal in picked_t:
+            teff = tal.get("effect") or {}
+            if teff.get("drawCards"):
+                p["hand"].extend(draw_cards_fn(teff["drawCards"]))
+            if teff.get("advanceAuthority") and tracks["authority"] < 7:
+                tracks["authority"] += 1
+                p["exp"] += 1
+            if teff.get("lightOuterMapNodes") or teff.get("lightMapNodes"):
+                light_one_adjacent_node(p, i, map_owners, tracks, draw_cards_fn, allow_inner_penalty=False)
+            if teff.get("freeRelationCategory") == "person_except_ye" or tal["id"] == "T11":
+                for pk in ["yangdai", "nurse", "liulan"]:
+                    if len(seat_owners[pk]) < PANELS[pk]["max_seats"]:
+                        seat_owners[pk].add(i)
+                        if pk == "yangdai":
+                            p["attr"]["charm"] += 1
+                        elif pk == "nurse":
+                            p["attr"]["physique"] += 2
+                        else:
+                            p["attr"]["scheme"] += 1
+                        break
+            if teff.get("freeRelationCategory") == "place" or tal["id"] == "T12":
+                seat_owners["sky_tree"].add(i)
+                p["attr"]["freedom"] += 1
 
-    route, chaos, auth = 0, 0, 0
-    chaos_claimed = set()
-    cursors = {"护士": 1, "岸本": 1, "杨代": 1, "刘岚": 1, "叶老师": 1, "天空之树": 1, "荒废木屋": 1}
-    seat_owners = {k: set() for k in cursors}
-    ms_left = 3
-    awards_open = 0
+        # 开局 10 张候选牌择优购买（全角色统一公平选牌策略）
+        is_solo_flag = (mode == "solo")
+        cands_10 = draw_cards_fn(10)
+        cands_10.sort(key=lambda c: score_card_for_ai(c, p, 1, 10 if is_solo_flag else 9, is_solo_flag, tracks), reverse=True)
+        max_buy = min(5, (p["res"]["stamina"] - 14) // 3)
+        max_buy = max(3, max_buy)
+        for idx_c, c in enumerate(cands_10):
+            if idx_c < max_buy and p["res"]["stamina"] >= 3 and score_card_for_ai(c, p, 1, 10 if is_solo_flag else 9, is_solo_flag, tracks) > 0:
+                p["res"]["stamina"] -= 3
+                p["hand"].append(c)
+            else:
+                discard_pile.append(c)
+        players.append(p)
 
-    for day in range(1, 16):
-        first_p = (day - 1) % 2
-        order = [first_p, 1 - first_p]
+    ms_claimed = 0
+    awards_funded: List[str] = []
+    yangdai_loop_detected = 0
+    madness_deadlock_detected = 0
+    max_days = GLOBAL_CONST["solo_max_days"] if mode == "solo" else 15
+
+    for day in range(1, max_days + 1):
+        first_p = 0 if mode == "solo" else ((day - 1) % 2)
+        order = [0] if mode == "solo" else [first_p, 1 - first_p]
+        is_solo_flag = (mode == "solo")
 
         if day >= 2:
             for p in players:
-                m_cands = draw_n(4)
-                m_cands.sort(key=lambda idx: card_priority(REAL_DECK_60[idx], p["arch"], day), reverse=True)
-                want = 3 if (p["arch"] == "engine" and day <= 6) else (2 if day <= 7 else 1)
-                buy = min(want, p["stamina"] // 3, len(m_cands))
-                p["stamina"] -= buy * 3
-                p["hand"].extend(m_cands[:buy])
-
-        visited_today = set()
-        for p_idx in order:
-            p = players[p_idx]
-            # 1. 外围自主行动（每日限 1 次）
-            if p["opp"] >= 1 and p["sanity"] > 0:
-                best_panel = None
-                if p["sanity"] < 35 and "天空之树" not in visited_today:
-                    best_panel = "天空之树"
-                elif p["arch"] == "rush" and "刘岚" not in visited_today and cursors["刘岚"] >= 2 and chaos < 9:
-                    best_panel = "刘岚"
-                elif p["arch"] == "engine" and "叶老师" not in visited_today and cursors["叶老师"] >= 2:
-                    best_panel = "叶老师"
-                elif "护士" not in visited_today and cursors["护士"] >= 2:
-                    best_panel = "护士"
+                m_cands = draw_cards_fn(4)
+                m_cands.sort(key=lambda c: score_card_for_ai(c, p, day, 10 if is_solo_flag else 9, is_solo_flag, tracks), reverse=True)
+                if is_solo_flag:
+                    want = 2 if day <= 5 else (1 if day <= 8 else 0)
                 else:
-                    avail = [k for k in cursors if k not in visited_today]
-                    if avail:
-                        best_panel = max(avail, key=lambda k: cursors[k])
+                    want = 3 if day <= 5 else (2 if day <= 7 else 1)
+                bought_n = 0
+                for c in m_cands:
+                    sc = score_card_for_ai(c, p, day, 10 if is_solo_flag else 9, is_solo_flag, tracks)
+                    min_sc = 2.5 if (is_solo_flag and day >= 6) else 0.5
+                    if bought_n < want and len(p["hand"]) < 7 and p["res"]["stamina"] >= 9 and sc > min_sc:
+                        p["res"]["stamina"] -= 3
+                        p["hand"].append(c)
+                        bought_n += 1
+                    else:
+                        discard_pile.append(c)
 
-                if best_panel:
-                    visited_today.add(best_panel)
-                    p["opp"] -= 1
-                    c_idx = cursors[best_panel]
-                    if best_panel == "护士":
-                        p["stamina"] += PANELS["护士"]["track"][c_idx]
-                    elif best_panel == "岸本":
-                        p["psy"] += PANELS["岸本"]["track"][c_idx]
-                    elif best_panel == "杨代":
-                        p["trust"] += PANELS["杨代"]["track"][c_idx]
-                    elif best_panel == "刘岚":
-                        p["hazard"] += PANELS["刘岚"]["track"][c_idx]
-                    elif best_panel == "叶老师":
-                        p["hand"].extend(draw_n(PANELS["叶老师"]["track"][c_idx]))
-                    elif best_panel == "天空之树":
-                        p["sanity"] = min(100, p["sanity"] + PANELS["天空之树"]["track"][c_idx])
-                    elif best_panel == "荒废木屋":
-                        p["hand"].extend(draw_n(1))
-                    for owner_i in seat_owners[best_panel]:
-                        op = players[owner_i]
-                        if best_panel == "护士":
-                            op["stamina"] += 2
-                        elif best_panel == "岸本":
-                            op["psy"] += 1
-                        elif best_panel == "杨代":
-                            op["trust"] += 1
-                        elif best_panel == "刘岚":
-                            op["hazard"] += 1
-                        elif best_panel == "天空之树":
-                            op["sanity"] = min(100, op["sanity"] + 4)
-                    cursors[best_panel] = len(seat_owners[best_panel])
+        visited_panels: Set[str] = set()
+        auto_used = [0] * n_players
+        role_used = [False] * n_players
+        blues_used: List[Set[str]] = [set() for _ in range(n_players)]
+        passed = [False] * n_players
 
-            # 2. 打好关系或熟悉环境
-            if day <= 6 and p["sanity"] > 0:
-                if p["trust"] >= 6 and p_idx not in seat_owners["叶老师"] and auth < 7:
-                    p["trust"] -= 6
-                    seat_owners["叶老师"].add(p_idx)
-                    p["seats"] += 1
-                    auth += 1
-                    p["exp"] += 1
-                elif p["trust"] >= 5 and p_idx not in seat_owners["杨代"] and day <= 4:
-                    p["trust"] -= 5
-                    seat_owners["杨代"].add(p_idx)
-                    p["seats"] += 1
-                    p["charm"] += 1
-                elif p["trust"] >= 4 and p_idx not in seat_owners["刘岚"] and p["arch"] == "rush":
-                    p["trust"] -= 4
-                    seat_owners["刘岚"].add(p_idx)
-                    p["seats"] += 1
-                    p["scheme"] += 1
-                elif p["trust"] >= 4 and p_idx not in seat_owners["护士"]:
-                    p["trust"] -= 4
-                    seat_owners["护士"].add(p_idx)
-                    p["seats"] += 1
-                    p["physique"] += 2
-                elif p["clue"] >= 4 and p_idx not in seat_owners["荒废木屋"] and p["arch"] == "engine":
-                    p["clue"] -= 4
-                    seat_owners["荒废木屋"].add(p_idx)
-                    p["seats"] += 1
-                    p["truth_tags"] += 1
-
-            # 3. 从真实手牌中择优打出卡牌
-            p["hand"].sort(key=lambda idx: card_priority(REAL_DECK_60[idx], p["arch"], day), reverse=True)
-            played_cnt = 0
-            new_hand = []
-            for c_idx in p["hand"]:
-                c = REAL_DECK_60[c_idx]
-                if played_cnt >= 3 or p["sanity"] == 0 or not can_play_card(c, p, route, chaos, auth):
-                    new_hand.append(c_idx)
+        # 严格执行日间交替「满 2 动保留行动权，只做 1 动直接结束今日」
+        safety_loops = 0
+        while not all(passed) and safety_loops < 30:
+            safety_loops += 1
+            for p_idx in order:
+                if passed[p_idx]:
                     continue
-                if p["arch"] == "engine" and c[12] < 0 and p["bond"] > 0:
-                    new_hand.append(c_idx)
-                    continue
-                disc = 2 if p["truth_tags"] >= 6 else 0
-                net_cost = max(0, c[0] - disc)
-                use_p = min(p["psy"], (net_cost + 1) // 2) if c[1] else 0
-                rem_c = max(0, net_cost - use_p * 2)
-                use_t = min(p["trust"], (rem_c + 2) // 3) if c[2] else 0
-                rem_c = max(0, rem_c - use_t * 3)
-                if p["stamina"] < rem_c or (c[18] < 0 and p["hazard"] < -c[18]):
-                    new_hand.append(c_idx)
-                    continue
-
-                p["psy"] -= use_p
-                p["trust"] -= use_t
-                p["stamina"] -= rem_c
-                played_cnt += 1
-                p["in_play"] += 1
-
-                p["physique"] = max(-5, p["physique"] + c[4])
-                p["compute"] += c[5]
-                p["charm"] += c[6]
-                p["freedom"] = max(0, p["freedom"] + c[7])
-                p["perception"] += c[8]
-                p["scheme"] += c[9]
-                p["exp"] += c[10]
-                p["sanity"] = max(0, min(100, p["sanity"] + c[11]))
-                p["bond"] = max(0, min(100, p["bond"] + c[12]))
-                p["stamina"] += c[13]
-                p["psy"] += c[14]
-                p["trust"] += c[15]
-                p["opp"] += c[16]
-                p["clue"] += c[17]
-                p["hazard"] += c[18]
-                if c[19] > 0:
-                    new_hand.extend(draw_n(c[19]))
-                if c[20] > 0 and route < 12:
-                    route += 1
-                    p["exp"] += 1
-                    p["lit_nodes"] += 1
-                    p["map_vp"] += (0 if route <= 6 else (1 if route <= 10 else 3))
-                if c[21] > 0 and chaos < 9:
-                    chaos += 1
-                    p["exp"] += 1
-                    if chaos == 8 and 8 not in chaos_claimed:
-                        chaos_claimed.add(8)
-                        if auth < 7:
-                            auth += 1
-                            p["exp"] += 1
-                if c[22] > 0 and auth < 7:
-                    auth += 1
-                    p["exp"] += 1
-                p["cards_vp"] += c[23]
-                p["truth_tags"] += c[24]
-                p["bond_big_cards"] += c[25]
-            p["hand"] = new_hand
-
-            # 4. 消耗线索与隐患推进进度条
-            while p["clue"] >= 4 and route < 12 and p["sanity"] > 0:
-                if p["arch"] == "engine" and chaos + auth >= 14 and p["bond_big_cards"] > 0 and p["bond"] < 70:
-                    break
-                need_s = 0
-                vp_g = 0
-                if route < 6:
-                    vp_g = 0
-                    p["stamina"] += 2
-                elif route < 10:
-                    if auth < 3:
-                        if p["sanity"] < 28:
+                p = players[p_idx]
+                acts_this_turn = 0
+                for _slot in range(2):
+                    did_act = False
+                    # 疯狂状态自救检测
+                    if p["sanity"] == 0:
+                        if p["res"]["stamina"] >= GLOBAL_CONST["std_meditate_cost"]:
+                            p["res"]["stamina"] -= GLOBAL_CONST["std_meditate_cost"]
+                            p["sanity"] += GLOBAL_CONST["std_meditate_sanity"]
+                            did_act = True
+                        else:
+                            # 当日无力冥想则结束今日，检查次日是否仍卡死
                             break
-                        need_s = 12
-                    vp_g = 1
-                else:
-                    if auth < 5:
-                        if p["sanity"] < 38:
-                            break
-                        need_s = 24
-                    vp_g = 3
-                p["clue"] -= 4
-                p["sanity"] -= need_s
-                route += 1
-                p["exp"] += 1
-                p["map_vp"] += vp_g
-                p["lit_nodes"] += 1
+                    else:
+                        # 动作优先级 1：抢高收益外围自主行动
+                        auto_lim = GLOBAL_CONST["daily_autonomy_limit"] + p["extra_auto"]
+                        if auto_used[p_idx] < auto_lim:
+                            best_pk = None
+                            use_trust_talk = False
+                            best_val = 3.2
+                            for pk, pdef in PANELS.items():
+                                if pk in visited_panels:
+                                    continue
+                                can_opp = p["res"]["opp"] >= 1
+                                can_tru = (pdef["cat"] == "person" and p_idx in seat_owners[pk] and p["res"]["trust"] >= 3)
+                                if not can_opp and not can_tru:
+                                    continue
+                                eff_cur = min(6, cursors[pk] + p["cursor_bonus"])
+                                t_amt = pdef["track"][eff_cur]
+                                if pk == "sky_tree":
+                                    v = t_amt * (0.65 if p["sanity"] < 45 else 0.22)
+                                elif pk == "wooden_cabin":
+                                    v = 4.2 if discard_pile else 1.5
+                                elif pk == "teacher_ye":
+                                    v = t_amt * 3.8
+                                else:
+                                    v = t_amt * VAL[pdef["unit"]]
+                                if p_idx in seat_owners[pk]:
+                                    v += 1.8
+                                cost_v = 2.0 if can_opp else (7.5 - p["trust_talk_sta"])
+                                if v - cost_v > best_val - 2.0:
+                                    best_val = v
+                                    best_pk = pk
+                                    use_trust_talk = (not can_opp) and can_tru
+                            if best_pk:
+                                visited_panels.add(best_pk)
+                                auto_used[p_idx] += 1
+                                trust_before = p["res"]["trust"]
+                                if use_trust_talk:
+                                    p["res"]["trust"] -= 3
+                                    p["res"]["stamina"] += p["trust_talk_sta"]
+                                else:
+                                    p["res"]["opp"] -= 1
+                                eff_cur = min(6, cursors[best_pk] + p["cursor_bonus"])
+                                t_amt = PANELS[best_pk]["track"][eff_cur]
+                                u_type = PANELS[best_pk]["unit"]
+                                if u_type in ("stamina", "psy", "trust", "hazard"):
+                                    p["res"][u_type] += t_amt
+                                elif u_type == "sanity":
+                                    p["sanity"] = min(100, p["sanity"] + t_amt)
+                                elif u_type == "draw":
+                                    p["hand"].extend(draw_cards_fn(t_amt))
+                                elif u_type == "salvage" and discard_pile:
+                                    k_pick = min(len(discard_pile), t_amt)
+                                    picked_salv = discard_pile[-k_pick:]
+                                    picked_salv.sort(key=lambda c: score_card_for_ai(c, p, day), reverse=True)
+                                    best_c = picked_salv[0]
+                                    discard_pile.remove(best_c)
+                                    p["hand"].append(best_c)
+                                    for cid in p["cabin_truth_token_cards"]:
+                                        p["tokens"][cid] += 1
+                                # 常驻奖励
+                                for owner_i in seat_owners[best_pk]:
+                                    op = players[owner_i]
+                                    if best_pk == "nurse":
+                                        op["res"]["stamina"] += 2
+                                    elif best_pk == "kishimoto":
+                                        op["res"]["psy"] += 1
+                                    elif best_pk == "yangdai":
+                                        op["res"]["trust"] += 1
+                                    elif best_pk == "liulan":
+                                        op["res"]["hazard"] += 1
+                                    elif best_pk == "teacher_ye" and op["hand"]:
+                                        op["hand"].extend(draw_cards_fn(1))
+                                        op["hand"].sort(key=lambda c: score_card_for_ai(c, op, day))
+                                        discard_pile.append(op["hand"].pop(0))
+                                    elif best_pk == "sky_tree":
+                                        op["sanity"] = min(100, op["sanity"] + 4)
+                                    elif best_pk == "wooden_cabin":
+                                        top1 = draw_cards_fn(1)
+                                        if top1:
+                                            if op["res"]["stamina"] >= 3 and score_card_for_ai(top1[0], op, day) > 1.0:
+                                                op["res"]["stamina"] -= 3
+                                                op["hand"].append(top1[0])
+                                            else:
+                                                discard_pile.append(top1[0])
+                                for cid, pset, amt_tok in p["talk_token_triggers"]:
+                                    if best_pk in pset:
+                                        p["tokens"][cid] += amt_tok
+                                if best_pk == "yangdai" and use_trust_talk and cursors["yangdai"] <= len(seat_owners["yangdai"]):
+                                    if p["res"]["trust"] > trust_before:
+                                        yangdai_loop_detected += 1
+                                cursors[best_pk] = len(seat_owners[best_pk])
+                                did_act = True
 
-            while p["hazard"] >= 4 and chaos < 9 and p["sanity"] > 0:
-                if p["arch"] == "engine" and route + auth >= 17 and p["bond"] < 75:
-                    break
-                p["hazard"] -= 4
-                chaos += 1
-                p["exp"] += 1
-                if chaos == 3 and 3 not in chaos_claimed:
-                    chaos_claimed.add(3)
-                    p["stamina"] += 5
-                elif chaos == 6 and 6 not in chaos_claimed:
-                    chaos_claimed.add(6)
-                    p["clue"] += 2
-                elif chaos == 8 and 8 not in chaos_claimed:
-                    chaos_claimed.add(8)
-                    if auth < 7:
-                        auth += 1
-                        p["exp"] += 1
+                        # 动作优先级 2：前中期打好关系或买地图
+                        if not did_act and day <= 6:
+                            for pk in ["teacher_ye", "yangdai", "nurse", "liulan", "kishimoto"]:
+                                if p_idx in seat_owners[pk] or len(seat_owners[pk]) >= PANELS[pk]["max_seats"]:
+                                    continue
+                                req_t = max(1, PANELS[pk]["cost"] - p["rel_trust_disc"])
+                                if pk == "teacher_ye" and tracks["authority"] >= 7:
+                                    continue
+                                if p["res"]["trust"] >= req_t:
+                                    p["res"]["trust"] -= req_t
+                                    seat_owners[pk].add(p_idx)
+                                    if pk == "teacher_ye":
+                                        tracks["authority"] += 1
+                                        p["exp"] += 1
+                                    elif pk == "yangdai":
+                                        p["attr"]["charm"] += 1
+                                    elif pk == "nurse":
+                                        p["attr"]["physique"] += 2
+                                    elif pk == "liulan":
+                                        p["attr"]["scheme"] += 1
+                                    elif pk == "kishimoto":
+                                        p["attr"]["compute"] += 1
+                                    cursors[pk] = max(cursors[pk], len(seat_owners[pk]))
+                                    did_act = True
+                                    break
+                            if not did_act and p["res"]["clue"] >= 4 and day <= 4:
+                                target_pl = "wooden_cabin" if p["role_id"] == "R01" else "sky_tree"
+                                if p_idx not in seat_owners[target_pl] and len(seat_owners[target_pl]) < 2:
+                                    p["res"]["clue"] -= 4
+                                    seat_owners[target_pl].add(p_idx)
+                                    if target_pl == "sky_tree":
+                                        p["attr"]["freedom"] += 1
+                                    else:
+                                        p["tags"]["truth"] += 1
+                                        if p["on_truth_clue"]:
+                                            p["res"]["clue"] += p["on_truth_clue"]
+                                    cursors[target_pl] = max(cursors[target_pl], len(seat_owners[target_pl]))
+                                    did_act = True
 
-            # 5. 宣告里程碑与开启奖项
-            if ms_left > 0 and p["stamina"] >= 8 and (p["lit_nodes"] >= 3 or p["truth_tags"] >= 3 or p["in_play"] >= 6 or p["exp"] >= 26):
-                p["stamina"] -= 8
-                p["ms_vp"] += 4
-                ms_left -= 1
-            if awards_open < 3 and day >= 6 and p["stamina"] >= GLOBAL_CONST["award_costs"][awards_open] + 10:
-                p["stamina"] -= GLOBAL_CONST["award_costs"][awards_open]
-                awards_open += 1
+                        # 动作优先级 3：激活角色主动（动态读取 activeAction / roleAction 异能消耗）与在场蓝牌主动
+                        r_act = p["role_def"].get("activeAction") or p["role_def"].get("roleAction")
+                        r_psy_cost = ((r_act or {}).get("resourcesSpend") or {}).get("psy", 2)
+                        if not did_act and r_act and not role_used[p_idx] and p["res"]["psy"] >= r_psy_cost and (len(p["hand"]) <= 4 or p["res"]["psy"] >= r_psy_cost + 2) and day <= max_days - 1:
+                            p["res"]["psy"] -= r_psy_cost
+                            role_used[p_idx] = True
+                            top2 = draw_cards_fn(2)
+                            if top2:
+                                top2.sort(key=lambda c: score_card_for_ai(c, p, day, 10 if is_solo_flag else 9, is_solo_flag, tracks), reverse=True)
+                                p["hand"].append(top2[0])
+                                for extra_c in top2[1:]:
+                                    discard_pile.append(extra_c)
+                            did_act = True
 
-            # 6. 斩杀冲线阶段执行公共【标准行动】补齐剩余进度条
-            rem_steps = (12 - route) + (9 - chaos) + (7 - auth)
-            allow_std = (p["arch"] == "rush" and rem_steps <= 6 and day >= 7) or (p["arch"] == "balanced" and rem_steps <= 5 and day >= 7) or (rem_steps <= 3 and day >= 8)
-            if allow_std:
-                while p["stamina"] >= 14 and rem_steps > 0:
-                    if auth < 7 and p["stamina"] >= 16:
-                        p["stamina"] -= 16
-                        auth += 1
-                        p["exp"] += 1
-                    elif chaos < 9 and p["stamina"] >= 14:
-                        p["stamina"] -= 14
-                        chaos += 1
-                        p["exp"] += 1
-                        if chaos == 8 and 8 not in chaos_claimed:
-                            chaos_claimed.add(8)
-                            if auth < 7:
-                                auth += 1
+                        if not did_act:
+                            for bc in p["in_play_blues"]:
+                                bid = bc["id"]
+                                if bid in blues_used[p_idx] or not bc.get("blueAction"):
+                                    continue
+                                ba = bc["blueAction"]
+                                if ba.get("spendSelfTokens", 0) > p["tokens"][bid]:
+                                    continue
+                                if ba.get("sanitySpend", 0) >= p["sanity"]:
+                                    continue
+                                can_sp = all(p["res"][rk] >= rv for rk, rv in (ba.get("resourcesSpend") or {}).items())
+                                if not can_sp:
+                                    continue
+                                if ba.get("spendHazardRange"):
+                                    hr = ba["spendHazardRange"]
+                                    if p["res"]["hazard"] < hr["min"] or (tracks["chaos"] < 9 and p["res"]["hazard"] < 6):
+                                        continue
+                                    use_h = min(hr["max"], p["res"]["hazard"])
+                                    p["res"]["hazard"] -= use_h
+                                    p["res"]["stamina"] += use_h * hr.get("staminaPerHazard", 2)
+                                    if use_h >= hr.get("bonusDrawThreshold", 6):
+                                        p["hand"].extend(draw_cards_fn(1))
+                                    blues_used[p_idx].add(bid)
+                                    did_act = True
+                                    break
+                                # 常规蓝牌主动
+                                for rk, rv in (ba.get("resourcesSpend") or {}).items():
+                                    p["res"][rk] -= rv
+                                if ba.get("spendSelfTokens"):
+                                    p["tokens"][bid] -= ba["spendSelfTokens"]
+                                if ba.get("addSelfTokens"):
+                                    p["tokens"][bid] += ba["addSelfTokens"]
+                                if ba.get("sanitySpend"):
+                                    p["sanity"] -= ba["sanitySpend"]
+                                    if p["on_san_lost_sta"]:
+                                        p["res"]["stamina"] += p["on_san_lost_sta"]
+                                if ba.get("sanityGain"):
+                                    p["sanity"] = min(100, p["sanity"] + ba["sanityGain"])
+                                if ba.get("bondGain"):
+                                    p["bond"] = min(100, p["bond"] + ba["bondGain"])
+                                for rk, rv in (ba.get("resourcesGain") or {}).items():
+                                    p["res"][rk] += rv
+                                if ba.get("chooseOneGain"):
+                                    p["res"]["psy"] += 2
+                                if ba.get("drawCards"):
+                                    p["hand"].extend(draw_cards_fn(ba["drawCards"]))
+                                if ba.get("lookTopPickFree") or ba.get("lookTopPickOne"):
+                                    top2 = draw_cards_fn(2)
+                                    if top2:
+                                        top2.sort(key=lambda c: score_card_for_ai(c, p, day), reverse=True)
+                                        p["hand"].append(top2[0])
+                                        for extra_c in top2[1:]:
+                                            discard_pile.append(extra_c)
+                                blues_used[p_idx].add(bid)
+                                did_act = True
+                                break
+
+                        # 动作优先级 4：打出高性价比手牌（单人模式后半程若进度条缺口紧迫，优先保留体力推进进度条而非打纯分牌）
+                        rem_total = (12 - tracks["route"]) + (9 - tracks["chaos"]) + (7 - tracks["authority"])
+                        rem_days_left = max_days - day
+                        solo_urgent = (mode == "solo" and rem_total > rem_days_left * 3 + 2)
+                        if not did_act and p["hand"]:
+                            playable = []
+                            for c in p["hand"]:
+                                if check_card_req(c, p, tracks, seat_owners, p_idx):
+                                    pay = can_afford_card(c, p)
+                                    if pay is not None:
+                                        imm_c = c.get("immediateEffect") or {}
+                                        advances_any = bool(imm_c.get("advanceAuthority") or imm_c.get("advanceChaos") or imm_c.get("lightMapNodes") or imm_c.get("lightOuterMapNodes"))
+                                        if solo_urgent and not advances_any and day >= 6 and pay[0] >= 8:
+                                            continue
+                                        sc = score_card_for_ai(c, p, day, 10 if is_solo_flag else 9, is_solo_flag, tracks)
+                                        if sc > (1.5 if mode == "solo" and day >= 7 else -0.5) or advances_any or (mode == "pvp" and day >= 7 and c.get("vp")):
+                                            playable.append((sc, c, pay))
+                            if playable:
+                                playable.sort(key=lambda x: x[0], reverse=True)
+                                _, best_c, (pay_s, pay_p, pay_t) = playable[0]
+                                p["res"]["stamina"] -= pay_s
+                                p["res"]["psy"] -= pay_p
+                                p["res"]["trust"] -= pay_t
+                                p["hand"].remove(best_c)
+                                apply_card_play(best_c, p, p_idx, map_owners, tracks, chaos_claimed, draw_cards_fn)
+                                did_act = True
+
+                        # 动作优先级 5：消耗线索推路线、消耗隐患推混乱
+                        if not did_act and p["res"]["clue"] >= 4 and tracks["route"] < 12:
+                            if light_one_adjacent_node(p, p_idx, map_owners, tracks, draw_cards_fn):
+                                p["res"]["clue"] -= 4
+                                did_act = True
+                        if not did_act and p["res"]["hazard"] >= 4 and tracks["chaos"] < 9:
+                            p["res"]["hazard"] -= 4
+                            advance_chaos_step(p, tracks, chaos_claimed)
+                            did_act = True
+
+                        # 动作优先级 6：抢里程碑与开启奖项（单人模式仅在越狱进度充裕时才分出体力锁里程碑/开奖项！）
+                        rem_total = (12 - tracks["route"]) + (9 - tracks["chaos"]) + (7 - tracks["authority"])
+                        solo_safe_for_vp = (mode == "pvp") or (rem_total == 0) or (day >= 8 and p["res"]["stamina"] >= rem_total * 16 + 10)
+                        if not did_act and ms_claimed < 3 and p["res"]["stamina"] >= 8 and solo_safe_for_vp:
+                            total_seats = sum(1 for pk in PANELS if p_idx in seat_owners[pk])
+                            in_play_n = len(p["in_play_greens"]) + len(p["in_play_blues"])
+                            sub_stock = p["res"]["psy"] + p["res"]["trust"] + p["res"]["clue"] + p["res"]["hazard"]
+                            if len(p["lit_nodes"]) >= 3 or p["tags"]["truth"] >= 3 or total_seats >= 3 or in_play_n >= 6 or p["bond"] >= 55 or p["sanity"] >= 85 or sub_stock >= 8 or p["exp"] >= 26:
+                                p["res"]["stamina"] -= 8
+                                p["ms_vp"] += 4
+                                ms_claimed += 1
+                                did_act = True
+                        if not did_act and len(awards_funded) < 3 and day >= 6 and solo_safe_for_vp and p["res"]["stamina"] >= GLOBAL_CONST["award_costs"][len(awards_funded)] + 6:
+                            aw_cost = GLOBAL_CONST["award_costs"][len(awards_funded)]
+                            cand_metrics = ["truth", "bond", "events", "attrs", "inner"]
+                            pick_m = cand_metrics[len(awards_funded) % len(cand_metrics)]
+                            p["res"]["stamina"] -= aw_cost
+                            awards_funded.append(pick_m)
+                            did_act = True
+
+                        # 动作优先级 7：公共标准行动推进进度条（单人模式从第4天起富余体力即稳步补短板）
+                        rem_total = (12 - tracks["route"]) + (9 - tracks["chaos"]) + (7 - tracks["authority"])
+                        should_push_std = (mode == "solo" and (day >= 5 or p["res"]["stamina"] >= 20)) or (mode == "pvp" and (rem_total <= 5 or day >= 7 or p["role_id"] == "R03"))
+                        if not did_act and should_push_std and rem_total > 0:
+                            coop_c = GLOBAL_CONST["std_cooperate_cost"]
+                            sab_c = max(1, GLOBAL_CONST["std_sabotage_cost"] - p["std_disc"]["sabotage"])
+                            scout_c = max(1, GLOBAL_CONST["std_scout_cost"] - p["std_disc"]["scout_route"])
+                            # 优先补缺口最大的进度条，且中环/中枢未解锁前优先升权限到3/5避免扣理智!
+                            need_auth_unlock = (tracks["route"] >= 5 and tracks["authority"] < 3) or (tracks["route"] >= 10 and tracks["authority"] < 5)
+                            if (need_auth_unlock or (7 - tracks["authority"]) >= max(12 - tracks["route"], 9 - tracks["chaos"])) and tracks["authority"] < 7 and p["res"]["stamina"] >= coop_c:
+                                p["res"]["stamina"] -= coop_c
+                                tracks["authority"] += 1
                                 p["exp"] += 1
-                    elif route < 12 and p["stamina"] >= 18 and (auth >= 5 or route < 10 or p["sanity"] >= 24):
-                        need_s = 24 if (route >= 10 and auth < 5) else (12 if (route >= 6 and auth < 3) else 0)
-                        if p["sanity"] < need_s:
-                            break
-                        p["stamina"] -= 18
-                        p["sanity"] -= need_s
-                        route += 1
-                        p["exp"] += 1
-                        p["map_vp"] += (3 if route > 10 else (1 if route > 6 else 0))
-                        p["lit_nodes"] += 1
+                                did_act = True
+                            elif tracks["chaos"] < 9 and p["res"]["stamina"] >= sab_c and (9 - tracks["chaos"] >= 12 - tracks["route"] or tracks["chaos"] == 7):
+                                p["res"]["stamina"] -= sab_c
+                                advance_chaos_step(p, tracks, chaos_claimed)
+                                did_act = True
+                            elif tracks["route"] < 12 and p["res"]["stamina"] >= scout_c:
+                                if light_one_adjacent_node(p, p_idx, map_owners, tracks, draw_cards_fn):
+                                    p["res"]["stamina"] -= scout_c
+                                    did_act = True
+                            elif tracks["authority"] < 7 and p["res"]["stamina"] >= coop_c:
+                                p["res"]["stamina"] -= coop_c
+                                tracks["authority"] += 1
+                                p["exp"] += 1
+                                did_act = True
+                            elif tracks["chaos"] < 9 and p["res"]["stamina"] >= sab_c:
+                                p["res"]["stamina"] -= sab_c
+                                advance_chaos_step(p, tracks, chaos_claimed)
+                                did_act = True
+
+                        # 单人前2天若缺自由(0点)且有富余体力，点1次【卖萌】开启外围循环
+                        if not did_act and mode == "solo" and day <= 2 and p["attr"]["freedom"] == 0 and p["res"]["stamina"] >= 15:
+                            p["res"]["stamina"] -= GLOBAL_CONST["std_act_cute_cost"]
+                            p["attr"]["freedom"] += 1
+                            did_act = True
+
+                        # 单人最后两天舍弃无用牌凑钱冲线
+                        if not did_act and mode == "solo" and day >= max_days - 1 and rem_total > 0 and p["hand"]:
+                            p["hand"].sort(key=lambda c: score_card_for_ai(c, p, day, 10, True, tracks))
+                            discard_pile.append(p["hand"].pop(0))
+                            p["res"]["stamina"] += 1
+                            did_act = True
+
+                    if did_act:
+                        acts_this_turn += 1
                     else:
                         break
-                    rem_steps = (12 - route) + (9 - chaos) + (7 - auth)
+                if acts_this_turn < 2:
+                    passed[p_idx] = True
 
-        # 检查三轨是否全满
-        if route >= 12 and chaos >= 9 and auth >= 7:
-            # 结算奖项分（按真相等指标对比）
-            aw_vp = [0, 0]
-            metrics = [
-                (players[0]["truth_tags"], players[1]["truth_tags"]),
-                (players[0]["bond"], players[1]["bond"]),
-                (players[0]["lit_nodes"], players[1]["lit_nodes"]),
-            ]
-            for i in range(awards_open):
-                m0, m1 = metrics[i]
-                if m0 > m1:
-                    aw_vp[0] += 4
-                elif m1 > m0:
-                    aw_vp[1] += 4
-                elif m0 > 0:
-                    aw_vp[0] += 2
-                    aw_vp[1] += 2
+        # 夜间检查是否三轨全满
+        if tracks["route"] >= 12 and tracks["chaos"] >= 9 and tracks["authority"] >= 7:
+            # 结算奖项
+            aw_vp = [0] * n_players
+            for m_name in awards_funded:
+                vals = []
+                for pi, pl in enumerate(players):
+                    if m_name == "truth":
+                        vals.append((pl["tags"]["truth"], 5))
+                    elif m_name == "bond":
+                        vals.append((pl["bond"], 75))
+                    elif m_name == "events":
+                        vals.append((len(pl["settled_events"]), 4))
+                    elif m_name == "attrs":
+                        vals.append((sum(pl["attr"].values()), 10))
+                    else:
+                        vals.append((pl["inner_lit"], 4))
+                if mode == "solo":
+                    if vals[0][0] >= vals[0][1]:
+                        aw_vp[0] += 4
+                else:
+                    v0, v1 = vals[0][0], vals[1][0]
+                    if v0 > v1:
+                        aw_vp[0] += 4
+                    elif v1 > v0:
+                        aw_vp[1] += 4
+                    elif v0 > 0:
+                        aw_vp[0] += 2
+                        aw_vp[1] += 2
 
-            scores = []
-            for i, p in enumerate(players):
-                bond_vp = p["bond_big_cards"] * (p["bond"] // 20)
-                tot = p["exp"] + p["map_vp"] + p["cards_vp"] + bond_vp + p["ms_vp"] + aw_vp[i]
-                scores.append(tot)
+            totals = []
+            parts = []
+            for pi, pl in enumerate(players):
+                cvp = calc_final_cards_vp(pl)
+                pub_vp = pl["ms_vp"] + aw_vp[pi]
+                tot = pl["exp"] + pl["map_vp"] + cvp + pub_vp
+                totals.append(tot)
+                parts.append((pl["exp"], pl["map_vp"], cvp, pub_vp))
             return {
+                "escaped": True,
                 "day": day,
-                "s1": scores[0],
-                "s2": scores[1],
-                "p1_exp": players[0]["exp"],
-                "p1_map": players[0]["map_vp"],
-                "p1_card": players[0]["cards_vp"] + players[0]["bond_big_cards"] * (players[0]["bond"] // 20),
-                "p1_pub": players[0]["ms_vp"] + aw_vp[0],
+                "totals": totals,
+                "parts": parts,
+                "roles": [pl["role_id"] for pl in players],
+                "yangdai_loops": yangdai_loop_detected,
+                "deadlocks": madness_deadlock_detected,
             }
 
-        # 夜间结算
-        for p in players:
-            p["sanity"] = min(100, p["sanity"] + p["opp"] * 1)
-            p["opp"] = 0
-            p["stamina"] += max(0, p["exp"] + p["physique"])
-            p["psy"] += p["compute"]
-            p["trust"] += p["charm"]
-            p["clue"] += p["perception"]
-            p["hazard"] += p["scheme"]
-            p["opp"] = p["freedom"]
-        for k in cursors:
-            if k not in visited_today:
-                cursors[k] = min(6, cursors[k] + 1)
+        # 未完赛则执行夜间三步
+        for pl in players:
+            for ns in pl["night_high_san"]:
+                if pl["sanity"] >= ns.get("minSanity", 80):
+                    pl["res"]["stamina"] += ns.get("staminaGain", 0)
+                    pl["bond"] = min(100, pl["bond"] + ns.get("bondGain", 0))
+            pl["sanity"] = min(100, pl["sanity"] + pl["res"]["opp"] * GLOBAL_CONST["idle_opp_to_sanity_rate"])
+            pl["res"]["opp"] = 0
+            pl["res"]["stamina"] += max(0, pl["exp"] + pl["attr"]["physique"])
+            pl["res"]["psy"] += pl["attr"]["compute"]
+            pl["res"]["trust"] += pl["attr"]["charm"]
+            pl["res"]["clue"] += pl["attr"]["perception"]
+            pl["res"]["hazard"] += pl["attr"]["scheme"]
+            pl["res"]["opp"] = pl["attr"]["freedom"]
+            if pl["sanity"] == 0 and pl["res"]["stamina"] < GLOBAL_CONST["std_meditate_cost"]:
+                madness_deadlock_detected += 1
+        for pk in cursors:
+            if pk not in visited_panels:
+                cursors[pk] = min(6, cursors[pk] + 1)
 
-    return {"day": 15, "s1": 0, "s2": 0, "p1_exp": 0, "p1_map": 0, "p1_card": 0, "p1_pub": 0}
+    return {
+        "escaped": False,
+        "day": max_days,
+        "totals": [0] * n_players,
+        "parts": [(0, 0, 0, 0)] * n_players,
+        "roles": [pl["role_id"] for pl in players],
+        "yangdai_loops": yangdai_loop_detected,
+        "deadlocks": madness_deadlock_detected,
+    }
 
 
-def run_pvp_simulations():
-    print("\n=== [模块 4] 双人对战（1v1 PvP）完赛天数节奏与流派胜率模拟 (N=5,000/组) ===")
-    matchups = [
-        ("balanced", "balanced", "均衡周旋 vs 均衡周旋"),
-        ("rush", "engine", "推条快攻 vs 慢速引擎"),
-        ("rush", "balanced", "推条快攻 vs 均衡周旋"),
-        ("balanced", "engine", "均衡周旋 vs 慢速引擎"),
-    ]
-    for a1, a2, title in matchups:
-        rng = random.Random(998877 + len(a1) * 13 + len(a2))
+def run_three_box_monte_carlo(pool: Dict[str, Any], n_solo: int = 1000, n_pvp: int = 2240):
+    cards = pool["cards"]
+    roles = pool["roles"]
+    talents = pool["talents"]
+
+    has_ext4 = any(c.get("storyEpisode") in {"S2-穹窿", "OLD-忘川", "EX-番外", "DRAFT-旧稿"} for c in cards)
+    if has_ext4:
+        box_configs = [
+            ("base_only", "① 纯基础牌包"),
+            ("base_s1", "② 基础+第一卷前六幕"),
+            ("base_ext4", "③ 基础+四套外传旧稿"),
+            ("full_all", "④ 全开大满贯总池"),
+        ]
+    else:
+        box_configs = [
+            ("base_only", "① 纯基础牌包"),
+            ("base_s1", "② 基础+第一卷前六幕"),
+        ]
+
+    print(f"\n=== [模块 3] 典型牌盒配置下单人模式（PvE 10天限期）蒙特卡洛模拟 (N={n_solo}/组) ===")
+    for b_key, b_title in box_configs:
+        sub_deck = build_deck_subset(cards, b_key)
+        for init_e, diff_label in [(20, "标准档(初始价值20)"), (18, "挑战档(初始价值18)")]:
+            rng = random.Random(20261130 + len(sub_deck) * 17 + init_e)
+            wins = 0
+            vps = []
+            days = []
+            for _ in range(n_solo):
+                res = simulate_match("solo", sub_deck, roles, talents, rng, solo_init_exp=init_e)
+                if res["escaped"]:
+                    wins += 1
+                    vps.append(res["totals"][0])
+                    days.append(res["day"])
+            wr = wins / n_solo * 100
+            if vps:
+                sv = sorted(vps)
+                p10, p50, p90 = sv[int(0.1 * len(sv))], sv[int(0.5 * len(sv))], sv[int(0.9 * len(sv))]
+                print(f"  {b_title}({len(sub_deck):>3}张) | {diff_label} | 通关率: {wr:>5.1f}% | 均通关日: {statistics.mean(days):.2f} | 总分 P10/P50/P90: {p10}/{p50}/{p90}")
+
+    print(f"\n=== [模块 4] 四种典型牌盒配置下双人对战（1v1 PvP）蒙特卡洛与 8 角色极差模拟 (N={n_pvp}/组) ===")
+    all_pairs = [(i, j) for i in range(len(roles)) for j in range(len(roles)) if i != j]  # 8*7=56 种有序先后手角色对
+    loops_per_pair = max(1, n_pvp // len(all_pairs))
+    actual_n = loops_per_pair * len(all_pairs)
+
+    for b_key, b_title in box_configs:
+        sub_deck = build_deck_subset(cards, b_key)
+        rng = random.Random(889900 + len(sub_deck) * 31)
         days = []
         p1_wins = 0
+        p2_wins = 0
         ties = 0
-        s1_list, s2_list = [], []
-        parts = [0, 0, 0, 0]
-        for i in range(5000):
-            # 奇偶局互换起始第1天先手，剥离纯流派胜率；单独统计同流派下Day1先手胜率
-            if a1 == a2:
-                res = simulate_pvp_game(a1, a2, rng)
-            else:
-                if i % 2 == 0:
-                    res = simulate_pvp_game(a1, a2, rng)
+        role_wins = collections.Counter()
+        role_games = collections.Counter()
+        role_scores = collections.defaultdict(list)
+        sum_parts = [0.0, 0.0, 0.0, 0.0]
+        total_loops = 0
+        total_deadlocks = 0
+
+        for _ in range(loops_per_pair):
+            for r1_i, r2_i in all_pairs:
+                res = simulate_match("pvp", sub_deck, roles, talents, rng, forced_roles=(r1_i, r2_i))
+                days.append(res["day"])
+                s0, s1 = res["totals"]
+                r0, r1 = res["roles"]
+                total_loops += res["yangdai_loops"]
+                total_deadlocks += res["deadlocks"]
+
+                role_games[r0] += 1
+                role_games[r1] += 1
+                role_scores[r0].append(s0)
+                role_scores[r1].append(s1)
+
+                if s0 > s1:
+                    p1_wins += 1
+                    role_wins[r0] += 1.0
+                elif s1 > s0:
+                    p2_wins += 1
+                    role_wins[r1] += 1.0
                 else:
-                    r_rev = simulate_pvp_game(a2, a1, rng)
-                    res = {"day": r_rev["day"], "s1": r_rev["s2"], "s2": r_rev["s1"],
-                           "p1_exp": r_rev["p1_exp"], "p1_map": r_rev["p1_map"], "p1_card": r_rev["p1_card"], "p1_pub": r_rev["p1_pub"]}
-            days.append(res["day"])
-            s1_list.append(res["s1"])
-            s2_list.append(res["s2"])
-            if res["s1"] > res["s2"]:
-                p1_wins += 1
-            elif res["s1"] == res["s2"]:
-                ties += 1
-            parts[0] += res["p1_exp"]
-            parts[1] += res["p1_map"]
-            parts[2] += res["p1_card"]
-            parts[3] += res["p1_pub"]
+                    ties += 1
+                    role_wins[r0] += 0.5
+                    role_wins[r1] += 0.5
 
-        in_8_9 = sum(1 for d in days if 8 <= d <= 9) / 5000 * 100
-        in_7_9 = sum(1 for d in days if 7 <= d <= 9) / 5000 * 100
-        w1 = (p1_wins + 0.5 * ties) / 5000 * 100
-        print(f"  {title:<20} | 平均完赛: {statistics.mean(days):.2f}天 (8~9天占 {in_8_9:>4.1f}%, 7~9天占 {in_7_9:>4.1f}%) | P1胜率: {w1:>4.1f}% | 均分: {statistics.mean(s1_list):.1f} : {statistics.mean(s2_list):.1f}")
-        if a1 == "balanced" and a2 == "balanced":
-            tot_p = sum(parts)
-            print(f"    [终局因果力构成占比] 实验价值: {parts[0]/tot_p*100:.1f}% | 地图节点: {parts[1]/tot_p*100:.1f}% | 卡牌得分: {parts[2]/tot_p*100:.1f}% | 里程碑与奖项: {parts[3]/tot_p*100:.1f}%")
+                for pi in range(2):
+                    for k_p in range(4):
+                        sum_parts[k_p] += res["parts"][pi][k_p]
 
+        avg_d = statistics.mean(days)
+        med_d = statistics.median(days)
+        in_8_9 = sum(1 for d in days if 8 <= d <= 9) / actual_n * 100
+        in_7_9 = sum(1 for d in days if 7 <= d <= 9) / actual_n * 100
+        d_dist = collections.Counter(days)
+        p1_wr = p1_wins / actual_n * 100
+        p2_wr = p2_wins / actual_n * 100
+        tie_r = ties / actual_n * 100
 
-# ==============================================================================
-# 模块 5：1:1 闲置【机会】夜间回【理智】铁律下的典型理智收支轨迹
-# ==============================================================================
-def verify_sanity_curves():
-    print("\n=== [模块 5] 1:1 闲置【机会】回【理智】铁律下的 9 天典型理智轨迹验证 ===")
-    # 轨迹 A：常规越权探路型（初始 70，中环越权2次 -24，红牌1张 -15，天空之树1次 +18，外界牌1张 +10，闲置机会累计 +7）
-    traj_a = [70]
-    deltas_a = [
-        (0, +1, "D1 闲置1机会+1"),
-        (-12, +1, "D2 中环越权-12, 闲置+1"),
-        (+10, +0, "D3 外界绿牌+10"),
-        (-12, +1, "D4 中环越权-12, 闲置+1"),
-        (-15, +2, "D5 卖理智红牌-15, 闲置+2"),
-        (+18, +0, "D6 前往天空之树+18"),
-        (0, +1, "D7 闲置1机会+1"),
-        (0, +1, "D8 闲置1机会+1"),
-    ]
-    cur = 70
-    idle_sum = 0
-    active_sum = 0
-    for act_d, idle_d, _ in deltas_a:
-        cur = max(0, min(100, cur + act_d))
-        if act_d > 0:
-            active_sum += act_d
-        before = cur
-        cur = min(100, cur + idle_d)
-        idle_sum += (cur - before)
-        traj_a.append(cur)
-    tot_rec = idle_sum + active_sum
-    print(f"  轨迹A(越权+单张红牌) 逐日理智: {traj_a} | 闲置1:1回复占比: {idle_sum}/{tot_rec} ({idle_sum/tot_rec*100:.1f}%), 天空之树与卡牌占比: {active_sum/tot_rec*100:.1f}%")
+        tot_vp_sum = sum(sum_parts)
+        part_pcts = [x / tot_vp_sum * 100 for x in sum_parts]
+        avg_score = tot_vp_sum / (2 * actual_n)
 
-    # 轨迹 B：极限透支触底疯狂自救型（初始 55 单小喵，连卖血+越权归 0 -> 冥想 +15 + 天空之树常驻/访问）
-    traj_b = [55]
-    steps_b = [
-        (-20, +1),  # D1 强行刺破遗忘 -20, 闲置 +1 -> 36
-        (-12, +0),  # D2 中环越权 -12 -> 24
-        (-24, +1),  # D3 强突中枢 -24 -> 归0触发疯狂! 当晚闲置1机会自动+1脱离疯狂! -> 1
-        (+15, +1),  # D4 冥想+15自救, 闲置+1 -> 17
-        (+22, +0),  # D5 天空之树(下标3+常驻)+22 -> 39
-        (-15, +2),  # D6 红牌爆发-15, 闲置+2 -> 26
-        (+15, +1),  # D7 广场汉堡+15, 闲置+1 -> 42
-        (0, +2),    # D8 闲置+2 -> 44
-    ]
-    cur = 55
-    for act_d, idle_d in steps_b:
-        cur = max(0, min(100, cur + act_d))
-        cur = min(100, cur + idle_d)
-        traj_b.append(cur)
-    print(f"  轨迹B(单小喵极限触0自救) 逐日理智: {traj_b} | D3归0锁死当回合后，夜间1:1保底与D4冥想(+15)无缝解除疯狂")
+        role_wrs = {rid: role_wins[rid] / role_games[rid] * 100 for rid in role_games}
+        role_avgs = {rid: statistics.mean(role_scores[rid]) for rid in role_scores}
+        wr_spread = max(role_wrs.values()) - min(role_wrs.values())
+        sc_spread = max(role_avgs.values()) - min(role_avgs.values())
 
-
-# ==============================================================================
-# 模块 6：【羁绊】三条路线临界天数演算 + 02 单卡表 80 条目全量审计
-# ==============================================================================
-def verify_bond_crossover():
-    print("\n=== [模块 6A] 【羁绊】三条路线在不同完赛天数 D 下的期望总【因果力】临界交叉验证 ===")
-    # 对比三条路线在完赛天数 D = 6, 7, 8, 9, 10 下的总分模型：
-    # 1. 归零速推流：前3天连打4张妥协牌（羁绊25->0，白赚约14点前期体力转化为推条产能），不抓羁绊大牌，专注抢实验价值与地图分
-    # 2. 先归零再叠回冲分流：前3天打4张妥协牌抢14点前期经济，第5天起需逐天打正向羁绊牌（日均+22点羁绊）并花高费拍下2张羁绊终局大牌
-    # 3. 纯正向稳健羁绊流：不打妥协牌（少14点前期经济），从25起步稳步叠至80~100并打出2张羁绊大牌
-    print("  完赛天数 D | 归零速推流总分 | 先归零再叠回流(终局羁绊) | 纯正向高羁绊流(终局羁绊) | 占优路线")
-    for d in [6, 7, 8, 9, 10]:
-        # 归零速推：高早期产出线性转化为推条与节点分
-        vp_rush = 26.0 + 4.8 * d + min(8.0, max(0, (d - 5) * 2.5))
-        # 先归零再叠回：第 4 天末仍为 0，第 5..d 天每天修补约 24 点羁绊，且需花动作拍 2 张 20+ 费大牌
-        repaired_bond = min(100, max(0, (d - 4) * 24))
-        big_cards_played = 1 if d == 6 else 2
-        # 拍高费大牌在 D<=7 时挤占推条经济，D>=8 时早期妥协赚的复利开始释放
-        engine_base = 23.5 + 4.4 * d + (1.8 * (d - 6) if d > 6 else -2.5)
-        vp_dip_recover = engine_base + big_cards_played * (repaired_bond // 20)
-        # 纯正向：无早期 14 体力爆发，基础发育慢半拍，但第 7~8 天羁绊已达 80~100
-        steady_bond = min(100, 25 + max(0, (d - 2) * 14))
-        steady_base = 22.0 + 4.2 * d
-        vp_steady = steady_base + (1 if d <= 6 else 2) * (steady_bond // 20)
-
-        best = max([("归零速推流", vp_rush), ("先归零再叠回流", vp_dip_recover), ("纯正向高羁绊流", vp_steady)], key=lambda x: x[1])[0]
-        print(f"    第 {d:>2} 天 |     {vp_rush:>5.1f}      |      {vp_dip_recover:>5.1f} (羁绊 {repaired_bond:>3})     |      {vp_steady:>5.1f} (羁绊 {steady_bond:>3})     | {best}")
-
-
-def audit_all_02_entries():
-    print("\n=== [模块 6B] 《02_白屋首批角色天赋与核心骨架单卡表》全量净值审计 ===")
-    # 1. 6 张角色（锚点 60.5 体力当量）
-    role_audits = [
-        ("R01", "51号·单小林", 60.5, 46 + 2 * 2.5 + 1.8 + 4.5 * 5.0, "偏高(+24.5%)", "被动每获真相标给2线索(5.0)过高，建议改为给1点【线索】"),
-        ("R02", "52号·单小伊", 60.5, 42 + 7.2 + 0.4 + 1.5 + 5.5 * 2.0, "达标(+2.6%，但有套利漏洞)", "打牌返还2现成体力配合异能抵扣可洗钱套利，须改为费用减少2点"),
-        ("R03", "53号·单小喵", 60.5, 44 + 8.0 + 0.4 - 6.0 + 3.5 * 3.0 + 4.0, "达标(+0.7%)", "数值精准，补充注明同一次行动掉理智最多触发1次返体力"),
-        ("R04", "前代实验体·珂珂", 60.5, 38 + 14.4 - 4.5 + 0.4 + 6.0 * 2.0, "达标(-0.3%)", "数值精准"),
-        ("R05", "17号·诗琪", 60.5, 50 + 0.4 - 2.0 + 2.5 * 2.5 + 4.5 * 2.5, "略高(+9.0%)", "信任牌返1信任度实值2.5~3，建议起始体力由50微调至46"),
-        ("R06", "小丑面具", 60.5, 38 + 14.0 + 0.4 + 1.0 + 7.5 * 1.85, "偏高(+11.2%)", "推混乱返1隐患实为永久3隐患推条，建议起始体力由38调至34"),
-    ]
-    print("  [角色审计] 锚点=60.5:")
-    for cid, name, anchor, est, status, note in role_audits:
-        dev = (est - anchor) / anchor * 100
-        print(f"    {cid} {name:<10} | 估算净值={est:>5.1f} ({dev:>+5.1f}%) | {status} | {note}")
-
-    # 2. 14 张天赋（锚点 21.5 体力当量）
-    talent_audits = [
-        ("T01", "熬过观察期的底子", 3 * 4.5 + 8.0),
-        ("T02", "高频脑波回路", 2 * 7.2 + 4 * 1.65 + 0.4),
-        ("T03", "讨巧的言谈分寸", 1 * 10.5 + 4 * 2.5 + 0.4),
-        ("T04", "换班时的看守空隙", 2 * 8.0 + 6.0 + 0.4),
-        ("T05", "敏锐的声波辨析", 1 * 10.0 + 4 * 2.5 + 0.4),
-        ("T06", "暗藏心底的后手", 2 * 7.0 + 4 * 1.85 + 0.4),
-        ("T07", "阿尔贝区初步修复", 3 * 3.8 + 6.0 + 1.8),
-        ("T08", "带痛闪回的碎影", -10 * 0.4 + 10.0 + 2 * 3.8 + 4.0 + 1.8 + 0.4),
-        ("T09", "隔墙传来的敲击声", 15 * 0.2 + 8.0 + 3.8 + 6.0 + 0.4),
-        ("T10", "温顺样本的优待", -3.5 + 2 * 9.5 + 6.0),
-        ("T11", "重点看护名单", 11.5 + 6.0 + 0.4 + 3.5),
-        ("T12", "旧日花园的印象", 8.0 + 4.0 + 10 * 0.4 + 5.0 + 0.8),
-        ("T13", "内环特许通行牌", 11.5 + 3 * 1.65 + 4.0 + 0.4),
-        ("T14", "熟记于心的送餐路线", 13.5 + 4.5 + 4.0 + 0.4),
-    ]
-    print("  [天赋审计] 锚点=21.5:")
-    for tid, tname, val in talent_audits:
-        dev = (val - 21.5) / 21.5 * 100
-        flag = " [建议微调]" if abs(dev) > 8.5 else ""
-        print(f"    {tid} {tname:<10} | 净值={val:>5.2f} ({dev:>+5.1f}%){flag}")
-
-    # 3. 60 张核心单卡（计算真实总成本 vs 期望净值，筛查偏差超过 ±15% 或机制风险的单卡）
-    # 格式: (编号, 卡名, 牌面费, 额外即时成本, 期望净值(扣除门槛补偿前), 门槛补偿额度, 审计备注)
-    cards_60 = [
-        ("C01", "脑波谐振调幅", 10, 0, 12.5, 0, "全场唯一异能抵扣+1蓝牌，约耗8点异能大赚"),
-        ("C02", "玛茵之脑力场挂载", 12, 0, 7.2 + 5.0 + 8.0, 1.5, "严重超模且令异能叠至1:4反超信任度，须去掉抵扣+1重构"),
-        ("C03", "无声八音盒调谐", 6, 0, 7.2 + 1.65 + 0.8, 0, "正常"),
-        ("C04", "五十顶点最短路", 8, 0, 7.2 + 2 * 1.0 + 2.2, 0, "正常"),
-        ("C05", "逆向脑波解码", 9, 0, 4.0 * (3.8 + 2.5 - 3.3) + 2.2, 2.5, "3真相门槛蓝牌，正常"),
-        ("C06", "力场单点收束", 11, 0, 3.5 * (3.3 + 3.8 - 4.0) + 0.8, 2.5, "3真相门槛卖理智引擎，正常"),
-        ("C07", "人海焦虑筛查", 13, 0, 7.2 + 10.0 + 2.0 + 0.8, 2.0, "权限>=2复合产出，略优但合理"),
-        ("C08", "打落屏蔽装置", 9, 0, 9.8 + 3.3, 0, "正常"),
-        ("C09", "体面人的谈吐", 12, 0, 10.0 + 5.0, 0, "唯一信任抵扣+1蓝牌，正常"),
-        ("C10", "复古钢笔的许诺", 9, 0, 10.5 + 2.5 + 0.4, 0, "正常"),
-        ("C11", "顺水推舟的掌声", 15, 0, 11.5 + 7.0 + 0.8, 1.0, "正常"),
-        ("C12", "病房私下默契", 12, 0, 3.7 + 5.0 * 2.2 + 0.8, 0, "正常"),
-        ("C13", "熟客登门造访", 18, 0, 11.0 + 5.0 + 5.0 + 0.8, 1.5, "机制红线：减1信任度配C12在杨代自循环，须改为交谈返2体力并降至15费"),
-        ("C14", "安全屋权限报备", 12, 0, 11.5 + 2.5 + 0.8, 0, "正常"),
-        ("C15", "三期追加研究金", 21, 0, 10.5 + 9.0 + 4.0 + 5.0 + 0.8, 3.0, "权限>=3高费信任大牌，正常"),
-        ("C16", "特批外勤随行", 12, 0, 11.5 + 2.2 + 3.2, 0, "正常"),
-        ("C17", "走廊弧线测绘", 8, 0, 10.0 + 2.5 + 0.4, 0, "略高(+17%)，但纯体力无抵扣合理，可微调至9费或保持8费基准"),
-        ("C18", "趁乱摸清门禁", 9, 0, 10.0 + 7.5 + 0.8, 3.5, "混乱>=3高回报线索牌，略超模，建议给2点线索或调至11费"),
-        ("C19", "失控工位检索", 11, 0, 10.0 + 3.8 + 5.0 + 2.2, 5.0, "混乱>=5后期爆发，正常"),
-        ("C20", "暗记送餐时刻表", 8, 0, 4.0 * (3.8 + 2.0 - 5.0) + 0.4, 0, "偏弱(-31%)：2线索值5.0换摸1牌+2体力(5.8)日净赚仅0.8，建议打出时额外送1点【线索】或费用降至6"),
-        ("C21", "床底死角的试探", 5, 0, 7.0 + 1.85 + 0.4, 0, "正常"),
-        ("C22", "引而不发的暗雷", 8, 0, 9.8 + 7.0 + 0.4, 4.5, "憋6隐患门槛高回报，正常"),
-        ("C23", "多点故障引爆", 9, 0, 12.5 + 0.8, 0, "隐患溢出出口蓝牌，正常"),
-        ("C24", "乖巧服药的假象", 4, 0, 8.0 + 2.2 + 0.4, 2.5, "带混乱<=4上限锁的前期自由好牌，建议调至5费更稳"),
-        ("C25", "双轨升降甬道", 7, 8.0, 10.0 + 4.5 + 5.0 + 0.8, 1.0, "正常(含-1自由总成本18)"),
-        ("C26", "放风间隙的周旋", 8, 0, 8.0 + 4.5 * 1.1 + 0.4, 0, "略高(+21%)，建议费用由8微调至9"),
-        ("C27", "调虎离山的警报", 7, 0, 5.55 + 2.2 + 5.0, 0, "略高(+27%)，纯体力红牌，建议由7费微调至8~9费"),
-        ("C28", "澄澈的心景推演", 6, 0, 7.2 + 10.0 + 0.8, 4.5, "理智>=70但6费给算力+感知双产能高达18净值！超模，建议费用上调至9"),
-        ("C29", "无懈可击的镇定", 9, 0, 11.5 + 5.0 + 0.8, 3.5, "理智>=70，正常"),
-        ("C30", "碧蓝无垠的海平面", 14, 0, 2.0 + 10.0 + 4.5 * (3.0 + 0.8) + 0.8, 4.5, "严重超模(+49%~+110%)！建议被动改为2体力+3羁绊，终局改为1点因果力"),
-        ("C31", "强行刺破遗忘", 2, 8.0, 7.6 + 4.0, 0, "正常(含20理智成本13)"),
-        ("C32", "水箱中的屏息怒骂", 4, 6.0, 9.8 + 3.3, 0, "正常(含15理智成本13)"),
-        ("C33", "痛楚分担三分之一", 5, 6.0, 3.0 + 5.0 + 1.65 + 5.0, 0, "正常(含15理智成本14)"),
-        ("C34", "电击鞭下的博弈", 3, 10.2, 2.2 + 5.0 + 5.55 + 3.8, 0, "正常(含15理智+1体质成本16.2)"),
-        ("C35", "倒垂的双叉徽记", 5, 0, 5.0 + 1.0 + 1.8, 0, "正常"),
-        ("C36", "阁楼尘封的日记", 8, 0, 2.5 * 3.8 + 2.2, 0, "正常"),
-        ("C37", "顺着边界的追问", 10, 0, 4.0 * 4.2 + 2.2, 3.5, "3真相滤抽核心，略强(+20%)，建议费用调至12"),
-        ("C38", "三层嵌套的秘密", 11, 0, 13.5 + 3.8 + 2.2, 3.0, "3真相推路线，正常"),
-        ("C39", "棋手计划的底牌", 12, 0, 7.2 + 7.0 + 7.6 + 2.2, 5.5, "4真相双属性+摸2，建议费用调至14更稳"),
-        ("C40", "阿尔贝正交映射", 12, 0, 10.0 + 5.5 * 1.8 + 2.2, 5.0, "略高(+22%)且含本牌联动异能过快，建议调至14费且不含本牌自身"),
-        ("C41", "应许之地的旧账", 16, 0, 9.0 + 10.5 + 11.5 + 2.2, 8.0, "5真相重磅产出，建议调至18费"),
-        ("C42", "看穿白屋的裂隙", 16, 0, 10.0 + 8.0 * 2.0 + 1.8, 9.0, "6真相唯一全场减2费核心，正常"),
-        ("C43", "世界的零点", 18, 0, 11.4 + 13.0 + 3.0 + 20.0, 14.0, "7真相终极回报(7标极难凑齐，晚出实验价值按6.5计)，建议费用调至22防双减费白嫖"),
-        ("C44", "冷漠的撇清", 6, 2.6, 9.0 + 3.0 + 0.8, 0, "妥协牌超额收益3.8点，符合3~4点红线"),
-        ("C45", "无选择的橘子糖", 6, 3.1, 7.2 + 7.0 + 0.8, 0, "妥协牌归0后9成本拿15净值(超额6.0偏高)！建议改为7费"),
-        ("C46", "透明房里的双簧", 9, 3.9, 9.5 + 7.5 + 0.8, 0, "妥协牌归0后12成本拿17.8(超额5.8偏高)！建议改为2点信任度"),
-        ("C47", "叫我一声妹妹", 7, 0, 3.0 + 8.0 + 2.4 + 0.8, 2.0, "带混乱<=5上限锁，正常"),
-        ("C48", "一墙之隔的夜聊", 8, 0, 2.0 + 4.5 * (1.6 + 2.0 - 2.2) + 0.4, 0, "偏弱(-20%)：耗1机会换8羁绊+5理智略亏，建议费用由8降至6或每次+10羁绊"),
-        ("C49", "跨越白墙的呼唤", 12, 0, 4.0 + 9.5 + 4.4, 0, "正常"),
-        ("C50", "通晓因果之力", 20, 0, 2.0 + 7.2 + 22.5 + 0.8, 6.0, "羁绊大牌1(按期望90羁绊=4.5分计)，正常"),
-        ("C51", "二者难兼的希望", 22, 0, 2.4 + 13.5 + 22.5 + 0.8, 6.0, "羁绊大牌2，建议费用微调至24更平衡"),
-        ("C52", "无可取代的真实", 24, 0, 3.0 + 6.0 + 27.5 + 2.2, 6.5, "羁绊大牌3(最高6分)，正常"),
-        ("C53", "spp-301 白色药瓶", 7, 0, 4.0 * (4.8 + 2.0) + 0.8, 0, "严重超模(+180%)！7费白拿3~5次(12理智+2体力)，须调至10费、2药片、每次10理智+1体力"),
-        ("C54", "双头荧光调光笔", 9, 0, 5.0 * (3.0 + 1.6) + 0.8, 0, "严重超模(+98%)！每日0成本产涂鸦+4理智，须改主动耗1机会且每枚换2体力"),
-        ("C55", "木屋的树状吊坠", 10, 0, 5.0 + 4.5 + 5.0 + 2.6, 2.5, "正常"),
-        ("C56", "海洋球儿童乐园", 11, 0, 4.5 + 4.0 + 3.0 * 3.6 + 0.8, 0, "超模(+43%)！建议费用上调至13或去掉+1体质降至9费"),
-        ("C57", "环形走廊监控死角", 10, 0, 4.5 + 4.0 * 2.6 + 0.8, 0, "略高(+21%)，建议费用微调至11"),
-        ("C58", "无色泡沫清洁舱", 8, 0, 9.0 + 2.0 + 0.4, 0, "正常"),
-        ("C59", "广场汉堡与霓虹", 6, 0, 6.0 + 4.0 + 3.0, 0, "有物品牌在场时+2标记偏强(+44%)，建议费用调至8或充能改为+1枚标记"),
-        ("C60", "十字路口的疏导", 8, 0, 9.5 + 3.2 + 3.0, 0, "超模(+43%)！8+3=11成本无条件拿实验价值+8理智+3体力(15.7)，建议去掉+3体力或调至11费"),
-    ]
-
-    flagged = []
-    for cid, cname, cost, extra_c, gross_val, req_credit, note in cards_60:
-        real_cost = cost + GLOBAL_CONST["card_buy_cost"] + extra_c
-        adj_val = gross_val - req_credit
-        dev = (adj_val - real_cost) / real_cost * 100
-        if abs(dev) > 15.0 or "机制红线" in note or "妥协牌" in note and "偏高" in note:
-            flagged.append((cid, cname, cost, real_cost, adj_val, dev, note))
-
-    print(f"  [单卡审计] 共核查 60 张单卡，筛出净值偏离 > ±15% 或含机制风险卡牌共 {len(flagged)} 张:")
-    for cid, cname, cost, rc, av, dev, note in flagged:
-        print(f"    {cid} {cname:<10} | 牌费={cost:>2} (总成本={rc:>4.1f}) | 折算净值={av:>5.1f} | 偏离={dev:>+6.1f}% | {note}")
+        print(f"  [{b_title} ({len(sub_deck)}张, N={actual_n})]")
+        print(f"    完赛天数: 均值={avg_d:.2f}天, 中位数={med_d:.1f}天 | 8~9天占比={in_8_9:.1f}% (7~9天={in_7_9:.1f}%) | 分布={dict(sorted(d_dist.items()))}")
+        print(f"    先后手公平性: 一号位胜={p1_wr:.1f}% vs 二号位胜={p2_wr:.1f}% (平局={tie_r:.1f}%) | 场均总分={avg_score:.1f}")
+        print(f"    得分构成占比: 实验价值={part_pcts[0]:.1f}% | 地图节点={part_pcts[1]:.1f}% | 卡牌得分={part_pcts[2]:.1f}% | 里程碑与奖项={part_pcts[3]:.1f}%")
+        print(f"    安全监控: 【杨代】自循环次数={total_loops} | 0理智死档次数={total_deadlocks}")
+        print(f"    8角色平衡度: 胜率极差={wr_spread:.1f}% ({min(role_wrs.values()):.1f}% ~ {max(role_wrs.values()):.1f}%), 场均分极差={sc_spread:.2f}分")
+        for r in roles:
+            rid = r["id"]
+            print(f"      - {rid} {r['name']:<14}: 胜率={role_wrs[rid]:>5.1f}%, 场均分={role_avgs[rid]:>5.2f}")
 
 
 if __name__ == "__main__":
-    verify_global_constants()
-    verify_panels_and_yangdai()
-    run_solo_simulations()
-    run_pvp_simulations()
-    verify_sanity_curves()
-    verify_bond_crossover()
-    audit_all_02_entries()
+    pool_data = load_card_pool()
+    verify_structure_and_static_balance(pool_data)
+    run_three_box_monte_carlo(pool_data)

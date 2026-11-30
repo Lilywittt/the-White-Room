@@ -567,6 +567,40 @@ export interface ScoreBreakdown {
   totalVp: number
 }
 
+export interface DailyPlayerPoint {
+  karma: number
+  expValue: number
+  sanity: number
+  bond: number
+  inPlayCount: number
+}
+
+export interface DailySnapshot {
+  label: string
+  day: number
+  tracks: Record<GlobalTrackKey, number>
+  players: Record<string, DailyPlayerPoint>
+}
+
+export interface PlayerMatchStats {
+  actionsTaken: number
+  routeSteps: number
+  authoritySteps: number
+  chaosSteps: number
+  autonomyVisits: number
+  relationsBuilt: number
+  staminaSpent: number
+  sanityLost: number
+  madnessCount: number
+}
+
+export interface KeyMoment {
+  day: number
+  playerId: string
+  kind: 'role' | 'relation' | 'ring' | 'milestone' | 'award' | 'memory' | 'crisis' | 'escape'
+  text: string
+}
+
 export interface GameState {
   mode: GameMode
   dualRoleMode: boolean
@@ -591,4 +625,7 @@ export interface GameState {
   deferredQueue: DeferredTask[]
   logs: string[]
   escapeSucceeded: boolean | null
+  dailySnapshots?: DailySnapshot[]
+  playerStats?: Record<string, PlayerMatchStats>
+  keyMoments?: KeyMoment[]
 }

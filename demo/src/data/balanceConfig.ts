@@ -69,9 +69,9 @@ export const BALANCE_CONFIG: BalanceConfig = {
 
   soloMaxDays: 10,
   soloRankThresholds: [
-    { rank: 'S', minVp: 96 },
-    { rank: 'A', minVp: 86 },
-    { rank: 'B', minVp: 75 },
+    { rank: 'S', minVp: 98 },
+    { rank: 'A', minVp: 88 },
+    { rank: 'B', minVp: 78 },
     { rank: 'C', minVp: 0 }
   ],
 

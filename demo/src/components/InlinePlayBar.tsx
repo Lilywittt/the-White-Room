@@ -201,7 +201,18 @@ export const InlinePlayBar: React.FC<{
         )}
 
         <div className="wh-ipb-stamina-final">
-          <span>体力</span>
+          {plan.psy > 0 && (
+            <span className="wh-fx-token wh-fx-purple">
+              <b>-{plan.psy}</b>
+              <ResourceIcon type="psy" size={16} />
+            </span>
+          )}
+          {plan.trust > 0 && (
+            <span className="wh-fx-token wh-fx-cyan">
+              <b>-{plan.trust}</b>
+              <ResourceIcon type="trust" size={16} />
+            </span>
+          )}
           <ResourceIcon
             type="stamina"
             size={25}

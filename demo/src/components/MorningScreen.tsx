@@ -63,9 +63,6 @@ export const MorningScreen: React.FC<{
                 {player.name}
               </span>
               <h2 className="wh-setup-heading">第 {state.day} 天 · 晨间轮抽</h2>
-              <span className="wh-setup-sec-hint">
-                请从当前牌包中点选 1 张留下作为今日候选牌，其余传给对手
-              </span>
             </div>
             <div className="wh-setup-top-actions">
               <button
@@ -119,9 +116,6 @@ export const MorningScreen: React.FC<{
               {player.name}
             </span>
             <h2 className="wh-setup-heading">第 {state.day} 天 · 晨间买牌</h2>
-            <span className="wh-setup-sec-hint">
-              每买留 1 张消耗 {config.cardBuyCost} 点体力，未勾选的牌放入弃牌堆
-            </span>
           </div>
 
           <div className="wh-stamina-budget-bar">
