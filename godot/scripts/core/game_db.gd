@@ -19,6 +19,7 @@ var milestones_by_id: Dictionary = {}
 var awards_by_id: Dictionary = {}
 
 var icons: Dictionary = {}
+var art_textures: Dictionary = {}
 var font_sans: Font
 var font_bold: Font
 var font_num: Font
@@ -124,11 +125,44 @@ static func make_box(bg: Color, border: Color, border_w: int = 1, radius: int = 
 	sb.border_color = border
 	sb.set_border_width_all(border_w)
 	sb.set_corner_radius_all(radius)
+	sb.anti_aliasing = true
 	sb.content_margin_left = pad_h
 	sb.content_margin_right = pad_h
 	sb.content_margin_top = pad_v
 	sb.content_margin_bottom = pad_v
 	return sb
+
+static func draw_panel_pod(canvas: CanvasItem, rect: Rect2, bg: Color, border: Color, radius: int = 12, shadow_size: int = 12, shadow_alpha: float = 0.34, border_w: int = 1) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(border_w)
+	sb.set_corner_radius_all(radius)
+	sb.anti_aliasing = true
+	if shadow_size > 0 and shadow_alpha > 0.001:
+		sb.shadow_size = shadow_size
+		sb.shadow_color = Color(0.01, 0.03, 0.05, shadow_alpha)
+		sb.shadow_offset = Vector2(0, 4)
+	canvas.draw_style_box(sb, rect)
+	if rect.size.x > float(radius * 2 + 8):
+		var hi_col := Color(1.0, 1.0, 1.0, 0.10 if bg.get_luminance() < 0.35 else 0.65)
+		canvas.draw_line(
+			Vector2(rect.position.x + float(radius), rect.position.y + 1.0),
+			Vector2(rect.end.x - float(radius), rect.position.y + 1.0),
+			hi_col,
+			1.0
+		)
+
+static func draw_pill(canvas: CanvasItem, rect: Rect2, bg: Color, border: Color = Color(0, 0, 0, 0), border_w: int = 1, radius: int = -1) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	var rad := int(rect.size.y * 0.5) if radius < 0 else radius
+	sb.set_corner_radius_all(rad)
+	if border.a > 0.001 and border_w > 0:
+		sb.border_color = border
+		sb.set_border_width_all(border_w)
+	sb.anti_aliasing = true
+	canvas.draw_style_box(sb, rect)
 
 func _load_json_data() -> void:
 	var path := "res://data/game_data.json"
@@ -184,6 +218,43 @@ func _preload_icons() -> void:
 		var p := "res://assets/icons/%s.svg" % nm
 		if ResourceLoader.exists(p):
 			icons[nm] = load(p)
+
+	var art_names := [
+		"title_keyart",
+		"role_R01", "role_R02", "role_R03", "role_R04",
+		"role_R05", "role_R06", "role_R07", "role_R08",
+		"card_ward", "card_psy", "card_bond", "card_sky", "card_crisis"
+	]
+	for an in art_names:
+		var ap := "res://assets/art/%s.png" % an
+		if ResourceLoader.exists(ap):
+			art_textures[an] = load(ap)
+
+func get_title_art() -> Texture2D:
+	return art_textures.get("title_keyart", null)
+
+func get_role_portrait(role_id: String) -> Texture2D:
+	return art_textures.get("role_" + role_id, null)
+
+func get_card_art(tags: Array, card_type: String = "green") -> Texture2D:
+	for t in tags:
+		var ts := String(t)
+		match ts:
+			"psy", "sanity":
+				return art_textures.get("card_psy", null)
+			"trust", "bond":
+				return art_textures.get("card_bond", null)
+			"outside", "freedom", "truth":
+				return art_textures.get("card_sky", null)
+			"scheme", "event":
+				return art_textures.get("card_crisis", null)
+			"place", "clue", "item":
+				return art_textures.get("card_ward", null)
+	if card_type == "red":
+		return art_textures.get("card_crisis", null)
+	if card_type == "blue":
+		return art_textures.get("card_psy", null)
+	return art_textures.get("card_ward", null)
 
 func get_res_icon(res_key: String) -> Texture2D:
 	return icons.get("res_" + res_key, null)

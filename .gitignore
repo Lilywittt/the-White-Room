@@ -10,9 +10,11 @@ Desktop.ini
 数值与单卡设计/00_系统策划派单与三线协作总表.md
 
 # Prototype build & dependencies
-demo/node_modules/
-demo/dist/
+**/node_modules/
+demo/**/dist/
 godot/.godot/
 godot/build/
+*.exe
+*.pck
 *.tsbuildinfo
 __pycache__/

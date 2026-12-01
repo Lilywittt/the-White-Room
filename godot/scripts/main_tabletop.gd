@@ -1,10 +1,9 @@
 extends Control
 
-## 《白屋 · 逃离圣心医院》Godot 4 实体卡牌牌桌总控场脚本
-## 串联：规则引擎、AI 对手、扇形弹簧手牌、贝塞尔瞄准箭头、冰瓷医院蓝图、7 块外围卡槽、昼夜灯光与合成音效
+## 《白屋 · 逃离圣心医院》Godot 4 v2.0 实体卡牌牌桌总控场脚本
+## 严格对称留白构图：移除四角冗余监控框，打通真实原画立绘、实体卡牌双层图标排版、拖牌上桌光环与物理飞行落桌表现
 
 const TraysLib := preload("res://scripts/ui/board/tabletop_trays.gd")
-const CornerLib := preload("res://scripts/ui/board/bottom_corner_monitors.gd")
 const TabletopShader := preload("res://shaders/tabletop_bg.gdshader")
 
 const LEFT_PANEL_IDS: Array[String] = ["nurse", "kishimoto", "yangdai", "teacher_ye"]
@@ -19,14 +18,10 @@ var table_root: Control
 
 var top_bar: TopTracksBar
 var hud: PlayerMonitorHud
-var left_inspector: Control
 var map_board: HospitalMapBoard
 var mat_slots: Dictionary = {}
-var left_quota_plaque: Control
-var right_shortcut_plaque: Control
 var blue_dock: BlueTableauDock
 var right_rail: RightTacticalRail
-var right_monitor: Control
 var hand_fan: HandFan
 var map_hint_bar: Control
 
@@ -39,6 +34,7 @@ var setup_view: SetupDraftView
 var deck_box_view: DeckBoxView
 var endgame_view: EndgameView
 var codex_overlay: CodexOverlay
+var quick_guide: QuickGuideOverlay
 var vfx: VfxDirector
 
 var viewed_player_id: String = "p1"
@@ -87,7 +83,7 @@ func _find_capture_arg() -> String:
 
 
 func _build_scene_hierarchy() -> void:
-	# 1. 病房建筑蓝图与昼夜灯光 Shader 背景
+	# 1. 浅冷冰蓝建筑坐标台面与昼夜灯光 Shader 背景
 	bg_rect = ColorRect.new()
 	bg_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -98,7 +94,7 @@ func _build_scene_hierarchy() -> void:
 	bg_rect.material = bg_mat
 	add_child(bg_rect)
 
-	# 2. 牌桌主层（承接微震屏位移）
+	# 2. 对称留白牌桌主层（1920 × 1080 严格中轴对称网格）
 	table_root = Control.new()
 	table_root.position = Vector2.ZERO
 	table_root.size = Vector2(1920, 1080)
@@ -107,95 +103,75 @@ func _build_scene_hierarchy() -> void:
 
 	top_bar = TopTracksBar.new()
 	top_bar.position = Vector2(0, 0)
-	top_bar.size = Vector2(1920, 68)
+	top_bar.size = Vector2(1920, 62)
+	top_bar.z_index = 50
 	table_root.add_child(top_bar)
 
+	# 左侧病患监护舱（18..362，底部 800 以下完全留白）
 	hud = PlayerMonitorHud.new()
-	hud.position = Vector2(16, 80)
-	hud.size = Vector2(356, 680)
+	hud.position = Vector2(18, 76)
+	hud.size = Vector2(344, 724)
 	table_root.add_child(hud)
 
-	left_inspector = CornerLib.LoadoutAndCardInspector.new()
-	left_inspector.position = Vector2(16, 772)
-	left_inspector.size = Vector2(356, 292)
-	table_root.add_child(left_inspector)
-
-	# 左侧 4 块话事人卡槽 + 今日外出配额提示卡
+	# 左侧 4 块话事人卡槽（390..576）
 	for i in range(LEFT_PANEL_IDS.size()):
 		var pid := LEFT_PANEL_IDS[i]
 		var slot := AutonomyMatSlot.new()
-		slot.position = Vector2(388, 86 + float(i) * 106.0)
+		slot.position = Vector2(390, 80 + float(i) * 108.0)
 		slot.size = Vector2(186, 96)
 		table_root.add_child(slot)
 		slot.setup_panel(pid)
 		mat_slots[pid] = slot
 
-	left_quota_plaque = CornerLib.AutonomyQuotaPlaque.new()
-	left_quota_plaque.side = "left"
-	left_quota_plaque.position = Vector2(388, 510)
-	left_quota_plaque.size = Vector2(186, 86)
-	table_root.add_child(left_quota_plaque)
-
-	# 中央三环圣心医院平面图
+	# 正中央三环圣心医院平面图（592..1328，中轴线精确 = 960）
 	map_board = HospitalMapBoard.new()
-	map_board.position = Vector2(586, 86)
-	map_board.size = Vector2(716, 510)
+	map_board.position = Vector2(592, 76)
+	map_board.size = Vector2(736, 492)
 	table_root.add_child(map_board)
 
-	# 右侧 3 块话事人与特殊地点卡槽 + 门禁与直兑快捷卡
+	# 右侧 3 块话事人与特殊地点卡槽（1344..1530）
 	for i in range(RIGHT_PANEL_IDS.size()):
 		var pid2 := RIGHT_PANEL_IDS[i]
 		var slot2 := AutonomyMatSlot.new()
-		slot2.position = Vector2(1314, 86 + float(i) * 106.0)
+		slot2.position = Vector2(1344, 80 + float(i) * 108.0)
 		slot2.size = Vector2(186, 96)
 		table_root.add_child(slot2)
 		slot2.setup_panel(pid2)
 		mat_slots[pid2] = slot2
 
-	right_shortcut_plaque = CornerLib.AutonomyQuotaPlaque.new()
-	right_shortcut_plaque.side = "right"
-	right_shortcut_plaque.position = Vector2(1314, 404)
-	right_shortcut_plaque.size = Vector2(186, 192)
-	table_root.add_child(right_shortcut_plaque)
-
-	# 中央在场常驻蓝牌与物品牌停驻台
+	# 中央在场常驻蓝牌停驻台（390..1530，中轴线 = 960）
 	blue_dock = BlueTableauDock.new()
-	blue_dock.position = Vector2(388, 606)
-	blue_dock.size = Vector2(1112, 138)
+	blue_dock.position = Vector2(390, 574)
+	blue_dock.size = Vector2(1140, 122)
 	table_root.add_child(blue_dock)
 
-	# 右侧公共标准行动与实体牌叠区
+	# 右侧公共标准行动与牌叠操控舱（1558..1902，与左侧 HUD 镜像对称）
 	right_rail = RightTacticalRail.new()
-	right_rail.position = Vector2(1516, 80)
-	right_rail.size = Vector2(388, 680)
+	right_rail.position = Vector2(1558, 76)
+	right_rail.size = Vector2(344, 724)
 	table_root.add_child(right_rail)
 
-	right_monitor = CornerLib.LiveKarmaAndLogMonitor.new()
-	right_monitor.position = Vector2(1516, 772)
-	right_monitor.size = Vector2(388, 292)
-	table_root.add_child(right_monitor)
-
-	# 底部圆弧弹簧扇形手牌
+	# 底部圆弧弹簧扇形实体手牌（390..1530，中轴线 = 960）
 	hand_fan = HandFan.new()
-	hand_fan.position = Vector2(388, 746)
-	hand_fan.size = Vector2(1112, 328)
+	hand_fan.position = Vector2(390, 762)
+	hand_fan.size = Vector2(1140, 318)
 	hand_fan.z_index = 40
 	table_root.add_child(hand_fan)
 
-	# 地图点选非遮挡底部居中提示条（避开顶部路线胶囊）
+	# 地图点选非遮挡圆角提示条
 	map_hint_bar = Control.new()
-	map_hint_bar.position = Vector2(716, 554)
-	map_hint_bar.size = Vector2(456, 34)
+	map_hint_bar.position = Vector2(710, 526)
+	map_hint_bar.size = Vector2(500, 36)
 	map_hint_bar.z_index = 95
 	map_hint_bar.visible = false
 	map_hint_bar.draw.connect(_draw_map_hint_bar)
 	map_hint_bar.gui_input.connect(_on_map_hint_input)
 	table_root.add_child(map_hint_bar)
 
-	# 3. 浮层、瞄准箭头与全屏模态层
+	# 3. 浮层、瞄准箭头、特效导演与全屏视图层
 	setup_view = SetupDraftView.new()
-	setup_view.position = Vector2(388, 80)
-	setup_view.size = Vector2(1516, 984)
+	setup_view.position = Vector2(380, 74)
+	setup_view.size = Vector2(1522, 990)
 	setup_view.z_index = 110
 	setup_view.visible = false
 	add_child(setup_view)
@@ -236,10 +212,16 @@ func _build_scene_hierarchy() -> void:
 	codex_overlay.visible = false
 	add_child(codex_overlay)
 
+	quick_guide = QuickGuideOverlay.new()
+	quick_guide.z_index = 235
+	quick_guide.visible = false
+	add_child(quick_guide)
+
 
 func _connect_all_signals() -> void:
 	deck_box_view.start_match_requested.connect(_on_start_match_requested)
 	deck_box_view.open_codex_requested.connect(func(): codex_overlay.open_codex())
+	deck_box_view.open_guide_requested.connect(func(): quick_guide.open_guide())
 
 	setup_view.draft_card_picked.connect(_on_setup_draft_picked)
 	setup_view.loadout_changed.connect(_on_setup_loadout_changed)
@@ -250,6 +232,7 @@ func _connect_all_signals() -> void:
 	top_bar.quick_advance_chaos_pressed.connect(_on_quick_hazard_chaos_pressed)
 	top_bar.open_milestones_pressed.connect(func(): _open_archive_drawer("milestones"))
 	top_bar.open_played_pile_pressed.connect(func(): _open_archive_drawer("played"))
+	top_bar.open_guide_pressed.connect(func(): quick_guide.open_guide())
 	top_bar.undo_pressed.connect(_on_undo_pressed)
 	top_bar.toggle_mute_pressed.connect(_on_toggle_mute)
 	top_bar.open_codex_pressed.connect(func(): codex_overlay.open_codex())
@@ -264,9 +247,6 @@ func _connect_all_signals() -> void:
 	hud.resource_chip_drag_started.connect(_on_resource_chip_drag_started)
 	hud.resource_chip_drag_updated.connect(_on_resource_chip_drag_updated)
 	hud.resource_chip_drag_released.connect(_on_resource_chip_drag_released)
-
-	right_shortcut_plaque.quick_clue_scout_pressed.connect(_on_quick_clue_scout_pressed)
-	right_shortcut_plaque.quick_hazard_chaos_pressed.connect(_on_quick_hazard_chaos_pressed)
 
 	for pid in mat_slots.keys():
 		var slot: AutonomyMatSlot = mat_slots[pid]
@@ -292,7 +272,11 @@ func _connect_all_signals() -> void:
 	hand_fan.card_targeting_started.connect(_on_card_targeting_started)
 	hand_fan.card_targeting_updated.connect(_on_card_targeting_updated)
 	hand_fan.card_targeting_released.connect(_on_card_targeting_released)
-	hand_fan.card_interaction_cancelled.connect(func(_cid: String): _clear_selection_and_targeting())
+	hand_fan.card_drag_state_changed.connect(_on_hand_card_drag_state_changed)
+	hand_fan.card_interaction_cancelled.connect(func(_cid: String):
+		vfx.set_drag_drop_zone(false)
+		_clear_selection_and_targeting()
+	)
 
 	payment_bar.payment_adjusted.connect(_on_payment_adjusted)
 	payment_bar.confirm_play.connect(_on_payment_confirmed)
@@ -315,12 +299,32 @@ func _connect_all_signals() -> void:
 	endgame_view.back_to_box_requested.connect(_on_back_to_box)
 
 
+func _update_hand_input_gate() -> void:
+	if hand_fan == null:
+		return
+	var tray_blocking := false
+	if prompt_tray != null and prompt_tray.visible:
+		tray_blocking = not bool(prompt_tray.call("is_minimized"))
+	var modal_blocking: bool = (
+		deck_box_view.visible
+		or (setup_view.visible and not setup_view.peeking_board)
+		or tray_blocking
+		or archive_drawer.visible
+		or codex_overlay.visible
+		or endgame_view.visible
+		or quick_guide.visible
+		or autonomy_popover.visible
+	)
+	hand_fan.input_enabled = not modal_blocking
+
+
 func _process(delta: float) -> void:
+	_update_hand_input_gate()
 	if right_rail != null and hand_fan != null:
 		var srect := right_rail.get_shred_global_rect()
 		hand_fan.set_shred_rect(srect)
 		var mpos := get_global_mouse_position()
-		right_rail.set_shred_hovered(Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and srect.has_point(mpos))
+		right_rail.set_shred_hovered(hand_fan.input_enabled and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and srect.has_point(mpos))
 
 	if _night_animating:
 		return
@@ -336,7 +340,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_clear_selection_and_targeting()
 			_sync_all_views(false)
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		if codex_overlay.visible:
+		if quick_guide.visible:
+			quick_guide.visible = false
+		elif codex_overlay.visible:
 			codex_overlay.visible = false
 		elif archive_drawer.visible:
 			archive_drawer.visible = false
@@ -371,7 +377,9 @@ func _on_back_to_box() -> void:
 	endgame_view.visible = false
 	setup_view.visible = false
 	prompt_tray.visible = false
+	archive_drawer.visible = false
 	deck_box_view.visible = true
+	_update_hand_input_gate()
 
 
 func _get_human_setup_actor_id() -> String:
@@ -411,9 +419,9 @@ func _on_setup_loadout_changed(role_ids: Array, talent_ids: Array, keep_card_ids
 		var other_p := engine.get_player("p2") if actor_id == "p1" else engine.get_player("p1")
 		hud.update_hud(preview_p, other_p, actor_id, actor_id, String(engine.state.get("mode", "solo")) != "solo", {
 			"psy_rate": 2,
-			"trust_rate": 3
+			"trust_rate": 3,
+			"autonomy_limit": 2
 		})
-		left_inspector.sync_inspector(preview_p)
 
 
 func _on_setup_loadout_confirmed(role_ids: Array, talent_ids: Array, keep_card_ids: Array) -> void:
@@ -421,7 +429,7 @@ func _on_setup_loadout_confirmed(role_ids: Array, talent_ids: Array, keep_card_i
 	var res := engine.confirm_setup_loadout(actor_id, role_ids, talent_ids, keep_card_ids)
 	if not bool(res.get("ok", false)):
 		Sfx.play_error()
-		vfx.spawn_floating_text(get_global_mouse_position(), String(res.get("reason", "选配未完成")), GameDB.COL_HAZARD)
+		vfx.spawn_floating_text(get_global_mouse_position(), String(res.get("reason", "尚未选定身份与特质")), GameDB.COL_HAZARD)
 		return
 	if String(engine.state.get("mode", "solo")) == "vs_ai":
 		_flush_ai_simultaneous_steps()
@@ -483,7 +491,7 @@ func _on_prompt_resolved(payload: Dictionary) -> void:
 	_sync_all_views(true)
 
 
-# ==================== 手牌、瞄准箭头与混合支付交互 ====================
+# ==================== 手牌、拖牌上桌光环、瞄准箭头与混合支付交互 ====================
 
 func _current_human_turn_player_id() -> String:
 	var act := engine.get_active_player_id()
@@ -494,11 +502,24 @@ func _current_human_turn_player_id() -> String:
 
 func _on_hand_card_hovered(card_id: String) -> void:
 	hovered_hand_card_id = card_id
-	var p_view := engine.get_player(viewed_player_id)
-	var chk: Dictionary = {}
-	if not card_id.is_empty():
-		chk = engine.can_play_card(viewed_player_id, card_id)
-	left_inspector.sync_inspector(p_view, card_id, chk)
+
+
+func _on_hand_card_drag_state_changed(card_id: String, dragging: bool, _pointer_pos: Vector2, in_play_zone: bool, in_shred_zone: bool) -> void:
+	if not dragging or card_id.is_empty():
+		vfx.set_drag_drop_zone(false)
+		return
+	var pid := _current_human_turn_player_id()
+	var cdef: Dictionary = GameDB.cards_by_id.get(card_id, {})
+	var cname := String(cdef.get("name", card_id))
+	var cost_txt := "消耗 %d 体力" % int(cdef.get("cost", 0))
+	if not pid.is_empty():
+		var chk := engine.can_play_card(pid, card_id)
+		if bool(chk.get("ok", false)):
+			var ap: Dictionary = chk.get("auto_plan", {})
+			cost_txt = "实付 %d 体力" % int(ap.get("stamina", chk.get("effective_cost", 0)))
+		else:
+			cost_txt = String(chk.get("reason", "条件未满足"))
+	vfx.set_drag_drop_zone(true, cname, cost_txt, in_play_zone, in_shred_zone)
 
 
 func _on_hand_card_clicked(card_id: String, card_global_pos: Vector2) -> void:
@@ -513,8 +534,15 @@ func _on_hand_card_clicked(card_id: String, card_global_pos: Vector2) -> void:
 		vfx.spawn_floating_text(card_global_pos + Vector2(0, -40), String(chk.get("reason", "当前不可打出")), GameDB.COL_HAZARD)
 		return
 
+	# 零摩擦双击/二次点击直出：已抬起选中的非选点牌再次点击立即打出
+	var t_mode := String(chk.get("target_mode", "none"))
+	if selected_hand_card_id == card_id and (t_mode == "none" or t_mode.is_empty()):
+		var cur_p: Dictionary = current_payment_plan.get("plan", chk.get("auto_plan", {}))
+		_execute_play_card(pid, card_id, cur_p, card_global_pos, Vector2(960, 520))
+		return
+
 	selected_hand_card_id = card_id
-	selected_card_target_mode = String(chk.get("target_mode", "none"))
+	selected_card_target_mode = t_mode
 	hand_fan.set_selected_card(card_id)
 
 	var auto_p: Dictionary = chk.get("auto_plan", {"stamina": 0, "psy": 0, "trust": 0})
@@ -531,11 +559,11 @@ func _on_hand_card_clicked(card_id: String, card_global_pos: Vector2) -> void:
 
 	if selected_card_target_mode != "none":
 		_board_pick_mode = "card_target"
-		var outer_only := selected_card_target_mode == "map_outer"
+		var outer_only := (selected_card_target_mode == "map_outer" or selected_card_target_mode == "outer_map_node")
 		var legal := engine.get_legal_map_nodes(pid, outer_only)
 		var auth_boost := int(cdef.get("immediateEffect", {}).get("advanceAuthority", 0))
 		map_board.set_selectable_nodes(legal, int(engine.state["tracks"]["authority"]) + auth_boost)
-		_show_map_hint("已选中《%s》 · 请直接点击发光房间打出，或点下方确认" % String(cdef.get("name", "")), true)
+		_show_map_hint("已选中《%s》 · 点击发光房间直接打出" % String(cdef.get("name", "")), true)
 	else:
 		if _board_pick_mode == "card_target":
 			_board_pick_mode = "none"
@@ -552,15 +580,17 @@ func _on_payment_adjusted(psy_units: int, trust_units: int) -> void:
 	payment_bar.update_plan(plan_res)
 
 
-func _on_payment_confirmed(card_id: String, plan: Dictionary) -> void:
+func _on_payment_confirmed(card_id: String, plan_wrapper: Dictionary) -> void:
 	var pid := _current_human_turn_player_id()
 	if pid.is_empty():
 		return
-	var drop_pos := hand_fan.get_card_global_pos(card_id)
-	_execute_play_card(pid, card_id, plan, drop_pos)
+	var from_pos := hand_fan.get_card_global_pos(card_id)
+	var clean_plan: Dictionary = plan_wrapper.get("plan", plan_wrapper)
+	_execute_play_card(pid, card_id, clean_plan, from_pos, Vector2(960, 520))
 
 
 func _on_hand_card_dropped_to_play(card_id: String, drop_global_pos: Vector2) -> void:
+	vfx.set_drag_drop_zone(false)
 	var pid := _current_human_turn_player_id()
 	if pid.is_empty():
 		Sfx.play_error()
@@ -575,10 +605,11 @@ func _on_hand_card_dropped_to_play(card_id: String, drop_global_pos: Vector2) ->
 	var plan: Dictionary = chk.get("auto_plan", {})
 	if selected_hand_card_id == card_id and not current_payment_plan.is_empty() and bool(current_payment_plan.get("valid", false)):
 		plan = current_payment_plan.get("plan", plan)
-	_execute_play_card(pid, card_id, plan, drop_global_pos)
+	_execute_play_card(pid, card_id, plan, drop_global_pos, Vector2(960, 500))
 
 
 func _on_hand_card_dropped_to_discard(card_id: String) -> void:
+	vfx.set_drag_drop_zone(false)
 	var pid := _current_human_turn_player_id()
 	if pid.is_empty():
 		Sfx.play_error()
@@ -611,7 +642,7 @@ func _on_card_targeting_started(card_id: String, anchor_global_pos: Vector2, tar
 	_targeting_card_id = card_id
 	_targeting_anchor_pos = anchor_global_pos
 	_targeting_mode = target_mode
-	var outer_only := target_mode == "map_outer"
+	var outer_only := (target_mode == "map_outer" or target_mode == "outer_map_node")
 	var cdef: Dictionary = GameDB.cards_by_id.get(card_id, {})
 	var auth_boost := int(cdef.get("immediateEffect", {}).get("advanceAuthority", 0))
 	var legal := engine.get_legal_map_nodes(pid, outer_only)
@@ -635,6 +666,7 @@ func _on_card_targeting_released(card_id: String, pointer_global_pos: Vector2) -
 	var pid := _current_human_turn_player_id()
 	bezier_arrow.hide_arrow()
 	var hit_nid := map_board.get_node_at_global_pos(pointer_global_pos)
+	var start_pt := _targeting_anchor_pos
 	_targeting_card_id = ""
 	if pid.is_empty() or hit_nid.is_empty() or not map_board.is_node_selectable(hit_nid):
 		map_board.clear_selectable_nodes()
@@ -646,23 +678,29 @@ func _on_card_targeting_released(card_id: String, pointer_global_pos: Vector2) -
 	if selected_hand_card_id == card_id and not current_payment_plan.is_empty() and bool(current_payment_plan.get("valid", false)):
 		plan = current_payment_plan.get("plan", plan).duplicate()
 	plan["target_node_id"] = hit_nid
-	_execute_play_card(pid, card_id, plan, map_board.get_node_global_pos(hit_nid))
+	_execute_play_card(pid, card_id, plan, start_pt, map_board.get_node_global_pos(hit_nid))
 
 
-func _execute_play_card(pid: String, card_id: String, plan: Dictionary, burst_pos: Vector2) -> void:
+func _execute_play_card(pid: String, card_id: String, plan: Dictionary, from_pos: Vector2, landing_pos: Vector2) -> void:
 	var cdef: Dictionary = GameDB.cards_by_id.get(card_id, {})
 	var ctype := String(cdef.get("type", "green"))
 	_clear_selection_and_targeting()
 	var res := engine.play_card(pid, card_id, plan)
 	if not bool(res.get("ok", false)):
 		Sfx.play_error()
-		vfx.spawn_floating_text(burst_pos, String(res.get("reason", "打出失败")), GameDB.COL_HAZARD)
+		vfx.spawn_floating_text(landing_pos, String(res.get("reason", "打出失败")), GameDB.COL_HAZARD)
 		_sync_all_views(false)
 		return
 
+	var dest_pos := landing_pos
+	if ctype == "blue":
+		dest_pos = blue_dock.global_position + blue_dock.size * 0.5
+	elif ctype == "red":
+		dest_pos = Vector2(960, 420)
+
 	Sfx.play_card_slap(ctype)
-	vfx.spawn_card_play_burst(burst_pos, ctype)
-	_consume_visual_events(burst_pos)
+	vfx.spawn_card_flight(cdef, from_pos, dest_pos)
+	_consume_visual_events(dest_pos)
 	_sync_all_views(true)
 
 
@@ -672,6 +710,8 @@ func _clear_selection_and_targeting() -> void:
 	current_payment_plan.clear()
 	_targeting_card_id = ""
 	_dragging_chip_res = ""
+	if vfx != null:
+		vfx.set_drag_drop_zone(false)
 	if payment_bar != null:
 		payment_bar.visible = false
 	if bezier_arrow != null:
@@ -718,7 +758,8 @@ func _on_map_node_clicked(node_id: String) -> void:
 	if _board_pick_mode == "card_target" and not selected_hand_card_id.is_empty():
 		var plan: Dictionary = current_payment_plan.get("plan", {}).duplicate()
 		plan["target_node_id"] = node_id
-		_execute_play_card(pid, selected_hand_card_id, plan, map_board.get_node_global_pos(node_id))
+		var from_pt := hand_fan.get_card_global_pos(selected_hand_card_id)
+		_execute_play_card(pid, selected_hand_card_id, plan, from_pt, map_board.get_node_global_pos(node_id))
 		return
 
 
@@ -736,7 +777,7 @@ func _on_quick_clue_scout_pressed() -> void:
 	_board_pick_mode = "clue_scout"
 	var legal := engine.get_legal_map_nodes(pid, false)
 	map_board.set_selectable_nodes(legal, int(engine.state["tracks"]["authority"]))
-	_show_map_hint("消耗 4 点线索探路 · 请点击平面图上任一发光房间点亮", true)
+	_show_map_hint("消耗 4 点线索探路 · 点击发光房间点亮", true)
 
 
 func _on_quick_hazard_chaos_pressed() -> void:
@@ -764,7 +805,7 @@ func _on_resource_chip_clicked(res_key: String, global_pos: Vector2) -> void:
 		"opp", "trust":
 			var pid := _current_human_turn_player_id()
 			if not pid.is_empty():
-				vfx.spawn_floating_text(global_pos, "可拖拽筹码至话事人或地点面板直接外出", GameDB.COL_TEAL_BRIGHT)
+				vfx.spawn_floating_text(global_pos, "可拖拽此槽或点击话事人面板外出", GameDB.COL_TEAL_BRIGHT)
 
 
 func _on_resource_chip_drag_started(res_key: String, global_pos: Vector2) -> void:
@@ -813,7 +854,7 @@ func _on_resource_chip_drag_updated(res_key: String, global_pos: Vector2) -> voi
 		bezier_arrow.show_arrow(origin, top_bar.get_track_global_pos("chaos"), true, "引爆 4 隐患 → 混乱 +1 · 价值 +1")
 
 
-func _on_resource_chip_drag_released(res_key: String, global_pos: Vector2) -> void:
+func _on_resource_chip_drag_released(_res_key: String, global_pos: Vector2) -> void:
 	if _dragging_chip_res.is_empty():
 		return
 	var rk := _dragging_chip_res
@@ -962,10 +1003,10 @@ func _on_standard_action_clicked(action_key: String) -> void:
 	var res := engine.perform_standard_action(pid, action_key)
 	if not bool(res.get("ok", false)):
 		Sfx.play_error()
-		vfx.spawn_floating_text(right_rail.global_position + Vector2(180, 260), String(res.get("reason", "条件不足")), GameDB.COL_HAZARD)
+		vfx.spawn_floating_text(right_rail.global_position + Vector2(170, 260), String(res.get("reason", "条件不足")), GameDB.COL_HAZARD)
 		return
 	Sfx.play_stamp()
-	_consume_visual_events(right_rail.global_position + Vector2(180, 260))
+	_consume_visual_events(right_rail.global_position + Vector2(170, 260))
 	_sync_all_views(true)
 
 
@@ -979,7 +1020,7 @@ func _on_pass_turn_clicked() -> void:
 	if not bool(res.get("ok", false)):
 		Sfx.play_error()
 		return
-	_consume_visual_events(right_rail.global_position + Vector2(190, 620))
+	_consume_visual_events(right_rail.global_position + Vector2(170, 660))
 	if not _night_animating:
 		_sync_all_views(true)
 
@@ -998,8 +1039,10 @@ func _open_archive_drawer(tab_key: String) -> void:
 		engine.get_milestones_status(act_id),
 		engine.get_awards_status(act_id),
 		played,
-		engine.state.get("discardPile", [])
+		engine.state.get("discardPile", []),
+		engine.state.get("logs", [])
 	)
+	_update_hand_input_gate()
 
 
 func _on_milestone_claim_requested(ms_id: String) -> void:
@@ -1010,7 +1053,7 @@ func _on_milestone_claim_requested(ms_id: String) -> void:
 	var res := engine.claim_milestone(pid, ms_id)
 	if bool(res.get("ok", false)):
 		Sfx.play_stamp()
-		_consume_visual_events(right_rail.global_position + Vector2(190, 96))
+		_consume_visual_events(right_rail.global_position + Vector2(170, 96))
 		_sync_all_views(true)
 	else:
 		Sfx.play_error()
@@ -1024,7 +1067,7 @@ func _on_award_fund_requested(aw_id: String) -> void:
 	var res := engine.fund_award(pid, aw_id)
 	if bool(res.get("ok", false)):
 		Sfx.play_stamp()
-		_consume_visual_events(right_rail.global_position + Vector2(190, 96))
+		_consume_visual_events(right_rail.global_position + Vector2(170, 96))
 		_sync_all_views(true)
 	else:
 		Sfx.play_error()
@@ -1038,14 +1081,15 @@ func _on_undo_pressed() -> void:
 	var res := engine.undo()
 	if bool(res.get("ok", false)):
 		engine.pop_visual_events()
-		vfx.spawn_floating_text(Vector2(960, 110), "已安全撤回上一步确定性操作", GameDB.COL_TEAL_BRIGHT)
+		vfx.spawn_floating_text(Vector2(960, 108), "已回退上一步行动", GameDB.COL_TEAL_BRIGHT)
 		_sync_all_views(false)
 
 
 func _on_toggle_mute() -> void:
 	Sfx.muted = not Sfx.muted
-	var msg := "音效已静音" if Sfx.muted else "临床程序化音效已开启"
+	var msg := "已静音" if Sfx.muted else "声音已开启"
 	vfx.spawn_floating_text(Vector2(1720, 86), msg, GameDB.COL_TEAL_BRIGHT)
+	top_bar.queue_redraw()
 
 
 # ==================== AI 自动推进控制 ====================
@@ -1208,25 +1252,26 @@ func _sync_board_and_hud_only() -> void:
 	)
 
 	var ph := engine.get_phase()
-	var ph_label := "日间行动"
+	var ph_label := "白昼行动"
 	match ph:
 		"setup_draft_hand_1", "setup_draft_hand_2", "setup_draft_talent", "setup_draft_role":
-			ph_label = "开局轮抽"
+			ph_label = "记忆回溯"
 		"setup_select":
-			ph_label = "开局选配"
+			ph_label = "苏醒前夕"
 		"morning_draft":
-			ph_label = "晨间轮抽"
+			ph_label = "清晨传阅"
 		"morning_buy":
-			ph_label = "晨间买牌"
+			ph_label = "清晨查房"
 		"day_action":
-			ph_label = "%s行动中" % String(engine.get_player(act_id).get("name", "病患"))
+			ph_label = "%s" % String(engine.get_player(act_id).get("name", "病患"))
 		"game_over":
-			ph_label = "终局结算"
+			ph_label = "病历归档"
 
 	var step_txt := ""
 	if ph == "day_action":
 		var act_p := engine.get_player(act_id)
-		step_txt = "本轮第 %d / 2 动" % (int(act_p.get("actionsTakenThisTurn", 0)) + 1)
+		var rem_acts := maxi(0, 2 - int(act_p.get("actionsTakenThisTurn", 0)))
+		step_txt = "本轮还可行动 %d 次" % rem_acts
 
 	top_bar.sync_bar({
 		"day": int(s.get("day", 1)),
@@ -1244,7 +1289,8 @@ func _sync_board_and_hud_only() -> void:
 		"can_chaos_hazard": can_haz,
 		"claimable_milestones": claimable_ms,
 		"played_count": played_cnt,
-		"can_undo": engine.can_undo()
+		"can_undo": engine.can_undo(),
+		"scores": engine.compute_all_scores()
 	})
 
 	var can_visit_any := false
@@ -1268,31 +1314,11 @@ func _sync_board_and_hud_only() -> void:
 	hud.update_hud(p_view, p_other, viewed_player_id, act_id, is_multi, {
 		"psy_rate": engine.get_psy_rate(viewed_player_id),
 		"trust_rate": engine.get_trust_rate(viewed_player_id),
+		"autonomy_limit": engine.get_player_autonomy_limit(viewed_player_id),
 		"can_scout_clue": can_clue,
 		"can_chaos_hazard": can_haz,
 		"can_visit_any": can_visit_any
 	})
-
-	var inspect_cid := hovered_hand_card_id if not hovered_hand_card_id.is_empty() else selected_hand_card_id
-	var chk_hov: Dictionary = engine.can_play_card(viewed_player_id, inspect_cid) if not inspect_cid.is_empty() else {}
-	left_inspector.sync_inspector(p_view, inspect_cid, chk_hov)
-
-	left_quota_plaque.sync_plaque(
-		int(p_view.get("autonomyUsedToday", 0)),
-		engine.get_player_autonomy_limit(viewed_player_id),
-		int(p_view.get("resources", {}).get("opp", 0)),
-		int(tracks.get("authority", 0)),
-		can_clue,
-		can_haz
-	)
-	right_shortcut_plaque.sync_plaque(
-		int(p_view.get("autonomyUsedToday", 0)),
-		engine.get_player_autonomy_limit(viewed_player_id),
-		int(p_view.get("resources", {}).get("opp", 0)),
-		int(tracks.get("authority", 0)),
-		can_clue,
-		can_haz
-	)
 
 	map_board.sync_board_state(
 		s.get("mapNodeOwners", {}),
@@ -1302,12 +1328,16 @@ func _sync_board_and_hud_only() -> void:
 		s.get("claimedChaosSteps", [])
 	)
 
-	# 组装在场常驻蓝牌与物品牌列表
 	var skills := engine.get_activatable_skills(viewed_player_id)
 	var skill_map: Dictionary = {}
+	var redeem_map: Dictionary = {}
 	for sk in skills:
-		if String(sk.get("kind", "")) == "blue_card":
-			skill_map[String(sk.get("id", sk.get("card_id", "")))] = sk
+		var sk_kind := String(sk.get("kind", ""))
+		var sk_cid := String(sk.get("card_id", sk.get("id", "")))
+		if sk_kind == "blue_action" or sk_kind == "blue_card":
+			skill_map[sk_cid] = sk
+		elif sk_kind == "token_redeem":
+			redeem_map[sk_cid] = sk
 
 	var blue_entries: Array = []
 	var used_blues: Array = p_view.get("activatedBluesToday", [])
@@ -1319,12 +1349,10 @@ func _sync_board_and_hud_only() -> void:
 			continue
 		var ui_t: Dictionary = cdef.get("uiText", {})
 		var sk_info: Dictionary = skill_map.get(cid, {})
+		var red_info: Dictionary = redeem_map.get(cid, {})
 		var has_toks := bool(cdef.get("hasItemTokens", false))
 		var toks := int(c_toks.get(cid, 0)) if has_toks else -1
-		var can_red := false
-		if has_toks and cdef.has("tokenRedeem"):
-			var min_t := int(cdef["tokenRedeem"].get("tokensRequired", cdef["tokenRedeem"].get("costTokens", 1)))
-			can_red = ph == "day_action" and engine.get_pending_prompt() == null and act_id == viewed_player_id and toks >= min_t and int(p_view.get("sanity", 70)) > 0
+		var can_red := bool(red_info.get("ok", false))
 		blue_entries.append({
 			"id": cid,
 			"name": String(cdef.get("name", cid)),
@@ -1347,7 +1375,7 @@ func _sync_board_and_hud_only() -> void:
 		"milestones": ms_list,
 		"awards": aw_list,
 		"std_actions": engine.get_standard_actions_status(viewed_player_id),
-		"deck_count": (s.get("deck", []) as Array).size(),
+		"deck_count": (s.get("drawPile", s.get("deck", [])) as Array).size(),
 		"discard_count": (s.get("discardPile", []) as Array).size(),
 		"event_count": (p_view.get("settledEvents", []) as Array).size(),
 		"can_pass": can_pass_now,
@@ -1356,9 +1384,6 @@ func _sync_board_and_hud_only() -> void:
 		"madness": int(p_view.get("sanity", 70)) <= 0
 	})
 
-	right_monitor.sync_monitor(mode, engine.compute_all_scores(), s.get("logs", []))
-
-	# 同步底部扇形手牌
 	var hand_models: Array = []
 	for cid_h in p_view.get("hand", []):
 		var cs := String(cid_h)
@@ -1386,6 +1411,7 @@ func _sync_all_views(_animate_deals: bool = false) -> void:
 		setup_view.visible = false
 		prompt_tray.visible = false
 		endgame_view.visible = false
+		_update_hand_input_gate()
 		return
 
 	deck_box_view.visible = false
@@ -1396,6 +1422,7 @@ func _sync_all_views(_animate_deals: bool = false) -> void:
 		prompt_tray.visible = false
 		endgame_view.visible = false
 		map_hint_bar.visible = false
+		hand_fan.visible = false
 		var actor_id := _get_human_setup_actor_id()
 		viewed_player_id = actor_id
 		var actor_p := engine.get_player(actor_id)
@@ -1448,37 +1475,43 @@ func _sync_all_views(_animate_deals: bool = false) -> void:
 					pack_objs.append(GameDB.talents_by_id[sid])
 				elif kind == "role" and GameDB.roles_by_id.has(sid):
 					pack_objs.append(GameDB.roles_by_id[sid])
-			var sum_str := "已扣留：手牌 %d 张 · 天赋 %d 张 · 角色 %d 名" % [
+			var sum_str := "已留下：记忆 %d 张 · 特质 %d 项 · 身份 %d 名" % [
 				(actor_p.get("draftedCards", []) as Array).size(),
 				(actor_p.get("draftedTalents", []) as Array).size(),
 				(actor_p.get("draftedRoles", []) as Array).size()
 			]
 			setup_view.show_draft_step(ph, p_name, kind, pack_objs, sum_str)
+		_update_hand_input_gate()
 		return
 
 	setup_view.visible = false
+	hand_fan.visible = true
 
 	# 2. 终局阶段
 	if ph == "game_over":
 		prompt_tray.visible = false
 		map_hint_bar.visible = false
+		var p1_roles: Array = engine.get_player("p1").get("roleIds", ["R01"])
 		endgame_view.show_results({
 			"mode": String(engine.state.get("mode", "solo")),
 			"escaped": bool(engine.state.get("escapeSucceeded", false)),
 			"day": int(engine.state.get("day", 1)),
-			"tracks": engine.state.get("tracks", {})
+			"tracks": engine.state.get("tracks", {}),
+			"primary_role_id": String(p1_roles[0]) if not p1_roles.is_empty() else "R01"
 		}, engine.compute_all_scores())
+		_update_hand_input_gate()
 		return
 
 	endgame_view.visible = false
 
-	# 3. 待决子步骤（含开局天赋子步骤与日间卡牌子步骤）
+	# 3. 待决子步骤
 	var pr: Variant = engine.get_pending_prompt()
 	if pr != null and typeof(pr) == TYPE_DICTIONARY:
 		var pr_dict: Dictionary = pr
 		var pr_pid := String(pr_dict.get("player_id", pr_dict.get("playerId", "p1")))
 		if String(engine.state.get("mode", "solo")) == "vs_ai" and pr_pid == "p2":
 			prompt_tray.visible = false
+			_update_hand_input_gate()
 			return
 
 		var p_kind := String(pr_dict.get("kind", ""))
@@ -1488,7 +1521,8 @@ func _sync_all_views(_animate_deals: bool = false) -> void:
 			var v_nodes: Array = pr_dict.get("valid_node_ids", [])
 			map_board.set_selectable_from_array(v_nodes, int(engine.state["tracks"]["authority"]))
 			var src_lbl := String(pr_dict.get("sourceLabel", "点亮房间"))
-			_show_map_hint("【%s】请在圣心医院平面图上点击一个发光房间点亮" % src_lbl, false)
+			_show_map_hint("【%s】请点击医院平面图上的发光房间点亮" % src_lbl, false)
+			_update_hand_input_gate()
 			return
 
 		if p_kind == "free_relation":
@@ -1498,6 +1532,7 @@ func _sync_all_views(_animate_deals: bool = false) -> void:
 
 		map_hint_bar.visible = false
 		prompt_tray.open_prompt(pr_dict, engine.get_player(pr_pid))
+		_update_hand_input_gate()
 		return
 
 	# 4. 晨间轮抽与晨间买牌
@@ -1510,6 +1545,7 @@ func _sync_all_views(_animate_deals: bool = false) -> void:
 			if GameDB.cards_by_id.has(String(cid)):
 				pack_c.append(GameDB.cards_by_id[String(cid)])
 		prompt_tray.open_morning_draft(String(mp.get("name", "病患")), pack_c)
+		_update_hand_input_gate()
 		return
 
 	if ph == "morning_buy":
@@ -1526,6 +1562,7 @@ func _sync_all_views(_animate_deals: bool = false) -> void:
 			int(bp.get("resources", {}).get("stamina", 0)),
 			int(GameDB.balance.get("cardBuyCost", 3))
 		)
+		_update_hand_input_gate()
 		return
 
 	prompt_tray.visible = false
@@ -1533,6 +1570,7 @@ func _sync_all_views(_animate_deals: bool = false) -> void:
 		_board_pick_mode = "none"
 		map_board.clear_selectable_nodes()
 		map_hint_bar.visible = false
+	_update_hand_input_gate()
 
 
 # ==================== 地图点选提示条绘制 ====================
@@ -1547,13 +1585,12 @@ func _show_map_hint(txt: String, allow_cancel: bool) -> void:
 func _draw_map_hint_bar() -> void:
 	var w := map_hint_bar.size.x
 	var h := map_hint_bar.size.y
-	map_hint_bar.draw_rect(Rect2(0, 0, w, h), Color(0.06, 0.13, 0.18, 0.95), true)
-	map_hint_bar.draw_rect(Rect2(0, 0, w, h), Color("#2dd4bf"), false, 1.5)
-	map_hint_bar.draw_string(GameDB.font_bold, Vector2(12, 22), _hint_title, HORIZONTAL_ALIGNMENT_LEFT, w - (84.0 if _hint_cancelable else 20.0), 12, Color("#5eead4"))
+	GameDB.draw_pill(map_hint_bar, Rect2(0, 0, w, h), Color(0.05, 0.12, 0.17, 0.96), Color("#2dd4bf"), 2, 18)
+	map_hint_bar.draw_string(GameDB.font_bold, Vector2(18, 23), _hint_title, HORIZONTAL_ALIGNMENT_LEFT, w - (88.0 if _hint_cancelable else 28.0), 12, Color("#5eead4"))
 	if _hint_cancelable:
-		_hint_cancel_rect = Rect2(w - 68, 4, 60, 26)
-		map_hint_bar.draw_rect(_hint_cancel_rect, Color("#334155"), true)
-		map_hint_bar.draw_string(GameDB.font_bold, Vector2(_hint_cancel_rect.position.x, 22), "取消", HORIZONTAL_ALIGNMENT_CENTER, 60, 11, Color("#ffffff"))
+		_hint_cancel_rect = Rect2(w - 72, 5, 62, 26)
+		GameDB.draw_pill(map_hint_bar, _hint_cancel_rect, Color("#243b4a"), Color("#475569"), 1, 13)
+		map_hint_bar.draw_string(GameDB.font_bold, Vector2(_hint_cancel_rect.position.x, 22), "取消", HORIZONTAL_ALIGNMENT_CENTER, 62, 11, Color("#ffffff"))
 	else:
 		_hint_cancel_rect = Rect2()
 
@@ -1566,7 +1603,7 @@ func _on_map_hint_input(event: InputEvent) -> void:
 			_sync_all_views(false)
 
 
-# ==================== 实机 GPU 高清截图巡检管线 ====================
+# ==================== 实机 GPU 高清截图巡检管线（v2.0 9大场景） ====================
 
 func _wait_frames(count: int = 4) -> void:
 	for _i in range(count):
@@ -1574,7 +1611,7 @@ func _wait_frames(count: int = 4) -> void:
 
 
 func _save_shot(out_dir: String, filename: String) -> void:
-	await _wait_frames(5)
+	await _wait_frames(6)
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	var full_path := out_dir.path_join(filename)
@@ -1586,28 +1623,54 @@ func _run_screenshot_capture_tour(out_dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	Sfx.muted = true
 
-	# 1. 档案牌盒与模块化 148 卡配置主界面
+	# 1. 主视觉标题界面与模式入口
 	await _save_shot(out_dir, "01_deck_box.png")
 
-	# 2. 开局选配与左侧监护仪实时联动预览
+	# 2. 一页式临床视觉上手指南
+	quick_guide.open_guide()
+	await _wait_frames(5)
+	await _save_shot(out_dir, "02_quick_guide.png")
+	quick_guide.visible = false
+
+	# 3. 开局选配第 1 步：实体角色立绘卡与天赋卡 + 左侧监护仪联动
 	var s1_chaps := deck_box_view.get_selected_chapter_keys()
 	_on_start_match_requested("solo", s1_chaps, false)
-	await _wait_frames(4)
-	await _save_shot(out_dir, "02_setup_loadout.png")
+	var p1_setup := engine.get_player("p1")
+	if not (p1_setup["initialDealtRoles"] as Array).has("R01"):
+		(p1_setup["initialDealtRoles"] as Array)[0] = "R01"
+	setup_view.show_final_select(
+		String(p1_setup.get("name", "51号病患")),
+		false,
+		[GameDB.roles_by_id["R01"], GameDB.roles_by_id["R02"], GameDB.roles_by_id["R04"], GameDB.roles_by_id["R08"]],
+		[GameDB.talents_by_id[String(p1_setup["initialDealtTalents"][0])], GameDB.talents_by_id[String(p1_setup["initialDealtTalents"][1])], GameDB.talents_by_id[String(p1_setup["initialDealtTalents"][2])], GameDB.talents_by_id[String(p1_setup["initialDealtTalents"][3])]],
+		setup_view.hand_pool,
+		engine.preview_setup_loadout("p1", ["R01"], [String(p1_setup["initialDealtTalents"][0]), String(p1_setup["initialDealtTalents"][1])], [])
+	)
+	await _wait_frames(6)
+	await _save_shot(out_dir, "03_setup_roles_talents.png")
 
-	# 确认开局选配进入第 1 天日间牌桌
+	# 4. 开局选配第 2 步：10 张实体原画起手牌买留预算台（展示勾选 4 张的实时体力扣算）
+	setup_view.selected_cards.clear()
+	for hi in range(mini(4, setup_view.hand_pool.size())):
+		setup_view.selected_cards.append(String(setup_view.hand_pool[hi]["id"]))
+	_on_setup_loadout_changed(setup_view.selected_roles, setup_view.selected_talents, setup_view.selected_cards)
+	setup_view.set_select_step(2)
+	await _wait_frames(6)
+	await _save_shot(out_dir, "04_setup_starting_hand.png")
+
+	# 确认选配进入第 1 天日间实体牌桌
 	var p1 := engine.get_player("p1")
-	var r_ids: Array = [String(p1["initialDealtRoles"][0])]
+	(engine.state["players"] as Array)[0]["initialDealtRoles"][0] = "R01"
+	var r_ids: Array = ["R01"]
 	var t_ids: Array = [String(p1["initialDealtTalents"][0]), String(p1["initialDealtTalents"][1])]
 	var d_cards: Array = p1.get("draftedCards", [])
 	var keep_ids: Array = d_cards.slice(0, mini(5, d_cards.size()))
 	_on_setup_loadout_confirmed(r_ids, t_ids, keep_ids)
-	await _wait_frames(4)
+	await _wait_frames(5)
 	while engine.get_pending_prompt() != null:
 		ai_bot.step_ai(engine, "p1")
 	engine.pop_visual_events()
 
-	# 给玩家注入几项在场蓝牌、常驻席位与已点亮节点以完整检验牌桌高密度信息层次
 	var p_mut: Dictionary = (engine.state["players"] as Array)[0]
 	p_mut["resources"]["psy"] = 3
 	p_mut["resources"]["trust"] = 4
@@ -1615,26 +1678,32 @@ func _run_screenshot_capture_tour(out_dir: String) -> void:
 	p_mut["resources"]["hazard"] = 4
 	p_mut["resources"]["opp"] = 2
 	p_mut["resources"]["stamina"] = 28
-	# 确保手牌包含至少一张带标志折扣牌与一张点亮地图目标牌
 	var cur_hand: Array = p_mut["hand"]
 	for sample_cid in ["C01", "C06", "C14", "C22"]:
 		if GameDB.cards_by_id.has(sample_cid) and not cur_hand.has(sample_cid) and cur_hand.size() < 7:
 			cur_hand.append(sample_cid)
+	(p_mut["inPlayBlues"] as Array).clear()
+	var pick_tok := ""
+	var pick_act := ""
+	var pick_disc := ""
 	for bcid in GameDB.cards_list:
-		if String(bcid.get("type", "")) == "blue" and bool(bcid.get("hasItemTokens", false)) and (p_mut["inPlayBlues"] as Array).is_empty():
-			var bid0 := String(bcid["id"])
-			if not cur_hand.has(bid0):
-				(p_mut["inPlayBlues"] as Array).append(bid0)
-				p_mut["cardTokens"][bid0] = 3
-	for bcid in GameDB.cards_list:
-		if String(bcid.get("type", "")) == "blue" and (p_mut["inPlayBlues"] as Array).size() < 3:
-			var bid := String(bcid["id"])
-			if not cur_hand.has(bid) and not (p_mut["inPlayBlues"] as Array).has(bid):
-				(p_mut["inPlayBlues"] as Array).append(bid)
-				if bool(bcid.get("hasItemTokens", false)):
-					p_mut["cardTokens"][bid] = 2
-	(engine.state["mapNodeOwners"] as Dictionary)["ward_corridor"] = "p1"
-	(engine.state["mapNodeOwners"] as Dictionary)["nurse_station"] = "p1"
+		var b_type := String(bcid.get("type", ""))
+		var bid := String(bcid.get("id", ""))
+		if b_type != "blue" or cur_hand.has(bid):
+			continue
+		if pick_tok.is_empty() and bool(bcid.get("hasItemTokens", false)) and bcid.has("tokenRedeem"):
+			pick_tok = bid
+		elif pick_act.is_empty() and bcid.has("blueAction") and bid != pick_tok:
+			pick_act = bid
+		elif pick_disc.is_empty() and bcid.has("passive") and not bcid.has("blueAction") and bid != pick_tok and bid != pick_act:
+			pick_disc = bid
+	for chosen_bid in [pick_tok, pick_act, pick_disc]:
+		if not chosen_bid.is_empty():
+			(p_mut["inPlayBlues"] as Array).append(chosen_bid)
+			if bool(GameDB.cards_by_id[chosen_bid].get("hasItemTokens", false)):
+				p_mut["cardTokens"][chosen_bid] = 3
+	(engine.state["mapNodeOwners"] as Dictionary)["o_n"] = "p1"
+	(engine.state["mapNodeOwners"] as Dictionary)["o_ne"] = "p1"
 	engine.state["tracks"]["route"] = 2
 	engine.state["tracks"]["authority"] = 2
 	engine.state["tracks"]["chaos"] = 1
@@ -1642,12 +1711,12 @@ func _run_screenshot_capture_tour(out_dir: String) -> void:
 	(engine.state["autonomyPanels"]["kishimoto"]["seats"] as Array).append("p1")
 	vfx.clear_transient_fx()
 	_sync_all_views(false)
-	await _wait_frames(22)
+	await _wait_frames(24)
 
-	# 3. 圣心医院日间完整实体牌桌全景
-	await _save_shot(out_dir, "03_tabletop_day.png")
+	# 5. 对称留白日间完整牌桌全景（含角色立绘 HUD、紧凑蓝卡槽与扇形原画手牌）
+	await _save_shot(out_dir, "05_tabletop_day.png")
 
-	# 4. 手牌悬停弹簧抬起、邻牌推开与混合抵扣条展开态
+	# 6. 手牌弹簧悬停放大、邻牌推开与混合抵扣条展开态
 	if not cur_hand.is_empty():
 		var test_cid := String(cur_hand[0])
 		for c_try in cur_hand:
@@ -1661,10 +1730,10 @@ func _run_screenshot_capture_tour(out_dir: String) -> void:
 		hand_fan.set_hovered_card_by_id(test_cid)
 		_on_hand_card_hovered(test_cid)
 		_on_hand_card_clicked(test_cid, hand_fan.get_card_global_pos(test_cid))
-		await _wait_frames(20)
-	await _save_shot(out_dir, "04_card_hover_and_payment.png")
+		await _wait_frames(22)
+	await _save_shot(out_dir, "06_card_hover_and_payment.png")
 
-	# 5. 贝塞尔发光瞄准箭头磁吸锁定医院地图房间态
+	# 7. 贝塞尔发光瞄准箭头磁吸锁定医院房间态
 	hand_fan.set_hovered_card_by_id("")
 	_on_hand_card_hovered("")
 	_clear_selection_and_targeting()
@@ -1675,31 +1744,25 @@ func _run_screenshot_capture_tour(out_dir: String) -> void:
 		var from_pt := hud.get_res_slot_global_pos("clue")
 		var to_pt := map_board.get_node_global_pos(tgt_nid)
 		bezier_arrow.show_arrow(from_pt, to_pt, true, map_board.get_node_summary_text(tgt_nid))
-		_show_map_hint("消耗 4 点线索探路 · 点击发光房间节点即可点亮", true)
+		_show_map_hint("消耗 4 点线索探路 · 点击发光房间即可点亮", true)
 	await _wait_frames(12)
-	await _save_shot(out_dir, "05_bezier_targeting_map.png")
+	await _save_shot(out_dir, "07_bezier_targeting_map.png")
 
-	# 6. 22:00 圣心医院熄灯入夜光影切换与弧线飞行筹码态
+	# 8. 22:00 圣心医院熄灯入夜光影切换与弧线飞行筹码态
 	_clear_selection_and_targeting()
 	vfx.night_blend = 0.90
 	vfx.show_phase_banner("22:00 · 圣心医院熄灯入夜", "闲置机会恢复 +2 理智 · 夜间产出 +22 体力", true, 3.0)
 	for rk: String in ["stamina", "psy", "trust", "clue"]:
 		var sp := hud.get_res_slot_global_pos(rk)
-		vfx.spawn_chip_flight(rk, 3, Vector2(940, 340), sp, 0.0)
+		vfx.spawn_chip_flight(rk, 3, Vector2(960, 340), sp, 0.0)
 	await _wait_frames(12)
-	await _save_shot(out_dir, "06_night_lights_out_vfx.png")
+	await _save_shot(out_dir, "08_night_lights_out_vfx.png")
 
-	# 7. 内置 148 卡临床档案图鉴浮层
+	# 9. 全实体卡牌 148 卡档案图鉴画廊
 	vfx.night_blend = 0.0
 	vfx.clear_transient_fx()
 	codex_overlay.open_codex()
 	await _wait_frames(8)
-	await _save_shot(out_dir, "07_codex_overlay.png")
-
-	# 8. 里程碑与终局奖项宣告抽屉
-	codex_overlay.visible = false
-	_open_archive_drawer("milestones")
-	await _wait_frames(8)
-	await _save_shot(out_dir, "08_milestones_drawer.png")
+	await _save_shot(out_dir, "09_codex_overlay.png")
 
 	get_tree().quit(0)

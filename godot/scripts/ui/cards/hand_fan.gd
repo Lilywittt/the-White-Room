@@ -12,6 +12,7 @@ signal card_dropped_to_discard(card_id: String)
 signal card_clicked(card_id: String, card_global_pos: Vector2)
 signal card_hovered_changed(card_id: String)
 signal card_interaction_cancelled(card_id: String)
+signal card_drag_state_changed(card_id: String, dragging: bool, pointer_global_pos: Vector2, in_play_zone: bool, in_shred_zone: bool)
 
 const PhysicalCardScript := preload("res://scripts/ui/cards/physical_card.gd")
 const GameDBType := preload("res://scripts/core/game_db.gd")
@@ -22,7 +23,7 @@ const SPRING_DAMPING := 24.5
 const HOVER_LIFT_PX := 48.0
 const HOVER_SCALE := 1.24
 const NEIGHBOR_PUSH_PX := 32.0
-const DRAG_OUT_LOCAL_Y := -70.0
+const DRAG_OUT_LOCAL_Y := 42.0
 const CLICK_DRAG_THRESHOLD := 8.0
 
 class CardSlotEntry:
@@ -59,6 +60,7 @@ func _sfx() -> SfxType:
 	return _cached_sfx
 var _hover_idx: int = -1
 var _selected_card_id: String = ""
+var input_enabled: bool = true
 
 var _shred_rect: Rect2 = Rect2()
 var _has_shred_rect: bool = false
@@ -372,7 +374,12 @@ func _process(delta: float) -> void:
 		return
 
 	_pointer_velocity = _pointer_velocity.lerp(Vector2.ZERO, minf(1.0, dt * 14.0))
-	if _pressed_idx < 0 and is_visible_in_tree():
+	if not input_enabled:
+		if _pressed_idx >= 0:
+			cancel_interaction()
+		if _hover_idx >= 0:
+			_set_hover_index(-1)
+	elif _pressed_idx < 0 and is_visible_in_tree():
 		_refresh_hover_from_pointer()
 
 	var total := _entries.size()
@@ -468,13 +475,18 @@ func _apply_slot_transform(slot: CardSlotEntry, z_val: int) -> void:
 
 # ==================== 指针命中与双模拖拽交互 ====================
 
+func _event_canvas_pos(ev: InputEventMouse) -> Vector2:
+	if DisplayServer.get_name() == "headless":
+		return ev.global_position
+	return get_global_mouse_position()
+
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree():
+	if not is_visible_in_tree() or not input_enabled:
 		return
 
 	if event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
-		var gpos := mm.global_position
+		var gpos := _event_canvas_pos(mm)
 		_pointer_velocity = mm.velocity
 		_last_pointer_global = gpos
 
@@ -485,15 +497,16 @@ func _input(event: InputEvent) -> void:
 
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		var bpos := _event_canvas_pos(mb)
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
-				var hit := _hit_test_card(mb.global_position)
+				var hit := _hit_test_card(bpos)
 				if hit >= 0:
-					_begin_press(hit, mb.global_position)
+					_begin_press(hit, bpos)
 					get_viewport().set_input_as_handled()
 			else:
 				if _pressed_idx >= 0:
-					_finish_release(mb.global_position)
+					_finish_release(bpos)
 					get_viewport().set_input_as_handled()
 		elif mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed and _pressed_idx >= 0:
 			_abort_active_drag()
@@ -508,6 +521,7 @@ func _abort_active_drag() -> void:
 	var cid := _pressed_card_id
 	var was_targeting := _is_targeting
 	cancel_interaction()
+	card_drag_state_changed.emit(cid, false, Vector2.ZERO, false, false)
 	if was_targeting and cid != "":
 		card_targeting_released.emit(cid, Vector2(-99999.0, -99999.0))
 	if cid != "":
@@ -534,12 +548,15 @@ func _handle_drag_motion(gpos: Vector2) -> void:
 	var slot := _entries[_pressed_idx]
 	var local_pos := get_global_transform().affine_inverse() * gpos
 	var t_mode := slot.node.get_target_mode()
+	var in_shred := _has_shred_rect and _shred_rect.has_point(gpos)
+	var in_play := (not in_shred) and local_pos.y < DRAG_OUT_LOCAL_Y
+	card_drag_state_changed.emit(slot.card_id, true, gpos, in_play, in_shred)
 
 	if t_mode != "none":
-		if not _is_targeting and local_pos.y < DRAG_OUT_LOCAL_Y:
+		if not _is_targeting and local_pos.y < DRAG_OUT_LOCAL_Y and not in_shred:
 			_is_targeting = true
 			var clamped_x := clampf(slot.cur_center.x, 120.0, maxf(120.0, size.x - 120.0))
-			_targeting_anchor_local = Vector2(clamped_x, -44.0)
+			_targeting_anchor_local = Vector2(clamped_x, -26.0)
 			var anchor_global := get_global_transform() * _targeting_anchor_local
 			card_targeting_started.emit(slot.card_id, anchor_global, t_mode)
 			card_targeting_updated.emit(slot.card_id, gpos)
@@ -557,6 +574,7 @@ func _finish_release(gpos: Vector2) -> void:
 		card_center_global = get_global_transform() * _entries[idx].cur_center
 
 	cancel_interaction()
+	card_drag_state_changed.emit(cid, false, gpos, false, false)
 
 	if cid == "":
 		return

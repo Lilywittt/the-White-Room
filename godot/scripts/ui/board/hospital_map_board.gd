@@ -398,26 +398,10 @@ func _draw_blueprint_corners(w: float, h: float) -> void:
 	draw_polyline(PackedVector2Array([Vector2(w - m - len_c, h - m), Vector2(w - m, h - m), Vector2(w - m, h - m - len_c)]), c_col, 1.4)
 
 func _draw_global_tracks(center: Vector2, k: float) -> void:
-	var route_max := maxi(1, int(_db().balance.get("routeMax", 12)))
 	var auth_max := maxi(1, int(_db().balance.get("authorityMax", 7)))
 	var chaos_max := maxi(1, int(_db().balance.get("chaosMax", 9)))
 	var arc_r := 184.0 * k
-
-	# 顶部【路线】胶囊
-	var route_c := _map_pt(310.0, 11.0)
-	var rw := 118.0 * k
-	var rh := 23.0 * k
-	var route_rect := Rect2(route_c - Vector2(rw * 0.5, rh * 0.5), Vector2(rw, rh))
-	_draw_rrect_filled(route_rect, rh * 0.5, Color("#dff3eb") if _route_val >= route_max else Color("#ffffff"))
-	_draw_rrect_stroke(route_rect, rh * 0.5, Color("#158065"), 1.4)
-	var route_tex: Texture2D = _db().get_res_icon("route")
-	if route_tex != null:
-		var isz := 15.0 * k
-		draw_texture_rect(route_tex, Rect2(route_rect.position.x + 8.0 * k, route_c.y - isz * 0.5, isz, isz), false)
-	if _db().font_bold != null:
-		var fsz := maxi(10, int(round(11.0 * k)))
-		var r_txt := "路线 " + str(_route_val) + "/" + str(route_max)
-		draw_string(_db().font_bold, Vector2(route_rect.position.x + 26.0 * k, route_c.y + fsz * 0.36), r_txt, HORIZONTAL_ALIGNMENT_CENTER, rw - 32.0 * k, fsz, Color("#115e46"))
+	var auth_tex: Texture2D = _db().get_res_icon("authority")
 
 	# 左侧【权限】圆弧轨（下 -> 上：角度 PI*0.75 -> PI*1.25）
 	var left_a0 := PI * 0.76
@@ -430,20 +414,6 @@ func _draw_global_tracks(center: Vector2, k: float) -> void:
 		var ta := lerpf(left_a0, left_a1, float(step_i) / float(auth_max))
 		var td := Vector2(cos(ta), sin(ta))
 		draw_line(center + td * (arc_r - 5.0 * k), center + td * (arc_r + 5.0 * k), Color("#f5f9fc"), 1.5, true)
-
-	var auth_pill_c := _map_pt(166.0, 358.0)
-	var pw := 88.0 * k
-	var ph := 21.0 * k
-	var auth_rect := Rect2(auth_pill_c - Vector2(pw * 0.5, ph * 0.5), Vector2(pw, ph))
-	_draw_rrect_filled(auth_rect, ph * 0.5, Color("#ffffff"))
-	_draw_rrect_stroke(auth_rect, ph * 0.5, Color("#2b72b8"), 1.3)
-	var auth_tex: Texture2D = _db().get_res_icon("authority")
-	if auth_tex != null:
-		var asz := 12.0 * k
-		draw_texture_rect(auth_tex, Rect2(auth_rect.position.x + 6.0 * k, auth_pill_c.y - asz * 0.5, asz * 1.2, asz), false)
-	if _db().font_bold != null:
-		var afsz := maxi(9, int(round(10.5 * k)))
-		draw_string(_db().font_bold, Vector2(auth_rect.position.x + 22.0 * k, auth_pill_c.y + afsz * 0.36), "权限 " + str(_current_authority) + "/" + str(auth_max), HORIZONTAL_ALIGNMENT_CENTER, pw - 26.0 * k, afsz, Color("#184778"))
 
 	# 左侧门禁环锁阈值标记（纯图标 + 纯数字 3 / 5）
 	var mid_req := int(_db().balance.get("midRingAuthorityReq", 3))
@@ -501,18 +471,6 @@ func _draw_global_tracks(center: Vector2, k: float) -> void:
 		if _db().font_num != null:
 			var bfsz := maxi(9, int(round(10.0 * k)))
 			draw_string(_db().font_num, bp + Vector2(13.0 * k, bfsz * 0.36), str(b_step), HORIZONTAL_ALIGNMENT_LEFT, -1, bfsz, Color(0.61, 0.13, 0.23, alpha_b))
-
-	var chaos_pill_c := _map_pt(454.0, 358.0)
-	var chaos_rect := Rect2(chaos_pill_c - Vector2(pw * 0.5, ph * 0.5), Vector2(pw, ph))
-	_draw_rrect_filled(chaos_rect, ph * 0.5, Color("#ffffff"))
-	_draw_rrect_stroke(chaos_rect, ph * 0.5, Color("#c43652"), 1.3)
-	var chaos_tex: Texture2D = _db().get_res_icon("chaos")
-	if chaos_tex != null:
-		var csz := 13.0 * k
-		draw_texture_rect(chaos_tex, Rect2(chaos_rect.position.x + 6.0 * k, chaos_pill_c.y - csz * 0.5, csz, csz), false)
-	if _db().font_bold != null:
-		var cfsz := maxi(9, int(round(10.5 * k)))
-		draw_string(_db().font_bold, Vector2(chaos_rect.position.x + 22.0 * k, chaos_pill_c.y + cfsz * 0.36), "混乱 " + str(_chaos_val) + "/" + str(chaos_max), HORIZONTAL_ALIGNMENT_CENTER, pw - 26.0 * k, cfsz, Color("#8f1e35"))
 
 func _draw_corridor_edges(k: float) -> void:
 	var pulse_u := fmod(_anim_time * 0.55, 1.0)
@@ -783,36 +741,22 @@ func _draw_dashed_circle(center: Vector2, radius: float, col: Color, width: floa
 		var a1 := a0 + step_ang * 0.56
 		draw_arc(center, radius, a0, a1, 5, col, width, true)
 
-func _build_rrect_pts(rect: Rect2, radius: float) -> PackedVector2Array:
-	var r := clampf(radius, 0.0, minf(rect.size.x, rect.size.y) * 0.5)
-	var pts := PackedVector2Array()
-	var segs := 4
-	var centers := [
-		Vector2(rect.end.x - r, rect.position.y + r),
-		Vector2(rect.end.x - r, rect.end.y - r),
-		Vector2(rect.position.x + r, rect.end.y - r),
-		Vector2(rect.position.x + r, rect.position.y + r)
-	]
-	var starts := [-PI * 0.5, 0.0, PI * 0.5, PI]
-	for ci in range(4):
-		var cp: Vector2 = centers[ci]
-		var a0: float = starts[ci]
-		for s in range(segs + 1):
-			var a := a0 + (PI * 0.5) * (float(s) / float(segs))
-			pts.append(cp + Vector2(cos(a), sin(a)) * r)
-	return pts
-
 func _draw_rrect_filled(rect: Rect2, radius: float, col: Color) -> void:
 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
-	var pts := _build_rrect_pts(rect, radius)
-	if pts.size() >= 3:
-		draw_colored_polygon(pts, col)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = col
+	sb.set_corner_radius_all(int(round(clampf(radius, 0.0, minf(rect.size.x, rect.size.y) * 0.5))))
+	sb.anti_aliasing = true
+	draw_style_box(sb, rect)
 
 func _draw_rrect_stroke(rect: Rect2, radius: float, col: Color, width: float) -> void:
 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
-	var pts := _build_rrect_pts(rect, radius)
-	if pts.size() >= 3:
-		pts.append(pts[0])
-		draw_polyline(pts, col, width, true)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0)
+	sb.border_color = col
+	sb.set_border_width_all(maxi(1, int(round(width))))
+	sb.set_corner_radius_all(int(round(clampf(radius, 0.0, minf(rect.size.x, rect.size.y) * 0.5))))
+	sb.anti_aliasing = true
+	draw_style_box(sb, rect)

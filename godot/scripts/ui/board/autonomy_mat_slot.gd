@@ -464,36 +464,22 @@ func _draw_empty_dashed_diamond(center: Vector2, rad: float) -> void:
 		draw_line(a.lerp(b, 0.08), a.lerp(b, 0.42), dash_col, 1.3, true)
 		draw_line(a.lerp(b, 0.58), a.lerp(b, 0.92), dash_col, 1.3, true)
 
-func _build_rrect_pts(rect: Rect2, radius: float) -> PackedVector2Array:
-	var r := clampf(radius, 0.0, minf(rect.size.x, rect.size.y) * 0.5)
-	var pts := PackedVector2Array()
-	var segs := 4
-	var centers := [
-		Vector2(rect.end.x - r, rect.position.y + r),
-		Vector2(rect.end.x - r, rect.end.y - r),
-		Vector2(rect.position.x + r, rect.end.y - r),
-		Vector2(rect.position.x + r, rect.position.y + r)
-	]
-	var starts := [-PI * 0.5, 0.0, PI * 0.5, PI]
-	for ci in range(4):
-		var cp: Vector2 = centers[ci]
-		var a0: float = starts[ci]
-		for s in range(segs + 1):
-			var a := a0 + (PI * 0.5) * (float(s) / float(segs))
-			pts.append(cp + Vector2(cos(a), sin(a)) * r)
-	return pts
-
 func _draw_rrect_filled(rect: Rect2, radius: float, col: Color) -> void:
 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
-	var pts := _build_rrect_pts(rect, radius)
-	if pts.size() >= 3:
-		draw_colored_polygon(pts, col)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = col
+	sb.set_corner_radius_all(int(round(clampf(radius, 0.0, minf(rect.size.x, rect.size.y) * 0.5))))
+	sb.anti_aliasing = true
+	draw_style_box(sb, rect)
 
 func _draw_rrect_stroke(rect: Rect2, radius: float, col: Color, width: float) -> void:
 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
-	var pts := _build_rrect_pts(rect, radius)
-	if pts.size() >= 3:
-		pts.append(pts[0])
-		draw_polyline(pts, col, width, true)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0)
+	sb.border_color = col
+	sb.set_border_width_all(maxi(1, int(round(width))))
+	sb.set_corner_radius_all(int(round(clampf(radius, 0.0, minf(rect.size.x, rect.size.y) * 0.5))))
+	sb.anti_aliasing = true
+	draw_style_box(sb, rect)

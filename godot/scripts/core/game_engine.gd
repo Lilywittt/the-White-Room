@@ -640,16 +640,16 @@ func _create_deck_box_state(mode: String, selected_chapters: Array, dual_role: b
 	var players: Array = []
 	var stats: Dictionary = {}
 	if norm_mode == "solo":
-		players.append(_create_empty_player("p1", "实验体 P1", "blue", init_exp, false))
+		players.append(_create_empty_player("p1", "新入院者", "blue", init_exp, false))
 		stats["p1"] = _create_empty_stats()
 	elif norm_mode == "vs_ai":
-		players.append(_create_empty_player("p1", "玩家 1", "blue", init_exp, false))
-		players.append(_create_empty_player("p2", "对手 AI", "pink", init_exp, true))
+		players.append(_create_empty_player("p1", "我方病患", "blue", init_exp, false))
+		players.append(_create_empty_player("p2", "同院病友", "pink", init_exp, true))
 		stats["p1"] = _create_empty_stats()
 		stats["p2"] = _create_empty_stats()
 	else:
-		players.append(_create_empty_player("p1", "玩家 1", "blue", init_exp, false))
-		players.append(_create_empty_player("p2", "玩家 2", "pink", init_exp, false))
+		players.append(_create_empty_player("p1", "一号病患", "blue", init_exp, false))
+		players.append(_create_empty_player("p2", "二号病患", "pink", init_exp, false))
 		stats["p1"] = _create_empty_stats()
 		stats["p2"] = _create_empty_stats()
 
@@ -926,11 +926,11 @@ func submit_draft_pick(player_id: String, picked_id: String) -> Dictionary:
 			sel["talentIds"] = (p["draftedTalents"] as Array).slice(0, pick_tal_cnt)
 		s["phase"] = "setup_select"
 		s["activePlayerIndex"] = 0
-		(s["logs"] as Array).append("轮抽全部完成，请确认角色天赋选配并购买起始手牌")
+		(s["logs"] as Array).append("回溯完成，请确认苏醒身份并留下初始记忆")
 	elif cur_phase == "morning_draft":
 		s["phase"] = "morning_buy"
 		s["activePlayerIndex"] = int(s["firstPlayerIndex"])
-		(s["logs"] as Array).append("第 %d 天晨间轮抽完毕，请选择要买留的手牌" % int(s["day"]))
+		(s["logs"] as Array).append("第 %d 天清晨传阅结束，请选择要留下的记忆" % int(s["day"]))
 
 	_undo_stack.clear()
 	_set_state(s)
@@ -1035,6 +1035,19 @@ func _validate_setup_loadout_internal(player: Dictionary, role_ids: Array, talen
 	return {"ok": true, "reason": "", "remaining_stamina": rem_sta, "starting_stamina": start_sta, "buy_cost": buy_cost}
 
 
+func _format_roles_display_name(chosen_roles: Array, fallback_name: String) -> String:
+	if chosen_roles.is_empty():
+		return fallback_name
+	var parts: PackedStringArray = PackedStringArray()
+	for r in chosen_roles:
+		var rn: String = String(r.get("name", ""))
+		if rn.find("·") >= 0:
+			var sp: PackedStringArray = rn.split("·")
+			rn = String(sp[sp.size() - 1]).strip_edges()
+		parts.append(rn)
+	return " · ".join(parts)
+
+
 func preview_setup_loadout(player_id: String, role_ids: Array, talent_ids: Array, keep_card_ids: Array) -> Dictionary:
 	var p_idx: int = _find_player_index(state, player_id)
 	if p_idx < 0:
@@ -1055,6 +1068,7 @@ func preview_setup_loadout(player_id: String, role_ids: Array, talent_ids: Array
 
 	preview["roleIds"] = norm_role_ids
 	preview["roleId"] = norm_role_ids[0] if not norm_role_ids.is_empty() else null
+	preview["name"] = _format_roles_display_name(chosen_roles, String(base_p.get("name", "病患")))
 	var norm_talents: Array = []
 	for tid in talent_ids:
 		norm_talents.append(String(tid))
@@ -1147,7 +1161,7 @@ func preview_setup_loadout(player_id: String, role_ids: Array, talent_ids: Array
 
 func confirm_setup_loadout(player_id: String, role_ids: Array, talent_ids: Array, keep_card_ids: Array) -> Dictionary:
 	if String(state["phase"]) != "setup_select":
-		return {"ok": false, "reason": "当前不在开局选配阶段"}
+		return {"ok": false, "reason": "当前不在苏醒准备阶段"}
 
 	var s: Dictionary = _clone_canonical_state(state)
 	var p_idx: int = _find_player_index(s, player_id)
@@ -1271,10 +1285,10 @@ func confirm_setup_loadout(player_id: String, role_ids: Array, talent_ids: Array
 		for r in chosen_roles:
 			r_names.append("【%s】" % String(r["name"]))
 			r_plain_names.append(String(r["name"]))
+		p["name"] = _format_roles_display_name(chosen_roles, String(p["name"]))
 		_record_moment(s, pid, "role", "作为 %s 苏醒" % " · ".join(r_plain_names))
-		(s["logs"] as Array).append("%s 选定 %s，购入 %d 张起始手牌，剩余体力 %d" % [
+		(s["logs"] as Array).append("%s 在病房苏醒，留下 %d 段初始记忆，剩余体力 %d" % [
 			String(p["name"]),
-			" + ".join(r_names),
 			(sel["boughtCardIds"] as Array).size(),
 			int(p_res["stamina"])
 		])
@@ -2856,7 +2870,7 @@ func resolve_pending_prompt(choice_payload: Dictionary) -> Dictionary:
 
 		if not b_set.is_empty():
 			step_events.append({"type": "card_drawn", "player_id": pid, "count": b_set.size()})
-			(s["logs"] as Array).append("%s 查看牌堆顶后买留 %d 张卡牌，消耗 %d 点体力" % [String(player["name"]), b_set.size(), total_b_cost])
+			(s["logs"] as Array).append("%s 查看牌堆顶后留下 %d 张记忆，消耗 %d 点体力" % [String(player["name"]), b_set.size(), total_b_cost])
 		else:
 			(s["logs"] as Array).append("%s 未购买牌堆顶卡牌，置入公共弃牌堆" % String(player["name"]))
 		s["pendingPrompt"] = null
@@ -3476,7 +3490,7 @@ func get_panel_action_info(player_id: String, panel_id: String) -> Dictionary:
 func visit_autonomy_panel(player_id: String, panel_id: String, pay_mode: String = "auto") -> Dictionary:
 	var info: Dictionary = get_panel_action_info(player_id, panel_id)
 	if not bool(info.get("ok", false)):
-		return {"ok": false, "reason": String(info.get("reason", "面板不可用"))}
+		return {"ok": false, "reason": String(info.get("reason", "当前无法前往"))}
 	if not bool(info["can_visit"]):
 		return {"ok": false, "reason": String(info["visit_reason"])}
 
@@ -3579,7 +3593,7 @@ func visit_autonomy_panel(player_id: String, panel_id: String, pay_mode: String 
 func build_panel_seat(player_id: String, panel_id: String) -> Dictionary:
 	var info: Dictionary = get_panel_action_info(player_id, panel_id)
 	if not bool(info.get("ok", false)):
-		return {"ok": false, "reason": String(info.get("reason", "面板不可用"))}
+		return {"ok": false, "reason": String(info.get("reason", "当前无法前往"))}
 	if not bool(info["can_build_seat"]):
 		return {"ok": false, "reason": String(info["build_reason"])}
 

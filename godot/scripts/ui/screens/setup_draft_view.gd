@@ -1,22 +1,23 @@
 class_name SetupDraftView
 extends Control
 
-## 开局轮抽与选配台（x: 388..1904, y: 78..1064）
-## 左侧保留完整 PlayerMonitorHud 实时联动预览，支持一键透视底层医院地图与话事人版图
+## 《白屋 · 逃离圣心医院》v2.0 实体卡牌两步式开局选配台
+## 全程采用真实 PhysicalCard 实体卡牌渲染（带角色立绘、场景原画、斜向光泽着色器与悬停放大），彻底消灭平涂大白框
 
 signal draft_card_picked(item_id: String)
 signal loadout_changed(role_ids: Array, talent_ids: Array, keep_card_ids: Array)
 signal loadout_confirmed(role_ids: Array, talent_ids: Array, keep_card_ids: Array)
 signal peek_board_toggled(peeking: bool)
 
+const PhysicalCardScript := preload("res://scripts/ui/cards/physical_card.gd")
+
 var phase: String = "setup_draft_hand_1"
-var active_player_name: String = "51号病患"
+var active_player_name: String = "病患"
 var dual_role_mode: bool = false
-var draft_pack: Array = [] # Array of Dicts (card/role/talent)
-var draft_kind: String = "card" # "card" | "talent" | "role"
+var draft_pack: Array = []
+var draft_kind: String = "card"
 var drafted_Summary_text: String = ""
 
-# setup_select 候选池
 var role_pool: Array = []
 var talent_pool: Array = []
 var hand_pool: Array = []
@@ -26,15 +27,22 @@ var selected_talents: Array = []
 var selected_cards: Array = []
 var preview_result: Dictionary = {}
 var peeking_board: bool = false
+var select_step: int = 1
 
 var _pick_selected_id: String = ""
-var _item_rects: Dictionary = {}
+var _card_container: Control
+var _spawned_cards: Array = []
 var _confirm_rect: Rect2 = Rect2()
+var _step_tabs_rects: Dictionary = {}
 var _peek_rect: Rect2 = Rect2()
-var _hover_id: String = ""
+var _hover_btn: String = ""
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	_card_container = Control.new()
+	_card_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_card_container.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(_card_container)
 
 func show_draft_step(p_phase: String, p_name: String, kind: String, pack_items: Array, summary_str: String) -> void:
 	visible = true
@@ -45,6 +53,7 @@ func show_draft_step(p_phase: String, p_name: String, kind: String, pack_items: 
 	draft_pack = pack_items
 	drafted_Summary_text = summary_str
 	_pick_selected_id = String(pack_items[0]["id"]) if not pack_items.is_empty() else ""
+	_rebuild_physical_cards()
 	queue_redraw()
 
 func show_final_select(
@@ -58,6 +67,7 @@ func show_final_select(
 	visible = true
 	peeking_board = false
 	phase = "setup_select"
+	select_step = 1
 	active_player_name = p_name
 	dual_role_mode = dual_flag
 	role_pool = roles
@@ -73,65 +83,174 @@ func show_final_select(
 		selected_talents.append(String(talents[i]["id"]))
 	preview_result = initial_preview
 	loadout_changed.emit(selected_roles.duplicate(), selected_talents.duplicate(), selected_cards.duplicate())
+	_rebuild_physical_cards()
+	queue_redraw()
+
+func set_select_step(step_num: int) -> void:
+	select_step = clampi(step_num, 1, 2)
+	_rebuild_physical_cards()
 	queue_redraw()
 
 func update_preview_result(prev: Dictionary) -> void:
 	preview_result = prev
 	queue_redraw()
 
-func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
-		var mpos: Vector2 = event.position
-		var h := ""
-		if _peek_rect.has_point(mpos): h = "peek"
-		elif _confirm_rect.has_point(mpos): h = "confirm"
-		else:
-			for k in _item_rects.keys():
-				if _item_rects[k].has_point(mpos):
-					h = "it:" + String(k)
-					break
-		if h != _hover_id:
-			_hover_id = h
-			if h.begins_with("it:"):
+func _clear_spawned_cards() -> void:
+	if _card_container == null:
+		return
+	for c in _spawned_cards:
+		if c != null and is_instance_valid(c):
+			c.queue_free()
+	_spawned_cards.clear()
+
+func _rebuild_physical_cards() -> void:
+	_clear_spawned_cards()
+	if _card_container == null:
+		return
+	_card_container.visible = not peeking_board
+	if peeking_board:
+		return
+
+	var w := maxf(size.x, 1480.0)
+	var buy_cost := int(GameDB.balance.get("cardBuyCost", 3))
+
+	if phase != "setup_select":
+		var cnt := draft_pack.size()
+		if cnt == 0:
+			return
+		var sc := 1.12 if cnt <= 5 else 0.98
+		var cw := 188.0 * sc
+		var gap := 22.0
+		var total_w := float(cnt) * cw + float(maxi(0, cnt - 1)) * gap
+		var sx := (w - total_w) * 0.5
+		var sy := 240.0
+		for i in range(cnt):
+			var item: Dictionary = draft_pack[i]
+			var iid := String(item["id"])
+			var sel := _pick_selected_id == iid
+			var pc := _make_item_card(draft_kind, item, sel, "")
+			pc.scale = Vector2(sc, sc)
+			pc.position = Vector2(sx + float(i) * (cw + gap) + (cw - 188.0) * 0.5, sy + (0.0 if not sel else -12.0))
+			var cap_id := iid
+			pc.card_pressed.connect(func(_cid: String):
 				Sfx.play_card_hover()
-			queue_redraw()
+				_pick_selected_id = cap_id
+				_rebuild_physical_cards()
+				queue_redraw()
+			)
+			_bind_hover_zoom(pc, sc)
+			_card_container.add_child(pc)
+			_spawned_cards.append(pc)
+		return
 
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		var mpos: Vector2 = event.position
-		if _peek_rect.has_point(mpos):
-			Sfx.play_button()
-			peeking_board = not peeking_board
-			peek_board_toggled.emit(peeking_board)
-			queue_redraw()
-			return
-		if peeking_board:
-			return
-
-		if phase != "setup_select":
-			for k in _item_rects.keys():
-				if _item_rects[k].has_point(mpos):
+	if select_step == 1:
+		# 第一步：上半排 4 张角色立绘档案卡 + 下半排 4 张起始天赋卡
+		var r_cnt := role_pool.size()
+		if r_cnt > 0:
+			var r_sc := 1.06
+			var rw := 188.0 * r_sc
+			var r_gap := 32.0
+			var r_tot := float(r_cnt) * rw + float(maxi(0, r_cnt - 1)) * r_gap
+			var rx0 := (w - r_tot) * 0.5
+			for i in range(r_cnt):
+				var r_it: Dictionary = role_pool[i]
+				var rid := String(r_it["id"])
+				var r_sel := selected_roles.has(rid)
+				var rpc := _make_item_card("role", r_it, r_sel, "已选角色" if r_sel else "点击选用")
+				rpc.scale = Vector2(r_sc, r_sc)
+				rpc.position = Vector2(rx0 + float(i) * (rw + r_gap) + (rw - 188.0) * 0.5, 162.0 + (-8.0 if r_sel else 0.0))
+				var cap_r := rid
+				rpc.card_pressed.connect(func(_cid: String):
 					Sfx.play_card_hover()
-					_pick_selected_id = String(k)
-					queue_redraw()
-					return
-			if _confirm_rect.has_point(mpos) and not _pick_selected_id.is_empty():
-				Sfx.play_card_draw()
-				draft_card_picked.emit(_pick_selected_id)
-				return
-		else:
-			for k in _item_rects.keys():
-				if _item_rects[k].has_point(mpos):
-					var parts := String(k).split(":")
-					if parts.size() == 2:
-						Sfx.play_card_hover()
-						_toggle_pool_item(parts[0], parts[1])
-					return
-			if _confirm_rect.has_point(mpos):
-				if bool(preview_result.get("valid", false)):
-					Sfx.play_stamp()
-					loadout_confirmed.emit(selected_roles.duplicate(), selected_talents.duplicate(), selected_cards.duplicate())
-				else:
-					Sfx.play_error()
+					_toggle_pool_item("role", cap_r)
+				)
+				_bind_hover_zoom(rpc, r_sc)
+				_card_container.add_child(rpc)
+				_spawned_cards.append(rpc)
+
+		var t_cnt := talent_pool.size()
+		if t_cnt > 0:
+			var t_sc := 1.02
+			var tw := 188.0 * t_sc
+			var t_gap := 34.0
+			var t_tot := float(t_cnt) * tw + float(maxi(0, t_cnt - 1)) * t_gap
+			var tx0 := (w - t_tot) * 0.5
+			for j in range(t_cnt):
+				var t_it: Dictionary = talent_pool[j]
+				var tid := String(t_it["id"])
+				var t_sel := selected_talents.has(tid)
+				var tpc := _make_item_card("talent", t_it, t_sel, "免费携带" if t_sel else "点击勾选")
+				tpc.scale = Vector2(t_sc, t_sc)
+				tpc.position = Vector2(tx0 + float(j) * (tw + t_gap) + (tw - 188.0) * 0.5, 524.0 + (-8.0 if t_sel else 0.0))
+				var cap_t := tid
+				tpc.card_pressed.connect(func(_cid: String):
+					Sfx.play_card_hover()
+					_toggle_pool_item("talent", cap_t)
+				)
+				_bind_hover_zoom(tpc, t_sc)
+				_card_container.add_child(tpc)
+				_spawned_cards.append(tpc)
+	else:
+		# 第二步：10 张真实实体候选起手牌（5 × 2 宽敞陈列）
+		var cols := 5
+		var c_sc := 1.02
+		var cw2 := 188.0 * c_sc
+		var ch2 := 268.0 * c_sc
+		var gap_x := 36.0
+		var gap_y := 26.0
+		var row_w := float(cols) * cw2 + float(cols - 1) * gap_x
+		var sx2 := (w - row_w) * 0.5
+		var sy2 := 162.0
+		for idx in range(hand_pool.size()):
+			var c_it: Dictionary = hand_pool[idx]
+			var cid := String(c_it["id"])
+			var c_sel := selected_cards.has(cid)
+			var cpc := _make_item_card("card", c_it, c_sel, "")
+			cpc.scale = Vector2(c_sc, c_sc)
+			var col_i := idx % cols
+			var row_i := idx / cols
+			cpc.position = Vector2(
+				sx2 + float(col_i) * (cw2 + gap_x) + (cw2 - 188.0) * 0.5,
+				sy2 + float(row_i) * (ch2 + gap_y) + (-8.0 if c_sel else 0.0)
+			)
+			var cap_c := cid
+			cpc.card_pressed.connect(func(_cid2: String):
+				Sfx.play_card_hover()
+				_toggle_pool_item("card", cap_c)
+			)
+			_bind_hover_zoom(cpc, c_sc)
+			_card_container.add_child(cpc)
+			_spawned_cards.append(cpc)
+
+func _make_item_card(kind: String, data: Dictionary, sel: bool, _act_lbl: String) -> Control:
+	var pc := PhysicalCardScript.new()
+	match kind:
+		"role":
+			pc.setup_role_card(data, sel)
+		"talent":
+			pc.setup_talent_card(data, sel)
+		_:
+			pc.setup_card(data, {
+				"playable": true,
+				"selected": sel,
+				"show_quote": false
+			})
+	return pc
+
+func _bind_hover_zoom(pc: Control, base_sc: float) -> void:
+	pc.z_index = 5
+	pc.card_hovered.connect(func(cid: String, hov: bool):
+		pc.z_index = 45 if hov else 5
+		if pc.get_card_kind() == "card":
+			pc.set_state_info({
+				"playable": true,
+				"selected": selected_cards.has(cid) or (_pick_selected_id == cid and phase != "setup_select"),
+				"show_quote": hov
+			})
+		var tw := create_tween()
+		var tgt := base_sc * 1.12 if hov else base_sc
+		tw.tween_property(pc, "scale", Vector2(tgt, tgt), 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	)
 
 func _toggle_pool_item(kind: String, id_str: String) -> void:
 	var need_r := 2 if dual_role_mode else 1
@@ -157,212 +276,149 @@ func _toggle_pool_item(kind: String, id_str: String) -> void:
 			else:
 				selected_cards.append(id_str)
 	loadout_changed.emit(selected_roles.duplicate(), selected_talents.duplicate(), selected_cards.duplicate())
+	_rebuild_physical_cards()
 	queue_redraw()
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		var mpos: Vector2 = event.position
+		var h := ""
+		if _peek_rect.has_point(mpos): h = "peek"
+		elif _confirm_rect.has_point(mpos): h = "confirm"
+		else:
+			for k in _step_tabs_rects.keys():
+				if _step_tabs_rects[k].has_point(mpos):
+					h = "tab:" + String(k)
+					break
+		if h != _hover_btn:
+			_hover_btn = h
+			queue_redraw()
+
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		var mpos: Vector2 = event.position
+		if _peek_rect.has_point(mpos):
+			Sfx.play_button()
+			peeking_board = not peeking_board
+			_rebuild_physical_cards()
+			peek_board_toggled.emit(peeking_board)
+			queue_redraw()
+			return
+		if peeking_board:
+			return
+
+		for k in _step_tabs_rects.keys():
+			if _step_tabs_rects[k].has_point(mpos):
+				Sfx.play_button()
+				set_select_step(int(k))
+				return
+
+		if _confirm_rect.has_point(mpos):
+			if phase != "setup_select":
+				if not _pick_selected_id.is_empty():
+					Sfx.play_card_draw()
+					draft_card_picked.emit(_pick_selected_id)
+				return
+			if select_step == 1:
+				var need_r := 2 if dual_role_mode else 1
+				if selected_roles.size() == need_r and selected_talents.size() == 2:
+					Sfx.play_button()
+					set_select_step(2)
+				else:
+					Sfx.play_error()
+				return
+			if bool(preview_result.get("valid", false)):
+				Sfx.play_stamp()
+				loadout_confirmed.emit(selected_roles.duplicate(), selected_talents.duplicate(), selected_cards.duplicate())
+			else:
+				Sfx.play_error()
 
 func _draw() -> void:
 	var w := size.x
 	var h := size.y
-	_item_rects.clear()
+	_step_tabs_rects.clear()
 
-	# 右上常驻「透视桌面地图」按钮
-	_peek_rect = Rect2(w - 220, 8, 208, 40)
+	_peek_rect = Rect2(w - 216, 12, 198, 40)
 	if peeking_board:
-		draw_rect(_peek_rect, GameDB.COL_TEAL_PRIMARY, true)
-		draw_rect(_peek_rect, Color("#99f6e4"), false, 1.8)
-		draw_string(GameDB.font_bold, Vector2(_peek_rect.position.x + 22, _peek_rect.position.y + 26), "返回开局选配夹板", HORIZONTAL_ALIGNMENT_LEFT, 180, 14, Color("#ffffff"))
+		GameDB.draw_panel_pod(self, _peek_rect, GameDB.COL_TEAL_PRIMARY, Color("#99f6e4"), 10, 12, 0.35, 2)
+		draw_string(GameDB.font_bold, Vector2(_peek_rect.position.x, _peek_rect.position.y + 26), "◂ 返回苏醒准备", HORIZONTAL_ALIGNMENT_CENTER, _peek_rect.size.x, 14, Color("#ffffff"))
 		return
 
-	draw_rect(Rect2(0, 0, w, h), Color(0.95, 0.97, 0.98, 0.96), true)
-	draw_rect(Rect2(0, 0, w, h), Color("#2b4252"), false, 1.8)
-	draw_rect(Rect2(0, 0, w, 56), GameDB.COL_SLATE_DARK, true)
-	draw_line(Vector2(0, 56), Vector2(w, 56), Color("#2bb7b0"), 2.0)
+	var pod := Rect2(0, 0, w, h)
+	GameDB.draw_panel_pod(self, pod, Color(0.08, 0.14, 0.20, 0.94), Color("#2c4658"), 16, 22, 0.42, 2)
 
-	draw_rect(_peek_rect, Color("#1c3444") if _hover_id != "peek" else GameDB.COL_TEAL_PRIMARY, true)
-	draw_rect(_peek_rect, Color("#46d6c9"), false, 1.2)
-	draw_string(GameDB.font_bold, Vector2(_peek_rect.position.x + 16, _peek_rect.position.y + 26), "透视本局医院地图与奖项", HORIZONTAL_ALIGNMENT_LEFT, 186, 13, Color("#f8fafc"))
+	var head := Rect2(0, 0, w, 64)
+	GameDB.draw_panel_pod(self, head, Color("#0a131a"), Color("#1e3444"), 14, 0, 0.0, 1)
+	draw_line(Vector2(14, 64), Vector2(w - 14, 64), Color("#2bb7b0"), 2.0)
+
+	var pk_hov := _hover_btn == "peek"
+	GameDB.draw_panel_pod(self, _peek_rect, Color("#138784") if pk_hov else Color("#162a38"), Color("#5eead4"), 8, 0, 0.0, 1)
+	draw_string(GameDB.font_bold, Vector2(_peek_rect.position.x, _peek_rect.position.y + 26), "查看医院平面图", HORIZONTAL_ALIGNMENT_CENTER, _peek_rect.size.x, 13, Color("#f8fafc"))
 
 	if phase != "setup_select":
-		_draw_draft_step(w, h)
+		_draw_draft_chrome(w, h)
 	else:
-		_draw_final_select(w, h)
+		_draw_select_chrome(w, h)
 
-func _draw_draft_step(w: float, h: float) -> void:
-	var step_title := "开局手牌轮抽（第 1 轮）"
+func _draw_draft_chrome(w: float, h: float) -> void:
+	var step_title := "回溯初始记忆（第 1 轮）"
 	match phase:
-		"setup_draft_hand_2": step_title = "开局手牌轮抽（第 2 轮）"
-		"setup_draft_talent": step_title = "开局天赋轮抽"
-		"setup_draft_role": step_title = "开局角色轮抽"
+		"setup_draft_hand_2": step_title = "回溯初始记忆（第 2 轮）"
+		"setup_draft_talent": step_title = "回溯伴生特质"
+		"setup_draft_role": step_title = "确认病患身份"
 
-	draw_string(GameDB.font_bold, Vector2(22, 36), "%s  ·  当前选牌：%s" % [step_title, active_player_name], HORIZONTAL_ALIGNMENT_LEFT, 720, 18, Color("#f8fafc"))
-	draw_string(GameDB.font_sans, Vector2(24, 84), "请从当前传阅包中扣留 1 张，其余传给下家。左侧个人面板可随时对照属性体系。", HORIZONTAL_ALIGNMENT_LEFT, 900, 14, GameDB.COL_TEXT)
+	draw_string(GameDB.font_bold, Vector2(26, 40), "%s  ·  %s" % [step_title, active_player_name], HORIZONTAL_ALIGNMENT_LEFT, 760, 20, Color("#f8fafc"))
+	draw_string(GameDB.font_sans, Vector2(28, 102), "选择 1 张留下，其余交由同院病友过目。", HORIZONTAL_ALIGNMENT_LEFT, 980, 14, Color("#cbd5e1"))
 	if not drafted_Summary_text.is_empty():
-		draw_string(GameDB.font_bold, Vector2(24, 110), "已扣留池：" + drafted_Summary_text, HORIZONTAL_ALIGNMENT_LEFT, w - 48, 13, GameDB.COL_TEAL_PRIMARY)
+		draw_string(GameDB.font_bold, Vector2(28, 132), drafted_Summary_text, HORIZONTAL_ALIGNMENT_LEFT, 820, 14, Color("#5eead4"))
 
-	var n := draft_pack.size()
-	var cw := 236.0
-	var ch := 340.0
-	var gap := 20.0
-	var total_w := float(n) * cw + float(maxi(0, n - 1)) * gap
-	var sx := maxf(24.0, (w - total_w) * 0.5)
-	var sy := 150.0
+	_confirm_rect = Rect2((w - 280.0) * 0.5, h - 86.0, 280.0, 54.0)
+	var chov := _hover_btn == "confirm"
+	GameDB.draw_panel_pod(self, _confirm_rect, Color("#16a39e") if chov else GameDB.COL_TEAL_PRIMARY, Color("#99f6e4"), 12, 14, 0.35, 2)
+	draw_string(GameDB.font_bold, Vector2(_confirm_rect.position.x, _confirm_rect.position.y + 34), "留下这张", HORIZONTAL_ALIGNMENT_CENTER, 280, 16, Color("#ffffff"))
 
-	for i in range(n):
-		var item: Dictionary = draft_pack[i]
-		var iid := String(item["id"])
-		var r := Rect2(sx + float(i) * (cw + gap), sy, cw, ch)
-		_item_rects[iid] = r
-		var sel := _pick_selected_id == iid
-		var hov := _hover_id == ("it:" + iid)
-		if sel or hov:
-			r.position.y -= 10.0
-		_draw_dossier_card(r, draft_kind, item, sel, hov)
-
-	_confirm_rect = Rect2((w - 300.0) * 0.5, h - 86.0, 300.0, 52.0)
-	var chov := _hover_id == "confirm"
-	draw_rect(_confirm_rect, Color("#159e9a") if chov else GameDB.COL_TEAL_PRIMARY, true)
-	draw_rect(_confirm_rect, Color("#99f6e4"), false, 1.8)
-	draw_string(GameDB.font_bold, Vector2(_confirm_rect.position.x, _confirm_rect.position.y + 33), "扣留选中项并继续传阅", HORIZONTAL_ALIGNMENT_CENTER, 300, 16, Color("#ffffff"))
-
-func _draw_final_select(w: float, h: float) -> void:
+func _draw_select_chrome(w: float, h: float) -> void:
 	var need_r := 2 if dual_role_mode else 1
 	var buy_cost := int(GameDB.balance.get("cardBuyCost", 3))
-	draw_string(GameDB.font_bold, Vector2(22, 36), "开局最终选配（%s） · 选 %d 名角色 + 2 张免费天赋 + 按需花体力买留起手牌（每张 %d 体力）" % [active_player_name, need_r, buy_cost], HORIZONTAL_ALIGNMENT_LEFT, w - 260, 16, Color("#f8fafc"))
+	var shown_name := active_player_name
+	if preview_result.has("player") and typeof(preview_result["player"]) == TYPE_DICTIONARY:
+		shown_name = String(preview_result["player"].get("name", active_player_name))
+	draw_string(GameDB.font_bold, Vector2(26, 40), "苏醒前夕  ·  %s" % shown_name, HORIZONTAL_ALIGNMENT_LEFT, 340, 20, Color("#f8fafc"))
 
-	var y := 68.0
-	# 1. 角色候选排
-	draw_string(GameDB.font_bold, Vector2(22, y + 16), "1. 选择角色（已选 %d / %d）" % [selected_roles.size(), need_r], HORIZONTAL_ALIGNMENT_LEFT, 320, 14, GameDB.COL_INK)
-	y += 24.0
-	var rc_w := (w - 44.0 - 12.0 * float(maxi(0, role_pool.size() - 1))) / float(maxi(1, role_pool.size()))
-	rc_w = minf(rc_w, 290.0)
-	for i in range(role_pool.size()):
-		var ritem: Dictionary = role_pool[i]
-		var rid := String(ritem["id"])
-		var rrect := Rect2(22.0 + float(i) * (rc_w + 12.0), y, rc_w, 152)
-		var key := "role:" + rid
-		_item_rects[key] = rrect
-		_draw_dossier_card(rrect, "role", ritem, selected_roles.has(rid), _hover_id == ("it:" + key))
-	y += 164.0
+	var t1 := Rect2(360, 13, 296, 38)
+	var t2 := Rect2(668, 13, 336, 38)
+	_step_tabs_rects["1"] = t1
+	_step_tabs_rects["2"] = t2
+	GameDB.draw_pill(self, t1, GameDB.COL_TEAL_PRIMARY if select_step == 1 else Color("#162836"), Color("#5eead4") if select_step == 1 else Color("#334c5e"), 1, 8)
+	draw_string(GameDB.font_bold, Vector2(t1.position.x, t1.position.y + 25), "① 身份 (%d/%d) 与特质 (%d/2)" % [selected_roles.size(), need_r, selected_talents.size()], HORIZONTAL_ALIGNMENT_CENTER, t1.size.x, 13, Color("#ffffff") if select_step == 1 else Color("#94a3b8"))
 
-	# 2. 天赋候选排
-	draw_string(GameDB.font_bold, Vector2(22, y + 16), "2. 选择免费起始天赋（已选 %d / 2）" % selected_talents.size(), HORIZONTAL_ALIGNMENT_LEFT, 360, 14, GameDB.COL_INK)
-	y += 24.0
-	var tc_w := minf((w - 44.0 - 12.0 * float(maxi(0, talent_pool.size() - 1))) / float(maxi(1, talent_pool.size())), 290.0)
-	for i in range(talent_pool.size()):
-		var titem: Dictionary = talent_pool[i]
-		var tid := String(titem["id"])
-		var trect := Rect2(22.0 + float(i) * (tc_w + 12.0), y, tc_w, 126)
-		var key2 := "talent:" + tid
-		_item_rects[key2] = trect
-		_draw_dossier_card(trect, "talent", titem, selected_talents.has(tid), _hover_id == ("it:" + key2))
-	y += 138.0
+	GameDB.draw_pill(self, t2, GameDB.COL_TEAL_PRIMARY if select_step == 2 else Color("#162836"), Color("#5eead4") if select_step == 2 else Color("#334c5e"), 1, 8)
+	draw_string(GameDB.font_bold, Vector2(t2.position.x, t2.position.y + 25), "② 初始记忆 (已留 %d 张 · -%d 体力)" % [selected_cards.size(), selected_cards.size() * buy_cost], HORIZONTAL_ALIGNMENT_CENTER, t2.size.x, 13, Color("#ffffff") if select_step == 2 else Color("#94a3b8"))
 
-	# 3. 10 张候选起手牌（5 × 2 紧凑排列）
-	draw_string(GameDB.font_bold, Vector2(22, y + 16), "3. 勾选买留起手项目牌（已选 %d 张，共耗 %d 体力，未买卡牌进入弃牌堆）" % [selected_cards.size(), selected_cards.size() * buy_cost], HORIZONTAL_ALIGNMENT_LEFT, 680, 14, GameDB.COL_INK)
-	y += 24.0
-	var cols := 5
-	var cc_w := (w - 44.0 - 12.0 * 4.0) / 5.0
-	var cc_h := 204.0
-	for i in range(hand_pool.size()):
-		var citem: Dictionary = hand_pool[i]
-		var cid := String(citem["id"])
-		var cx := 22.0 + float(i % cols) * (cc_w + 12.0)
-		var cy := y + float(i / cols) * (cc_h + 10.0)
-		var crect := Rect2(cx, cy, cc_w, cc_h)
-		var key3 := "card:" + cid
-		_item_rects[key3] = crect
-		_draw_dossier_card(crect, "card", citem, selected_cards.has(cid), _hover_id == ("it:" + key3))
+	if select_step == 1:
+		draw_string(GameDB.font_bold, Vector2(36, 114), "病患身份（选择 %d 名身份苏醒）" % need_r, HORIZONTAL_ALIGNMENT_LEFT, 760, 15, Color("#5eead4"))
+		draw_string(GameDB.font_bold, Vector2(36, 488), "伴生特质（选择 2 项与生俱来的特质）", HORIZONTAL_ALIGNMENT_LEFT, 680, 15, Color("#a5b4fc"))
+	else:
+		draw_string(GameDB.font_bold, Vector2(36, 116), "脑海中的零碎记忆（每留下 1 张消耗 %d 点体力，未留下的暂归遗忘）" % buy_cost, HORIZONTAL_ALIGNMENT_LEFT, 1080, 15, Color("#5eead4"))
 
-	# 底部预算实时核算与总确认按钮
-	var footer_y := h - 62.0
-	draw_rect(Rect2(0, footer_y - 8, w, 70), Color("#e6eef4"), true)
-	draw_line(Vector2(0, footer_y - 8), Vector2(w, footer_y - 8), Color("#b5c7d6"), 1.2)
+	var foot := Rect2(18, h - 78, w - 36, 62)
+	GameDB.draw_panel_pod(self, foot, Color("#0b151d"), Color("#274254"), 12, 0, 0.0, 1)
 
+	var start_sta := int(preview_result.get("starting_stamina", 40))
+	var spent_sta := selected_cards.size() * buy_cost
+	var rem_sta := int(preview_result.get("remaining_stamina", start_sta - spent_sta))
 	var valid := bool(preview_result.get("valid", false))
-	var rem_sta := int(preview_result.get("remaining_stamina", 0))
-	var reason := String(preview_result.get("reason", ""))
-	var info_txt := "选配完成 · 买牌后剩余起始体力：%d（左侧监护仪已同步最终属性与标志）" % rem_sta if valid else ("待调整：" + reason)
-	draw_string(GameDB.font_bold, Vector2(24, footer_y + 28), info_txt, HORIZONTAL_ALIGNMENT_LEFT, w - 340, 15, GameDB.COL_TEAL_PRIMARY if valid else Color("#be344b"))
 
-	_confirm_rect = Rect2(w - 296, footer_y + 2, 272, 46)
-	var chov := _hover_id == "confirm" and valid
-	draw_rect(_confirm_rect, (Color("#159e9a") if chov else GameDB.COL_TEAL_PRIMARY) if valid else Color("#94a3b8"), true)
-	draw_string(GameDB.font_bold, Vector2(_confirm_rect.position.x, _confirm_rect.position.y + 30), "确认选配并进入第 1 天", HORIZONTAL_ALIGNMENT_CENTER, 272, 16, Color("#ffffff"))
+	var formula_txt := "初始体力 %d   −   留下 %d 张记忆消耗 %d   ＝   苏醒时体力 %d" % [start_sta, selected_cards.size(), spent_sta, rem_sta]
+	if not valid:
+		formula_txt = String(preview_result.get("reason", "请先选定身份与 2 项伴生特质"))
+	draw_string(GameDB.font_bold, Vector2(foot.position.x + 24, foot.position.y + 37), formula_txt, HORIZONTAL_ALIGNMENT_LEFT, w - 420, 15, Color("#5eead4") if valid else Color("#fda4af"))
 
-func _draw_dossier_card(r: Rect2, kind: String, d: Dictionary, sel: bool, hov: bool) -> void:
-	draw_rect(Rect2(r.position.x + 2, r.position.y + 3, r.size.x, r.size.y), Color(0.04, 0.08, 0.12, 0.14), true)
-	draw_rect(r, Color("#e9f8f6") if sel else (Color("#f4f9fb") if hov else Color("#ffffff")), true)
-	var head_col := GameDB.COL_SLATE_MID
-	if kind == "card":
-		match String(d.get("type", "green")):
-			"green": head_col = GameDB.COL_GREEN_CARD
-			"blue": head_col = GameDB.COL_BLUE_CARD
-			"red": head_col = GameDB.COL_RED_CARD
-	elif kind == "role":
-		head_col = Color("#0e6b6c")
+	_confirm_rect = Rect2(foot.end.x - 312, foot.position.y + 8, 296, 46)
+	var chov := _hover_btn == "confirm"
+	if select_step == 1:
+		var step1_ok := selected_roles.size() == need_r and selected_talents.size() == 2
+		GameDB.draw_panel_pod(self, _confirm_rect, (Color("#16a39e") if chov else GameDB.COL_TEAL_PRIMARY) if step1_ok else Color("#334155"), Color("#99f6e4") if step1_ok else Color("#475569"), 10, 0, 0.0, 1)
+		draw_string(GameDB.font_bold, Vector2(_confirm_rect.position.x, _confirm_rect.position.y + 29), "下一步：唤醒初始记忆 ▸", HORIZONTAL_ALIGNMENT_CENTER, 296, 15, Color("#ffffff"))
 	else:
-		head_col = Color("#4338ca")
-
-	draw_rect(Rect2(r.position.x, r.position.y, r.size.x, 32), head_col, true)
-	draw_rect(r, Color("#0d9488") if sel else (Color("#38bdf8") if hov else Color("#cbd5e1")), false, 2.4 if sel else 1.2)
-
-	var x_title := r.position.x + 10.0
-	if kind == "card":
-		var pl := GameDB.get_icon("plate_stamina_gold")
-		if pl != null:
-			draw_texture_rect(pl, Rect2(r.position.x + 5, r.position.y + 3, 26, 26), false)
-		var cs := str(int(d.get("cost", 0)))
-		var csw := GameDB.font_num.get_string_size(cs, HORIZONTAL_ALIGNMENT_CENTER, -1, 13).x
-		draw_string(GameDB.font_num, Vector2(r.position.x + 18.0 - csw * 0.5, r.position.y + 21), cs, HORIZONTAL_ALIGNMENT_LEFT, 24, 13, GameDB.COL_INK)
-		x_title = r.position.x + 35.0
-
-	var prefix := "✓ " if sel else ""
-	draw_string(GameDB.font_bold, Vector2(x_title, r.position.y + 22), prefix + String(d.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - (x_title - r.position.x) - 56.0, 13, Color("#ffffff"))
-
-	var tags: Array = d.get("tags", [])
-	var tx := r.end.x - 6.0
-	for tv in tags:
-		tx -= 20.0
-		var tic := GameDB.get_tag_icon(String(tv))
-		if tic != null:
-			draw_texture_rect(tic, Rect2(tx, r.position.y + 6, 20, 20), false)
-		tx -= 2.0
-
-	var ui_t: Dictionary = d.get("uiText", {})
-	var lines: Array[String] = []
-	if kind == "role":
-		var s_parts: Array[String] = ["体力 %d" % int(d.get("startingStamina", 0)), "理智 %d" % int(d.get("startingSanity", 0))]
-		var s_attrs: Dictionary = d.get("startingAttributes", {})
-		for ak in s_attrs.keys():
-			var av := int(s_attrs[ak])
-			if av != 0:
-				s_parts.append("%s %s%d" % [GameDB.attr_label(String(ak)), "+" if av > 0 else "", av])
-		var s_res: Dictionary = d.get("startingResources", {})
-		for rk in s_res.keys():
-			var rv := int(s_res[rk])
-			if rv != 0:
-				s_parts.append("%s +%d" % [GameDB.res_label(String(rk)), rv])
-		lines.append(" · ".join(s_parts))
-		if not String(ui_t.get("passiveText", "")).is_empty():
-			lines.append("常驻：" + String(ui_t["passiveText"]).trim_prefix("被动："))
-		if not String(ui_t.get("actionText", "")).is_empty():
-			lines.append("每日技能：" + String(ui_t["actionText"]))
-	elif kind == "talent":
-		lines.append(String(ui_t.get("effectText", "")))
-	else:
-		if not String(ui_t.get("reqText", "")).is_empty():
-			lines.append("条件：" + String(ui_t["reqText"]))
-		if not String(ui_t.get("immediateText", "")).is_empty():
-			lines.append(String(ui_t["immediateText"]))
-		if not String(ui_t.get("blueActionText", "")).is_empty():
-			lines.append("行动：" + String(ui_t["blueActionText"]))
-		if not String(ui_t.get("passiveText", "")).is_empty():
-			lines.append("常驻：" + String(ui_t["passiveText"]).trim_prefix("被动："))
-		if not String(ui_t.get("vpText", "")).is_empty():
-			lines.append("终局分：" + String(ui_t["vpText"]))
-
-	var tp := TextParagraph.new()
-	tp.width = r.size.x - 18.0
-	tp.max_lines_visible = 7
-	tp.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	tp.add_string("\n".join(lines), GameDB.font_sans, 12)
-	tp.draw(get_canvas_item(), Vector2(r.position.x + 9, r.position.y + 40), GameDB.COL_TEXT)
+		GameDB.draw_panel_pod(self, _confirm_rect, (Color("#16a39e") if chov else GameDB.COL_TEAL_PRIMARY) if valid else Color("#334155"), Color("#99f6e4") if valid else Color("#475569"), 10, 0, 0.0, 1)
+		draw_string(GameDB.font_bold, Vector2(_confirm_rect.position.x, _confirm_rect.position.y + 29), "睁开双眼 · 开始第 1 天", HORIZONTAL_ALIGNMENT_CENTER, 296, 15, Color("#ffffff"))

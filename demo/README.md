@@ -1,43 +1,29 @@
-# 《白屋 · 逃离圣心医院》可玩版本入口与原型说明
+# 《白屋 · 逃离圣心医院》正式发布版下载与在线游玩入口
 
-## 最新更新发布版入口（Godot 4 实体卡牌牌桌版 · `v1.0.0`）
+> **当前最新发布版本**：`v2.0.0`（全新原画美术、圆角立体界面与圣心医院沉浸叙事正式版）
 
-> **重要提示**：《白屋》卡牌玩法的最新主力版本已全面升级为 **Godot 4 引擎实体卡牌牌桌版**（工程位于 [`../godot/`](../godot)）。无论在线试玩还是本地运行，请优先使用下方最新发布版入口。
+## 立即进入游戏
 
-| 体验方式 | 适用环境 | 直达入口 |
+| 游玩方式 | 说明 | 直达入口 |
 | :--- | :--- | :--- |
-| **浏览器在线即点即玩版** | 电脑浏览器免下载直开（Godot 4 WebAssembly） | **[立即在线启动《白屋》Godot 4 发布版](https://lilywittt.github.io/the-White-Room/)** |
-| **Windows 独立客户端包** | Windows 10 / 11 60 帧原生单文件 `.exe`（约 41 MB） | **[一键下载最新客户端 WhiteRoom_Godot4_Win64.zip](https://github.com/Lilywittt/the-White-Room/releases/latest/download/WhiteRoom_Godot4_Win64.zip)** |
-| **版本发布页与更新记录** | 查看历史归档与每次更新日志 | **[前往 GitHub Releases 最新发布页](https://github.com/Lilywittt/the-White-Room/releases/latest)** |
-| **Godot 4 完整工程源码** | 查阅 GDScript 状态机、AI、着色器与自动化测试 | **[打开 `../godot/` 引擎工程目录](../godot)** |
+| **Windows 单文件客户端（双击即玩）** | 免安装、免解压单文件 `.exe`，下载后直接双击即可满帧运行 | **[⬇️ 点击直接下载 WhiteRoom.exe](https://github.com/Lilywittt/the-White-Room/releases/latest/download/WhiteRoom.exe)** |
+| **浏览器免下载在线版** | 电脑浏览器点开即玩，无需安装任何程序 | **[🌐 立即在线进入《白屋 · 逃离圣心医院》](https://lilywittt.github.io/the-White-Room/)** |
+| **Windows 备用压缩包** | 若浏览器拦截直传 `.exe`，可下载标准 `.zip` 压缩包 | **[📦 下载 WhiteRoom_Godot4_Win64.zip](https://github.com/Lilywittt/the-White-Room/releases/latest/download/WhiteRoom_Godot4_Win64.zip)** |
+| **本地文件夹直接运行** | 本地根目录与当前 `demo/` 目录均已直接放置正式版程序 | 双击本地 **`白屋 · 逃离圣心医院.exe`** |
+| **版本发布页与工程源码** | 查看版本发布记录与 Godot 4 客户端工程源码 | **[GitHub Releases](https://github.com/Lilywittt/the-White-Room/releases/latest)** · **[`../godot/` 工程目录](../godot)** |
 
-### 最新 Godot 4 引擎发布版实机画面
+### `v2.0.0` 实机运行画面
 
-| 圣心医院日间完整牌桌 | 手牌弹簧抬起与混合支付条 |
+| 圣心医院走廊主视觉与模式入口 | 苏醒前夕：选择病患身份与伴生特质 |
 | :---: | :---: |
-| ![日间完整牌桌](../godot/screenshots/03_tabletop_day.png) | ![手牌抬起与混合支付](../godot/screenshots/04_card_hover_and_payment.png) |
-| **发光贝塞尔曲线磁吸瞄准房间** | **22:00 病房熄灯入夜光影与筹码飞入** |
-| ![贝塞尔瞄准地图房间](../godot/screenshots/05_bezier_targeting_map.png) | ![夜间熄灯与筹码飞入](../godot/screenshots/06_night_lights_out_vfx.png) |
+| ![主视觉标题界面](../godot/screenshots/01_deck_box.png) | ![苏醒前夕身份选择](../godot/screenshots/03_setup_roles_talents.png) |
+| **圣心医院白昼完整牌桌** | **手牌弹簧悬停放大与费用抵扣微调** |
+| ![白昼完整牌桌](../godot/screenshots/05_tabletop_day.png) | ![手牌悬停与抵扣](../godot/screenshots/06_card_hover_and_payment.png) |
+| **发光贝塞尔弧线磁吸探查房间** | **记忆与人物图鉴** |
+| ![贝塞尔探查房间](../godot/screenshots/07_bezier_targeting_map.png) | ![记忆与人物图鉴](../godot/screenshots/09_codex_overlay.png) |
 
 ---
 
-## 当前目录（`demo/`）早期 Web 规则验证原型说明
+## 目录归档说明
 
-当前 `demo/` 子目录保留的是早期基于 TypeScript + React + Vite + Vitest 搭建的网页规则验证原型，主要用于前期验证 148 张卡牌数据配置、混合支付规则与单元测试对照，已完成历史使命并由上方 [`../godot/`](../godot) 引擎正式版接替。
-
-### 早期网页原型目录结构
-
-- `src/data/balanceConfig.ts`：解耦的全局数值配置表，包含同心三环房间连接与节点奖励、三条全局进度条刻度、基础定价与抵扣汇率、标准行动标价、外围 7 块面板常驻席位上限与轨道数据、8 项里程碑与 8 项奖项定义、单人天数上限与评级线。
-- `src/data/cards.ts` 与 `src/data/cardDescriptions.ts`：包含 8 名可选实验体角色、14 张天赋与 148 张完整卡牌数据及原著台词。
-- `lab/export-godot-assets.tsx`：向 [`../godot/`](../godot) 导出统一静态卡牌 JSON 数据库与 38 枚零文字纯矢量临床图标的资产同步工具。
-- `src/engine/` 与 `src/engine/__tests__/gameEngine.test.ts`：早期 TypeScript 纯函数状态机与自动化单元测试套件。
-
-### 本地运行早期网页原型（仅供代码对照）
-
-如需在本地查看早期网页版，可进入 `demo` 目录运行：
-
-```bash
-cd demo
-npm.cmd install
-npm.cmd run dev
-```
+子文件夹 [`早期网页原型归档/`](./早期网页原型归档) 存放前期用于校对 148 张卡牌数值与导出图标资源的旧版网页验证代码，实际游玩请直接使用上方 **`v2.0.0` 正式发布版**。

@@ -60,7 +60,7 @@ func step_ai(engine: WhiteRoomEngine, ai_player_id: String = "p2") -> Dictionary
 
 	if phase == "setup_select":
 		if bool((player["setupSelection"] as Dictionary)["confirmed"]):
-			return {"ok": false, "acted": false, "action_type": "wait_setup", "reason": "已确认开局选配", "phase": phase, "active_player_id": engine.get_active_player_id()}
+			return {"ok": false, "acted": false, "action_type": "wait_setup", "reason": "已完成苏醒准备", "phase": phase, "active_player_id": engine.get_active_player_id()}
 		return _step_setup_loadout(engine, player)
 
 	if phase == "morning_buy":

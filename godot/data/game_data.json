@@ -805,25 +805,25 @@
     {
       "key": "S2-穹窿",
       "index": 7,
-      "title": "第二卷 · 穹窿",
+      "title": "天幕幻境 · 穹窿",
       "group": "expansion"
     },
     {
       "key": "OLD-忘川",
       "index": 8,
-      "title": "旧卷 · 何以渡忘川",
+      "title": "彼岸残响 · 忘川",
       "group": "expansion"
     },
     {
       "key": "EX-番外",
       "index": 9,
-      "title": "番外集",
+      "title": "院外回响 · 异闻",
       "group": "expansion"
     },
     {
       "key": "DRAFT-旧稿",
       "index": 10,
-      "title": "早期旧稿",
+      "title": "尘封病历 · 秘档",
       "group": "expansion"
     }
   ],
@@ -1467,7 +1467,7 @@
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 算力属性，看牌堆顶 2 张，每张可花 3 体力买留未买弃置",
+        "immediateText": "提升 1 算力属性，看牌堆顶 2 张，每张可花 3 体力留下，其余弃置",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -2460,7 +2460,7 @@
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "获得 2 线索，看牌堆顶 1 张，可花 3 体力买留否则弃置",
+        "immediateText": "获得 2 线索，看牌堆顶 1 张，可花 3 体力留下，否则弃置",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -5515,7 +5515,7 @@
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 算力属性，看牌堆顶 3 张，每张可花 3 体力买留未买弃置",
+        "immediateText": "提升 1 算力属性，看牌堆顶 3 张，每张可花 3 体力留下，其余弃置",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
