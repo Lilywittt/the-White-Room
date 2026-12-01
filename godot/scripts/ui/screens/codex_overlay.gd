@@ -1,8 +1,8 @@
 class_name CodexOverlay
 extends Control
 
-## 《白屋 · 逃离圣心医院》v2.0 实体卡牌与原著立绘图鉴画廊
-## 全部采用真实 PhysicalCard 节点陈列（支持悬停放大与原著台词浮签）
+## 《白屋 · 逃离圣心医院》v2.1 实体卡牌与八角色立绘图鉴画廊
+## 去墨绿纯石墨底衬，全部采用真实 PhysicalCard 节点陈列，支持滚轮翻页与侧置原著台词浮签
 
 signal closed()
 
@@ -104,7 +104,7 @@ func _rebuild_page_cards() -> void:
 			if pc.get_card_kind() == "card":
 				pc.set_state_info({"playable": true, "show_quote": hov})
 			var tw := create_tween()
-			var tgt := sc * 1.16 if hov else sc
+			var tgt := sc * 1.15 if hov else sc
 			tw.tween_property(pc, "scale", Vector2(tgt, tgt), 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		)
 		_card_container.add_child(pc)
@@ -124,7 +124,23 @@ func _gui_input(event: InputEvent) -> void:
 			_hover_id = h
 			queue_redraw()
 
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+	elif event is InputEventMouseButton and event.pressed:
+		var max_p := maxi(0, (_filtered_items.size() - 1) / PER_PAGE)
+		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN and page_index < max_p:
+			Sfx.play_card_hover()
+			page_index += 1
+			_rebuild_page_cards()
+			queue_redraw()
+			return
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and page_index > 0:
+			Sfx.play_card_hover()
+			page_index -= 1
+			_rebuild_page_cards()
+			queue_redraw()
+			return
+
+		if event.button_index != MOUSE_BUTTON_LEFT:
+			return
 		var mpos: Vector2 = event.position
 		if _close_rect.has_point(mpos):
 			Sfx.play_button()
@@ -138,7 +154,6 @@ func _gui_input(event: InputEvent) -> void:
 			_rebuild_page_cards()
 			queue_redraw()
 			return
-		var max_p := maxi(0, (_filtered_items.size() - 1) / PER_PAGE)
 		if _next_rect.has_point(mpos) and page_index < max_p:
 			Sfx.play_card_hover()
 			page_index += 1
@@ -160,27 +175,27 @@ func _draw() -> void:
 	var h := size.y
 	_filter_rects.clear()
 
-	draw_rect(Rect2(0, 0, w, h), Color(0.03, 0.07, 0.11, 0.80), true)
+	draw_rect(Rect2(0, 0, w, h), Color(0.03, 0.05, 0.08, 0.82), true)
 	var box := Rect2(96, 42, w - 192, h - 84)
-	GameDB.draw_panel_pod(self, box, Color(0.07, 0.13, 0.19, 0.96), Color("#2bb7b0"), 16, 26, 0.45, 2)
+	GameDB.draw_panel_pod(self, box, Color("#151922", 0.97), Color("#60A5FA"), 16, 26, 0.45, 2)
 
 	var head := Rect2(box.position.x, box.position.y, box.size.x, 72)
-	GameDB.draw_panel_pod(self, head, Color("#091118"), Color("#1e3445"), 14, 0, 0.0, 1)
-	draw_line(Vector2(box.position.x + 14, head.end.y), Vector2(box.end.x - 14, head.end.y), Color("#2bb7b0"), 2.0)
+	GameDB.draw_panel_pod(self, head, Color("#0E1117"), Color("#293242"), 14, 0, 0.0, 1)
+	draw_line(Vector2(box.position.x + 14, head.end.y), Vector2(box.end.x - 14, head.end.y), Color("#3B82B6"), 2.0)
 
-	draw_string(GameDB.font_bold, Vector2(box.position.x + 28, box.position.y + 45), "记忆与人物图鉴（%d）" % _filtered_items.size(), HORIZONTAL_ALIGNMENT_LEFT, 320, 22, Color("#f8fafc"))
+	draw_string(GameDB.font_bold, Vector2(box.position.x + 28, box.position.y + 45), "记忆与人物图鉴  %d" % _filtered_items.size(), HORIZONTAL_ALIGNMENT_LEFT, 320, 22, Color("#F8FAFC"))
 
 	var filters := [
-		{"k": "all", "l": "全部 (148)"},
-		{"k": "base", "l": "医院日常 (60)"},
-		{"k": "s1", "l": "圣心本篇 (48)"},
-		{"k": "exp", "l": "深层记忆 (40)"},
-		{"k": "green", "l": "即时行动"},
-		{"k": "blue", "l": "随身常驻"},
-		{"k": "red", "l": "突发事件"},
-		{"k": "roles", "l": "人物与特质 (22)"}
+		{"k": "all", "l": "全部 148"},
+		{"k": "base", "l": "医院日常 60"},
+		{"k": "s1", "l": "圣心本篇 48"},
+		{"k": "exp", "l": "深层记忆 40"},
+		{"k": "green", "l": "即时绿牌"},
+		{"k": "blue", "l": "常驻蓝牌"},
+		{"k": "red", "l": "事件红牌"},
+		{"k": "roles", "l": "人物与特质 22"}
 	]
-	var fx := box.position.x + 368.0
+	var fx := box.position.x + 356.0
 	for f in filters:
 		var fk := String(f["k"])
 		var fl := String(f["l"])
@@ -189,24 +204,28 @@ func _draw() -> void:
 		_filter_rects[fk] = fr
 		var fsel := filter_key == fk
 		var fhov := _hover_id == ("f:" + fk)
-		GameDB.draw_pill(self, fr, GameDB.COL_TEAL_PRIMARY if fsel else (Color("#1d3546") if fhov else Color("#12222e")), Color("#5eead4") if fsel else Color("#2b4254"), 1, 8)
-		draw_string(GameDB.font_bold, Vector2(fr.position.x, fr.position.y + 23), fl, HORIZONTAL_ALIGNMENT_CENTER, fw, 13, Color("#ffffff") if fsel else Color("#cbd5e1"))
+		var fbg := Color("#286684") if fsel else (Color("#242D3E") if fhov else Color("#191E29"))
+		if fsel and fk == "green":
+			fbg = Color("#1F7358")
+		elif fsel and fk == "red":
+			fbg = Color("#A82638")
+		GameDB.draw_pill(self, fr, fbg, Color("#93C5FD") if fsel else Color("#364153"), 1, 8)
+		draw_string(GameDB.font_bold, Vector2(fr.position.x, fr.position.y + 23), fl, HORIZONTAL_ALIGNMENT_CENTER, fw, 13, Color("#FFFFFF") if fsel else Color("#CBD5E1"))
 		fx += fw + 8.0
 
 	_close_rect = Rect2(box.end.x - 108, box.position.y + 16, 84, 40)
-	GameDB.draw_pill(self, _close_rect, Color("#be344b") if _hover_id == "close" else Color("#1e3444"), Color("#5eead4"), 1, 8)
-	draw_string(GameDB.font_bold, Vector2(_close_rect.position.x, _close_rect.position.y + 26), "关闭", HORIZONTAL_ALIGNMENT_CENTER, 84, 14, Color("#ffffff"))
+	GameDB.draw_pill(self, _close_rect, Color("#BE344B") if _hover_id == "close" else Color("#242C3B"), Color("#93C5FD"), 1, 8)
+	draw_string(GameDB.font_bold, Vector2(_close_rect.position.x, _close_rect.position.y + 26), "关闭", HORIZONTAL_ALIGNMENT_CENTER, 84, 14, Color("#FFFFFF"))
 
-	# 底部分页控制栏
 	var max_p := maxi(0, (_filtered_items.size() - 1) / PER_PAGE)
 	var nav_y := box.end.y - 54.0
 	_prev_rect = Rect2(w * 0.5 - 168, nav_y, 108, 38)
 	_next_rect = Rect2(w * 0.5 + 60, nav_y, 108, 38)
 
-	GameDB.draw_pill(self, _prev_rect, GameDB.COL_TEAL_PRIMARY if (_hover_id == "prev" and page_index > 0) else Color("#162836"), Color("#38566b"), 1, 8)
-	draw_string(GameDB.font_bold, Vector2(_prev_rect.position.x, _prev_rect.position.y + 25), "◂ 上一页", HORIZONTAL_ALIGNMENT_CENTER, 108, 13, Color("#ffffff") if page_index > 0 else Color("#64748b"))
+	GameDB.draw_pill(self, _prev_rect, Color("#286684") if (_hover_id == "prev" and page_index > 0) else Color("#1D2330"), Color("#475569"), 1, 8)
+	draw_string(GameDB.font_bold, Vector2(_prev_rect.position.x, _prev_rect.position.y + 25), "◂ 上一页", HORIZONTAL_ALIGNMENT_CENTER, 108, 13, Color("#FFFFFF") if page_index > 0 else Color("#64748B"))
 
-	draw_string(GameDB.font_num, Vector2(w * 0.5 - 52, nav_y + 26), "%d / %d" % [page_index + 1, max_p + 1], HORIZONTAL_ALIGNMENT_CENTER, 104, 16, Color("#5eead4"))
+	draw_string(GameDB.font_num, Vector2(w * 0.5 - 52, nav_y + 26), "%d / %d" % [page_index + 1, max_p + 1], HORIZONTAL_ALIGNMENT_CENTER, 104, 16, Color("#93C5FD"))
 
-	GameDB.draw_pill(self, _next_rect, GameDB.COL_TEAL_PRIMARY if (_hover_id == "next" and page_index < max_p) else Color("#162836"), Color("#38566b"), 1, 8)
-	draw_string(GameDB.font_bold, Vector2(_next_rect.position.x, _next_rect.position.y + 25), "下一页 ▸", HORIZONTAL_ALIGNMENT_CENTER, 108, 13, Color("#ffffff") if page_index < max_p else Color("#64748b"))
+	GameDB.draw_pill(self, _next_rect, Color("#286684") if (_hover_id == "next" and page_index < max_p) else Color("#1D2330"), Color("#475569"), 1, 8)
+	draw_string(GameDB.font_bold, Vector2(_next_rect.position.x, _next_rect.position.y + 25), "下一页 ▸", HORIZONTAL_ALIGNMENT_CENTER, 108, 13, Color("#FFFFFF") if page_index < max_p else Color("#64748B"))

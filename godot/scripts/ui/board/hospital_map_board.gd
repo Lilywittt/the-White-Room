@@ -1,8 +1,9 @@
 class_name HospitalMapBoard
 extends Control
 
-## 《白屋 · 逃离圣心医院》中央三环医院建筑平面图棋盘
-## 采用清冷浅冰灰蓝建筑测绘图纸底色，严格执行图文职责彻底分离，详细规则仅在悬停检查浮层呈现
+## 《白屋 · 逃离圣心医院》中央三环医院建筑平面图棋盘 v2.1
+## 1. 强对比三态视觉：已占领领地（角色专属实心色盘 + 白勾印记 + 实线脉冲走廊）/ 当前可探路前线（1.12x 纯白高亮盘 + 翠绿呼吸光环 + 动态虚线引导 + 越权理智盾标）/ 未连通迷雾区（0.86x 冷灰雾化缩盘 + 26% 降饱和图标 + 微弱虚线）
+## 2. 外围整合三大越狱轨道仪表：顶冠 12 格路线信标拱弧、左侧 7 格门禁权限光纤锁链弧、右侧 9 格混乱警报首达奖章弧
 
 signal map_node_clicked(node_id: String)
 signal map_node_hovered(node_id: String, global_pos: Vector2)
@@ -31,23 +32,26 @@ func _sfx() -> SfxType:
 		_cached_sfx = (ml as SceneTree).root.get_node_or_null("Sfx") as SfxType
 	return _cached_sfx
 
-const COL_P1_TEAL := Color("#118480")
-const COL_P1_BRIGHT := Color("#22b8cf")
-const COL_P2_AMBER := Color("#d97706")
-const COL_P2_BRIGHT := Color("#fbbf24")
+const COL_P2_AMBER := Color("#C97E26")
+const COL_P2_BRIGHT := Color("#FBBF24")
 
 const RING_STROKE := {
-	1: Color("#647c8e"),
-	2: Color("#2b72b8"),
-	3: Color("#c43652")
+	1: Color("#64748B"),
+	2: Color("#2563EB"),
+	3: Color("#BE123C")
 }
 
 var _nodes: Array[Dictionary] = []
 var _nodes_by_id: Dictionary = {}
 var _edges: Array[Array] = []
 
-var _node_owners: Dictionary = {} # node_id -> "p1" | "p2"
+var _node_owners: Dictionary = {}
 var _selectable_set: Dictionary = {}
+var _frontier_set: Dictionary = {}
+var _can_afford_scout: bool = false
+var _p1_role_id: String = "R01"
+var _p2_role_id: String = "R03"
+
 var _current_authority: int = 0
 var _route_val: int = 0
 var _chaos_val: int = 0
@@ -55,7 +59,7 @@ var _claimed_chaos_steps: Dictionary = {}
 
 var _hovered_node_id: String = ""
 var _anim_time: float = 0.0
-var _unlock_ripples: Dictionary = {} # node_id -> float (remaining progress 1.0 -> 0.0)
+var _unlock_ripples: Dictionary = {}
 
 func _init() -> void:
 	custom_minimum_size = Vector2(560.0, 372.0)
@@ -115,6 +119,38 @@ func _load_topology_from_db() -> void:
 				_edges.append([nd, _nodes_by_id[id_b]])
 
 # ==================== 公共状态与坐标接口 ====================
+
+func set_player_roles(p1_role: String, p2_role: String = "R03") -> void:
+	if p1_role != "":
+		_p1_role_id = p1_role
+	if p2_role != "":
+		_p2_role_id = p2_role
+	queue_redraw()
+
+func set_frontier_nodes(node_ids: Array, can_afford_scout: bool = false) -> void:
+	_frontier_set.clear()
+	for item in node_ids:
+		var s := String(item)
+		if s != "":
+			_frontier_set[s] = true
+	_can_afford_scout = can_afford_scout
+	queue_redraw()
+
+func _compute_fallback_frontier() -> Dictionary:
+	var out := {}
+	for nd in _nodes:
+		var nid := String(nd.get("id", ""))
+		if nd.has("isStartAnchor") or _node_owners.has(nid):
+			continue
+		for nb in nd.get("neighbors", []):
+			var nbs := String(nb)
+			if _node_owners.get(nbs, "") == "p1":
+				out[nid] = true
+				break
+			if _nodes_by_id.has(nbs) and String((_nodes_by_id[nbs] as Dictionary).get("isStartAnchor", "")) == "p1":
+				out[nid] = true
+				break
+	return out
 
 func set_selectable_nodes(node_ids: Array[String], current_authority: int = 0) -> void:
 	_selectable_set.clear()
@@ -185,6 +221,9 @@ func get_node_at_global_pos(gpos: Vector2) -> String:
 		var nid := String(nd.get("id", ""))
 		if filter_active and not _selectable_set.has(nid):
 			continue
+		if not filter_active and _can_afford_scout and not _frontier_set.is_empty():
+			if not _frontier_set.has(nid):
+				continue
 		var npos := _node_local_pos(nd)
 		var d := local_pt.distance_to(npos)
 		if d <= best_dist:
@@ -267,7 +306,7 @@ func _get_scale_k() -> float:
 	return minf(maxf(size.x, 120.0) / AUTHORED_VIEW_SIZE.x, maxf(size.y, 120.0) / AUTHORED_VIEW_SIZE.y)
 
 func _get_disc_center() -> Vector2:
-	return Vector2(size.x * 0.5, size.y * 0.5 + 4.0 * _get_scale_k())
+	return Vector2(size.x * 0.5, size.y * 0.5 + 8.0 * _get_scale_k())
 
 func _map_pt(authored_x: float, authored_y: float) -> Vector2:
 	return _get_disc_center() + (Vector2(authored_x, authored_y) - AUTHORED_CENTER) * _get_scale_k()
@@ -296,12 +335,13 @@ func _compute_sanity_penalty(nd: Dictionary) -> int:
 func _owner_palette(owner_key: String) -> Dictionary:
 	var low := owner_key.to_lower()
 	if low == "p1" or low == "0" or low == "blue" or low == "teal" or low == "player1":
-		return {"main": COL_P1_TEAL, "bright": COL_P1_BRIGHT}
+		var liv := GameDBType.get_role_livery(_p1_role_id)
+		return {"main": liv["primary"] as Color, "bright": liv["accent"] as Color}
 	if low == "p2" or low == "1" or low == "amber" or low == "pink" or low == "player2":
 		return {"main": COL_P2_AMBER, "bright": COL_P2_BRIGHT}
 	return {}
 
-# ==================== 冰瓷蓝建筑图纸多层次绘制 ====================
+# ==================== 三环建筑图纸与三态迷雾绘制 ====================
 
 func _draw() -> void:
 	if _db() == null:
@@ -313,13 +353,14 @@ func _draw() -> void:
 	var h := size.y
 	var k := _get_scale_k()
 	var center := _get_disc_center()
+	var active_frontier := _selectable_set if not _selectable_set.is_empty() else (_frontier_set if not _frontier_set.is_empty() else _compute_fallback_frontier())
 
-	# 1. 浅冰灰蓝圣心医院建筑图纸底板与细测绘网格
-	_draw_rrect_filled(Rect2(1.5, 4.0, w, h), 12.0, Color(0.05, 0.10, 0.15, 0.10))
-	_draw_rrect_filled(Rect2(0.0, 0.0, w, h), 12.0, Color("#f3f8fc"))
+	# 1. 去墨绿微暖建筑图纸底板与细测绘网格
+	_draw_rrect_filled(Rect2(1.5, 4.0, w, h), 14.0, Color(0.05, 0.07, 0.11, 0.11))
+	_draw_rrect_filled(Rect2(0.0, 0.0, w, h), 14.0, Color("#F4F6F9"))
 
 	var grid_step := maxf(18.0, 26.0 * k)
-	var grid_col := Color("#6a879c", 0.065)
+	var grid_col := Color("#64748B", 0.055)
 	var gx := grid_step
 	while gx < w - 4.0:
 		draw_line(Vector2(gx, 4.0), Vector2(gx, h - 4.0), grid_col, 1.0)
@@ -330,66 +371,56 @@ func _draw() -> void:
 		gy += grid_step
 
 	draw_line(Vector2(12.0, 1.2), Vector2(w - 12.0, 1.2), Color(1, 1, 1, 0.94), 1.2)
-	_draw_rrect_stroke(Rect2(0.5, 0.5, w - 1.0, h - 1.0), 12.0, Color("#bfd0dc"), 1.4)
+	_draw_rrect_stroke(Rect2(0.5, 0.5, w - 1.0, h - 1.0), 14.0, Color("#C4CDD8"), 1.4)
 	_draw_blueprint_corners(w, h)
 
-	# 2. 中央三环建筑圆盘与精密测绘刻度外环
-	var r_disc := 168.0 * k
-	var r_ticks := 160.0 * k
-	var r_outer := 142.0 * k
-	var r_mid := 88.0 * k
-	var r_core := 43.0 * k
+	# 2. 中央三环建筑圆盘（未达权限的中环/中枢叠加门禁雾化层，解锁后通透亮起）
+	var r_disc := 165.0 * k
+	var r_ticks := 158.0 * k
+	var r_outer := 140.0 * k
+	var r_mid := 87.0 * k
+	var r_core := 42.5 * k
+	var mid_open := _current_authority >= _get_ring_req_authority(2)
+	var core_open := _current_authority >= _get_ring_req_authority(3)
 
-	draw_circle(center + Vector2(0, 2.0), r_disc + 1.5, Color(0.06, 0.12, 0.18, 0.08))
-	draw_circle(center, r_disc, Color("#e1ebf3"))
-	draw_circle(center, r_outer, Color("#eaf2f8"))
-	draw_arc(center, r_disc, 0.0, TAU, 96, Color("#96aec2"), 1.6, true)
+	draw_circle(center + Vector2(0, 2.0), r_disc + 1.5, Color(0.06, 0.09, 0.14, 0.08))
+	draw_circle(center, r_disc, Color("#E4EAF2"))
+	draw_circle(center, r_outer, Color("#EEF2F7"))
+	draw_arc(center, r_disc, 0.0, TAU, 96, Color("#94A3B8"), 1.6, true)
 
-	# 72 格建筑测绘角度刻度环
 	for deg_i in range(72):
 		var ang := deg_to_rad(float(deg_i) * 5.0)
 		var is_major := (deg_i % 6) == 0
-		var r_in := r_ticks - (4.5 * k if is_major else 2.2 * k)
-		var r_out := r_ticks + (2.5 * k if is_major else 1.2 * k)
-		var t_col := Color("#5f7d94", 0.48 if is_major else 0.25)
+		var r_in := r_ticks - (4.2 * k if is_major else 2.0 * k)
+		var r_out := r_ticks + (2.2 * k if is_major else 1.0 * k)
+		var t_col := Color("#64748B", 0.44 if is_major else 0.22)
 		var dir := Vector2(cos(ang), sin(ang))
-		draw_line(center + dir * r_in, center + dir * r_out, t_col, 1.4 if is_major else 1.0, true)
+		draw_line(center + dir * r_in, center + dir * r_out, t_col, 1.3 if is_major else 1.0, true)
 
-	# 十字测绘基准虚线轴
-	_draw_dashed_line(center + Vector2(-r_disc + 6.0, 0), center + Vector2(r_disc - 6.0, 0), Color("#859eb2", 0.28), 1.0, 4.0 * k, 5.0 * k)
-	_draw_dashed_line(center + Vector2(0, -r_disc + 6.0), center + Vector2(0, r_disc - 6.0), Color("#859eb2", 0.28), 1.0, 4.0 * k, 5.0 * k)
+	_draw_dashed_circle(center, r_outer, Color("#64748B", 0.58), 1.3, 64)
 
-	# 外环虚线环 + 中环门禁冰青虚线区 + 中枢浅绯红警戒环
-	_draw_dashed_circle(center, r_outer, Color("#738d9f", 0.68), 1.35, 64)
+	draw_circle(center, r_mid, Color("#10B981", 0.08) if mid_open else Color("#2563EB", 0.09))
+	_draw_dashed_circle(center, r_mid, Color("#059669" if mid_open else "#2563EB", 0.78), 1.7, 48)
 
-	draw_circle(center, r_mid, Color("#2b72b8", 0.08))
-	_draw_dashed_circle(center, r_mid, Color("#2b72b8", 0.76), 1.6, 52)
+	draw_circle(center, r_core, Color("#10B981", 0.11) if core_open else Color("#BE123C", 0.13))
+	_draw_dashed_circle(center, r_core, Color("#059669" if core_open else "#BE123C", 0.86), 1.8, 34)
+	_draw_ring_sector_marks(center, r_outer, r_mid, r_core, k, mid_open, core_open)
 
-	draw_circle(center, r_core, Color("#c43652", 0.13))
-	_draw_dashed_circle(center, r_core, Color("#c43652", 0.85), 1.75, 36)
+	# 3. 外围三大越狱轨道仪表（顶冠 12 路线信标弧 + 左 7 格权限门禁弧 + 右 9 格混乱奖章弧）
+	_draw_global_tracks(center, r_mid, r_core, k)
 
-	# 极简原生环区名
-	if _db().font_bold != null:
-		var ring_fsz := maxi(9, int(round(10.0 * k)))
-		draw_string(_db().font_bold, _map_pt(262.0, 77.0), "外环", HORIZONTAL_ALIGNMENT_LEFT, -1, ring_fsz, Color("#4c6478"))
-		draw_string(_db().font_bold, _map_pt(268.0, 139.0), "中环", HORIZONTAL_ALIGNMENT_LEFT, -1, ring_fsz, Color("#1f5a96"))
-		draw_string(_db().font_bold, _map_pt(276.0, 205.0), "中枢", HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(8, ring_fsz - 1), Color("#9c213b"))
+	# 4. 三态拓扑走廊（已通电实线脉冲 / 可探路前线动态行军虚线 / 迷雾区暗淡细虚线）
+	_draw_corridor_edges(k, active_frontier)
 
-	# 外围全局三轨（路线顶标 + 左侧权限弧轨 + 右侧混乱弧轨）
-	_draw_global_tracks(center, k)
+	# 5. 16 枚医院房间节点（强三态对比渲染）
+	_draw_all_nodes(k, active_frontier)
 
-	# 3. 抗锯齿拓扑走廊连线（已点亮走廊呈现发光青绿脉冲）
-	_draw_corridor_edges(k)
-
-	# 4. 16 枚医院房间节点（严守图文职责分离）
-	_draw_all_nodes(k)
-
-	# 5. 悬停房间详情独立检查浮层
+	# 6. 悬停房间详情独立检查浮层
 	if _hovered_node_id != "" and _nodes_by_id.has(_hovered_node_id):
-		_draw_hovered_node_inspector(_nodes_by_id[_hovered_node_id])
+		_draw_hovered_node_inspector(_nodes_by_id[_hovered_node_id], active_frontier.has(_hovered_node_id))
 
 func _draw_blueprint_corners(w: float, h: float) -> void:
-	var c_col := Color("#7f99ad", 0.65)
+	var c_col := Color("#64748B", 0.62)
 	var m := 9.0
 	var len_c := 11.0
 	draw_polyline(PackedVector2Array([Vector2(m, m + len_c), Vector2(m, m), Vector2(m + len_c, m)]), c_col, 1.4)
@@ -397,83 +428,109 @@ func _draw_blueprint_corners(w: float, h: float) -> void:
 	draw_polyline(PackedVector2Array([Vector2(m, h - m - len_c), Vector2(m, h - m), Vector2(m + len_c, h - m)]), c_col, 1.4)
 	draw_polyline(PackedVector2Array([Vector2(w - m - len_c, h - m), Vector2(w - m, h - m), Vector2(w - m, h - m - len_c)]), c_col, 1.4)
 
-func _draw_global_tracks(center: Vector2, k: float) -> void:
+func _draw_global_tracks(center: Vector2, r_mid: float, r_core: float, k: float) -> void:
+	var route_max := maxi(1, int(_db().balance.get("routeMax", 12)))
 	var auth_max := maxi(1, int(_db().balance.get("authorityMax", 7)))
 	var chaos_max := maxi(1, int(_db().balance.get("chaosMax", 9)))
-	var arc_r := 184.0 * k
-	var auth_tex: Texture2D = _db().get_res_icon("authority")
+	var arc_r := 181.0 * k
 
-	# 左侧【权限】圆弧轨（下 -> 上：角度 PI*0.75 -> PI*1.25）
+	# A. 顶冠【路线 12 信标拱弧】（角度 -PI*0.72 -> -PI*0.28）
+	var top_a0 := -PI * 0.72
+	var top_a1 := -PI * 0.28
+	var seg_span := (top_a1 - top_a0) / float(route_max)
+	for ri in range(route_max):
+		var sa0 := top_a0 + float(ri) * seg_span + 0.008
+		var sa1 := top_a0 + float(ri + 1) * seg_span - 0.008
+		var lit := (ri + 1) <= _route_val
+		var scol := Color("#10B981") if lit else Color("#CBD5E1")
+		draw_arc(center, arc_r, sa0, sa1, 8, scol, (8.5 if lit else 6.5) * k, true)
+	var route_ic := _db().get_res_icon("route")
+	var top_mid := center + Vector2(0, -arc_r - 12.0 * k)
+	if route_ic != null:
+		draw_texture_rect(route_ic, Rect2(top_mid + Vector2(-24.0 * k, -6.5 * k), Vector2(13.0 * k, 13.0 * k)), false)
+	if _db().font_num != null:
+		var rfsz := maxi(10, int(round(11.0 * k)))
+		draw_string(_db().font_num, top_mid + Vector2(-8.0 * k, rfsz * 0.36), "%d/%d" % [_route_val, route_max], HORIZONTAL_ALIGNMENT_LEFT, 48.0 * k, rfsz, Color("#065F46" if _route_val >= route_max else "#1E293B"))
+
+	# B. 左侧【权限 7 格门禁弧】（下 -> 上：PI*0.76 -> PI*1.24）+ 环锁光纤连接线
 	var left_a0 := PI * 0.76
 	var left_a1 := PI * 1.24
-	draw_arc(center, arc_r, left_a0, left_a1, 36, Color("#d1dfe9"), 9.0 * k, true)
-	var auth_ratio := clampf(float(_current_authority) / float(auth_max), 0.0, 1.0)
-	if auth_ratio > 0.001:
-		draw_arc(center, arc_r, left_a0, lerpf(left_a0, left_a1, auth_ratio), 32, Color("#2b72b8"), 9.0 * k, true)
-	for step_i in range(1, auth_max):
-		var ta := lerpf(left_a0, left_a1, float(step_i) / float(auth_max))
-		var td := Vector2(cos(ta), sin(ta))
-		draw_line(center + td * (arc_r - 5.0 * k), center + td * (arc_r + 5.0 * k), Color("#f5f9fc"), 1.5, true)
+	var auth_span := (left_a1 - left_a0) / float(auth_max)
+	for ai in range(auth_max):
+		var aa0 := left_a0 + float(ai) * auth_span + 0.010
+		var aa1 := left_a0 + float(ai + 1) * auth_span - 0.010
+		var alit := (ai + 1) <= _current_authority
+		draw_arc(center, arc_r, aa0, aa1, 8, Color("#2563EB") if alit else Color("#CBD5E1"), (9.0 if alit else 7.0) * k, true)
 
-	# 左侧门禁环锁阈值标记（纯图标 + 纯数字 3 / 5）
 	var mid_req := int(_db().balance.get("midRingAuthorityReq", 3))
 	var core_req := int(_db().balance.get("coreRingAuthorityReq", 5))
+	var auth_tex: Texture2D = _db().get_res_icon("authority")
 	var auth_locks := [
-		{"pt": _map_pt(130.0, 245.0), "req": mid_req, "col": Color("#2b72b8")},
-		{"pt": _map_pt(135.0, 142.0), "req": core_req, "col": Color("#c43652")}
+		{"step": mid_req, "ring_r": r_mid, "col": Color("#2563EB")},
+		{"step": core_req, "ring_r": r_core, "col": Color("#BE123C")}
 	]
 	for lk in auth_locks:
-		var lp: Vector2 = lk["pt"]
-		var lreq := int(lk["req"])
+		var lreq := int(lk["step"])
+		var lang := lerpf(left_a0, left_a1, float(lreq) / float(auth_max))
+		var dir_l := Vector2(cos(lang), sin(lang))
+		var badge_pt := center + dir_l * (arc_r + 16.0 * k)
+		var ring_pt := center + dir_l * float(lk["ring_r"])
 		var open := _current_authority >= lreq
-		var lcol: Color = Color("#158065") if open else (lk["col"] as Color)
-		draw_circle(lp, 10.5 * k, Color("#e5f5ee") if open else Color("#ffffff"))
-		draw_arc(lp, 10.5 * k, 0.0, TAU, 24, lcol, 1.5 * k, true)
+		var lcol: Color = Color("#059669") if open else (lk["col"] as Color)
+		_draw_dashed_line(badge_pt - dir_l * 11.0 * k, ring_pt, Color(lcol.r, lcol.g, lcol.b, 0.45), 1.3 * k, 4.0 * k, 3.5 * k)
+		draw_circle(badge_pt, 11.5 * k, Color("#ECFDF5") if open else Color("#FFFFFF"))
+		draw_arc(badge_pt, 11.5 * k, 0.0, TAU, 24, lcol, 1.7 * k, true)
 		if auth_tex != null:
-			draw_texture_rect(auth_tex, Rect2(lp - Vector2(5.5 * k, 5.0 * k), Vector2(11.0 * k, 10.0 * k)), false)
+			draw_texture_rect(auth_tex, Rect2(badge_pt - Vector2(5.5 * k, 5.5 * k), Vector2(11.0 * k, 11.0 * k)), false)
 		if _db().font_num != null:
-			var lfsz := maxi(9, int(round(10.0 * k)))
-			draw_string(_db().font_num, lp + Vector2(-21.0 * k, lfsz * 0.36), str(lreq), HORIZONTAL_ALIGNMENT_RIGHT, 10.0 * k, lfsz, lcol)
+			var lfsz := maxi(9, int(round(10.5 * k)))
+			draw_string(_db().font_num, badge_pt + Vector2(-23.0 * k, lfsz * 0.36), str(lreq), HORIZONTAL_ALIGNMENT_RIGHT, 10.0 * k, lfsz, lcol)
 
-	# 右侧【混乱】圆弧轨（下 -> 上：角度 PI*0.24 -> -PI*0.24）
+	# C. 右侧【混乱 9 格警报弧】（下 -> 上：PI*0.24 -> -PI*0.24）+ 首达奖励大徽章
 	var right_a0 := PI * 0.24
 	var right_a1 := -PI * 0.24
-	draw_arc(center, arc_r, right_a1, right_a0, 36, Color("#d1dfe9"), 9.0 * k, true)
-	var chaos_ratio := clampf(float(_chaos_val) / float(chaos_max), 0.0, 1.0)
-	if chaos_ratio > 0.001:
-		var c_end := lerpf(right_a0, right_a1, chaos_ratio)
-		draw_arc(center, arc_r, c_end, right_a0, 32, Color("#c43652"), 9.0 * k, true)
-	for step_j in range(1, chaos_max):
-		var ca := lerpf(right_a0, right_a1, float(step_j) / float(chaos_max))
-		var cd := Vector2(cos(ca), sin(ca))
-		draw_line(center + cd * (arc_r - 5.0 * k), center + cd * (arc_r + 5.0 * k), Color("#f5f9fc"), 1.5, true)
+	var chaos_span := (right_a1 - right_a0) / float(chaos_max)
+	for ci in range(chaos_max):
+		var ca0 := right_a0 + float(ci) * chaos_span
+		var ca1 := right_a0 + float(ci + 1) * chaos_span
+		var clit := (ci + 1) <= _chaos_val
+		draw_arc(center, arc_r, minf(ca0, ca1) + 0.010, maxf(ca0, ca1) - 0.010, 8, Color("#E11D48") if clit else Color("#CBD5E1"), (9.0 if clit else 7.0) * k, true)
 
-	# 右侧混乱阶段奖励标记（纯图标 + 纯格数 3 / 6 / 8）
 	var chaos_bonuses: Array = _db().balance.get("chaosTrackBonuses", [])
-	var bonus_coords := [_map_pt(490.0, 245.0), _map_pt(490.0, 159.0), _map_pt(457.0, 90.0)]
-	for b_idx in range(mini(chaos_bonuses.size(), bonus_coords.size())):
+	for b_idx in range(chaos_bonuses.size()):
 		var b_dict: Dictionary = chaos_bonuses[b_idx]
 		var b_step := int(b_dict.get("step", 0))
-		var bp: Vector2 = bonus_coords[b_idx]
+		var bang := lerpf(right_a0, right_a1, float(b_step) / float(chaos_max))
+		var bdir := Vector2(cos(bang), sin(bang))
+		var bp := center + bdir * (arc_r + 17.5 * k)
 		var claimed := _claimed_chaos_steps.has(b_step)
-		var alpha_b := 0.38 if claimed else 1.0
-		draw_circle(bp, 10.2 * k, Color(1, 1, 1, alpha_b))
-		draw_arc(bp, 10.2 * k, 0.0, TAU, 24, Color(0.77, 0.21, 0.32, alpha_b), 1.4 * k, true)
+		var alpha_b := 0.36 if claimed else 1.0
+		draw_circle(bp, 11.8 * k, Color(1, 1, 1, alpha_b))
+		draw_arc(bp, 11.8 * k, 0.0, TAU, 24, Color(0.88, 0.11, 0.28, alpha_b), 1.6 * k, true)
 		var b_rw: Dictionary = b_dict.get("reward", {})
 		var b_icon_key := "stamina"
+		var b_amt := "+5"
 		if int(b_rw.get("advanceAuthority", 0)) > 0:
 			b_icon_key = "authority"
+			b_amt = "+" + str(int(b_rw["advanceAuthority"]))
 		elif int((b_rw.get("resourcesGain", {}) as Dictionary).get("clue", 0)) > 0:
 			b_icon_key = "clue"
+			b_amt = "+" + str(int((b_rw["resourcesGain"] as Dictionary)["clue"]))
+		elif int((b_rw.get("resourcesGain", {}) as Dictionary).get("stamina", 0)) > 0:
+			b_amt = "+" + str(int((b_rw["resourcesGain"] as Dictionary)["stamina"]))
 		var b_tex: Texture2D = _db().get_res_icon(b_icon_key)
 		if b_tex != null:
-			draw_texture_rect(b_tex, Rect2(bp - Vector2(5.5 * k, 5.5 * k), Vector2(11.0 * k, 11.0 * k)), false, Color(1, 1, 1, alpha_b))
+			draw_texture_rect(b_tex, Rect2(bp - Vector2(6.0 * k, 6.0 * k), Vector2(12.0 * k, 12.0 * k)), false, Color(1, 1, 1, alpha_b))
 		if _db().font_num != null:
 			var bfsz := maxi(9, int(round(10.0 * k)))
-			draw_string(_db().font_num, bp + Vector2(13.0 * k, bfsz * 0.36), str(b_step), HORIZONTAL_ALIGNMENT_LEFT, -1, bfsz, Color(0.61, 0.13, 0.23, alpha_b))
+			draw_string(_db().font_num, bp + Vector2(14.0 * k, bfsz * 0.36), b_amt if not claimed else "✓", HORIZONTAL_ALIGNMENT_LEFT, -1, bfsz, Color(0.62, 0.07, 0.22, alpha_b))
 
-func _draw_corridor_edges(k: float) -> void:
-	var pulse_u := fmod(_anim_time * 0.55, 1.0)
+func _draw_corridor_edges(k: float, active_frontier: Dictionary) -> void:
+	var pulse_u := fmod(_anim_time * 0.65, 1.0)
+	var liv_p1 := GameDBType.get_role_livery(_p1_role_id)
+	var p1_main: Color = liv_p1["primary"]
+	var p1_acc: Color = liv_p1["accent"]
+
 	for pair in _edges:
 		var na: Dictionary = pair[0]
 		var nb: Dictionary = pair[1]
@@ -484,21 +541,25 @@ func _draw_corridor_edges(k: float) -> void:
 		var lit_a := na.has("isStartAnchor") or _node_owners.has(id_a)
 		var lit_b := nb.has("isStartAnchor") or _node_owners.has(id_b)
 		var is_lit := lit_a and lit_b
-		var same_ring := int(na.get("ring", 1)) == int(nb.get("ring", 1)) and int(na.get("ring", 1)) != 3
-
-		# 建筑通道白衬底边
-		draw_line(pa, pb, Color("#f7fafd", 0.90), (4.2 if same_ring else 4.8) * k, true)
+		var is_frontier_edge := (lit_a and active_frontier.has(id_b)) or (lit_b and active_frontier.has(id_a))
 
 		if is_lit:
-			draw_line(pa, pb, Color("#138784", 0.26), 7.0 * k, true)
-			draw_line(pa, pb, Color("#138784", 0.96), 3.0 * k, true)
+			# 状态 A：已打通走廊 —— 实心高亮能量轨 + 流动光珠
+			draw_line(pa, pb, Color(p1_main.r, p1_main.g, p1_main.b, 0.28), 7.5 * k, true)
+			draw_line(pa, pb, p1_main, 3.2 * k, true)
 			var bead := pa.lerp(pb, pulse_u)
-			draw_circle(bead, 3.2 * k, Color("#5eead4", 0.88))
+			draw_circle(bead, 3.2 * k, p1_acc)
+		elif is_frontier_edge:
+			# 状态 B：可探路前线走廊 —— 由已占领点流向前线节点的动态翠绿导引虚线
+			var from_pt := pa if lit_a else pb
+			var to_pt := pb if lit_a else pa
+			draw_line(from_pt, to_pt, Color("#10B981", 0.18), 6.0 * k, true)
+			_draw_animated_dashed_line(from_pt, to_pt, Color("#059669", 0.92), 2.5 * k, 6.5 * k, 4.5 * k, _anim_time * 24.0 * k)
 		else:
-			var line_col := Color("#6a8396", 0.76) if same_ring else Color("#4b687d", 0.88)
-			draw_line(pa, pb, line_col, (1.9 if same_ring else 2.35) * k, true)
+			# 状态 C：尚未连通的迷雾走廊 —— 低透明细虚线退后处理
+			_draw_dashed_line(pa, pb, Color("#94A3B8", 0.32), 1.3 * k, 3.5 * k, 4.5 * k)
 
-func _draw_all_nodes(k: float) -> void:
+func _draw_all_nodes(k: float, active_frontier: Dictionary) -> void:
 	var pulse := 0.5 + 0.5 * sin(_anim_time * 4.4)
 	var ripple := fmod(_anim_time * 0.65, 1.0)
 
@@ -511,82 +572,111 @@ func _draw_all_nodes(k: float) -> void:
 		if nd.has("isStartAnchor"):
 			var anchor_who := String(nd["isStartAnchor"])
 			var pal := _owner_palette(anchor_who)
-			var ac: Color = pal.get("main", COL_P1_TEAL)
-			var ab: Color = pal.get("bright", COL_P1_BRIGHT)
-			var ar := 15.0 * k
+			var ac: Color = pal.get("main", Color("#3B6480"))
+			var ab: Color = pal.get("bright", Color("#5B9BD5"))
+			var ar := 15.5 * k
 
-			draw_circle(pos, ar + 4.5 * k, Color(ac.r, ac.g, ac.b, 0.18))
-			draw_circle(pos + Vector2(0, 1.5), ar, Color(0.05, 0.10, 0.16, 0.15))
-			draw_circle(pos, ar, Color("#ffffff"))
-			draw_arc(pos, ar, 0.0, TAU, 32, ab if is_hov else ac, 2.6 * k, true)
-			draw_circle(pos, 6.2 * k, ac)
-			draw_circle(pos, 2.3 * k, Color("#ffffff"))
-			_draw_room_name_tag(pos, ar, room_name, nid, k, is_hov)
+			draw_circle(pos, ar + 4.5 * k, Color(ac.r, ac.g, ac.b, 0.22))
+			draw_circle(pos, ar, ac)
+			draw_arc(pos, ar, 0.0, TAU, 32, Color("#FFFFFF"), 2.2 * k, true)
+			draw_arc(pos, ar + 2.0 * k, 0.0, TAU, 32, ab if is_hov else ac, 1.4 * k, true)
+			draw_circle(pos, 4.5 * k, Color("#FFFFFF"))
+			_draw_room_name_tag(pos, ar, room_name, nid, k, "claimed", is_hov)
 			continue
 
 		var ring_num := int(nd.get("ring", 1))
-		var base_r := (18.0 if ring_num == 3 else (16.5 if ring_num == 2 else 15.5)) * k
-		var is_sel := _selectable_set.has(nid)
+		var raw_r := (17.5 if ring_num == 3 else (16.2 if ring_num == 2 else 15.2)) * k
 		var owner_id := String(_node_owners.get(nid, ""))
 		var owner_pal := _owner_palette(owner_id)
 		var has_owner := not owner_pal.is_empty()
+		var is_sel := _selectable_set.has(nid)
+		var is_frontier := (not has_owner) and (is_sel or active_frontier.has(nid))
 
-		# 合法目标呼吸扩散翠绿瞄准环
-		if is_sel:
-			var expand_r := base_r + (4.0 + ripple * 11.0) * k
-			draw_arc(pos, expand_r, 0.0, TAU, 36, Color("#10b981", (1.0 - ripple) * 0.68), 1.8 * k, true)
-			draw_circle(pos, base_r + (4.5 + pulse * 2.0) * k, Color("#10b981", 0.18))
-			draw_arc(pos, base_r + (4.0 + pulse * 1.5) * k, 0.0, TAU, 36, Color("#10b981", 0.90), 2.0 * k, true)
-
-		# 玩家点亮归属环标与新点亮波纹（P1 冷青绿、P2 琥珀金）
 		if _unlock_ripples.has(nid):
 			var u_rem := float(_unlock_ripples[nid])
 			var u_prog := 1.0 - u_rem
-			var rip_col: Color = owner_pal.get("bright", COL_P1_BRIGHT)
-			draw_arc(pos, base_r + (4.0 + u_prog * 24.0) * k, 0.0, TAU, 40, Color(rip_col.r, rip_col.g, rip_col.b, u_rem * 0.82), 2.4 * k, true)
+			var rip_col: Color = owner_pal.get("bright", Color("#34D399"))
+			draw_arc(pos, raw_r + (4.0 + u_prog * 24.0) * k, 0.0, TAU, 40, Color(rip_col.r, rip_col.g, rip_col.b, u_rem * 0.85), 2.5 * k, true)
+
 		if has_owner:
+			# ==================== 状态 A：已探明领地（实心角色涂装盘 + 白勾角标） ====================
 			var om: Color = owner_pal["main"]
 			var ob: Color = owner_pal["bright"]
-			draw_circle(pos, base_r + 4.0 * k, Color(om.r, om.g, om.b, 0.24))
-			draw_arc(pos, base_r + 3.2 * k, 0.0, TAU, 36, ob, 1.6 * k, true)
+			draw_circle(pos + Vector2(0, 1.8 * k), raw_r, Color(0.05, 0.08, 0.12, 0.20))
+			draw_circle(pos, raw_r + 3.5 * k, Color(om.r, om.g, om.b, 0.22))
+			draw_circle(pos, raw_r, om)
+			draw_arc(pos, raw_r, 0.0, TAU, 36, Color("#FFFFFF"), 2.2 * k, true)
+			draw_arc(pos, raw_r + 2.2 * k, 0.0, TAU, 36, ob if is_hov else om, 1.4 * k, true)
 
-		# 节点冷瓷圆盘主体
-		draw_circle(pos + Vector2(0, 1.8 * k), base_r, Color(0.05, 0.10, 0.16, 0.16))
-		draw_circle(pos, base_r, Color("#ffffff") if not is_hov else Color("#f0fdfa"))
+			# 已结算战利品降为淡水印，避免误以为还能再拿一次即时奖励
+			_draw_node_reward_icons(pos, nd.get("reward", {}), k, 0.34, true)
 
-		var stroke_col: Color = RING_STROKE.get(ring_num, Color("#647c8e"))
-		if is_sel:
-			stroke_col = Color("#059669")
-		elif has_owner:
-			stroke_col = owner_pal["main"]
-		elif is_hov:
-			stroke_col = Color("#22b8cf")
+			# 左上角鲜明翡翠已探明对勾印记，与红色门禁惩罚标彻底拉开语义
+			var chk_c := pos + Vector2(-raw_r * 0.72, -raw_r * 0.72)
+			draw_circle(chk_c, 7.2 * k, Color("#059669"))
+			draw_arc(chk_c, 7.2 * k, 0.0, TAU, 20, Color("#FFFFFF"), 1.4 * k, true)
+			draw_polyline(PackedVector2Array([
+				chk_c + Vector2(-3.0 * k, 0.2 * k),
+				chk_c + Vector2(-0.8 * k, 2.4 * k),
+				chk_c + Vector2(3.2 * k, -2.4 * k)
+			]), Color("#FFFFFF"), 1.8 * k, true)
 
-		draw_arc(pos, base_r, 0.0, TAU, 36, stroke_col, (3.0 if has_owner else 2.2) * k, true)
-		if has_owner:
-			var om2: Color = owner_pal["main"]
-			draw_arc(pos, base_r - 3.2 * k, 0.0, TAU, 32, Color(om2.r, om2.g, om2.b, 0.52), 1.1 * k, true)
+			_draw_vp_badge(pos, raw_r, int(nd.get("vp", 0)), k, 1.0)
+			_draw_room_name_tag(pos, raw_r, room_name, nid, k, "claimed", is_hov)
 
-		# 节点内部纯图标（零文字）
-		_draw_node_reward_icons(pos, nd.get("reward", {}), k)
+		elif is_frontier:
+			# ==================== 状态 B：当前可探路前线（1.12x 纯白高亮盘 + 呼吸光环 + 越权警示标） ====================
+			var front_r := raw_r * 1.12
+			var san_pen := _compute_sanity_penalty(nd)
+			var halo_col := Color("#F59E0B") if san_pen > 0 else Color("#10B981")
 
-		# 右上终局因果力纯数字小角标
-		var vp_val := int(nd.get("vp", 0))
-		if vp_val > 0:
-			var vp_c := pos + Vector2(base_r * 0.74, -base_r * 0.74)
-			var vp_r := 7.2 * k
-			draw_circle(vp_c, vp_r, Color("#101b22"))
-			draw_arc(vp_c, vp_r, 0.0, TAU, 20, Color("#fbbf24"), 1.1 * k, true)
-			if _db().font_num != null:
-				var vfsz := maxi(8, int(round(9.0 * k)))
-				var v_str := str(vp_val)
-				var vsz := _db().font_num.get_string_size(v_str, HORIZONTAL_ALIGNMENT_CENTER, -1, vfsz)
-				draw_string(_db().font_num, Vector2(vp_c.x - vsz.x * 0.5, vp_c.y + vfsz * 0.36), v_str, HORIZONTAL_ALIGNMENT_LEFT, -1, vfsz, Color("#fde047"))
+			if is_sel or _can_afford_scout:
+				var expand_r := front_r + (3.5 + ripple * 11.5) * k
+				draw_arc(pos, expand_r, 0.0, TAU, 36, Color(halo_col.r, halo_col.g, halo_col.b, (1.0 - ripple) * 0.72), 1.9 * k, true)
+			draw_circle(pos, front_r + (4.2 + pulse * 2.0) * k, Color(halo_col.r, halo_col.g, halo_col.b, 0.20))
+			draw_arc(pos, front_r + (3.2 + pulse * 1.4) * k, 0.0, TAU, 36, Color(halo_col.r, halo_col.g, halo_col.b, 0.92), 2.1 * k, true)
 
-		# 极简原生房间名签
-		_draw_room_name_tag(pos, base_r, room_name, nid, k, is_hov or is_sel)
+			draw_circle(pos + Vector2(0, 2.2 * k), front_r, Color(0.04, 0.08, 0.14, 0.22))
+			draw_circle(pos, front_r, Color("#FFFFFF"))
+			draw_arc(pos, front_r, 0.0, TAU, 36, Color("#059669") if san_pen == 0 else Color("#D97706"), 2.8 * k, true)
 
-func _draw_node_reward_icons(center: Vector2, rw: Dictionary, k: float) -> void:
+			_draw_node_reward_icons(pos, nd.get("reward", {}), k * 1.08, 1.0, false)
+			_draw_vp_badge(pos, front_r, int(nd.get("vp", 0)), k, 1.0)
+
+			# 若当前权限不足强闯该前线房间，左上角直观显示理智代价角标（-12 / -24）
+			if san_pen > 0 and _db().font_num != null:
+				var pen_rect := Rect2(pos.x - front_r - 12.0 * k, pos.y - front_r * 0.72, 26.0 * k, 13.5 * k)
+				_draw_rrect_filled(pen_rect, 6.5 * k, Color("#9F1239"))
+				_draw_rrect_stroke(pen_rect, 6.5 * k, Color("#FDA4AF"), 1.0)
+				var pfsz := maxi(8, int(round(8.8 * k)))
+				draw_string(_db().font_num, Vector2(pen_rect.position.x, pen_rect.position.y + pfsz + 1.2 * k), "-" + str(san_pen), HORIZONTAL_ALIGNMENT_CENTER, pen_rect.size.x, pfsz, Color("#FFFFFF"))
+
+			_draw_room_name_tag(pos, front_r, room_name, nid, k, "frontier", is_hov or is_sel)
+
+		else:
+			# ==================== 状态 C：尚未连通的迷雾区（0.86x 雾化灰盘 + 低饱和图标） ====================
+			var fog_r := raw_r * 0.86
+			draw_circle(pos, fog_r, Color("#DCE4EE", 0.78) if not is_hov else Color("#E8EEF5", 0.92))
+			_draw_dashed_circle(pos, fog_r, RING_STROKE.get(ring_num, Color("#94A3B8")) * Color(1, 1, 1, 0.45), 1.3 * k, 16)
+			_draw_node_reward_icons(pos, nd.get("reward", {}), k * 0.82, 0.28 if not is_hov else 0.70, false)
+			if is_hov:
+				_draw_vp_badge(pos, fog_r, int(nd.get("vp", 0)), k, 0.92)
+			_draw_room_name_tag(pos, fog_r, room_name, nid, k, "fog", is_hov)
+
+func _draw_vp_badge(pos: Vector2, rad: float, vp_val: int, k: float, alpha: float) -> void:
+	if vp_val <= 0:
+		return
+	var vp_c := pos + Vector2(rad * 0.74, -rad * 0.74)
+	var vp_r := 7.2 * k
+	draw_circle(vp_c, vp_r, Color(0.09, 0.11, 0.15, alpha))
+	draw_arc(vp_c, vp_r, 0.0, TAU, 20, Color(0.98, 0.75, 0.14, alpha), 1.1 * k, true)
+	if _db().font_num != null:
+		var vfsz := maxi(8, int(round(9.0 * k)))
+		var v_str := str(vp_val)
+		var vsz := _db().font_num.get_string_size(v_str, HORIZONTAL_ALIGNMENT_CENTER, -1, vfsz)
+		draw_string(_db().font_num, Vector2(vp_c.x - vsz.x * 0.5, vp_c.y + vfsz * 0.36), v_str, HORIZONTAL_ALIGNMENT_LEFT, -1, vfsz, Color(0.99, 0.88, 0.28, alpha))
+
+func _draw_node_reward_icons(center: Vector2, rw: Dictionary, k: float, alpha: float, on_dark: bool) -> void:
 	if rw.is_empty():
 		return
 	var icons_to_draw: Array[Texture2D] = []
@@ -610,38 +700,81 @@ func _draw_node_reward_icons(center: Vector2, rw: Dictionary, k: float) -> void:
 
 	if icons_to_draw.is_empty():
 		return
+	var mod := Color(1.0, 1.0, 1.0, alpha) if not on_dark else Color(1.0, 1.0, 1.0, alpha)
 	if icons_to_draw.size() == 1:
-		var isz := 15.0 * k
-		draw_texture_rect(icons_to_draw[0], Rect2(center - Vector2(isz * 0.5, isz * 0.5), Vector2(isz, isz)), false)
+		var isz := 15.5 * k
+		draw_texture_rect(icons_to_draw[0], Rect2(center - Vector2(isz * 0.5, isz * 0.5), Vector2(isz, isz)), false, mod)
 	else:
-		var isz2 := 12.0 * k
-		var dx := 5.2 * k
-		draw_texture_rect(icons_to_draw[0], Rect2(center + Vector2(-dx - isz2 * 0.5, -isz2 * 0.5), Vector2(isz2, isz2)), false)
-		draw_texture_rect(icons_to_draw[1], Rect2(center + Vector2(dx - isz2 * 0.5, -isz2 * 0.5), Vector2(isz2, isz2)), false)
+		var isz2 := 12.2 * k
+		var dx := 5.4 * k
+		draw_texture_rect(icons_to_draw[0], Rect2(center + Vector2(-dx - isz2 * 0.5, -isz2 * 0.5), Vector2(isz2, isz2)), false, mod)
+		draw_texture_rect(icons_to_draw[1], Rect2(center + Vector2(dx - isz2 * 0.5, -isz2 * 0.5), Vector2(isz2, isz2)), false, mod)
 
-func _draw_room_name_tag(node_pos: Vector2, radius: float, room_name: String, nid: String, k: float, highlighted: bool) -> void:
-	var fnt: Font = _db().font_bold if highlighted else _db().font_sans
+func _draw_ring_sector_marks(center: Vector2, r_outer: float, r_mid: float, r_core: float, k: float, mid_open: bool, core_open: bool) -> void:
+	var fnt: Font = _db().font_bold
 	if fnt == null:
 		return
-	var fsz := maxi(8, int(round(9.5 * k)))
+	var fsz := maxi(8, int(round(8.8 * k)))
+	var marks := [
+		{"lbl": "外环", "pt": center + Vector2(cos(deg_to_rad(-111.0)), sin(deg_to_rad(-111.0))) * r_outer, "fg": Color("#475569"), "bd": Color("#94A3B8")},
+		{"lbl": "中环", "pt": center + Vector2(cos(deg_to_rad(-118.0)), sin(deg_to_rad(-118.0))) * r_mid, "fg": Color("#065F46") if mid_open else Color("#1D4ED8"), "bd": Color("#10B981") if mid_open else Color("#60A5FA")},
+		{"lbl": "中枢", "pt": center + Vector2(cos(deg_to_rad(180.0)), sin(deg_to_rad(180.0))) * (r_core + 6.0 * k), "fg": Color("#065F46") if core_open else Color("#9F1239"), "bd": Color("#10B981") if core_open else Color("#FDA4AF")}
+	]
+	for mk in marks:
+		var lbl := String(mk["lbl"])
+		var pt: Vector2 = mk["pt"]
+		var tw := fnt.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
+		var pw := tw + 7.0 * k
+		var ph := float(fsz) + 3.6 * k
+		var rr := Rect2(pt.x - pw * 0.5, pt.y - ph * 0.5, pw, ph)
+		_draw_rrect_filled(rr, ph * 0.48, Color("#F8FAFC", 0.90))
+		_draw_rrect_stroke(rr, ph * 0.48, mk["bd"] as Color, 1.0)
+		draw_string(fnt, Vector2(rr.position.x, rr.position.y + float(fsz) + 0.6 * k), lbl, HORIZONTAL_ALIGNMENT_CENTER, pw, fsz, mk["fg"] as Color)
+
+func _draw_room_name_tag(node_pos: Vector2, radius: float, room_name: String, nid: String, k: float, state_kind: String, hovered: bool) -> void:
+	var fnt: Font = _db().font_bold if (state_kind != "fog" or hovered) else _db().font_sans
+	if fnt == null:
+		return
+	var fsz := maxi(8, int(round((8.9 if (nid == "c_n" or nid == "c_s") else 9.5) * k)))
 	var tw := fnt.get_string_size(room_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
 	var pw := tw + 8.0 * k
-	var ph := float(fsz) + 5.0 * k
+	var ph := float(fsz) + 4.2 * k
 
-	# c_n 置于节点上方避免与 c_s 中轴线紧凑相邻重叠
-	var place_above := (nid == "c_n" or nid == "o_n")
-	var py := node_pos.y - radius - ph - 2.5 * k if place_above else node_pos.y + radius + 2.5 * k
-	var pill_rect := Rect2(node_pos.x - pw * 0.5, py, pw, ph)
+	# 中轴纵向密集节点（m_n、c_n、c_s、m_s）采用无遮挡错位排布，彻底杜绝压碰相邻节点与角标！
+	var pill_rect := Rect2(node_pos.x - pw * 0.5, node_pos.y + radius + 2.5 * k, pw, ph)
+	if nid == "o_n":
+		pill_rect = Rect2(node_pos.x - pw * 0.5, node_pos.y - radius - ph - 2.8 * k, pw, ph)
+	elif nid == "m_n":
+		pill_rect = Rect2(node_pos.x + radius + 5.5 * k, node_pos.y - ph * 0.5 - 1.5 * k, pw, ph)
+	elif nid == "c_n":
+		pill_rect = Rect2(node_pos.x - pw * 0.5, node_pos.y + radius + 1.2 * k, pw, ph)
+	elif nid == "c_s":
+		pill_rect = Rect2(node_pos.x - pw * 0.5, node_pos.y + radius + 1.0 * k, pw, ph)
+	elif nid == "m_s":
+		pill_rect = Rect2(node_pos.x + radius + 5.5 * k, node_pos.y + 3.5 * k, pw, ph)
 
-	var bg_col := Color("#0d171e", 0.90) if highlighted else Color("#f8fbfd", 0.88)
-	var fg_col := Color("#f1f5f9") if highlighted else Color("#1e2f3d")
-	var bd_col := Color("#10b981", 0.85) if _selectable_set.has(nid) else Color("#b8cad8", 0.85)
+	var bg_col := Color("#FFFFFF", 0.95)
+	var fg_col := Color("#181B20")
+	var bd_col := Color("#10B981", 0.90)
+
+	if state_kind == "claimed":
+		bg_col = Color("#181C24", 0.92)
+		fg_col = Color("#F8FAFC")
+		bd_col = Color("#64748B", 0.80)
+	elif state_kind == "frontier":
+		bg_col = Color("#064E3B", 0.94) if hovered else Color("#FFFFFF", 0.96)
+		fg_col = Color("#FFFFFF") if hovered else Color("#064E3B")
+		bd_col = Color("#10B981")
+	else:
+		bg_col = Color("#E2E8F0", 0.65) if not hovered else Color("#181C24", 0.90)
+		fg_col = Color("#64748B", 0.78) if not hovered else Color("#F1F5F9")
+		bd_col = Color("#CBD5E1", 0.55)
 
 	_draw_rrect_filled(pill_rect, ph * 0.45, bg_col)
 	_draw_rrect_stroke(pill_rect, ph * 0.45, bd_col, 1.0)
-	draw_string(fnt, Vector2(pill_rect.position.x + 4.0 * k, pill_rect.position.y + float(fsz) + 1.0 * k), room_name, HORIZONTAL_ALIGNMENT_LEFT, pw, fsz, fg_col)
+	draw_string(fnt, Vector2(pill_rect.position.x + 4.2 * k, pill_rect.position.y + float(fsz) + 1.0 * k), room_name, HORIZONTAL_ALIGNMENT_LEFT, pw, fsz, fg_col)
 
-func _draw_hovered_node_inspector(nd: Dictionary) -> void:
+func _draw_hovered_node_inspector(nd: Dictionary, is_frontier: bool) -> void:
 	if _db().font_bold == null or _db().font_sans == null:
 		return
 
@@ -659,49 +792,51 @@ func _draw_hovered_node_inspector(nd: Dictionary) -> void:
 	if nd.has("isStartAnchor"):
 		lines.append("起始病房锚点 · " + ring_label)
 	else:
-		lines.append(ring_label + "房间 · 准入权限 " + str(req_auth))
 		if owner_id != "":
-			var who_txt := "先手玩家已点亮" if owner_id.to_lower().begins_with("p1") else "对手玩家已点亮"
-			lines.append(who_txt)
-		elif san_pen > 0:
-			lines.append("当前越权代价 理智 -" + str(san_pen))
+			var who_txt := "我方已探明占领" if owner_id.to_lower().begins_with("p1") else "病友已抢先占领"
+			lines.append(who_txt + " · " + ring_label)
+		elif is_frontier:
+			lines.append("当前可探路前线 · 准入权限 " + str(req_auth))
+			if san_pen > 0:
+				lines.append("强闯越权代价 理智 -" + str(san_pen))
+			else:
+				lines.append("权限已满足 免扣理智")
 		else:
-			lines.append("门禁权限已满足 免扣理智")
+			lines.append("尚未连通迷雾区 · 需先探明相邻走廊")
 
 		if rw_text != "":
-			lines.append("即时奖励 " + rw_text)
+			lines.append("探明奖励 " + rw_text)
 		if vp_num > 0:
 			lines.append("终局评级 因果力 +" + str(vp_num))
 
-	var box_w := 184.0
+	var box_w := 196.0
 	for ln in lines:
-		var lw := _db().font_sans.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 22.0
+		var lw := _db().font_sans.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 24.0
 		box_w = maxf(box_w, lw)
-	var box_h := 32.0 + float(lines.size()) * 17.0
+	var box_h := 34.0 + float(lines.size()) * 17.5
 
-	# 固定停靠在面板左上角，绝不遮挡圆盘中心走廊
 	var box_pos := Vector2(10.0, 10.0)
 	var npos := _node_local_pos(nd)
 	if npos.x < box_w + 36.0 and npos.y < box_h + 36.0:
 		box_pos.x = maxf(10.0, size.x - box_w - 10.0)
 
 	var rect := Rect2(box_pos, Vector2(box_w, box_h))
-	_draw_rrect_filled(Rect2(rect.position + Vector2(2.0, 4.0), rect.size), 8.0, Color(0, 0, 0, 0.22))
-	_draw_rrect_filled(rect, 8.0, Color("#0d171e", 0.95))
-	_draw_rrect_stroke(rect, 8.0, Color("#22b8cf", 0.78), 1.3)
-	_draw_rrect_filled(Rect2(rect.position.x + 2.0, rect.position.y + 1.5, rect.size.x - 4.0, 3.0), 2.0, RING_STROKE.get(ring_num, Color("#22b8cf")))
+	_draw_rrect_filled(Rect2(rect.position + Vector2(2.0, 4.0), rect.size), 8.0, Color(0, 0, 0, 0.24))
+	_draw_rrect_filled(rect, 8.0, Color("#161A22", 0.96))
+	_draw_rrect_stroke(rect, 8.0, Color("#10B981") if is_frontier else Color("#64748B"), 1.3)
+	_draw_rrect_filled(Rect2(rect.position.x + 2.0, rect.position.y + 1.5, rect.size.x - 4.0, 3.0), 2.0, RING_STROKE.get(ring_num, Color("#3B82B6")))
 
-	draw_string(_db().font_bold, rect.position + Vector2(10.0, 21.0), room_name, HORIZONTAL_ALIGNMENT_LEFT, box_w - 20.0, 13, Color("#f8fafc"))
+	draw_string(_db().font_bold, rect.position + Vector2(10.0, 21.5), room_name, HORIZONTAL_ALIGNMENT_LEFT, box_w - 20.0, 13, Color("#F8FAFC"))
 
 	for i in range(lines.size()):
-		var l_col := Color("#cbd5e1")
+		var l_col := Color("#CBD5E1")
 		if lines[i].find("越权代价") >= 0:
-			l_col = Color("#fda4af")
-		elif lines[i].find("即时奖励") >= 0:
-			l_col = Color("#a7f3d0")
+			l_col = Color("#FDA4AF")
+		elif lines[i].find("可探路前线") >= 0 or lines[i].find("探明奖励") >= 0:
+			l_col = Color("#6EE7B7")
 		elif lines[i].find("因果力") >= 0:
-			l_col = Color("#fde047")
-		draw_string(_db().font_sans, rect.position + Vector2(10.0, 39.0 + float(i) * 17.0), lines[i], HORIZONTAL_ALIGNMENT_LEFT, box_w - 16.0, 11, l_col)
+			l_col = Color("#FDE047")
+		draw_string(_db().font_sans, rect.position + Vector2(10.0, 40.0 + float(i) * 17.5), lines[i], HORIZONTAL_ALIGNMENT_LEFT, box_w - 16.0, 11, l_col)
 
 func _describe_reward_short(rw: Dictionary) -> String:
 	if rw.is_empty():
@@ -732,6 +867,20 @@ func _draw_dashed_line(from_pt: Vector2, to_pt: Vector2, col: Color, width: floa
 	while d < total:
 		var d_end := minf(d + dash_len, total)
 		draw_line(from_pt + dir * d, from_pt + dir * d_end, col, width, true)
+		d += step
+
+func _draw_animated_dashed_line(from_pt: Vector2, to_pt: Vector2, col: Color, width: float, dash_len: float, gap_len: float, offset_px: float) -> void:
+	var total := from_pt.distance_to(to_pt)
+	if total <= 0.5:
+		return
+	var dir := (to_pt - from_pt) / total
+	var step := maxf(3.0, dash_len + gap_len)
+	var d := -fmod(offset_px, step)
+	while d < total:
+		var s0 := maxf(0.0, d)
+		var s1 := minf(total, d + dash_len)
+		if s1 > s0:
+			draw_line(from_pt + dir * s0, from_pt + dir * s1, col, width, true)
 		d += step
 
 func _draw_dashed_circle(center: Vector2, radius: float, col: Color, width: float, dash_count: int) -> void:

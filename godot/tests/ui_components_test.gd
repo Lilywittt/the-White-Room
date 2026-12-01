@@ -319,8 +319,8 @@ func _test_hand_fan_geometry_and_interactions() -> void:
 
 	var pose_14_l := _hand_fan.compute_slot_rest_pose(0, 14, -1)
 	var pose_14_r := _hand_fan.compute_slot_rest_pose(13, 14, -1)
-	_assert_true(absf(rad_to_deg(float(pose_14_l["rot"])) + 18.0) < 0.05, "14 张手牌左端 -18°")
-	_assert_true(absf(rad_to_deg(float(pose_14_r["rot"])) - 18.0) < 0.05, "14 张手牌右端 +18°")
+	_assert_true(absf(rad_to_deg(float(pose_14_l["rot"])) + 15.0) < 0.05, "14 张手牌左端 -15°")
+	_assert_true(absf(rad_to_deg(float(pose_14_r["rot"])) - 15.0) < 0.05, "14 张手牌右端 +15°")
 
 	var base_left := _hand_fan.compute_slot_rest_pose(1, 5, -1)
 	var base_mid := _hand_fan.compute_slot_rest_pose(2, 5, -1)
@@ -330,12 +330,17 @@ func _test_hand_fan_geometry_and_interactions() -> void:
 	var hov_mid := _hand_fan.compute_slot_rest_pose(2, 5, 2)
 	var hov_right := _hand_fan.compute_slot_rest_pose(3, 5, 2)
 
-	_assert_true(absf((hov_left["center"] as Vector2).x - ((base_left["center"] as Vector2).x - 32.0)) < 0.05, "悬停时左邻牌左推 32px")
-	_assert_true(absf((hov_right["center"] as Vector2).x - ((base_right["center"] as Vector2).x + 32.0)) < 0.05, "悬停时右邻牌右推 32px")
-	_assert_true(absf((hov_mid["center"] as Vector2).y - ((base_mid["center"] as Vector2).y - 48.0)) < 0.05, "悬停牌上抬 48px")
+	_assert_true(absf((hov_left["center"] as Vector2).x - ((base_left["center"] as Vector2).x - 56.0)) < 0.05, "悬停时左邻牌左推 56px")
+	_assert_true(absf((hov_right["center"] as Vector2).x - ((base_right["center"] as Vector2).x + 56.0)) < 0.05, "悬停时右邻牌右推 56px")
+	_assert_true(absf((hov_mid["center"] as Vector2).y - ((base_mid["center"] as Vector2).y - 52.0)) < 0.05, "悬停牌上抬 52px")
 	_assert_eq(hov_mid["scale"], Vector2(1.24, 1.24), "悬停牌缩放 1.24x")
-	_assert_eq(int(hov_mid["z_index"]), 60, "悬停牌 z_index = 60")
+	_assert_eq(int(hov_mid["z_index"]), 68, "悬停牌 z_index = 68")
 	_assert_true(absf(float(hov_mid["rot"])) < 0.0001, "悬停牌旋转归零")
+
+	# 校验 22 张超多手牌与批量多选抬升
+	var pose_22_mid := _hand_fan.compute_slot_rest_pose(11, 22, 11)
+	var pose_22_nb := _hand_fan.compute_slot_rest_pose(10, 22, 11)
+	_assert_true((pose_22_mid["center"] as Vector2).x - (pose_22_nb["center"] as Vector2).x > 100.0, "22 张手牌悬停时留出超过 100px 清晰视窗")
 
 	_hand_fan.set_hand(["C03", "C38", "C08"])
 	for _step in range(60):
@@ -386,11 +391,25 @@ func _sim_mouse_motion(gpos: Vector2) -> void:
 
 func _test_text_discipline_rules() -> void:
 	var gd_paths := [
+		"res://scripts/main_tabletop.gd",
+		"res://scripts/core/game_db.gd",
+		"res://scripts/core/game_engine.gd",
 		"res://scripts/ui/cards/physical_card.gd",
 		"res://scripts/ui/cards/hand_fan.gd",
 		"res://scripts/ui/cards/bezier_arrow.gd",
 		"res://scripts/ui/board/hospital_map_board.gd",
-		"res://scripts/ui/board/autonomy_mat_slot.gd"
+		"res://scripts/ui/board/blue_tableau_dock.gd",
+		"res://scripts/ui/board/autonomy_mat_slot.gd",
+		"res://scripts/ui/board/right_tactical_rail.gd",
+		"res://scripts/ui/board/top_tracks_bar.gd",
+		"res://scripts/ui/board/tabletop_trays.gd",
+		"res://scripts/ui/hud/player_monitor_hud.gd",
+		"res://scripts/ui/screens/deck_box_view.gd",
+		"res://scripts/ui/screens/setup_draft_view.gd",
+		"res://scripts/ui/screens/endgame_view.gd",
+		"res://scripts/ui/screens/tutorial_overlay.gd",
+		"res://scripts/ui/screens/quick_guide_overlay.gd",
+		"res://scripts/ui/screens/codex_overlay.gd"
 	]
 	for p in gd_paths:
 		var src := FileAccess.get_file_as_string(p)

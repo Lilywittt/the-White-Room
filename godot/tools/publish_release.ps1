@@ -1,6 +1,6 @@
 ﻿param(
     [Parameter(Mandatory = $false)]
-    [string]$VersionTag = "v2.0.0",
+    [string]$VersionTag = "v2.1.0",
     [Parameter(Mandatory = $false)]
     [string]$GodotCli = "F:\苍白有瑕的囚笼_淘汰版\技术实现\.tools\godot-4.7.2\Godot_v4.7.2-stable_win64_console.exe"
 )

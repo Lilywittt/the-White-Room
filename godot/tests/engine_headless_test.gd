@@ -15,6 +15,7 @@ func _init() -> void:
 	_test_dual_role_and_preview_parity()
 	_test_payment_and_undo_guard()
 	_test_roles_cards_panels_and_madness()
+	_test_v21_features()
 	_test_solo_full_matches()
 	_test_vs_ai_full_matches()
 
@@ -264,6 +265,63 @@ func _test_roles_cards_panels_and_madness() -> void:
 	_assert_true((engine.get_player("p1")["settledEvents"] as Array).has("C08"), "红牌应进入个人已结算事件区")
 	_assert_true(not (engine.state["discardPile"] as Array).has("C08"), "红牌绝不进入公共弃牌堆")
 	_verify_no_semicolons_in_logs(engine, "角色与疯狂测试")
+
+
+func _test_v21_features() -> void:
+	print("-> [4.5/6] 校验 v2.1.0 花体力交谈、二十张以上批量弃牌与门槛满足态...")
+	var engine := WhiteRoomEngine.new()
+	engine.start_new_match("solo", ["all"], false, 2026)
+	var p0: Dictionary = engine.get_player("p1")
+	engine.confirm_setup_loadout("p1", [String((p0["draftedRoles"] as Array)[0])], (p0["draftedTalents"] as Array).slice(0, 2), [])
+
+	var p1: Dictionary = engine.get_player("p1")
+	(p1["resources"] as Dictionary)["opp"] = 0
+	(p1["resources"] as Dictionary)["trust"] = 0
+	(p1["resources"] as Dictionary)["stamina"] = 25
+	p1["sanity"] = 85
+
+	var info_pan: Dictionary = engine.get_panel_action_info("p1", "yangdai")
+	_assert_eq(bool(info_pan["can_visit_stamina"]), true, "无机会与信任度时仍可花体力与话事人交谈")
+	var sta_before: int = int((engine.get_player("p1")["resources"] as Dictionary)["stamina"])
+	var talk_res: Dictionary = engine.visit_autonomy_panel("p1", "yangdai", "stamina")
+	_assert_eq(bool(talk_res["ok"]), true, "花 8 体力交谈应正常结算")
+	var sta_after: int = int((engine.get_player("p1")["resources"] as Dictionary)["stamina"])
+	_assert_eq(sta_before - sta_after, 8, "花体力交谈应准确扣除 8 点体力")
+
+	var req_card_id: String = ""
+	var req_min_san: int = 15
+	for c_id in engine._cards_by_id.keys():
+		var c_def: Dictionary = engine._cards_by_id[c_id]
+		var rq: Dictionary = c_def.get("requirements", {})
+		if int(rq.get("minSanity", 0)) >= 15 and rq.size() == 1:
+			req_card_id = String(c_id)
+			req_min_san = int(rq["minSanity"])
+			break
+	_assert_true(req_card_id != "", "卡池中应存在单条理智门槛牌")
+
+	var p1_chk: Dictionary = engine.get_player("p1")
+	p1_chk["hand"] = [req_card_id]
+	p1_chk["sanity"] = maxi(90, req_min_san + 5)
+	(p1_chk["resources"] as Dictionary)["stamina"] = 50
+	var met_chk: Dictionary = engine.can_play_card("p1", req_card_id)
+	_assert_eq(bool(met_chk.get("req_met", false)), true, "理智满足门槛时 req_met 应为 true")
+	p1_chk["sanity"] = maxi(1, req_min_san - 5)
+	var unmet_chk: Dictionary = engine.can_play_card("p1", req_card_id)
+	_assert_eq(bool(unmet_chk.get("req_met", true)), false, "理智低于门槛时 req_met 应为 false")
+	p1_chk["sanity"] = 90
+
+	var big_hand: Array = []
+	for idx in range(1, 23):
+		big_hand.append("C%02d" % idx)
+	p1_chk["hand"] = big_hand.duplicate()
+	var sta_pre_disc: int = int((p1_chk["resources"] as Dictionary)["stamina"])
+	var disc_20: Array = big_hand.slice(0, 20)
+	var batch_res: Dictionary = engine.perform_batch_discard_cards("p1", disc_20)
+	_assert_eq(bool(batch_res["ok"]), true, "批量舍弃 20 张手牌应一次成功")
+	var p1_post: Dictionary = engine.get_player("p1")
+	_assert_eq((p1_post["hand"] as Array).size(), 2, "22 张手牌批量弃置 20 张后应剩余 2 张")
+	_assert_eq(int((p1_post["resources"] as Dictionary)["stamina"]) - sta_pre_disc, 20, "批量弃置 20 张手牌应获得 20 点体力")
+	_verify_no_semicolons_in_logs(engine, "v2.1.0 专项测试")
 
 
 func _test_solo_full_matches() -> void:

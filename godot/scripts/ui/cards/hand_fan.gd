@@ -1,8 +1,8 @@
 class_name HandFan
 extends Control
 
-## 《白屋 · 逃离圣心医院》扇形手牌容器
-## 负责 1~14 张自适应圆弧几何、60fps 弹簧阻尼插值、邻牌 32px 避让、双模拖拽指向与碎纸弃牌交互
+## 《白屋 · 逃离圣心医院》扇形手牌容器 v2.1
+## 支持 1~30+ 张手牌自适应扇面、56px 红海分流大避让、超多手牌滚轮横向平移浏览，以及平复思绪批量多选舍弃模式
 
 signal card_targeting_started(card_id: String, anchor_global_pos: Vector2, target_mode: String)
 signal card_targeting_updated(card_id: String, pointer_global_pos: Vector2)
@@ -18,11 +18,11 @@ const PhysicalCardScript := preload("res://scripts/ui/cards/physical_card.gd")
 const GameDBType := preload("res://scripts/core/game_db.gd")
 const SfxType := preload("res://scripts/fx/procedural_audio.gd")
 
-const SPRING_STIFFNESS := 255.0
-const SPRING_DAMPING := 24.5
-const HOVER_LIFT_PX := 48.0
+const SPRING_STIFFNESS := 265.0
+const SPRING_DAMPING := 25.0
+const HOVER_LIFT_PX := 52.0
 const HOVER_SCALE := 1.24
-const NEIGHBOR_PUSH_PX := 32.0
+const NEIGHBOR_PUSH_PX := 56.0
 const DRAG_OUT_LOCAL_Y := 42.0
 const CLICK_DRAG_THRESHOLD := 8.0
 
@@ -58,14 +58,17 @@ func _sfx() -> SfxType:
 	if ml is SceneTree:
 		_cached_sfx = (ml as SceneTree).root.get_node_or_null("Sfx") as SfxType
 	return _cached_sfx
+
 var _hover_idx: int = -1
 var _selected_card_id: String = ""
+var _batch_select_mode: bool = false
+var _batch_selected_map: Dictionary = {}
+var _pan_offset_x: float = 0.0
 var input_enabled: bool = true
 
 var _shred_rect: Rect2 = Rect2()
 var _has_shred_rect: bool = false
 
-# 拖拽与瞄准状态机
 var _pressed_idx: int = -1
 var _pressed_card_id: String = ""
 var _press_start_global: Vector2 = Vector2.ZERO
@@ -77,7 +80,7 @@ var _targeting_anchor_local: Vector2 = Vector2.ZERO
 
 func _init() -> void:
 	custom_minimum_size = Vector2(820.0, 250.0)
-	size = Vector2(920.0, 260.0)
+	size = Vector2(960.0, 260.0)
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	clip_contents = false
 
@@ -88,6 +91,7 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
+		_clamp_pan_offset()
 		queue_redraw()
 	elif what == NOTIFICATION_MOUSE_EXIT:
 		if _pressed_idx < 0:
@@ -102,6 +106,24 @@ func set_shred_rect(global_rect: Rect2) -> void:
 func clear_shred_rect() -> void:
 	_shred_rect = Rect2()
 	_has_shred_rect = false
+
+func set_batch_select_mode(enabled: bool, selected_ids: Array = []) -> void:
+	_batch_select_mode = enabled
+	_batch_selected_map.clear()
+	for raw_id in selected_ids:
+		_batch_selected_map[String(raw_id)] = true
+	if _batch_select_mode:
+		cancel_interaction()
+	_sync_card_selection_flags()
+	queue_redraw()
+
+func _sync_card_selection_flags() -> void:
+	for e in _entries:
+		if e.node != null and is_instance_valid(e.node):
+			if _batch_select_mode:
+				e.node.set_selected(_batch_selected_map.has(e.card_id))
+			else:
+				e.node.set_selected(e.card_id != "" and e.card_id == _selected_card_id)
 
 func set_hand(card_models: Array) -> void:
 	var old_map: Dictionary = {}
@@ -133,6 +155,8 @@ func set_hand(card_models: Array) -> void:
 			dead_slot.node.queue_free()
 
 	_entries = next_entries
+	_clamp_pan_offset()
+	_sync_card_selection_flags()
 	if _pressed_idx >= _entries.size():
 		cancel_interaction()
 	_refresh_hover_from_pointer()
@@ -147,7 +171,6 @@ func deal_cards_from(deck_global_pos: Vector2, card_models: Array, stagger_sec: 
 	for e in _entries:
 		existing_ids[e.card_id] = true
 
-	# 判断传入的是完整新手牌列表还是增量新抽列表
 	var has_overlap := false
 	for m in card_models:
 		var p := _parse_model(m)
@@ -187,6 +210,8 @@ func deal_cards_from(deck_global_pos: Vector2, card_models: Array, stagger_sec: 
 			deal_seq2 += 1
 			_entries.append(created)
 
+	_clamp_pan_offset()
+	_sync_card_selection_flags()
 	queue_redraw()
 
 func clear_hand() -> void:
@@ -196,6 +221,7 @@ func clear_hand() -> void:
 			e.node.queue_free()
 	_entries.clear()
 	_hover_idx = -1
+	_pan_offset_x = 0.0
 	queue_redraw()
 
 func remove_card(card_id: String) -> void:
@@ -208,14 +234,13 @@ func remove_card(card_id: String) -> void:
 			if victim.node != null and is_instance_valid(victim.node):
 				victim.node.queue_free()
 			break
+	_clamp_pan_offset()
 	_refresh_hover_from_pointer()
 	queue_redraw()
 
 func set_selected_card(card_id: String) -> void:
 	_selected_card_id = card_id
-	for e in _entries:
-		if e.node != null:
-			e.node.set_selected(e.card_id == card_id)
+	_sync_card_selection_flags()
 
 func cancel_interaction() -> void:
 	if _pressed_idx >= 0 and _pressed_idx < _entries.size():
@@ -258,7 +283,19 @@ func set_hovered_card_by_id(card_id: String) -> void:
 			return
 	_set_hover_index(-1)
 
-# ==================== 内部构造工具 ====================
+# ==================== 内部构造与横向平移 ====================
+
+func _get_max_pan_x() -> float:
+	var total := _entries.size()
+	if total <= 12:
+		return 0.0
+	var natural_span := float(total - 1) * 62.0
+	var avail_w := maxf(320.0, size.x - 160.0)
+	return maxf(0.0, (natural_span - avail_w) * 0.5)
+
+func _clamp_pan_offset() -> void:
+	var max_p := _get_max_pan_x()
+	_pan_offset_x = clampf(_pan_offset_x, -max_p, max_p)
 
 func _parse_model(raw_item: Variant) -> Dictionary:
 	if typeof(raw_item) == TYPE_STRING:
@@ -283,7 +320,7 @@ func _parse_model(raw_item: Variant) -> Dictionary:
 		if not d.has("name") and cid != "" and _db().cards_by_id.has(cid):
 			base_c = _db().cards_by_id[cid]
 		var state_d: Dictionary = {}
-		for sk in ["playable", "disabled", "effective_cost", "reason", "tokens", "blue_ready", "blue_used", "selected", "show_quote", "action_label", "target_mode"]:
+		for sk in ["playable", "disabled", "req_met", "effective_cost", "pay_plan", "reason", "tokens", "blue_ready", "blue_used", "selected", "show_quote", "action_label", "target_mode"]:
 			if d.has(sk):
 				state_d[sk] = d[sk]
 		return {"id": cid, "card": base_c, "state": state_d}
@@ -294,8 +331,6 @@ func _create_slot_entry(cid: String, cdata: Dictionary, sinfo: Dictionary, start
 	var card: PhysicalCardScript = PhysicalCardScript.new()
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.setup_card(cdata, sinfo)
-	if _selected_card_id != "" and cid == _selected_card_id:
-		card.set_selected(true)
 	add_child(card)
 
 	var slot := CardSlotEntry.new()
@@ -323,11 +358,11 @@ func _create_dealt_slot(cid: String, cdata: Dictionary, sinfo: Dictionary, deck_
 	_apply_slot_transform(slot, 30 + order_idx)
 	return slot
 
-# ==================== 圆弧几何与 60fps 弹簧阻尼更新 ====================
+# ==================== 圆弧几何与 20+ 手牌红海分流避让 ====================
 
 func compute_slot_rest_pose(index: int, total: int, hover_index: int) -> Dictionary:
-	var fan_cx := size.x * 0.5
-	var base_cy := maxf(104.0, size.y - 148.0)
+	var fan_cx := size.x * 0.5 + _pan_offset_x
+	var base_cy := maxf(92.0, size.y - 168.0)
 
 	var u := 0.0
 	var angle_deg := 0.0
@@ -336,30 +371,50 @@ func compute_slot_rest_pose(index: int, total: int, hover_index: int) -> Diction
 
 	if total >= 2:
 		u = (float(index) / float(total - 1)) * 2.0 - 1.0
-		var max_half_deg := minf(18.0, float(total - 1) * 2.8)
+		var max_half_deg := minf(15.0, float(total - 1) * 2.2)
+		if total > 14:
+			max_half_deg = minf(9.0, max_half_deg)
 		angle_deg = u * max_half_deg
 
-		var avail_w := maxf(240.0, size.x - 220.0)
-		var step_x := clampf(avail_w / float(total - 1), 50.0, 118.0)
+		var avail_w := maxf(300.0, size.x - 160.0)
+		var step_x := clampf(avail_w / float(total - 1), 46.0 if total <= 16 else 56.0, 114.0)
+		if total <= 16:
+			step_x = clampf(avail_w / float(total - 1), 42.0, 114.0)
+		else:
+			step_x = 62.0
 		var span := step_x * float(total - 1)
 		arc_x = fan_cx - span * 0.5 + step_x * float(index)
-		arc_y = base_cy + (u * u) * minf(22.0, 5.0 + float(total) * 1.6)
+		arc_y = base_cy + (u * u) * minf(11.0, 3.0 + float(total) * 0.9)
 
 	var target_pos := Vector2(arc_x, arc_y)
 	var target_rot := deg_to_rad(angle_deg)
 	var target_scl := Vector2.ONE
 	var target_z := index + 1
 
+	# 批量弃牌模式下被勾选的手牌自动抬升并摆正，清晰标识待舍弃状态
+	if _batch_select_mode and index >= 0 and index < _entries.size():
+		if _batch_selected_map.has(_entries[index].card_id):
+			target_pos.y -= 28.0
+			target_rot = 0.0
+			target_scl = Vector2(1.05, 1.05)
+
 	if hover_index >= 0 and hover_index < total:
+		var dist := absi(index - hover_index)
 		if index == hover_index:
 			target_pos = Vector2(arc_x, base_cy - HOVER_LIFT_PX)
 			target_rot = 0.0
 			target_scl = Vector2(HOVER_SCALE, HOVER_SCALE)
-			target_z = 60
-		elif index < hover_index:
-			target_pos.x -= NEIGHBOR_PUSH_PX
-		elif index > hover_index:
-			target_pos.x += NEIGHBOR_PUSH_PX
+			target_z = 68
+		else:
+			var push := NEIGHBOR_PUSH_PX
+			if dist == 2:
+				push = NEIGHBOR_PUSH_PX * 0.65
+			elif dist >= 3:
+				push = NEIGHBOR_PUSH_PX * 0.42
+			if index < hover_index:
+				target_pos.x -= push
+			else:
+				target_pos.x += push
 
 	return {
 		"center": target_pos,
@@ -384,7 +439,7 @@ func _process(delta: float) -> void:
 
 	var total := _entries.size()
 	var effective_hover := _hover_idx if _pressed_idx < 0 else -1
-	if effective_hover < 0 and _pressed_idx < 0 and not _selected_card_id.is_empty():
+	if effective_hover < 0 and _pressed_idx < 0 and not _batch_select_mode and not _selected_card_id.is_empty():
 		for si in range(total):
 			if _entries[si].card_id == _selected_card_id:
 				effective_hover = si
@@ -410,7 +465,7 @@ func _process(delta: float) -> void:
 		var target_scl: Vector2
 		var target_z: int
 
-		if i == _pressed_idx and _is_dragging:
+		if i == _pressed_idx and _is_dragging and not _batch_select_mode:
 			var local_mouse := get_local_mouse_position()
 			var global_mouse := get_global_mouse_position()
 			if _is_targeting:
@@ -424,7 +479,7 @@ func _process(delta: float) -> void:
 				target_rot = clampf(_pointer_velocity.x * 0.00034, -0.22, 0.22)
 				if _has_shred_rect and _shred_rect.has_point(global_mouse):
 					target_scl = Vector2(0.94, 0.94)
-					slot.node.modulate = Color(1.0, 0.86, 0.88, 0.96)
+					slot.node.modulate = Color(1.0, 0.88, 0.90, 0.96)
 				else:
 					target_scl = Vector2(1.14, 1.14)
 					slot.node.modulate = Color.WHITE
@@ -439,10 +494,9 @@ func _process(delta: float) -> void:
 			target_z = int(pose["z_index"])
 			var is_hov := (i == effective_hover)
 			slot.node.set_hovered_visual(is_hov)
-			slot.node.set_elevated(is_hov)
+			slot.node.set_elevated(is_hov or (_batch_select_mode and _batch_selected_map.has(slot.card_id)))
 			slot.node.modulate = Color.WHITE
 
-		# 二阶弹簧阻尼求解
 		var force_p := (target_center - slot.cur_center) * SPRING_STIFFNESS - slot.vel_center * SPRING_DAMPING
 		slot.vel_center += force_p * dt
 		slot.cur_center += slot.vel_center * dt
@@ -466,7 +520,6 @@ func _apply_slot_transform(slot: CardSlotEntry, z_val: int) -> void:
 	c.pivot_offset = c.size * 0.5
 	c.position = slot.cur_center - c.size * 0.5
 	c.rotation = slot.cur_rot
-	# 翻转动画期间保留 flip_reveal 对 scale.x 的补间控制
 	if c.is_face_down() or c.scale.x < 0.82:
 		c.scale = Vector2(c.scale.x, slot.cur_scale.y)
 	else:
@@ -490,7 +543,7 @@ func _input(event: InputEvent) -> void:
 		_pointer_velocity = mm.velocity
 		_last_pointer_global = gpos
 
-		if _pressed_idx >= 0 and _pressed_idx < _entries.size():
+		if _pressed_idx >= 0 and _pressed_idx < _entries.size() and not _batch_select_mode:
 			_handle_drag_motion(gpos)
 		else:
 			_refresh_hover_at_global(gpos)
@@ -498,10 +551,30 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		var bpos := _event_canvas_pos(mb)
+
+		# 超多手牌 (>12张) 支持鼠标滚轮丝滑横向平移
+		if mb.pressed and (mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+			if _get_max_pan_x() > 1.0:
+				var local_b := get_global_transform().affine_inverse() * bpos
+				if Rect2(Vector2(-40, -60), size + Vector2(80, 90)).has_point(local_b):
+					var dir := 1.0 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
+					_pan_offset_x += dir * 92.0
+					_clamp_pan_offset()
+					_refresh_hover_at_global(bpos)
+					queue_redraw()
+					get_viewport().set_input_as_handled()
+					return
+
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
 				var hit := _hit_test_card(bpos)
 				if hit >= 0:
+					if _batch_select_mode:
+						var hit_cid := _entries[hit].card_id
+						var cgp := get_global_transform() * _entries[hit].cur_center
+						card_clicked.emit(hit_cid, cgp)
+						get_viewport().set_input_as_handled()
+						return
 					_begin_press(hit, bpos)
 					get_viewport().set_input_as_handled()
 			else:
@@ -618,14 +691,12 @@ func _hit_test_card(gpos: Vector2) -> int:
 	if _entries.is_empty():
 		return -1
 
-	# 优先给当前已悬停牌微量边缘防抖余量，杜绝抬升临界处抖动
 	if _hover_idx >= 0 and _hover_idx < _entries.size():
 		var h_node := _entries[_hover_idx].node
 		if h_node != null and is_instance_valid(h_node):
 			var h_local := h_node.get_global_transform().affine_inverse() * gpos
 			var pad_rect := Rect2(Vector2(-6.0, -6.0), h_node.size + Vector2(12.0, 12.0))
 			if pad_rect.has_point(h_local):
-				# 检查右侧更高层邻牌是否覆盖该点（仅当未悬停放大时，但已悬停牌 z_index = 60 处于最顶层）
 				return _hover_idx
 
 	var best_idx := -1
@@ -641,7 +712,6 @@ func _hit_test_card(gpos: Vector2) -> int:
 				best_idx = i
 	return best_idx
 
-# 供自动化校验或外部脚本直接驱动悬停状态
 func set_simulated_hover_index(idx: int) -> void:
 	_set_hover_index(idx)
 
@@ -653,22 +723,31 @@ func _draw() -> void:
 	if w < 40.0 or h < 40.0:
 		return
 
-	# 底部临床石板弧形卡槽导轨线（零文字纯几何）
 	var arc_pts := PackedVector2Array()
 	var steps := 36
 	for i in range(steps + 1):
 		var u := (float(i) / float(steps)) * 2.0 - 1.0
-		var px := w * 0.5 + u * minf(w * 0.44, 420.0)
+		var px := w * 0.5 + u * minf(w * 0.45, 440.0)
 		var py := h - 18.0 + (u * u) * 14.0
 		arc_pts.append(Vector2(px, py))
-	draw_polyline(arc_pts, Color("#9eb2c2", 0.35), 2.0, true)
+	var rail_col := Color("#D97706", 0.55) if _batch_select_mode else Color("#94A3B8", 0.35)
+	draw_polyline(arc_pts, rail_col, 2.0, true)
 
-	# 拖拽出牌高度阈值微光虚线提示
+	# 当手牌超过 12 张可滚轮平移时，在两侧显示轻巧导轨箭头提示
+	var max_p := _get_max_pan_x()
+	if max_p > 1.0 and _db() != null and _db().font_bold != null:
+		if _pan_offset_x < max_p - 4.0:
+			_db().draw_pill(self, Rect2(-28.0, h * 0.42, 34.0, 46.0), Color("#181C24", 0.86), Color("#60A5FA"), 1, 10)
+			draw_string(_db().font_bold, Vector2(-28.0, h * 0.42 + 31.0), "‹", HORIZONTAL_ALIGNMENT_CENTER, 34.0, 24, Color("#FFFFFF"))
+		if _pan_offset_x > -max_p + 4.0:
+			_db().draw_pill(self, Rect2(w - 6.0, h * 0.42, 34.0, 46.0), Color("#181C24", 0.86), Color("#60A5FA"), 1, 10)
+			draw_string(_db().font_bold, Vector2(w - 6.0, h * 0.42 + 31.0), "›", HORIZONTAL_ALIGNMENT_CENTER, 34.0, 24, Color("#FFFFFF"))
+
 	if _is_dragging and not _is_targeting:
 		var dash_y := DRAG_OUT_LOCAL_Y
 		var x0 := w * 0.15
 		var x1 := w * 0.85
 		var cur_x := x0
 		while cur_x < x1:
-			draw_line(Vector2(cur_x, dash_y), Vector2(minf(cur_x + 10.0, x1), dash_y), Color("#138784", 0.38), 1.5)
+			draw_line(Vector2(cur_x, dash_y), Vector2(minf(cur_x + 10.0, x1), dash_y), Color("#286684", 0.42), 1.5)
 			cur_x += 18.0

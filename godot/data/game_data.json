@@ -51,7 +51,7 @@
     "basePsyRate": 2,
     "baseTrustRate": 3,
     "cardBuyCost": 3,
-    "baseAutonomyDailyLimit": 1,
+    "baseAutonomyDailyLimit": 2,
     "talkOpportunityCost": 1,
     "talkTrustCost": 3,
     "placeVisitOpportunityCost": 1,
@@ -125,19 +125,23 @@
     "soloRankThresholds": [
       {
         "rank": "S",
-        "minVp": 98
+        "minVp": 96,
+        "title": "完美破局"
       },
       {
         "rank": "A",
-        "minVp": 88
+        "minVp": 86,
+        "title": "生死同心"
       },
       {
         "rank": "B",
-        "minVp": 78
+        "minVp": 75,
+        "title": "险境脱身"
       },
       {
         "rank": "C",
-        "minVp": 0
+        "minVp": 0,
+        "title": "勉强生还"
       }
     ],
     "mapNodes": [
@@ -763,7 +767,8 @@
         "soloThreshold": 5,
         "firstPlaceVp": 4
       }
-    ]
+    ],
+    "talkStaminaCost": 8
   },
   "memoryChapters": [
     {
@@ -892,7 +897,7 @@
       },
       "quote": "因为心灵与心灵之间，是不一样的。",
       "uiText": {
-        "passiveText": "被动：打异能或羁绊牌少花 2 体力，多标不叠加",
+        "passiveText": "被动：打异能或羁绊牌少花 2 体力，含多个对应标志也只减免一次",
         "actionText": ""
       }
     },
@@ -1068,7 +1073,7 @@
       },
       "quote": "小小的剪影不复方才的正襟危坐，轻松而自由地，消失在麦浪翻涌的镀金原野。",
       "uiText": {
-        "passiveText": "被动：打物品或地点牌少花 2 体力，多标不叠加",
+        "passiveText": "被动：打物品或地点牌少花 2 体力，含多个对应标志也只减免一次",
         "actionText": ""
       }
     }
@@ -1751,7 +1756,7 @@
         "fixed": 1
       },
       "uiText": {
-        "reqText": "需要已与至少 1 位话事人打好关系",
+        "reqText": "需要与至少 1 位话事人熟络",
         "immediateText": "每日自主行动次数上限 +1",
         "blueActionText": "",
         "passiveText": "被动：花信任度与话事人交谈后得 2 体力",
@@ -4146,7 +4151,7 @@
         "reqText": "",
         "immediateText": "提升 1 体质属性",
         "blueActionText": "",
-        "passiveText": "被动：打地点或物品牌少花 2 体力，多标不叠加",
+        "passiveText": "被动：打地点或物品牌少花 2 体力，含多个对应标志也只减免一次",
         "vpText": "",
         "redeemText": ""
       }
@@ -5529,7 +5534,7 @@
       "pack": "memory",
       "storyEpisode": "EX-番外",
       "chapterIndex": 9,
-      "memoryQuote": "游泳馆高悬的电子时钟跳秒，到15:00，小伊拉起我的手，十指悄悄相扣，往更衣间的方向折返。",
+      "memoryQuote": "游泳馆高悬的电子时钟跳秒，到15：00，小伊拉起我的手，十指悄悄相扣，往更衣间的方向折返。",
       "type": "green",
       "cost": 9,
       "tags": [
