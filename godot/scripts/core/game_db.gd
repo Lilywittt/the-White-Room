@@ -57,6 +57,36 @@ const TAG_ORDER: Array[String] = [
 	"truth", "bond", "outside", "place", "item", "event"
 ]
 
+const TAG_COLORS := {
+	"psy": Color("#7C3AED"),
+	"trust": Color("#0284C7"),
+	"clue": Color("#16A34A"),
+	"scheme": Color("#DC2626"),
+	"freedom": Color("#3730A3"),
+	"sanity": Color("#14B8A6"),
+	"truth": Color("#2563EB"),
+	"bond": Color("#DB2777"),
+	"outside": Color("#0EA5E9"),
+	"place": Color("#7C2D12"),
+	"item": Color("#D97706"),
+	"event": Color("#EAB308")
+}
+
+const TAG_ROLE_HINTS := {
+	"psy": "可用异能抵扣打牌体力，绿牌与蓝牌留在场上计入异能标志数",
+	"trust": "可用信任度抵扣打牌体力，绿牌与蓝牌留在场上计入信任标志数",
+	"clue": "获取线索、点亮医院房间推进路线，留在场上计入线索标志数",
+	"scheme": "积攒隐患、推进混乱或集中换取体力，留在场上计入筹谋标志数",
+	"freedom": "提供机会与资源互换，留在场上计入自由标志数",
+	"sanity": "代表清醒镇定与心智自持，留在场上计入理智标志数并与高理智收益联动",
+	"truth": "留在场上累积真相标志数，逐步解锁高阶真相牌与里程碑",
+	"bond": "可扣减羁绊低费拿高产出，也可叠高羁绊或羁绊标志换取终局高分",
+	"outside": "侧重恢复理智、减免体力费用与提升每晚产出",
+	"place": "侧重提升每晚属性产出，并与点亮地图房间联动",
+	"item": "多为可放标记的蓝牌，攒够标记可换取体力或终局得分",
+	"event": "红牌标志，打出结算后单独叠放计分，不计入在场标志数"
+}
+
 # 八名实验体角色独立故事背景涂装（同时驱动角色档案卡、左侧个人监护舱、局内领地微光、出牌光效与地图占领印记）
 const ROLE_LIVERIES := {
 	"R01": {
@@ -245,7 +275,7 @@ static func draw_role_crest(canvas: CanvasItem, center: Vector2, rad: float, rol
 			canvas.draw_arc(center + Vector2(rad * 0.2, rad * 0.1), rad * 0.65, -PI + 0.1, -PI * 0.15, 20, col, 2.0, true)
 			canvas.draw_line(center + Vector2(-rad * 0.75, rad * 0.32), center + Vector2(rad * 0.75, -rad * 0.18), col, 2.4, true)
 		"split_mask":
-			# 半裂几何戏剧假面与提线（小丑面具）
+			# 半裂几何戏剧假面与提线（小丑）
 			var diamond := PackedVector2Array([
 				center + Vector2(0, -rad * 0.85),
 				center + Vector2(rad * 0.68, 0),
@@ -477,6 +507,12 @@ func attr_label(attr_key: String) -> String:
 func tag_label(tag_key: String) -> String:
 	var tmap: Dictionary = labels.get("tags", {})
 	return String(tmap.get(tag_key, tag_key))
+
+static func tag_color(tag_key: String) -> Color:
+	return TAG_COLORS.get(tag_key, COL_SLATE_MID)
+
+static func tag_role_hint(tag_key: String) -> String:
+	return String(TAG_ROLE_HINTS.get(tag_key, ""))
 
 func res_color(res_key: String) -> Color:
 	match res_key:

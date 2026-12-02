@@ -25,8 +25,8 @@ const EPISODE_SHORT_NAMES := {
 	"Episode-06": "第六幕",
 	"S2-穹窿": "穹窿",
 	"OLD-忘川": "忘川",
-	"EX-番外": "异闻",
-	"DRAFT-旧稿": "秘档"
+	"EX-番外": "番外",
+	"DRAFT-旧稿": "旧稿"
 }
 
 const ATTR_TO_RES := {
@@ -73,6 +73,11 @@ var _selected: bool = false
 var _show_quote: bool = false
 var _action_label: String = ""
 var _target_mode: String = "none"
+var _highlighted_tag_key: String = ""
+var _hovered_tag_key: String = ""
+var _spine_occluded: bool = false
+var _header_tag_rects: Array[Dictionary] = []
+var _tag_tip_overlay: Control = null
 
 var _hovered: bool = false
 var _elevated: bool = false
@@ -148,6 +153,13 @@ func _init_foil_overlay() -> void:
 	_foil_overlay.size = STANDARD_SIZE
 	add_child(_foil_overlay)
 
+	_tag_tip_overlay = Control.new()
+	_tag_tip_overlay.name = "TagTipOverlay"
+	_tag_tip_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tag_tip_overlay.z_index = 92
+	_tag_tip_overlay.draw.connect(_draw_tag_hover_tooltip)
+	add_child(_tag_tip_overlay)
+
 func _sync_geometry() -> void:
 	pivot_offset = size * 0.5
 	if _foil_overlay != null:
@@ -169,8 +181,22 @@ func _process(delta: float) -> void:
 			clampf(lm.y / size.y, 0.0, 1.0)
 		)
 		_pointer_uv = _pointer_uv.lerp(target_uv, minf(1.0, delta * 14.0))
+		var hit_t := ""
+		if not _face_down:
+			for tr_entry in _header_tag_rects:
+				if (tr_entry["rect"] as Rect2).has_point(lm):
+					hit_t = String(tr_entry["tag"])
+					break
+		if hit_t != _hovered_tag_key:
+			_hovered_tag_key = hit_t
+			if _tag_tip_overlay != null:
+				_tag_tip_overlay.queue_redraw()
 	else:
 		_pointer_uv = _pointer_uv.lerp(Vector2(0.5, 0.5), minf(1.0, delta * 5.0))
+		if _hovered_tag_key != "":
+			_hovered_tag_key = ""
+			if _tag_tip_overlay != null:
+				_tag_tip_overlay.queue_redraw()
 
 	if foil_material != null:
 		foil_material.set_shader_parameter("pointer_uv", _pointer_uv)
@@ -301,6 +327,8 @@ func _apply_state_info(state_info: Dictionary) -> void:
 	_selected = bool(state_info.get("selected", false))
 	_show_quote = bool(state_info.get("show_quote", false))
 	_action_label = _clean_text(String(state_info.get("action_label", "")))
+	if state_info.has("highlighted_tag"):
+		_highlighted_tag_key = String(state_info["highlighted_tag"])
 
 	if state_info.has("target_mode"):
 		_target_mode = String(state_info["target_mode"])
@@ -379,6 +407,26 @@ func set_selected(sel: bool) -> void:
 	_selected = sel
 	queue_redraw()
 
+func set_highlighted_tag(tag_key: String) -> void:
+	if _highlighted_tag_key == tag_key:
+		return
+	_highlighted_tag_key = tag_key
+	queue_redraw()
+
+func set_spine_occluded(occluded: bool) -> void:
+	if _spine_occluded == occluded:
+		return
+	_spine_occluded = occluded
+	queue_redraw()
+
+func has_tag(tag_key: String) -> bool:
+	if tag_key == "":
+		return false
+	for t in _data.get("tags", []):
+		if String(t) == tag_key:
+			return true
+	return false
+
 func get_card_id() -> String:
 	return _card_id
 
@@ -396,6 +444,60 @@ func get_card_data() -> Dictionary:
 
 func is_playable() -> bool:
 	return _playable
+
+func get_effective_cost() -> int:
+	return _effective_cost
+
+func get_primary_tag() -> String:
+	var tags: Array = _data.get("tags", [])
+	for t in tags:
+		var ts := String(t)
+		if ts != "event":
+			return ts
+	if not tags.is_empty():
+		return String(tags[0])
+	return "none"
+
+static func calc_dict_vp_sort_weight(cdict: Dictionary) -> int:
+	if not cdict.has("vp") or typeof(cdict["vp"]) != TYPE_DICTIONARY:
+		return 0
+	var vp: Dictionary = cdict["vp"]
+	if vp.has("perBond") or vp.has("perSelfToken") or vp.has("perTag"):
+		var max_v := int(vp.get("maxTotal", vp.get("maxVp", 4)))
+		var fix_v := int(vp.get("fixed", 0))
+		return max_v * 10 + 5 + fix_v
+	if vp.has("fixed"):
+		return int(vp["fixed"]) * 10
+	if vp.has("maxTotal"):
+		return int(vp["maxTotal"]) * 10
+	return 0
+
+func get_vp_sort_weight() -> int:
+	return PhysicalCard.calc_dict_vp_sort_weight(_data)
+
+func is_vp_finisher() -> bool:
+	if not _data.has("vp") or typeof(_data["vp"]) != TYPE_DICTIONARY:
+		return false
+	var vp: Dictionary = _data["vp"]
+	if vp.has("perBond") or vp.has("perSelfToken") or vp.has("perTag"):
+		return true
+	return int(vp.get("fixed", 0)) >= 2
+
+static func high_contrast_tag_color(tag_key: String) -> Color:
+	match tag_key:
+		"psy": return Color("#7C3AED")
+		"trust": return Color("#0284C7")
+		"bond": return Color("#DB2777")
+		"truth": return Color("#2563EB")
+		"item": return Color("#B45309")
+		"clue": return Color("#059669")
+		"scheme": return Color("#DC2626")
+		"freedom": return Color("#4338CA")
+		"sanity": return Color("#0D9488")
+		"outside": return Color("#0284C7")
+		"place": return Color("#7C2D12")
+		"event": return Color("#EA580C")
+	return Color("#475569")
 
 # ==================== 交互事件 ====================
 
@@ -626,6 +728,8 @@ func _extract_effect_chips(eff: Dictionary) -> Array[Dictionary]:
 		chips.append(_make_res_chip("sanity", "-" + str(int(eff["sanitySpend"])), true))
 	if eff.has("bondLose") and int(eff["bondLose"]) > 0:
 		chips.append(_make_res_chip("bond", "-" + str(int(eff["bondLose"])), true))
+	if eff.has("bondSpend") and int(eff["bondSpend"]) > 0:
+		chips.append(_make_res_chip("bond", "-" + str(int(eff["bondSpend"])), true))
 
 	var attrs: Dictionary = eff.get("attributes", {})
 	for ak in GameDBType.ATTR_ORDER:
@@ -662,6 +766,8 @@ func _extract_effect_chips(eff: Dictionary) -> Array[Dictionary]:
 
 	if eff.has("drawCards") and int(eff["drawCards"]) > 0:
 		chips.append(_make_res_chip("card", "+" + str(int(eff["drawCards"]))))
+	if eff.has("lookTopPickOne") and int(eff["lookTopPickOne"]) > 0:
+		chips.append(_make_res_chip("card", "+1"))
 	if eff.has("peekTopBuyCount") and int(eff["peekTopBuyCount"]) > 0:
 		chips.append(_make_res_chip("card", str(int(eff["peekTopBuyCount"]))))
 	if eff.has("salvageFromDiscard") and int(eff["salvageFromDiscard"]) > 0:
@@ -670,6 +776,20 @@ func _extract_effect_chips(eff: Dictionary) -> Array[Dictionary]:
 		chips.append(_make_res_chip("seat", "+1"))
 	if eff.has("extraAutonomyLimit") and int(eff["extraAutonomyLimit"]) > 0:
 		chips.append(_make_res_chip("cursor", "+" + str(int(eff["extraAutonomyLimit"]))))
+	if eff.has("scaledGain") and typeof(eff["scaledGain"]) == TYPE_DICTIONARY:
+		var sg: Dictionary = eff["scaledGain"]
+		var g_res := String(sg.get("resource", "stamina"))
+		var g_amt := int(sg.get("amount", 1))
+		if not chips.is_empty():
+			chips.append(_make_sym_chip("·"))
+		if sg.has("perTag"):
+			chips.append(_make_tag_chip(String(sg["perTag"])))
+			chips.append(_make_sym_chip(":"))
+			chips.append(_make_res_chip(g_res, "+" + str(g_amt)))
+		elif sg.has("perAllSpendResource"):
+			chips.append(_make_res_chip(String(sg["perAllSpendResource"]), "-1", true))
+			chips.append(_make_sym_chip("➔"))
+			chips.append(_make_res_chip(g_res, "+" + str(g_amt)))
 
 	return chips
 
@@ -842,6 +962,8 @@ func _extract_action_chips(act: Dictionary) -> Array[Dictionary]:
 		left_chips.append(_make_token_chip(str(int(act["spendSelfTokens"])), false))
 	if act.has("sanitySpend") and int(act["sanitySpend"]) > 0:
 		left_chips.append(_make_res_chip("sanity", "-" + str(int(act["sanitySpend"])), true))
+	if act.has("bondSpend") and int(act["bondSpend"]) > 0:
+		left_chips.append(_make_res_chip("bond", "-" + str(int(act["bondSpend"])), true))
 
 	for lc in left_chips:
 		chips.append(lc)
@@ -881,18 +1003,33 @@ func _extract_vp_chips(vp_dict: Dictionary, include_fixed: bool = false) -> Arra
 	var chips: Array[Dictionary] = []
 	if vp_dict.is_empty():
 		return chips
+	var has_dyn := vp_dict.has("perSelfToken") or vp_dict.has("perBond") or vp_dict.has("perTag")
+	if has_dyn and int(vp_dict.get("fixed", 0)) != 0:
+		var fv := int(vp_dict["fixed"])
+		chips.append(_make_res_chip("tree_emblem", ("+" if fv > 0 else "") + str(fv), fv < 0, true))
+		chips.append(_make_sym_chip("+"))
 	if vp_dict.has("perSelfToken"):
-		var per_tok := int(vp_dict["perSelfToken"])
-		var mul := int(vp_dict.get("multiplier", 1))
+		var per_tok := maxi(1, int(vp_dict["perSelfToken"]))
+		var mul := maxi(1, int(vp_dict.get("multiplier", 1)))
 		chips.append(_make_token_chip("×" + str(per_tok), false))
 		chips.append(_make_sym_chip(":"))
 		chips.append(_make_res_chip("tree_emblem", "+" + str(mul), false, true))
 	elif vp_dict.has("perBond"):
-		var per_b := int(vp_dict["perBond"])
-		var mul2 := int(vp_dict.get("multiplier", 1))
+		var per_b := maxi(1, int(vp_dict["perBond"]))
+		var mul2 := maxi(1, int(vp_dict.get("multiplier", 1)))
 		chips.append(_make_res_chip("bond", str(per_b)))
 		chips.append(_make_sym_chip(":"))
 		chips.append(_make_res_chip("tree_emblem", "+" + str(mul2), false, true))
+	elif vp_dict.has("perTag") and typeof(vp_dict["perTag"]) == TYPE_DICTIONARY:
+		var pt: Dictionary = vp_dict["perTag"]
+		var tag_k := String(pt.get("tag", "bond"))
+		var per_n := maxi(1, int(pt.get("per", 1)))
+		var mul3 := maxi(1, int(vp_dict.get("multiplier", 1)))
+		if per_n > 1:
+			chips.append(_make_sym_chip(str(per_n) + "×"))
+		chips.append(_make_tag_chip(tag_k))
+		chips.append(_make_sym_chip(":"))
+		chips.append(_make_res_chip("tree_emblem", "+" + str(mul3), false, true))
 	elif include_fixed and vp_dict.has("fixed"):
 		chips.append(_make_res_chip("tree_emblem", "+" + str(int(vp_dict["fixed"])), false, true))
 	return chips
@@ -919,7 +1056,7 @@ func _measure_chip_width(chip: Dictionary, chip_h: float) -> float:
 		"tag":
 			return chip_h
 		"sym":
-			return 13.0 if txt == "➔" else 7.5
+			return 13.0 if txt == "➔" else maxf(7.5, tw + 3.0)
 	return 28.0
 
 func _pack_chips_into_rows(chips: Array[Dictionary], max_w: float, chip_h: float) -> Array:
@@ -1189,11 +1326,12 @@ func _draw_card_back() -> void:
 		var esz := outer_r * 1.45
 		draw_texture_rect(emblem_tex, Rect2(center - Vector2(esz * 0.5, esz * 0.5), Vector2(esz, esz)), false)
 
-# ==================== 2. 分色精密仪器紧凑常驻蓝牌槽 (152 × 92) ====================
+# ==================== 2. 分色精密仪器紧凑蓝牌槽 (152 × 92) ====================
 
 func _draw_compact_card() -> void:
 	_blue_btn_rect = Rect2()
 	_redeem_btn_rect = Rect2()
+	_header_tag_rects.clear()
 	var w := size.x
 	var h := size.y
 	var r := 8.0
@@ -1203,10 +1341,14 @@ func _draw_compact_card() -> void:
 	var strip_col: Color = pal["strip"]
 	var dom_border: Color = pal["border"]
 	var dom_accent: Color = pal["accent"]
+	var tag_match := _highlighted_tag_key != "" and has_tag(_highlighted_tag_key)
 
 	_draw_shadow_layers(w, h, r)
 
-	if _selected or (_blue_ready and not _blue_used):
+	if tag_match:
+		var t_col := GameDBType.tag_color(_highlighted_tag_key)
+		_draw_rrect_filled(Rect2(-3.5, -3.5, w + 7.0, h + 7.0), r + 3.0, Color(t_col.r, t_col.g, t_col.b, 0.36 + 0.20 * pulse))
+	elif _selected or (_blue_ready and not _blue_used):
 		var glow_alpha := 0.36 if _selected else (0.16 + 0.16 * pulse)
 		_draw_rrect_filled(Rect2(-2.5, -2.5, w + 5.0, h + 5.0), r + 2.0, Color("#23785E", glow_alpha))
 
@@ -1214,35 +1356,40 @@ func _draw_compact_card() -> void:
 	_draw_rrect_filled(Rect2(0, 0, w, h), r, Color("#F4F5F8"))
 
 	var active_hdr := hdr_col.lightened(0.08) if _hovered else hdr_col
-	_draw_rrect_filled(Rect2(1, 1, w - 2, 23), r - 1.0, active_hdr)
-	draw_rect(Rect2(1, 13, w - 2, 11), active_hdr)
+	_draw_rrect_filled(Rect2(1, 1, w - 2, 24), r - 1.0, active_hdr)
+	draw_rect(Rect2(1, 13, w - 2, 12), active_hdr)
 	draw_line(Vector2(6, 2.0), Vector2(w - 6, 2.0), Color("#93C5FD", 0.55), 1.2)
 
-	var strip_rect := Rect2(5.0, 26.0, w - 10.0, 35.0)
+	var strip_rect := Rect2(5.0, 27.0, w - 10.0, 34.0)
 	_draw_rrect_filled(strip_rect, 5.0, strip_col)
 	_draw_rrect_stroke(strip_rect, 5.0, dom_border.lerp(Color("#CBD5E1"), 0.40), 1.0)
 	draw_rect(Rect2(strip_rect.position.x, strip_rect.position.y + 3.0, 3.5, strip_rect.size.y - 6.0), dom_accent)
 
 	var tags: Array = _data.get("tags", [])
 	var show_tags := mini(tags.size(), 2)
+	var c_tag_sz := 19.0
 	for ti in range(show_tags):
 		var t_key := String(tags[show_tags - 1 - ti])
-		var tx := w - 21.0 - float(ti) * 18.5
+		var tx := w - 23.0 - float(ti) * 20.5
+		var ty := 3.0
+		_header_tag_rects.append({"tag": t_key, "rect": Rect2(tx - 2.0, ty - 2.0, c_tag_sz + 4.0, c_tag_sz + 4.0)})
 		if t_key == "psy" or t_key == "trust":
-			GameDBType.draw_octagon_badge(self, Rect2(tx - 1.0, 3.0, 18.5, 18.5), Color("#2A2112", 0.85), Color("#F59E0B"), 1.3)
+			GameDBType.draw_octagon_badge(self, Rect2(tx - 1.2, ty - 1.2, c_tag_sz + 2.4, c_tag_sz + 2.4), Color("#2A2112", 0.92), Color("#F59E0B"), 1.4)
 		var tag_tex: Texture2D = _db().get_tag_icon(t_key)
 		if tag_tex != null:
-			draw_texture_rect(tag_tex, Rect2(tx, 4.0, 16.5, 16.5), false)
+			draw_texture_rect(tag_tex, Rect2(tx, ty, c_tag_sz, c_tag_sz), false)
+		if _highlighted_tag_key == t_key or _hovered_tag_key == t_key:
+			draw_arc(Vector2(tx + c_tag_sz * 0.5, ty + c_tag_sz * 0.5), c_tag_sz * 0.5 + 2.2, 0.0, TAU, 24, Color("#FEF08A"), 1.8, true)
 
 	var card_title := _clean_text(String(_data.get("name", "未命名")))
 	if _db().font_bold != null:
-		var max_tw := w - 14.0 - float(show_tags) * 19.0
+		var max_tw := w - 14.0 - float(show_tags) * 21.0
 		draw_string(
 			_db().font_bold,
-			Vector2(7.5, 17.2),
+			Vector2(7.5, 17.5),
 			card_title,
 			HORIZONTAL_ALIGNMENT_LEFT,
-			maxf(48.0, max_tw),
+			maxf(44.0, max_tw),
 			12,
 			Color("#FFFFFF")
 		)
@@ -1326,14 +1473,20 @@ func _draw_compact_card() -> void:
 # ==================== 3. 标准实体骨瓷卡牌 (188 × 268) ====================
 
 func _draw_full_card() -> void:
+	_header_tag_rects.clear()
 	var w := size.x
 	var h := size.y
 	var r := 10.0
+	var tag_match := _highlighted_tag_key != "" and has_tag(_highlighted_tag_key)
 
 	_draw_shadow_layers(w, h, r)
 
 	var accent_col := _get_accent_color()
-	if _selected:
+	if tag_match:
+		var tm_pulse := 0.38 + 0.18 * sin(_anim_time * 4.6)
+		var tm_col := GameDBType.tag_color(_highlighted_tag_key)
+		_draw_rrect_filled(Rect2(-4.5, -4.5, w + 9.0, h + 9.0), r + 4.0, Color(tm_col.r, tm_col.g, tm_col.b, tm_pulse))
+	elif _selected:
 		var sel_pulse := 0.32 + 0.12 * sin(_anim_time * 3.8)
 		_draw_rrect_filled(Rect2(-3.5, -3.5, w + 7.0, h + 7.0), r + 3.0, Color("#D97706" if _card_kind == "card" else "#286684", sel_pulse))
 	elif _playable and (_hovered or _elevated):
@@ -1367,11 +1520,11 @@ func _draw_full_card() -> void:
 	_draw_header_contents(w)
 
 	if _card_kind == "role":
-		_draw_role_upper_section(Rect2(8.0, 38.0, w - 16.0, 86.0), paper_col)
+		_draw_role_upper_section(Rect2(8.0, 39.5, w - 16.0, 84.5), paper_col)
 	elif _card_kind == "talent":
-		_draw_talent_art_window(Rect2(8.0, 38.0, w - 16.0, 66.0), paper_col)
+		_draw_talent_art_window(Rect2(8.0, 39.5, w - 16.0, 64.5), paper_col)
 	else:
-		_draw_clinical_art_window(Rect2(8.0, 38.0, w - 16.0, 64.0), paper_col)
+		_draw_clinical_art_window(Rect2(8.0, 39.5, w - 16.0, 62.5), paper_col)
 
 	_draw_rules_section(w)
 	_draw_footer_section(w, h)
@@ -1379,7 +1532,7 @@ func _draw_full_card() -> void:
 
 	# 蓝牌四角铆钉、红牌顶边警示刻度，强化一眼辨识廓形
 	if _card_type == "blue":
-		for rv in [Vector2(5.5, 40.0), Vector2(w - 5.5, 40.0), Vector2(5.5, h - 5.5), Vector2(w - 5.5, h - 5.5)]:
+		for rv in [Vector2(5.5, 41.0), Vector2(w - 5.5, 41.0), Vector2(5.5, h - 5.5), Vector2(w - 5.5, h - 5.5)]:
 			draw_circle(rv, 1.8, Color("#476282"))
 			draw_circle(rv - Vector2(0.4, 0.4), 0.8, Color("#CBD5E1"))
 
@@ -1443,8 +1596,8 @@ func _draw_header_band(w: float) -> void:
 			top_bar = Color("#C4B5FD")
 			sep_col = Color("#4C357D")
 
-	_draw_rrect_filled(Rect2(1.0, 1.0, w - 2.0, 34.5), 9.0, band_bg)
-	draw_rect(Rect2(1.0, 20.0, w - 2.0, 15.5), band_bg)
+	_draw_rrect_filled(Rect2(1.0, 1.0, w - 2.0, 36.0), 9.0, band_bg)
+	draw_rect(Rect2(1.0, 20.0, w - 2.0, 17.0), band_bg)
 	_draw_rrect_filled(Rect2(2.0, 1.0, w - 4.0, 3.2), 3.0, top_bar)
 
 	# 红牌专属顶栏警示斜纹，一眼区分突发事件卡与常规行动卡
@@ -1453,16 +1606,16 @@ func _draw_header_band(w: float) -> void:
 		var sx := 14.0
 		while sx < w - 12.0:
 			draw_colored_polygon(PackedVector2Array([
-				Vector2(sx, 35.0),
-				Vector2(sx + 6.0, 35.0),
+				Vector2(sx, 36.5),
+				Vector2(sx + 6.0, 36.5),
 				Vector2(sx + 15.0, 4.0),
 				Vector2(sx + 9.0, 4.0)
 			]), stripe_col)
 			sx += 18.0
 	elif _card_type == "blue":
-		draw_line(Vector2(6.0, 33.2), Vector2(w - 6.0, 33.2), Color("#93C5FD", 0.32), 1.0)
+		draw_line(Vector2(6.0, 34.6), Vector2(w - 6.0, 34.6), Color("#93C5FD", 0.32), 1.0)
 
-	draw_line(Vector2(2.0, 35.5), Vector2(w - 2.0, 35.5), sep_col, 1.4)
+	draw_line(Vector2(2.0, 37.0), Vector2(w - 2.0, 37.0), sep_col, 1.4)
 
 func _draw_header_contents(w: float) -> void:
 	var title_x := 10.0
@@ -1471,76 +1624,82 @@ func _draw_header_contents(w: float) -> void:
 	if _card_kind == "card":
 		var discounted := _effective_cost < _base_cost
 		if discounted:
-			# 严禁绘制红色斜杠划掉原价！折后价直接显示为清爽翡翠八边形，右上附微缩原价参考点
+			# 严禁绘制红色斜杠划掉原价！折后价直接显示为清爽翡翠八边形
 			var mint_tex: Texture2D = _db().get_icon("plate_stamina_mint")
 			if mint_tex != null:
-				draw_texture_rect(mint_tex, Rect2(5.5, 4.2, 29.0, 29.0), false)
+				draw_texture_rect(mint_tex, Rect2(5.5, 4.8, 29.0, 29.0), false)
 			else:
-				GameDBType.draw_octagon_badge(self, Rect2(6.0, 4.8, 28.0, 28.0), Color("#D1FAE5"), Color("#10B981"), 2.0)
-			_draw_centered_num(Vector2(20.0, 18.8), str(_effective_cost), 15, Color("#064E3B"), Color("#ECFDF5"))
+				GameDBType.draw_octagon_badge(self, Rect2(6.0, 5.4, 28.0, 28.0), Color("#D1FAE5"), Color("#10B981"), 2.0)
+			_draw_centered_num(Vector2(20.0, 19.4), str(_effective_cost), 15, Color("#064E3B"), Color("#ECFDF5"))
 			title_x = 38.0
 		else:
 			var gold_tex: Texture2D = _db().get_icon("plate_stamina_gold")
 			if gold_tex != null:
-				draw_texture_rect(gold_tex, Rect2(5.5, 4.2, 29.0, 29.0), false)
+				draw_texture_rect(gold_tex, Rect2(5.5, 4.8, 29.0, 29.0), false)
 			else:
-				GameDBType.draw_octagon_badge(self, Rect2(6.0, 4.8, 28.0, 28.0), Color("#FEF3C7"), Color("#D97706"), 2.0)
-			_draw_centered_num(Vector2(20.0, 18.8), str(_effective_cost), 15, Color("#181B20"), Color("#FEF9C3"))
+				GameDBType.draw_octagon_badge(self, Rect2(6.0, 5.4, 28.0, 28.0), Color("#FEF3C7"), Color("#D97706"), 2.0)
+			_draw_centered_num(Vector2(20.0, 19.4), str(_effective_cost), 15, Color("#181B20"), Color("#FEF9C3"))
 			title_x = 38.0
 	elif _card_kind == "talent":
 		var mem_tex: Texture2D = _db().get_res_icon("psy")
 		if mem_tex != null:
-			draw_texture_rect(mem_tex, Rect2(8.0, 8.5, 19.5, 19.5), false)
+			draw_texture_rect(mem_tex, Rect2(8.0, 9.0, 19.5, 19.5), false)
 		title_x = 31.0
 	elif _card_kind == "role":
 		var liv := GameDBType.get_role_livery(_card_id)
 		var rcode := String(_data.get("code", _card_id))
 		if rcode != "" and _db().font_num != null:
-			var cpill := Rect2(7.0, 9.5, 27.0, 17.0)
+			var cpill := Rect2(7.0, 10.0, 27.0, 17.0)
 			_draw_rrect_filled(cpill, 4.0, (liv["primary"] as Color).darkened(0.28))
 			_draw_rrect_stroke(cpill, 4.0, liv["accent"] as Color, 1.1)
-			draw_string(_db().font_num, Vector2(8.0, 22.0), rcode, HORIZONTAL_ALIGNMENT_CENTER, 25.0, 10, Color("#FFFFFF"))
+			draw_string(_db().font_num, Vector2(8.0, 22.5), rcode, HORIZONTAL_ALIGNMENT_CENTER, 25.0, 10, Color("#FFFFFF"))
 			title_x = 38.0
 
 	var tags: Array = _data.get("tags", [])
 	var tag_count := mini(tags.size(), 3)
-	var tag_sz := 19.5
-	var tag_step := 20.0 if tag_count >= 3 else 22.5
-	var right_limit := w - 6.0
+	var tag_sz := 25.0 if tag_count >= 3 else 27.0
+	var tag_step := 24.8 if tag_count >= 3 else 28.0
+	var right_limit := w - 4.5
 	var pulse := 0.5 + 0.5 * sin(_anim_time * 4.5)
 
 	for i in range(tag_count):
 		var t_key := String(tags[tag_count - 1 - i])
 		var t_tex: Texture2D = _db().get_tag_icon(t_key)
 		var tx := right_limit - tag_sz - float(i) * tag_step
-		var ty := 8.5
-		# 零文字视觉押韵：仅可抵扣体力的「异能 / 信任度」标志嵌套金色切角八边形外框！
+		var ty := (37.0 - tag_sz) * 0.5
+		var tc_center := Vector2(tx + tag_sz * 0.5, ty + tag_sz * 0.5)
+		_header_tag_rects.append({"tag": t_key, "rect": Rect2(tx - 2.0, ty - 2.0, tag_sz + 4.0, tag_sz + 4.0)})
+		# 零文字纯视觉珐琅徽章：异能与信任度嵌同色系宝石底金色切角八边形，其余配轻巧微阴影与细白边
 		if t_key == "psy" or t_key == "trust":
-			var oct_rect := Rect2(tx - 1.8, ty - 1.8, tag_sz + 3.6, tag_sz + 3.6)
-			var is_offset_used := int(_pay_plan.get(t_key, 0)) > 0
+			var oct_rect := Rect2(tx - 1.4, ty - 1.4, tag_sz + 2.8, tag_sz + 2.8)
+			var is_offset_used := _selected and int(_pay_plan.get(t_key, 0)) > 0
+			var oct_fill := Color("#3B0764", 0.96) if t_key == "psy" else Color("#0C4A6E", 0.96)
 			if _hovered or is_offset_used:
 				GameDBType.draw_octagon_badge(
 					self,
-					Rect2(oct_rect.position - Vector2(1.5, 1.5), oct_rect.size + Vector2(3.0, 3.0)),
-					Color("#FBBF24", 0.25 + 0.20 * pulse),
-					Color("#FDE68A", 0.55),
-					1.0
+					Rect2(oct_rect.position - Vector2(1.4, 1.4), oct_rect.size + Vector2(2.8, 2.8)),
+					Color("#FBBF24", 0.26 + 0.18 * pulse),
+					Color("#FDE68A", 0.72),
+					1.1
 				)
-			GameDBType.draw_octagon_badge(self, oct_rect, Color("#291F0E", 0.90), Color("#F59E0B"), 1.6)
+			GameDBType.draw_octagon_badge(self, oct_rect, oct_fill, Color("#FBBF24"), 1.6)
 		else:
-			draw_circle(Vector2(tx + tag_sz * 0.5, ty + tag_sz * 0.5), tag_sz * 0.5 + 1.0, Color(0.06, 0.09, 0.14, 0.35))
+			draw_circle(tc_center + Vector2(0.0, 1.0), tag_sz * 0.5 + 1.0, Color(0.02, 0.04, 0.08, 0.38))
+			draw_circle(tc_center, tag_sz * 0.5 + 0.6, Color("#F8FAFC", 0.90))
 		if t_tex != null:
 			draw_texture_rect(t_tex, Rect2(tx, ty, tag_sz, tag_sz), false)
+		if _highlighted_tag_key == t_key or _hovered_tag_key == t_key:
+			draw_arc(tc_center, tag_sz * 0.5 + 2.8, 0.0, TAU, 28, Color("#FEF08A"), 2.2, true)
 
 	var tags_left_x := right_limit - float(tag_count) * tag_step - 3.0 if tag_count > 0 else w - 8.0
-	var avail_title_w := maxf(36.0, tags_left_x - title_x)
+	var avail_title_w := maxf(34.0, tags_left_x - title_x)
 
 	var card_title := _clean_text(String(_data.get("name", "")))
 	if _db().font_bold != null and card_title != "":
 		var t_fsz := 13
-		if card_title.length() >= 8:
+		if card_title.length() >= 7 or (card_title.length() >= 5 and avail_title_w < 68.0):
 			t_fsz = 10
-		elif card_title.length() >= 6 or (card_title.length() >= 5 and avail_title_w < 76.0):
+		elif card_title.length() >= 5 or (card_title.length() >= 4 and avail_title_w < 74.0):
 			t_fsz = 11
 		draw_string(
 			_db().font_bold,
@@ -1553,7 +1712,8 @@ func _draw_header_contents(w: float) -> void:
 		)
 
 func _draw_split_payment_micro_badge() -> void:
-	if _card_kind != "card" or not _playable or _pay_plan.is_empty():
+	# 对标《殖民火星》自由配比：未选中的手牌绝不预印混合抵扣胶囊，选中时置于插画窗中上避免遮挡左脊牌标
+	if _card_kind != "card" or not _playable or not _selected or _pay_plan.is_empty():
 		return
 	var psy_u := int(_pay_plan.get("psy", 0))
 	var trust_u := int(_pay_plan.get("trust", 0))
@@ -1577,9 +1737,9 @@ func _draw_split_payment_micro_badge() -> void:
 		pill_w += 15.0 + val_w + 5.0
 	pill_w -= 3.0
 
-	var prect := Rect2(8.0, 39.5, pill_w, 17.5)
-	_draw_rrect_filled(prect, 8.5, Color("#181C24", 0.92))
-	_draw_rrect_stroke(prect, 8.5, Color("#F59E0B", 0.90), 1.2)
+	var prect := Rect2(33.5, 40.0, pill_w, 17.5)
+	_draw_rrect_filled(prect, 8.5, Color("#181C24", 0.94))
+	_draw_rrect_stroke(prect, 8.5, Color("#F59E0B", 0.92), 1.2)
 
 	var px := prect.position.x + 4.5
 	for item in parts:
@@ -1608,7 +1768,6 @@ func _draw_clinical_art_window(rect: Rect2, paper_col: Color) -> void:
 			else:
 				_draw_clinical_grid(rect, Color("#1D8A6C", 0.12), 12.0, 11.0)
 			_draw_green_ecg_waveform(rect, art_tex != null)
-			_draw_corner_emblem(Vector2(rect.end.x - 14.5, rect.end.y - 14.0), art_tag, Color("#12352A", 0.90), Color("#6EE7B7", 0.90))
 			_mask_rect_rounded_corners(rect, r, paper_col)
 			_draw_rrect_stroke(rect, r, Color("#23785E", 0.72), 1.3)
 
@@ -1621,7 +1780,6 @@ func _draw_clinical_art_window(rect: Rect2, paper_col: Color) -> void:
 				draw_rect(rect, Color("#0E1D30", 0.24))
 			var scan_x := rect.position.x + 10.0 + fmod(_anim_time * 32.0, rect.size.x - 20.0)
 			draw_line(Vector2(scan_x, rect.position.y + 2.0), Vector2(scan_x, rect.end.y - 2.0), Color("#60A5FA", 0.20), 4.0)
-			_draw_corner_emblem(Vector2(rect.end.x - 16.0, rect.end.y - 15.0), art_tag, Color("#122338", 0.92), Color("#60A5FA", 0.92))
 			_mask_rect_chamfer_corners(rect, cut, paper_col)
 			_draw_chamfer_stroke(rect, cut, Color("#2B5482"), 1.6)
 
@@ -1637,7 +1795,6 @@ func _draw_clinical_art_window(rect: Rect2, paper_col: Color) -> void:
 				var rad := lerpf(12.0, 44.0, phase)
 				var alpha := (1.0 - phase) * 0.36
 				draw_arc(center, rad, 0.0, TAU, 40, Color("#FDA4AF", alpha), 1.4, true)
-			_draw_corner_emblem(Vector2(rect.end.x - 15.5, rect.end.y - 14.5), art_tag, Color("#4A101C", 0.92), Color("#FDA4AF", 0.92))
 			_mask_rect_chamfer_corners(rect, cut_r, paper_col)
 			_draw_chamfer_stroke(rect, cut_r, Color("#B83342"), 1.6)
 
@@ -1645,12 +1802,87 @@ func _draw_clinical_art_window(rect: Rect2, paper_col: Color) -> void:
 		var t_name := _clean_text(String(_data.get("tokenName", "")))
 		var t_str := (t_name + " " + str(_tokens)).strip_edges()
 		var pill_w := 58.0 if t_name != "" else 38.0
-		var pill := Rect2(rect.position.x + 6.0, rect.position.y + 5.0, pill_w, 18.0)
-		_draw_rrect_filled(pill, 5.0, Color("#181C24", 0.90))
-		_draw_rrect_stroke(pill, 5.0, Color("#FBBF24", 0.85), 1.0)
-		_draw_square_amber_token(Vector2(pill.position.x + 4.0, pill.position.y + 3.5), 11.0, false)
+		var pill := Rect2(rect.end.x - pill_w - 4.5, rect.position.y + 4.5, pill_w, 17.5)
+		_draw_rrect_filled(pill, 5.0, Color("#181C24", 0.92))
+		_draw_rrect_stroke(pill, 5.0, Color("#FBBF24", 0.88), 1.0)
+		_draw_square_amber_token(Vector2(pill.position.x + 4.0, pill.position.y + 3.2), 11.0, false)
 		if _db().font_bold != null:
-			draw_string(_db().font_bold, Vector2(pill.position.x + 18.0, pill.position.y + 13.0), t_str, HORIZONTAL_ALIGNMENT_LEFT, pill_w - 20.0, 9, Color("#FEF3C7"))
+			draw_string(_db().font_bold, Vector2(pill.position.x + 18.0, pill.position.y + 12.8), t_str, HORIZONTAL_ALIGNMENT_LEFT, pill_w - 20.0, 9, Color("#FEF3C7"))
+
+	var pack_str := String(_data.get("pack", ""))
+	var ep_raw := String(_data.get("storyEpisode", ""))
+	if (pack_str == "memory" or ep_raw != "") and _db().font_bold != null:
+		var ep_label := String(EPISODE_SHORT_NAMES.get(ep_raw, ep_raw if ep_raw != "" else "记忆"))
+		var ep_w := _db().font_bold.get_string_size(ep_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 10.0
+		var ep_r := Rect2(rect.end.x - ep_w - 4.5, rect.end.y - 17.5, ep_w, 14.0)
+		_draw_rrect_filled(ep_r, 4.5, Color("#141926", 0.84))
+		_draw_rrect_stroke(ep_r, 4.5, Color("#A5B4FC", 0.68), 0.9)
+		draw_string(_db().font_bold, Vector2(ep_r.position.x, ep_r.position.y + 10.2), ep_label, HORIZONTAL_ALIGNMENT_CENTER, ep_w, 8, Color("#E0E7FF"))
+
+	_draw_left_spine_badges(rect)
+
+
+func _draw_left_spine_badges(rect: Rect2) -> void:
+	# 仅当卡牌处于紧凑扇形手牌中被右侧邻牌遮挡（且未悬停放大）时，才在左脊露出纯图形徽章与鎏金高分章
+	# 单张完整展示（选配、图鉴、平铺网格、终局、悬停态）时完全隐藏，彻底释放插画窗呼吸感！
+	if _card_kind != "card" or not _spine_occluded or _hovered or _selected:
+		return
+	var raw_tags: Array = _data.get("tags", [])
+	var spine_tags: Array[String] = []
+	for t in raw_tags:
+		var ts := String(t)
+		if ts != "event" and spine_tags.size() < 2:
+			spine_tags.append(ts)
+	if spine_tags.is_empty() and not raw_tags.is_empty():
+		spine_tags.append(String(raw_tags[0]))
+
+	var has_finisher := is_vp_finisher()
+	var item_cnt := spine_tags.size() + (1 if has_finisher else 0)
+	if item_cnt == 0:
+		return
+
+	var bsz := 16.8 if item_cnt >= 3 else 18.4
+	var step_y := bsz + (1.8 if item_cnt >= 3 else 2.6)
+	var track_h := float(item_cnt) * bsz + float(maxi(0, item_cnt - 1)) * (step_y - bsz) + 4.4
+	var track_r := Rect2(rect.position.x + 2.0, rect.position.y + 2.0, 20.6, minf(rect.size.y - 4.0, track_h))
+	_draw_rrect_filled(track_r, 10.3, Color(0.06, 0.09, 0.14, 0.44))
+
+	var cx := track_r.position.x + track_r.size.x * 0.5
+	var cy := track_r.position.y + 2.2 + bsz * 0.5
+	for tk in spine_tags:
+		_header_tag_rects.append({"tag": tk, "rect": Rect2(cx - bsz * 0.5 - 2.0, cy - bsz * 0.5 - 2.0, bsz + 4.0, bsz + 4.0)})
+		var ttex := _db().get_tag_icon(tk)
+		if tk == "psy" or tk == "trust":
+			GameDBType.draw_octagon_badge(self, Rect2(cx - bsz * 0.5 - 1.2, cy - bsz * 0.5 - 1.2, bsz + 2.4, bsz + 2.4), Color("#291F0E", 0.95), Color("#FBBF24"), 1.4)
+		else:
+			draw_circle(Vector2(cx, cy), bsz * 0.5 + 1.2, Color("#F8FAFC", 0.94))
+			draw_circle(Vector2(cx, cy), bsz * 0.5 + 0.1, PhysicalCard.high_contrast_tag_color(tk))
+		if ttex != null:
+			draw_texture_rect(ttex, Rect2(cx - bsz * 0.5, cy - bsz * 0.5, bsz, bsz), false)
+		if _highlighted_tag_key == tk or _hovered_tag_key == tk:
+			draw_arc(Vector2(cx, cy), bsz * 0.5 + 2.1, 0.0, TAU, 20, Color("#FEF08A"), 1.8, true)
+		cy += step_y
+
+	if has_finisher:
+		var vp_d: Dictionary = _data.get("vp", {})
+		var crest_r := Rect2(cx - 9.4, cy - bsz * 0.5 - 0.4, 18.8, bsz + 0.8)
+		var pulse_g := 0.5 + 0.5 * sin(_anim_time * 3.6)
+		GameDBType.draw_octagon_badge(self, Rect2(crest_r.position - Vector2(1.2, 1.2), crest_r.size + Vector2(2.4, 2.4)), Color("#FBBF24", 0.22 + 0.16 * pulse_g), Color(0, 0, 0, 0), 0.0)
+		GameDBType.draw_octagon_badge(self, crest_r, Color("#78350F").lerp(Color("#B45309"), 0.55), Color("#FDE68A"), 1.5)
+		if vp_d.has("perTag") and typeof(vp_d["perTag"]) == TYPE_DICTIONARY:
+			var pt_k := String((vp_d["perTag"] as Dictionary).get("tag", ""))
+			var pt_ic := _db().get_tag_icon(pt_k)
+			if pt_ic != null:
+				draw_texture_rect(pt_ic, Rect2(cx - 6.6, cy - 6.6, 13.2, 13.2), false)
+		elif vp_d.has("perBond"):
+			var b_ic := _db().get_res_icon("bond")
+			if b_ic != null:
+				draw_texture_rect(b_ic, Rect2(cx - 6.5, cy - 6.5, 13.0, 13.0), false)
+		elif vp_d.has("perSelfToken"):
+			_draw_square_amber_token(Vector2(cx - 5.2, cy - 5.2), 10.4, false)
+		else:
+			var fv := int(vp_d.get("fixed", 2))
+			_draw_centered_num(Vector2(cx, cy + 0.2), "+" + str(fv), 10, Color("#FEF9C3"), Color("#451A03"))
 
 func _draw_role_upper_section(rect: Rect2, paper_col: Color) -> void:
 	var liv := GameDBType.get_role_livery(_card_id)
@@ -1670,7 +1902,6 @@ func _draw_role_upper_section(rect: Rect2, paper_col: Color) -> void:
 	if role_tex != null:
 		_draw_cover_texture(role_tex, port_rect, 0.16, Color(1.0, 1.0, 1.0, 0.98))
 		draw_rect(Rect2(port_rect.position.x, port_rect.end.y - 18.0, port_rect.size.x, 18.0), Color(dark_col.r, dark_col.g, dark_col.b, 0.45))
-		_draw_corner_emblem(Vector2(port_rect.end.x - 11.5, port_rect.end.y - 11.5), primary_tag, dark_col, acc_col, 17.0)
 	else:
 		GameDBType.draw_role_crest(self, port_rect.position + port_rect.size * 0.5, 24.0, _card_id, 0.65)
 
@@ -1767,7 +1998,6 @@ func _draw_talent_art_window(rect: Rect2, paper_col: Color) -> void:
 		draw_arc(center, r_wave, -0.75, 0.75, 20, Color("#C4B5FD", 0.42), 1.4, true)
 		draw_arc(center, r_wave, PI - 0.75, PI + 0.75, 20, Color("#C4B5FD", 0.42), 1.4, true)
 
-	_draw_corner_emblem(Vector2(rect.end.x - 14.5, rect.end.y - 14.0), primary_tag, Color("#1A1230", 0.92), Color("#C4B5FD", 0.90))
 	_mask_rect_rounded_corners(rect, r, paper_col)
 	_draw_rrect_stroke(rect, r, Color("#6D5CAE"), 1.3)
 
@@ -2046,18 +2276,19 @@ func _draw_single_formula_chip(ch: Dictionary, rect: Rect2) -> void:
 		"discount":
 			_draw_rrect_filled(rect, rect.size.y * 0.45, Color("#D1FAE5"))
 			_draw_rrect_stroke(rect, rect.size.y * 0.45, Color("#10B981", 0.85), 1.1)
-			var msz := rect.size.y - 3.0
-			var mtex: Texture2D = _db().get_icon("plate_stamina_mint")
+			var msz := rect.size.y - 3.6
+			var mtex: Texture2D = _db().get_res_icon("stamina")
 			if mtex != null:
-				draw_texture_rect(mtex, Rect2(rect.position.x + 2.2, rect.position.y + (rect.size.y - msz) * 0.5, msz, msz), false)
+				draw_texture_rect(mtex, Rect2(rect.position.x + 2.6, rect.position.y + (rect.size.y - msz) * 0.5, msz, msz), false)
 			if fnt != null:
-				draw_string(fnt, Vector2(rect.position.x + msz + 4.2, rect.position.y + rect.size.y * 0.74), txt, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - msz - 4.5, fsz, Color("#065F46"))
+				draw_string(fnt, Vector2(rect.position.x + msz + 4.4, rect.position.y + rect.size.y * 0.74), txt, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - msz - 4.5, fsz, Color("#065F46"))
 
 		"tag":
 			var t_key := String(ch.get("tag", ""))
 			var tsz := rect.size.y - 1.0
 			if t_key == "psy" or t_key == "trust":
-				GameDBType.draw_octagon_badge(self, Rect2(rect.position.x - 0.5, rect.position.y + (rect.size.y - tsz) * 0.5 - 0.5, tsz + 1.0, tsz + 1.0), Color("#FEF3C7"), Color("#D97706"), 1.2)
+				var c_fill := Color("#3B0764") if t_key == "psy" else Color("#0C4A6E")
+				GameDBType.draw_octagon_badge(self, Rect2(rect.position.x - 0.6, rect.position.y + (rect.size.y - tsz) * 0.5 - 0.6, tsz + 1.2, tsz + 1.2), c_fill, Color("#FBBF24"), 1.2)
 			var ttex: Texture2D = _db().get_tag_icon(t_key)
 			if ttex != null:
 				draw_texture_rect(ttex, Rect2(rect.position.x, rect.position.y + (rect.size.y - tsz) * 0.5, tsz, tsz), false)
@@ -2096,41 +2327,10 @@ func _draw_square_amber_token(top_left: Vector2, box_sz: float, with_star: bool)
 
 func _draw_footer_section(w: float, h: float) -> void:
 	var fy := h - 24.0
+	var vp_plaque_w := _measure_vp_plaque_width()
+	var vp_x := (w - 26.0 - vp_plaque_w) if _selected else (w - 7.5 - vp_plaque_w)
 
-	var pack_str := String(_data.get("pack", ""))
-	var ep_raw := String(_data.get("storyEpisode", ""))
-	if _card_kind == "card":
-		var t_lbl := "● 即时"
-		var t_bg := Color("#E2F6ED")
-		var t_bd := Color("#34D399")
-		var t_fg := Color("#065F46")
-		if _card_type == "blue":
-			t_lbl = "◆ 常驻"
-			t_bg = Color("#DBEAFE")
-			t_bd = Color("#60A5FA")
-			t_fg = Color("#1E40AF")
-		elif _card_type == "red":
-			t_lbl = "▲ 事件"
-			t_bg = Color("#FFE4E6")
-			t_bd = Color("#FB7185")
-			t_fg = Color("#9F1239")
-		var t_rect := Rect2(8.0, fy + 2.0, 44.0, 18.0)
-		_draw_rrect_filled(t_rect, 9.0, t_bg)
-		_draw_rrect_stroke(t_rect, 9.0, t_bd, 1.0)
-		if _db().font_bold != null:
-			draw_string(_db().font_bold, Vector2(t_rect.position.x, t_rect.position.y + 13.0), t_lbl, HORIZONTAL_ALIGNMENT_CENTER, 44.0, 9, t_fg)
-
-		if pack_str == "memory" or ep_raw != "":
-			var ep_label := String(EPISODE_SHORT_NAMES.get(ep_raw, ep_raw if ep_raw != "" else "记忆"))
-			var cap_w := 44.0
-			if _db().font_bold != null:
-				cap_w = _db().font_bold.get_string_size(ep_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x + 12.0
-			var cap_rect := Rect2(55.0, fy + 2.0, cap_w, 18.0)
-			_draw_rrect_filled(cap_rect, 9.0, Color("#EEF2FF"))
-			_draw_rrect_stroke(cap_rect, 9.0, Color("#C7D2FE"), 1.0)
-			if _db().font_bold != null:
-				draw_string(_db().font_bold, Vector2(cap_rect.position.x, cap_rect.position.y + 13.0), ep_label, HORIZONTAL_ALIGNMENT_CENTER, cap_w, 9, Color("#4338CA"))
-	elif _card_type == "role":
+	if _card_type == "role":
 		var liv := GameDBType.get_role_livery(_card_id)
 		var r_badge := String(liv.get("title", ""))
 		if r_badge != "" and _db().font_bold != null:
@@ -2148,23 +2348,88 @@ func _draw_footer_section(w: float, h: float) -> void:
 		_draw_rrect_filled(arect, 9.0, Color("#286684"))
 		draw_string(_db().font_bold, Vector2(arect.position.x + 7.0, arect.position.y + 13.0), _action_label, HORIZONTAL_ALIGNMENT_LEFT, aw - 10.0, 10, Color("#FFFFFF"))
 
-	if _data.has("vp") and typeof(_data["vp"]) == TYPE_DICTIONARY:
-		var vp_dict: Dictionary = _data["vp"]
-		var vp_str := "*"
-		if vp_dict.has("fixed"):
-			vp_str = "+" + str(int(vp_dict["fixed"]))
-		elif vp_dict.has("maxTotal"):
-			vp_str = "≤" + str(int(vp_dict["maxTotal"]))
+	if vp_plaque_w > 0.0:
+		_draw_tm_vp_plaque(Rect2(vp_x, fy + 0.5, vp_plaque_w, 20.5))
 
-		var vp_x := (w - 70.0) if _selected else (w - 50.0)
-		var vp_rect := Rect2(vp_x, fy + 1.0, 42.0, 19.0)
-		_draw_rrect_filled(vp_rect, 9.5, Color("#181C24"))
-		_draw_rrect_stroke(vp_rect, 9.5, Color("#EAB308"), 1.1)
-		var tree_tex: Texture2D = _db().get_icon("tree_emblem")
-		if tree_tex != null:
-			draw_texture_rect(tree_tex, Rect2(vp_rect.position.x + 3.0, vp_rect.position.y + 2.5, 14.0, 14.0), false)
-		if _db().font_num != null:
-			draw_string(_db().font_num, Vector2(vp_rect.position.x + 19.0, vp_rect.position.y + 14.0), vp_str, HORIZONTAL_ALIGNMENT_CENTER, 20.0, 11, Color("#FDE047"))
+
+func _format_vp_plaque_formula(vp_d: Dictionary) -> String:
+	var fix_v := int(vp_d.get("fixed", 0))
+	var mult := maxi(1, int(vp_d.get("multiplier", 1)))
+	if vp_d.has("perBond"):
+		var per_b := maxi(1, int(vp_d["perBond"]))
+		return ("+%d·%d/%d" % [fix_v, mult, per_b]) if fix_v != 0 else ("%d/%d" % [mult, per_b])
+	if vp_d.has("perSelfToken"):
+		var per_t := maxi(1, int(vp_d["perSelfToken"]))
+		return ("+%d·%d/%d" % [fix_v, mult, per_t]) if fix_v != 0 else ("%d/%d" % [mult, per_t])
+	if vp_d.has("perTag") and typeof(vp_d["perTag"]) == TYPE_DICTIONARY:
+		var pt_d: Dictionary = vp_d["perTag"]
+		var per_n := maxi(1, int(pt_d.get("per", 1)))
+		if per_n == 1:
+			return ("+%d·%d/" % [fix_v, mult]) if fix_v != 0 else ("%d/" % mult)
+		return ("+%d·%d/%d" % [fix_v, mult, per_n]) if fix_v != 0 else ("%d/%d" % [mult, per_n])
+	return ""
+
+
+func _measure_vp_plaque_width() -> float:
+	if not _data.has("vp") or typeof(_data["vp"]) != TYPE_DICTIONARY:
+		return 0.0
+	var vp_d: Dictionary = _data["vp"]
+	var fnt: Font = _db().font_num if _db().font_num != null else _db().font_bold
+	var formula := _format_vp_plaque_formula(vp_d)
+	if formula != "":
+		var tw := fnt.get_string_size(formula, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x if fnt != null else 24.0
+		return tw + 25.0
+	if int(vp_d.get("fixed", 0)) == 0:
+		return 0.0
+	if int(vp_d.get("fixed", 0)) >= 2:
+		return 44.0
+	return 39.0
+
+
+func _draw_tm_vp_plaque(vp_rect: Rect2) -> void:
+	# 对标《殖民火星》CardVictoryPoints：纯数字与纯图形因果力铭牌，零说明字，克制优雅鎏金层次
+	var vp_d: Dictionary = _data["vp"]
+	var fnt: Font = _db().font_num if _db().font_num != null else _db().font_bold
+	var is_finisher := is_vp_finisher()
+
+	if is_finisher:
+		_draw_rrect_filled(Rect2(vp_rect.position - Vector2(1.0, 1.0), vp_rect.size + Vector2(2.0, 2.0)), 10.2, Color("#FBBF24", 0.24))
+		_draw_rrect_filled(vp_rect, 9.8, Color("#341B08"))
+		_draw_rrect_stroke(vp_rect, 9.8, Color("#FBBF24"), 1.6)
+	else:
+		_draw_rrect_filled(vp_rect, 9.8, Color("#181C24"))
+		_draw_rrect_stroke(vp_rect, 9.8, Color("#EAB308", 0.88), 1.1)
+
+	var formula := _format_vp_plaque_formula(vp_d)
+	if formula != "":
+		if fnt != null:
+			draw_string(fnt, Vector2(vp_rect.position.x + 6.0, vp_rect.position.y + 14.5), formula, HORIZONTAL_ALIGNMENT_LEFT, vp_rect.size.x - 21.5, 10, Color("#FEF08A"))
+		if vp_d.has("perBond"):
+			var b_ic := _db().get_res_icon("bond")
+			if b_ic != null:
+				draw_texture_rect(b_ic, Rect2(vp_rect.end.x - 18.0, vp_rect.position.y + 3.0, 14.5, 14.5), false)
+		elif vp_d.has("perSelfToken"):
+			_draw_square_amber_token(Vector2(vp_rect.end.x - 16.5, vp_rect.position.y + 4.2), 12.0, false)
+		elif vp_d.has("perTag") and typeof(vp_d["perTag"]) == TYPE_DICTIONARY:
+			var t_key := String((vp_d["perTag"] as Dictionary).get("tag", ""))
+			var ic_c := Vector2(vp_rect.end.x - 10.8, vp_rect.position.y + 10.2)
+			draw_circle(ic_c, 7.6, Color("#F8FAFC", 0.95))
+			draw_circle(ic_c, 6.8, PhysicalCard.high_contrast_tag_color(t_key))
+			var tic := _db().get_tag_icon(t_key)
+			if tic != null:
+				draw_texture_rect(tic, Rect2(ic_c.x - 7.0, ic_c.y - 7.0, 14.0, 14.0), false)
+		return
+
+	var fix_val := int(vp_d.get("fixed", 0))
+	var vp_str := ("+" + str(fix_val)) if fix_val > 0 else str(fix_val)
+	var karma_tex: Texture2D = _db().get_res_icon("karma")
+	if karma_tex == null:
+		karma_tex = _db().get_icon("tree_emblem")
+	if karma_tex != null:
+		draw_texture_rect(karma_tex, Rect2(vp_rect.position.x + 3.5, vp_rect.position.y + 3.0, 14.5, 14.5), false)
+	if fnt != null:
+		var fsz := 12 if fix_val >= 2 else 11
+		draw_string(fnt, Vector2(vp_rect.position.x + 18.5, vp_rect.position.y + 14.6), vp_str, HORIZONTAL_ALIGNMENT_CENTER, vp_rect.size.x - 20.5, fsz, Color("#FEF08A") if is_finisher else Color("#FDE047"))
 
 func _compute_side_pod_x(w: float, pod_w: float) -> float:
 	var right_x := w + 10.0
@@ -2187,7 +2452,8 @@ func _draw_side_reason_pod(w: float) -> void:
 func _draw_side_quote_pod(w: float) -> void:
 	if _quote_paragraph == null:
 		return
-	var qw := _quote_box_size.x
+
+	var qw := maxf(198.0, _quote_box_size.x)
 	var qh := _quote_box_size.y
 	var px := _compute_side_pod_x(w, qw)
 	var qrect := Rect2(px, 42.0, qw, qh)
@@ -2195,9 +2461,47 @@ func _draw_side_quote_pod(w: float) -> void:
 	_draw_rrect_filled(qrect, 8.0, Color("#161A22", 0.96))
 	_draw_rrect_stroke(qrect, 8.0, Color("#4E5D73"), 1.2)
 	draw_rect(Rect2(qrect.position.x, qrect.position.y + 6.0, 3.0, qrect.size.y - 12.0), _get_accent_color())
-	_quote_paragraph.draw(get_canvas_item(), qrect.position + Vector2(10.0, 8.0), Color("#E6ECF4"))
+	_quote_paragraph.draw(get_canvas_item(), Vector2(qrect.position.x + 10.0, qrect.position.y + 8.0), Color("#E6ECF4"))
 
-# ==================== 几何与颜色辅助工具 ====================
+
+func _draw_tag_hover_tooltip() -> void:
+	if _hovered_tag_key == "" or _face_down or _db() == null or _tag_tip_overlay == null:
+		return
+	var tk := _hovered_tag_key
+	var tname := _db().tag_label(tk)
+	var thint := _db().tag_role_hint(tk)
+	var tcol := GameDBType.tag_color(tk)
+
+	var bw := 214.0
+	var tp := TextParagraph.new()
+	tp.width = bw - 22.0
+	tp.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	tp.add_string(thint, _db().font_sans, 11)
+	var bh := 34.0 + tp.get_size().y + 10.0
+
+	var bx := 6.0 if _pointer_uv.x < 0.35 else (size.x - bw)
+	var by := -bh - 6.0
+	if is_inside_tree():
+		var gy := global_position.y + by * maxf(1.0, scale.y)
+		if gy < 12.0:
+			by = 40.0
+	var r := Rect2(bx, by, bw, bh)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#12161F", 0.98)
+	sb.border_color = tcol.lightened(0.15)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.shadow_color = Color(0, 0, 0, 0.42)
+	sb.shadow_size = 10
+	sb.anti_aliasing = true
+	_tag_tip_overlay.draw_style_box(sb, r)
+
+	var tic := _db().get_tag_icon(tk)
+	if tic != null:
+		_tag_tip_overlay.draw_texture_rect(tic, Rect2(r.position.x + 10.0, r.position.y + 7.0, 20.0, 20.0), false)
+	_tag_tip_overlay.draw_string(_db().font_bold, Vector2(r.position.x + 35.0, r.position.y + 22.0), "%s标志" % tname, HORIZONTAL_ALIGNMENT_LEFT, bw - 44.0, 13, tcol.lightened(0.32))
+	tp.draw(_tag_tip_overlay.get_canvas_item(), Vector2(r.position.x + 11.0, r.position.y + 32.0), Color("#F1F5F9"))
+
 
 func _pick_art_tag(tags: Array) -> String:
 	for t in tags:
@@ -2220,6 +2524,8 @@ func _get_accent_color() -> Color:
 	return GameDBType.COL_SLATE_MID
 
 func _get_outer_border_color() -> Color:
+	if _highlighted_tag_key != "" and has_tag(_highlighted_tag_key):
+		return GameDBType.tag_color(_highlighted_tag_key).lightened(0.15)
 	if _selected:
 		return Color("#D97706")
 	if _hovered or _elevated:

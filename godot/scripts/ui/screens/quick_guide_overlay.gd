@@ -1,160 +1,275 @@
 class_name QuickGuideOverlay
 extends Control
 
-## 《白屋 · 逃离圣心医院》v2.1 一页式病房生存守则（支持随时开启三步聚光灯引导 · 零括号冗余）
+## 《白屋 · 逃离圣心医院》v2.1.1 规则说明（平实日常语言 · 自动识别牌局上下文 · 微缩图解 · 丝滑开关动效）
 
 signal closed()
 signal open_tutorial_requested()
 
+var can_show_spotlight: bool = false
 var _close_rect: Rect2 = Rect2()
 var _tut_rect: Rect2 = Rect2()
+var _card_rects: Array[Rect2] = []
 var _hover_id: String = ""
+var _hover_card_idx: int = -1
+var _closing: bool = false
+var _panel_tween: Tween = null
+
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pivot_offset = Vector2(960.0, 540.0)
 	z_index = 235
 	visible = false
 
-func open_guide() -> void:
+
+func _detect_tabletop_active(explicit_flag: bool) -> bool:
+	var p := get_parent()
+	if p != null and ("deck_box_view" in p):
+		var dbv: Control = p.get("deck_box_view")
+		if dbv != null and dbv.visible:
+			return false
+		var sv: Control = p.get("setup_view") if ("setup_view" in p) else null
+		if sv != null and sv.visible:
+			return false
+		var ev: Control = p.get("endgame_view") if ("endgame_view" in p) else null
+		if ev != null and ev.visible:
+			return false
+		return true
+	return explicit_flag
+
+
+func open_guide(in_tabletop: bool = false) -> void:
+	_closing = false
+	can_show_spotlight = _detect_tabletop_active(in_tabletop)
 	visible = true
+	pivot_offset = (size if size.x > 400.0 else Vector2(1920.0, 1080.0)) * 0.5
+	if _panel_tween != null and _panel_tween.is_valid():
+		_panel_tween.kill()
+	if DisplayServer.get_name() == "headless":
+		scale = Vector2.ONE
+		modulate = Color.WHITE
+	else:
+		scale = Vector2(0.95, 0.95)
+		modulate = Color(1, 1, 1, 0.0)
+		_panel_tween = create_tween()
+		_panel_tween.tween_property(self, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_panel_tween.parallel().tween_property(self, "modulate:a", 1.0, 0.16)
 	queue_redraw()
 
+
+func close_guide(emit_closed_sig: bool = true) -> void:
+	if not visible or _closing:
+		return
+	_closing = true
+	if _panel_tween != null and _panel_tween.is_valid():
+		_panel_tween.kill()
+	if DisplayServer.get_name() == "headless":
+		visible = false
+		_closing = false
+		if emit_closed_sig:
+			closed.emit()
+		return
+	_panel_tween = create_tween()
+	_panel_tween.tween_property(self, "scale", Vector2(0.96, 0.96), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_panel_tween.parallel().tween_property(self, "modulate:a", 0.0, 0.13)
+	_panel_tween.tween_callback(func():
+		visible = false
+		_closing = false
+		scale = Vector2.ONE
+		modulate = Color.WHITE
+		if emit_closed_sig:
+			closed.emit()
+	)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or _closing:
+		return
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		Sfx.play_button()
+		close_guide(true)
+
+
 func _gui_input(event: InputEvent) -> void:
+	if _closing:
+		return
 	if event is InputEventMouseMotion:
+		var mpos: Vector2 = event.position
 		var h := ""
-		if _close_rect.has_point(event.position):
+		if _close_rect.has_point(mpos):
 			h = "close"
-		elif _tut_rect.has_point(event.position):
+		elif can_show_spotlight and _tut_rect.has_point(mpos):
 			h = "tut"
-		if h != _hover_id:
+		var hc := -1
+		for i in range(_card_rects.size()):
+			if _card_rects[i].has_point(mpos):
+				hc = i
+				break
+		if h != _hover_id or hc != _hover_card_idx:
 			_hover_id = h
+			_hover_card_idx = hc
 			queue_redraw()
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		var box := Rect2(200, 96, 1520, 888)
-		if _tut_rect.has_point(event.position):
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			Sfx.play_button()
+			close_guide(true)
+			return
+		if event.button_index != MOUSE_BUTTON_LEFT:
+			return
+		var box := Rect2(180.0, 68.0, 1560.0, 944.0)
+		if can_show_spotlight and _tut_rect.has_point(event.position):
 			Sfx.play_button()
 			visible = false
+			_closing = false
+			scale = Vector2.ONE
+			modulate = Color.WHITE
 			open_tutorial_requested.emit()
 			return
 		if _close_rect.has_point(event.position) or not box.has_point(event.position):
 			Sfx.play_button()
-			visible = false
-			closed.emit()
+			close_guide(true)
+
+
+func _draw_wrapped_text(txt: String, pos: Vector2, max_w: float, fsz: int, col: Color) -> void:
+	var tp := TextParagraph.new()
+	tp.width = max_w
+	tp.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	tp.add_string(txt, GameDB.font_sans, fsz)
+	tp.draw(get_canvas_item(), pos, col)
+
 
 func _draw() -> void:
-	var w := size.x
-	var h := size.y
-	draw_rect(Rect2(0, 0, w, h), Color(0.03, 0.05, 0.09, 0.74), true)
+	var w := size.x if size.x > 400.0 else 1920.0
+	var h := size.y if size.y > 300.0 else 1080.0
+	_tut_rect = Rect2()
+	_card_rects.clear()
+	draw_rect(Rect2(0, 0, w, h), Color(0.03, 0.05, 0.09, 0.78), true)
 
-	var box := Rect2(200, 96, 1520, 888)
-	GameDB.draw_panel_pod(self, box, GameDB.COL_PORCELAIN, Color("#60A5FA"), 16, 24, 0.45, 2)
+	var box := Rect2(180.0, 68.0, 1560.0, 944.0)
+	GameDB.draw_panel_pod(self, box, GameDB.COL_PORCELAIN, Color("#60A5FA"), 18, 26, 0.46, 2)
 
-	var head := Rect2(box.position.x, box.position.y, box.size.x, 68)
-	GameDB.draw_panel_pod(self, head, GameDB.COL_SLATE_DARK, Color("#2E3748"), 14, 0, 0.0, 1)
-	draw_line(Vector2(box.position.x + 12, head.end.y), Vector2(box.end.x - 12, head.end.y), Color("#3B82B6"), 2.0)
+	var head := Rect2(box.position.x, box.position.y, box.size.x, 68.0)
+	var h_sb := StyleBoxFlat.new()
+	h_sb.bg_color = GameDB.COL_SLATE_DARK
+	h_sb.corner_radius_top_left = 18
+	h_sb.corner_radius_top_right = 18
+	h_sb.border_width_bottom = 2
+	h_sb.border_color = Color("#3B82B6")
+	h_sb.anti_aliasing = true
+	draw_style_box(h_sb, head)
 
 	var tree_ic := GameDB.get_icon("res_expValue")
 	if tree_ic != null:
-		draw_texture_rect(tree_ic, Rect2(box.position.x + 28, box.position.y + 18, 38, 30), false)
-	draw_string(GameDB.font_bold, Vector2(box.position.x + 78, box.position.y + 43), "圣心医院 · 病房生存守则", HORIZONTAL_ALIGNMENT_LEFT, 720, 22, Color("#F8FAFC"))
+		draw_texture_rect(tree_ic, Rect2(box.position.x + 28.0, box.position.y + 19.0, 36.0, 30.0), false)
+	draw_string(GameDB.font_bold, Vector2(box.position.x + 76.0, box.position.y + 44.0), "规则说明", HORIZONTAL_ALIGNMENT_LEFT, 360.0, 22, Color("#F8FAFC"))
 
-	_tut_rect = Rect2(box.end.x - 296, box.position.y + 14, 162, 40)
-	GameDB.draw_pill(self, _tut_rect, Color("#D97706") if _hover_id == "tut" else Color("#B45309"), Color("#FDE68A"), 1, 8)
-	draw_string(GameDB.font_bold, Vector2(_tut_rect.position.x, _tut_rect.position.y + 26), "开启聚光灯引导", HORIZONTAL_ALIGNMENT_CENTER, 162, 14, Color("#FFFFFF"))
+	if can_show_spotlight:
+		_tut_rect = Rect2(box.end.x - 252.0, box.position.y + 14.0, 124.0, 40.0)
+		GameDB.draw_pill(self, _tut_rect, Color("#D97706") if _hover_id == "tut" else Color("#B45309"), Color("#FDE68A"), 1, 9)
+		draw_string(GameDB.font_bold, Vector2(_tut_rect.position.x, _tut_rect.position.y + 26.0), "界面引导", HORIZONTAL_ALIGNMENT_CENTER, 124.0, 14, Color("#FFFFFF"))
 
-	_close_rect = Rect2(box.end.x - 122, box.position.y + 14, 96, 40)
-	GameDB.draw_pill(self, _close_rect, Color("#BE344B") if _hover_id == "close" else Color("#242C3B"), Color("#93C5FD"), 1, 8)
-	draw_string(GameDB.font_bold, Vector2(_close_rect.position.x, _close_rect.position.y + 26), "合上守则", HORIZONTAL_ALIGNMENT_CENTER, 96, 14, Color("#FFFFFF"))
+	_close_rect = Rect2(box.end.x - 114.0, box.position.y + 14.0, 88.0, 40.0)
+	GameDB.draw_pill(self, _close_rect, Color("#BE344B") if _hover_id == "close" else Color("#242C3B"), Color("#93C5FD"), 1, 9)
+	draw_string(GameDB.font_bold, Vector2(_close_rect.position.x, _close_rect.position.y + 26.0), "关闭", HORIZONTAL_ALIGNMENT_CENTER, 88.0, 14, Color("#FFFFFF"))
+
+	# 顶部圣心医院氛围窄幅横插画条
+	var banner := Rect2(box.position.x + 28.0, box.position.y + 82.0, box.size.x - 56.0, 62.0)
+	GameDB.draw_pill(self, banner, Color("#151C28"), Color("#3B4A62"), 1, 12)
+	var title_art := GameDB.get_title_art()
+	if title_art != null:
+		var tw_a := float(title_art.get_width())
+		var th_a := float(title_art.get_height())
+		var sh_a := minf(th_a, tw_a * (banner.size.y / banner.size.x))
+		draw_texture_rect_region(title_art, Rect2(banner.position + Vector2(2, 2), banner.size - Vector2(4, 4)), Rect2(0, (th_a - sh_a) * 0.42, tw_a, sh_a), Color(0.85, 0.90, 0.98, 0.34))
+	draw_string(GameDB.font_bold, Vector2(banner.position.x + 24.0, banner.position.y + 38.0), "推满路线、权限、混乱三条进度逃出医院，再凭实验价值、地图、里程碑、奖项与卡牌结算总分。", HORIZONTAL_ALIGNMENT_LEFT, banner.size.x - 48.0, 16, Color("#F1F5F9"))
 
 	var cards := [
 		{
 			"num": "01",
-			"title": "逃离条件：集满三项进度冲破封锁",
+			"title": "胜利条件",
 			"icons": ["route", "authority", "chaos", "karma"],
-			"body": "单人模式下，你必须在第 10 天入夜前将【路线 12 格】【权限 7 格】【混乱 9 格】全部推满，逃出后按【因果力】评定 S / A / B / C 结局评级。双人模式下，任一晚三项进度全部推满即告终局，因果力更高者获胜。"
+			"body": "单人模式需要在第 10 天结束前把路线 12 格、权限 7 格、混乱 9 格全部推满，逃出后按总分评定 S、A、B、C 等级。人机对战与联机对战只要三条进度全部推满就进入结算，总分更高的一方获胜。"
 		},
 		{
 			"num": "02",
-			"title": "白昼行动：探路、交谈与批量平复思绪",
+			"title": "日间行动与整理手牌",
 			"icons": ["stamina", "card", "opp", "clue"],
-			"body": "白天每轮可执行 2 次行动。点击地图上纯白发光的前线房间即可探路，接触院内话事人可自由选择花 1 机会、花 8 体力或熟络后花 3 信任交谈。点击右侧【平复思绪】可一次勾选任意张手牌批量换取体力。"
+			"body": "白天每轮最多做 2 次行动。若只做 1 次行动就会直接结束今天。手牌较多时可点手牌顶部的【牌标 / 费用 / 因果力】排序，或按 Tab 键一键【展开平铺】查看全部手牌。"
 		},
 		{
 			"num": "03",
-			"title": "金色八边形抵扣与个人绿蓝红牌叠",
+			"title": "打牌抵扣与三色牌",
 			"icons": ["psy", "trust", "hazard", "seat"],
-			"body": "出牌默认消耗琥珀色【体力】：右上角带金色八边形外框的【异能】标志可用 1 异能抵 2 体力，【信任】标志可用 1 信任抵 3 体力。打出的突发事件红牌计入你自己的个人红卡与终局算分，不会进入公共遗忘堆。"
+			"body": "买牌每张 3 体力，打牌默认花体力。带异能标志的牌可用 1 异能抵 2 体力，带信任标志的牌可用 1 信任度抵 3 体力。绿牌打出生效，蓝牌留在场上每天可发动，红牌结算后单独计分，不进弃牌堆。"
 		},
 		{
 			"num": "04",
-			"title": "22:00 熄灯入夜：理智底线与夜间恢复",
+			"title": "夜间恢复与理智",
 			"icons": ["expValue", "sanity", "bond", "itemToken"],
-			"body": "全员回床后进入夜晚：白天未用完的【机会】等额恢复【理智】，若理智跌至 0 将陷入心神失常，白天只能执行基础日常行动。随后按【实验价值 + 体质】恢复体力并发放各项夜间属性产出。"
+			"body": "全员结束行动后进入夜晚。没用完的机会按 1 比 1 恢复理智，若理智降到 0 会进入疯狂状态，白天只能做标准行动。随后按实验价值加体质恢复体力，并按各项属性获得对应资源。"
 		}
 	]
 
 	var gx := box.position.x + 28.0
-	var gy := box.position.y + 90.0
+	var gy := banner.end.y + 16.0
 	var cw := (box.size.x - 56.0 - 20.0) * 0.5
-	var ch := 232.0
+	var ch := 218.0
 
 	for i in range(cards.size()):
 		var c: Dictionary = cards[i]
 		var rx := gx + float(i % 2) * (cw + 20.0)
-		var ry := gy + float(i / 2) * (ch + 18.0)
+		var is_hov_c := (_hover_card_idx == i)
+		var ry := gy + float(i / 2) * (ch + 16.0) - (3.0 if is_hov_c else 0.0)
 		var cr := Rect2(rx, ry, cw, ch)
-		GameDB.draw_panel_pod(self, cr, Color("#FFFFFF"), Color("#CBD5E1"), 12, 8, 0.10, 1)
+		_card_rects.append(Rect2(rx, gy + float(i / 2) * (ch + 16.0), cw, ch))
+		GameDB.draw_panel_pod(self, cr, Color("#FFFFFF"), Color("#3B82B6") if is_hov_c else Color("#CBD5E1"), 12, 12 if is_hov_c else 6, 0.14, 2 if is_hov_c else 1)
 
-		var badge_r := Rect2(rx + 18, ry + 16, 42, 32)
+		var badge_r := Rect2(rx + 18.0, ry + 15.0, 42.0, 30.0)
 		GameDB.draw_pill(self, badge_r, Color("#286684"), Color.TRANSPARENT, 0, 8)
-		draw_string(GameDB.font_num, Vector2(badge_r.position.x, badge_r.position.y + 23), String(c["num"]), HORIZONTAL_ALIGNMENT_CENTER, 42, 16, Color("#FFFFFF"))
-		draw_string(GameDB.font_bold, Vector2(rx + 70, ry + 39), String(c["title"]), HORIZONTAL_ALIGNMENT_LEFT, cw - 220, 17, GameDB.COL_INK)
+		draw_string(GameDB.font_num, Vector2(badge_r.position.x, badge_r.position.y + 21.5), String(c["num"]), HORIZONTAL_ALIGNMENT_CENTER, 42.0, 15, Color("#FFFFFF"))
+		draw_string(GameDB.font_bold, Vector2(rx + 70.0, ry + 37.0), String(c["title"]), HORIZONTAL_ALIGNMENT_LEFT, cw - 220.0, 18, GameDB.COL_INK)
 
-		var ix := cr.end.x - 24.0
+		var ix := cr.end.x - 20.0
 		var ic_list: Array = c["icons"]
 		for k in range(ic_list.size() - 1, -1, -1):
-			ix -= 28.0
+			ix -= 26.0
 			var tex := GameDB.get_res_icon(String(ic_list[k]))
 			if tex != null:
-				draw_texture_rect(tex, Rect2(ix, ry + 18, 26, 26), false)
+				draw_texture_rect(tex, Rect2(ix, ry + 17.0, 24.0, 24.0), false)
 			ix -= 6.0
 
-		draw_line(Vector2(rx + 18, ry + 60), Vector2(cr.end.x - 18, ry + 60), Color("#E2E8F0"), 1.0)
-		var tp := TextParagraph.new()
-		tp.width = cw - 36.0
-		tp.add_string(String(c["body"]), GameDB.font_sans, 14)
-		tp.draw(get_canvas_item(), Vector2(rx + 18, ry + 74), GameDB.COL_TEXT)
+		draw_line(Vector2(rx + 18.0, ry + 56.0), Vector2(cr.end.x - 18.0, ry + 56.0), Color("#E2E8F0"), 1.0)
+		_draw_wrapped_text(String(c["body"]), Vector2(rx + 18.0, ry + 68.0), cw - 36.0, 15, GameDB.COL_TEXT)
 
-	var leg_y := gy + ch * 2.0 + 38.0
-	var leg_r := Rect2(gx, leg_y, box.size.x - 56.0, 246.0)
-	GameDB.draw_panel_pod(self, leg_r, Color("#EDF1F6"), Color("#C4CDD8"), 12, 0, 0.0, 1)
-	draw_string(GameDB.font_bold, Vector2(leg_r.position.x + 22, leg_r.position.y + 32), "牌面视觉符号图例", HORIZONTAL_ALIGNMENT_LEFT, 680, 17, GameDB.COL_INK)
+	# 底部牌面符号微缩图解舱（图解内部严格只画图标与纯数字，说明文字置于下方）
+	var leg_y := gy + ch * 2.0 + 34.0
+	var leg_r := Rect2(gx, leg_y, box.size.x - 56.0, 274.0)
+	GameDB.draw_panel_pod(self, leg_r, Color("#EDF1F6"), Color("#C4CDD8"), 14, 0, 0.0, 1)
+	draw_string(GameDB.font_bold, Vector2(leg_r.position.x + 22.0, leg_r.position.y + 32.0), "牌面图标速查", HORIZONTAL_ALIGNMENT_LEFT, 480.0, 17, GameDB.COL_INK)
 
 	var shapes := [
 		{
-			"kind": "plate",
-			"icon": "plate_stamina_gold",
-			"title": "切角八边形 ＝ 费用与可抵扣标",
-			"desc": "左上角金色或翠绿八边形为实际体力消耗，右上角同款金色八边形包裹的标志代表可用对应资源抵扣费用。"
+			"kind": "cost_offset",
+			"title": "费用与抵扣",
+			"desc": "左上八边形数字是打牌体力费用。带金色八边形外框的异能或信任标志，代表可用异能或信任度抵扣费用。"
 		},
 		{
-			"kind": "attr",
-			"icon": "res_psy",
-			"title": "深色方盒 ＝ 每晚恢复产出",
-			"desc": "深色金属盒包裹的图标代表永久提升该项属性，此后每晚熄灯都会自动获得对应资源。"
+			"kind": "attr_prod",
+			"title": "每晚产出",
+			"desc": "深色刻度框里的加号数字代表永久提升对应属性，此后每天夜晚都会自动产出这项资源。"
 		},
 		{
-			"kind": "stock",
-			"icon": "res_clue",
-			"title": "浅底胶囊 ＝ 当场立即获得",
-			"desc": "浅色胶囊包裹的图标代表打出后当场拿到手中、随时可支用的随身筹码。"
+			"kind": "immediate_stock",
+			"title": "立即获得",
+			"desc": "浅色圆角框里的图标与数字代表打出当场立即拿到的现成资源，不会增加每晚产出。"
 		},
 		{
-			"kind": "tag",
-			"icon": "tag_truth",
-			"title": "翡翠绿勾条 ＝ 条件已满足",
-			"desc": "牌面前置条件达成时显示沉稳绿勾，未达成时才显示红色感叹号提示。"
+			"kind": "vp_and_req",
+			"title": "打出条件与算分",
+			"desc": "条件条满足时亮绿勾，未满足时亮红叹号。右下鎏金铭牌（如 1/18 羁绊）代表终局高分算分牌。"
 		}
 	]
 
@@ -162,24 +277,54 @@ func _draw() -> void:
 	for j in range(shapes.size()):
 		var sh: Dictionary = shapes[j]
 		var sx := leg_r.position.x + 22.0 + float(j) * (sw + 12.0)
-		var sy := leg_r.position.y + 52.0
-		var sr := Rect2(sx, sy, sw, 174.0)
-		GameDB.draw_panel_pod(self, sr, Color("#FFFFFF"), Color("#CBD5E1"), 10, 0, 0.0, 1)
+		var sy := leg_r.position.y + 48.0
+		var sr := Rect2(sx, sy, sw, 206.0)
+		GameDB.draw_panel_pod(self, sr, Color("#FFFFFF"), Color("#CBD5E1"), 12, 0, 0.0, 1)
+		_draw_mini_diagram(String(sh["kind"]), Rect2(sx + 16.0, sy + 14.0, sw - 32.0, 52.0))
+		draw_string(GameDB.font_bold, Vector2(sx + 16.0, sy + 88.0), String(sh["title"]), HORIZONTAL_ALIGNMENT_LEFT, sw - 32.0, 16, GameDB.COL_INK)
+		_draw_wrapped_text(String(sh["desc"]), Vector2(sx + 16.0, sy + 104.0), sw - 32.0, 13, GameDB.COL_TEXT)
 
-		var ktype := String(sh["kind"])
-		var ic_tex := GameDB.get_icon(String(sh["icon"]))
-		if ktype == "attr":
-			var abox := Rect2(sx + 16, sy + 16, 68, 38)
-			GameDB.draw_pill(self, abox, Color("#1A2230"), Color("#60A5FA"), 1, 6)
-			if ic_tex != null:
-				draw_texture_rect(ic_tex, Rect2(sx + 24, sy + 23, 24, 24), false)
-			draw_string(GameDB.font_num, Vector2(sx + 52, sy + 41), "+1", HORIZONTAL_ALIGNMENT_LEFT, 28, 15, Color("#F8FAFC"))
-		else:
-			if ic_tex != null:
-				draw_texture_rect(ic_tex, Rect2(sx + 16, sy + 16, 40, 40), false)
 
-		draw_string(GameDB.font_bold, Vector2(sx + 16, sy + 82), String(sh["title"]), HORIZONTAL_ALIGNMENT_LEFT, sw - 32, 14, GameDB.COL_INK)
-		var stp := TextParagraph.new()
-		stp.width = sw - 32.0
-		stp.add_string(String(sh["desc"]), GameDB.font_sans, 13)
-		stp.draw(get_canvas_item(), Vector2(sx + 16, sy + 96), GameDB.COL_TEXT)
+func _draw_mini_diagram(kind: String, r: Rect2) -> void:
+	GameDB.draw_pill(self, r, Color("#F8FAFC"), Color("#E2E8F0"), 1, 8)
+	var cy := r.get_center().y
+	match kind:
+		"cost_offset":
+			var gp := GameDB.get_icon("plate_stamina_gold")
+			if gp != null:
+				draw_texture_rect(gp, Rect2(r.position.x + 14.0, cy - 17.0, 34.0, 34.0), false)
+			draw_string(GameDB.font_num, Vector2(r.position.x + 14.0, cy + 6.0), "8", HORIZONTAL_ALIGNMENT_CENTER, 34.0, 16, GameDB.COL_INK)
+			var p_oct := Rect2(r.position.x + 68.0, cy - 15.0, 30.0, 30.0)
+			GameDB.draw_octagon_badge(self, p_oct, Color("#291F0E"), Color("#FBBF24"), 1.8)
+			var pic := GameDB.get_tag_icon("psy")
+			if pic != null:
+				draw_texture_rect(pic, Rect2(p_oct.position + Vector2(3, 3), Vector2(24, 24)), false)
+			var t_oct := Rect2(r.position.x + 108.0, cy - 15.0, 30.0, 30.0)
+			GameDB.draw_octagon_badge(self, t_oct, Color("#291F0E"), Color("#FBBF24"), 1.8)
+			var tic := GameDB.get_tag_icon("trust")
+			if tic != null:
+				draw_texture_rect(tic, Rect2(t_oct.position + Vector2(3, 3), Vector2(24, 24)), false)
+		"attr_prod":
+			var abox := Rect2(r.position.x + 16.0, cy - 17.0, 74.0, 34.0)
+			GameDB.draw_pill(self, abox, Color("#1A2230"), Color("#60A5FA"), 1, 7)
+			var ic1 := GameDB.get_res_icon("psy")
+			if ic1 != null:
+				draw_texture_rect(ic1, Rect2(abox.position.x + 8.0, cy - 12.0, 24.0, 24.0), false)
+			draw_string(GameDB.font_num, Vector2(abox.position.x + 36.0, cy + 6.0), "+1", HORIZONTAL_ALIGNMENT_LEFT, 32.0, 16, Color("#BAE6FD"))
+		"immediate_stock":
+			var sbox := Rect2(r.position.x + 16.0, cy - 17.0, 74.0, 34.0)
+			GameDB.draw_pill(self, sbox, Color("#ECFDF5"), Color("#10B981"), 1, 17)
+			var ic2 := GameDB.get_res_icon("clue")
+			if ic2 != null:
+				draw_texture_rect(ic2, Rect2(sbox.position.x + 8.0, cy - 12.0, 24.0, 24.0), false)
+			draw_string(GameDB.font_num, Vector2(sbox.position.x + 36.0, cy + 6.0), "+2", HORIZONTAL_ALIGNMENT_LEFT, 32.0, 16, Color("#065F46"))
+		"vp_and_req":
+			var chk := Rect2(r.position.x + 14.0, cy - 14.0, 28.0, 28.0)
+			GameDB.draw_pill(self, chk, Color("#1F7358"), Color("#6EE7B7"), 1, 7)
+			draw_polyline(PackedVector2Array([chk.position + Vector2(7, 14), chk.position + Vector2(12, 19), chk.position + Vector2(21, 9)]), Color("#FFFFFF"), 2.2, true)
+			var vpp := Rect2(r.position.x + 56.0, cy - 14.0, 76.0, 28.0)
+			GameDB.draw_pill(self, vpp, Color("#3B1D06"), Color("#FBBF24"), 2, 14)
+			draw_string(GameDB.font_num, Vector2(vpp.position.x + 10.0, cy + 5.5), "1/18", HORIZONTAL_ALIGNMENT_LEFT, 42.0, 13, Color("#FEF08A"))
+			var bic := GameDB.get_res_icon("bond")
+			if bic != null:
+				draw_texture_rect(bic, Rect2(vpp.end.x - 24.0, cy - 10.0, 20.0, 20.0), false)

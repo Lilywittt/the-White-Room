@@ -97,9 +97,9 @@ func _verify_card_conservation(engine: WhiteRoomEngine, expected_total: int, tag
 
 
 func _test_database_and_chapters() -> void:
-	print("-> [1/6] 校验 148 张模块化卡池、角色、天赋与面板加载...")
+	print("-> [1/6] 校验 176 张模块化卡池、角色、天赋与面板加载...")
 	var engine := WhiteRoomEngine.new()
-	_assert_eq(engine._cards_list.size(), 148, "总卡牌数应为 148")
+	_assert_eq(engine._cards_list.size(), 176, "总卡牌数应为 176")
 	_assert_eq(engine._roles_list.size(), 8, "总角色数应为 8")
 	_assert_eq(engine._talents_list.size(), 14, "总天赋数应为 14")
 	_assert_eq(engine._map_nodes_by_id.size(), 16, "地图节点总数应为 16")
@@ -108,15 +108,15 @@ func _test_database_and_chapters() -> void:
 
 	engine.start_new_match("solo", [], false, 42)
 	var base_total: int = (engine.get_player("p1")["draftedCards"] as Array).size() + (engine.state["drawPile"] as Array).size()
-	_assert_eq(base_total, 60, "仅基础包卡池应为 60 张")
+	_assert_eq(base_total, 88, "仅基础包卡池应为 88 张")
 
 	engine.start_new_match("solo", ["s1_standard"], false, 42)
 	var s1_total: int = (engine.get_player("p1")["draftedCards"] as Array).size() + (engine.state["drawPile"] as Array).size()
-	_assert_eq(s1_total, 108, "第一卷六幕标准卡池应为 108 张")
+	_assert_eq(s1_total, 136, "第一卷六幕标准卡池应为 136 张")
 
 	engine.start_new_match("solo", ["all"], false, 42)
 	var full_total: int = (engine.get_player("p1")["draftedCards"] as Array).size() + (engine.state["drawPile"] as Array).size()
-	_assert_eq(full_total, 148, "全扩展卡池应为 148 张")
+	_assert_eq(full_total, 176, "全扩展卡池应为 176 张")
 
 
 func _test_dual_role_and_preview_parity() -> void:
@@ -128,16 +128,17 @@ func _test_dual_role_and_preview_parity() -> void:
 	var p1: Dictionary = engine.get_player("p1")
 	_assert_eq((p1["draftedRoles"] as Array).size(), 5, "单人双角色模式应发 5 名候选角色")
 
-	p1["draftedRoles"] = ["R01", "R02", "R03", "R04", "R08"]
+	p1["draftedRoles"] = ["R01", "R02", "R03", "R04", "R05"]
 	p1["draftedTalents"] = ["T01", "T02", "T03", "T05"]
 
 	var fail_single: Dictionary = engine.confirm_setup_loadout("p1", ["R01"], ["T01", "T02"], [])
 	_assert_eq(bool(fail_single["ok"]), false, "双角色模式只选 1 名角色应被拒绝")
 
-	# R03(理智55) + R02(理智80) = 135 / 2 = 67.5 -> 四舍五入为 68
-	var prev_odd: Dictionary = engine.preview_setup_loadout("p1", ["R03", "R02"], ["T02", "T03"], [])
-	_assert_eq(int(prev_odd["sanity"]), 68, "双角色奇数和理智平均应四舍五入为 68")
+	# R01(理智55) + R02(理智64) = 119 / 2 = 59.5 -> 四舍五入为 60
+	var prev_odd: Dictionary = engine.preview_setup_loadout("p1", ["R01", "R02"], ["T02", "T03"], [])
+	_assert_eq(int(prev_odd["sanity"]), 60, "双角色奇数和理智平均应四舍五入为 60")
 
+	p1["draftedRoles"] = ["R01", "R02", "R03", "R04", "R08"]
 	# R04(体质-1) + R08(体质+1) 正反顺序代数和均应为 0
 	var prev_ab: Dictionary = engine.preview_setup_loadout("p1", ["R04", "R08"], ["T02", "T03"], [])
 	var prev_ba: Dictionary = engine.preview_setup_loadout("p1", ["R08", "R04"], ["T02", "T03"], [])

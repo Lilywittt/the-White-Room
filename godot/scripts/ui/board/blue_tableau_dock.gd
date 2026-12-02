@@ -1,8 +1,8 @@
 class_name BlueTableauDock
 extends Control
 
-## 中央牌桌在场常驻蓝牌停驻台（v2.1 零挤压重叠 + 优先置顶可发动牌 + 分页滚轮 + 全展开抽屉）
-## 专为卡牌构筑后期 8~20 张常驻蓝牌设计，每张紧凑蓝牌恒定保持 152×92 黄金清晰尺寸，绝不重叠遮挡或缩成邮票
+## 中央牌桌在场蓝牌停驻台（v2.1.1 零挤压重叠 + 优先置顶可发动牌 + 分页滚轮 + 全展开抽屉）
+## 专为卡牌构筑后期 8~20 张蓝牌设计，每张紧凑蓝牌恒定保持 152×92 黄金清晰尺寸，绝不重叠遮挡或缩成邮票
 
 signal blue_card_action_clicked(card_id: String, global_pos: Vector2)
 signal item_tokens_redeem_clicked(card_id: String, global_pos: Vector2)
@@ -16,6 +16,7 @@ var in_play_blue_cards: Array = []
 var _sorted_entries: Array = []
 var _page_index: int = 0
 var _expanded_drawer_open: bool = false
+var _highlighted_tag_key: String = ""
 
 var _card_nodes: Array[PhysicalCard] = []
 var _drawer_panel: PanelContainer = null
@@ -173,6 +174,7 @@ func _spawn_compact_card(e: Dictionary, parent_node: Control) -> PhysicalCard:
 	parent_node.add_child(pcard)
 	pcard.setup_card(cdef, st_info)
 	pcard.set_compact_mode(true)
+	pcard.set_highlighted_tag(_highlighted_tag_key)
 
 	var captured_cid := cid
 	var captured_act := can_act
@@ -276,6 +278,13 @@ func _open_drawer() -> void:
 	_drawer_panel.add_theme_stylebox_override("panel", GameDB.make_box(Color("#F2F4F8", 0.98), Color("#3B5575"), 2, 14, 14, 12))
 	add_child(_drawer_panel)
 	_rebuild_drawer_contents()
+	if is_inside_tree() and DisplayServer.get_name() != "headless":
+		_drawer_panel.pivot_offset = Vector2(_drawer_panel.size.x * 0.5, _drawer_panel.size.y)
+		_drawer_panel.scale = Vector2(0.95, 0.95)
+		_drawer_panel.modulate.a = 0.0
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(_drawer_panel, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_drawer_panel, "modulate:a", 1.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func _close_drawer() -> void:
 	_expanded_drawer_open = false
@@ -283,6 +292,17 @@ func _close_drawer() -> void:
 	if _drawer_panel != null and is_instance_valid(_drawer_panel):
 		_drawer_panel.queue_free()
 	_drawer_panel = null
+
+func set_highlighted_tag(tag_key: String) -> void:
+	if _highlighted_tag_key == tag_key:
+		return
+	_highlighted_tag_key = tag_key
+	for c in _card_nodes:
+		if is_instance_valid(c):
+			c.set_highlighted_tag(tag_key)
+	for dc in _drawer_cards:
+		if is_instance_valid(dc):
+			dc.set_highlighted_tag(tag_key)
 
 func _rebuild_drawer_contents() -> void:
 	if _drawer_panel == null or not is_instance_valid(_drawer_panel):
@@ -298,7 +318,7 @@ func _rebuild_drawer_contents() -> void:
 	var top_hb := HBoxContainer.new()
 	vb.add_child(top_hb)
 	var title_lbl := Label.new()
-	title_lbl.text = "常驻器物与长期习惯 · 共 %d 张" % _sorted_entries.size()
+	title_lbl.text = "蓝牌 · %d 张" % _sorted_entries.size()
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_lbl.add_theme_font_override("font", GameDB.font_bold)
 	title_lbl.add_theme_font_size_override("font_size", 14)

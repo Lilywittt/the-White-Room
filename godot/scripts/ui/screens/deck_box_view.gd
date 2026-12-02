@@ -1,51 +1,153 @@
 class_name DeckBoxView
 extends Control
 
-## 《白屋 · 逃离圣心医院》v2.1 圣心走廊电影级主画面与渐进式模式入口
-## 去墨绿纯石墨暗调渐晕、暖银微尘光影、首屏零解释废话 + 右上角一键窗口/全屏切换
+## 《白屋 · 逃离圣心医院》v2.1.1 圣心走廊主画面、牌池配置与联机对战房间面板
+## 1. 去墨绿纯石墨暗调渐晕、暖银微尘光影与弹性过渡动画
+## 2. 模式选择：单人模式 / 人机对战 / 联机对战（内置创建房间与加入房间直连大厅）
 
 signal start_match_requested(mode: String, selected_chapters: Array, dual_role: bool)
+signal open_story_mode_requested()
+signal continue_match_requested()
+signal open_archive_requested()
 signal open_codex_requested()
 signal open_guide_requested()
 signal toggle_fullscreen_requested()
+signal host_online_requested(port: int, selected_chapters: Array, dual_role: bool)
+signal join_online_requested(address: String)
+signal cancel_online_requested()
+signal launch_online_match_requested()
 
 var selected_mode: String = "solo"
 var dual_role_mode: bool = false
+var show_story_mode_entry: bool = false
 var active_preset: String = "s1_standard"
 var enabled_chapters: Dictionary = {}
 
 var _stage: String = "root"
 var _custom_modal_open: bool = false
+var _online_modal_open: bool = false
+var _online_tab: String = "host"
+var _online_state: Dictionary = {
+	"active": false,
+	"is_host": true,
+	"address": "127.0.0.1:27410",
+	"status": "",
+	"peer_connected": false
+}
+
 var _stage_blend: float = 0.0
+var _custom_anim: float = 0.0
+var _online_anim: float = 0.0
+var _copy_flash: float = 0.0
+
+var _port_input: LineEdit = null
+var _join_addr_input: LineEdit = null
 
 var _root_btn_rects: Dictionary = {}
 var _mode_card_rects: Dictionary = {}
 var _win_mode_rect: Rect2 = Rect2()
 var _back_rect: Rect2 = Rect2()
 var _custom_btn_rect: Rect2 = Rect2()
+
 var _modal_box_rect: Rect2 = Rect2()
 var _modal_close_rect: Rect2 = Rect2()
 var _dual_toggle_rect: Rect2 = Rect2()
 var _preset_rects: Dictionary = {}
 var _chap_rects: Dictionary = {}
 
+var _online_box_rect: Rect2 = Rect2()
+var _online_close_rect: Rect2 = Rect2()
+var _online_tab_rects: Dictionary = {}
+var _online_btn_rects: Dictionary = {}
+
 var _hover_id: String = ""
 var _anim_t: float = 0.0
 var _hover_lifts: Dictionary = {}
 var _dust_motes: Array[Dictionary] = []
+
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_apply_preset("s1_standard")
 	_init_dust_motes()
+	_init_online_inputs()
+
+
+func _init_online_inputs() -> void:
+	var sb_norm := StyleBoxFlat.new()
+	sb_norm.bg_color = Color("#0E131C")
+	sb_norm.border_color = Color("#475569")
+	sb_norm.set_border_width_all(2)
+	sb_norm.set_corner_radius_all(10)
+	sb_norm.content_margin_left = 14
+	sb_norm.content_margin_right = 14
+
+	var sb_focus := StyleBoxFlat.new()
+	sb_focus.bg_color = Color("#0E131C")
+	sb_focus.border_color = Color("#60A5FA")
+	sb_focus.set_border_width_all(2)
+	sb_focus.set_corner_radius_all(10)
+	sb_focus.content_margin_left = 14
+	sb_focus.content_margin_right = 14
+
+	_port_input = LineEdit.new()
+	_port_input.visible = false
+	_port_input.text = "27410"
+	_port_input.max_length = 6
+	_port_input.placeholder_text = "27410"
+	_port_input.add_theme_font_override("font", GameDB.font_num)
+	_port_input.add_theme_font_size_override("font_size", 18)
+	_port_input.add_theme_stylebox_override("normal", sb_norm)
+	_port_input.add_theme_stylebox_override("focus", sb_focus)
+	_port_input.add_theme_color_override("font_color", Color("#F8FAFC"))
+	_port_input.text_submitted.connect(func(_t: String): _trigger_host_room())
+	add_child(_port_input)
+
+	_join_addr_input = LineEdit.new()
+	_join_addr_input.visible = false
+	_join_addr_input.placeholder_text = "输入房主地址，如 127.0.0.1:27410"
+	_join_addr_input.add_theme_font_override("font", GameDB.font_sans)
+	_join_addr_input.add_theme_font_size_override("font_size", 17)
+	_join_addr_input.add_theme_stylebox_override("normal", sb_norm)
+	_join_addr_input.add_theme_stylebox_override("focus", sb_focus)
+	_join_addr_input.add_theme_color_override("font_color", Color("#F8FAFC"))
+	_join_addr_input.text_submitted.connect(func(_t: String): _trigger_join_room())
+	add_child(_join_addr_input)
+
 
 func reset_to_root() -> void:
 	_stage = "root"
 	_custom_modal_open = false
+	_online_modal_open = false
 	_stage_blend = 0.0
+	_custom_anim = 0.0
+	_online_anim = 0.0
 	_hover_id = ""
+	_sync_online_input_visibility()
 	queue_redraw()
+
+
+func set_online_lobby_state(state_dict: Dictionary) -> void:
+	for k in state_dict.keys():
+		_online_state[k] = state_dict[k]
+	if bool(_online_state.get("active", false)):
+		_online_tab = "host" if bool(_online_state.get("is_host", true)) else "join"
+	_sync_online_input_visibility()
+	queue_redraw()
+
+
+func _sync_online_input_visibility() -> void:
+	if _port_input == null or _join_addr_input == null:
+		return
+	if not _online_modal_open or not visible:
+		_port_input.visible = false
+		_join_addr_input.visible = false
+		return
+	var is_active := bool(_online_state.get("active", false))
+	_port_input.visible = (_online_tab == "host" and not is_active)
+	_join_addr_input.visible = (_online_tab == "join")
+
 
 func _init_dust_motes() -> void:
 	_dust_motes.clear()
@@ -62,12 +164,17 @@ func _init_dust_motes() -> void:
 			"alpha": rng.randf_range(0.16, 0.52)
 		})
 
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_anim_t += delta
 	var target_b := 1.0 if _stage == "mode_select" else 0.0
 	_stage_blend = lerpf(_stage_blend, target_b, minf(1.0, delta * 10.5))
+	_custom_anim = lerpf(_custom_anim, 1.0 if _custom_modal_open else 0.0, minf(1.0, delta * 14.0))
+	_online_anim = lerpf(_online_anim, 1.0 if _online_modal_open else 0.0, minf(1.0, delta * 14.0))
+	if _copy_flash > 0.0:
+		_copy_flash = maxf(0.0, _copy_flash - delta)
 
 	for m in _dust_motes:
 		var nx := float(m["x"]) + float(m["vx"]) * delta + sin(_anim_t * 0.7 + float(m["phase"])) * 4.0 * delta
@@ -81,11 +188,12 @@ func _process(delta: float) -> void:
 		m["x"] = nx
 		m["y"] = ny
 
-	for k in ["enter", "codex", "guide", "quit", "solo", "vs_ai", "pvp"]:
+	for k in ["continue", "story", "enter", "archive", "codex", "guide", "quit", "solo", "vs_ai", "pvp"]:
 		var want := 1.0 if _hover_id == k else 0.0
 		_hover_lifts[k] = lerpf(float(_hover_lifts.get(k, 0.0)), want, minf(1.0, delta * 14.0))
 
 	queue_redraw()
+
 
 func _apply_preset(preset: String) -> void:
 	active_preset = preset
@@ -102,6 +210,7 @@ func _apply_preset(preset: String) -> void:
 				enabled_chapters[k] = true
 	queue_redraw()
 
+
 func get_selected_chapter_keys() -> Array:
 	var out: Array = []
 	for ch in GameDB.memory_chapters:
@@ -110,11 +219,60 @@ func get_selected_chapter_keys() -> Array:
 			out.append(k)
 	return out
 
+
+func _close_online_modal() -> void:
+	if bool(_online_state.get("active", false)):
+		_online_state["active"] = false
+		_online_state["peer_connected"] = false
+		_online_state["status"] = ""
+		cancel_online_requested.emit()
+	_online_modal_open = false
+	_sync_online_input_visibility()
+	queue_redraw()
+
+
+func _trigger_host_room() -> void:
+	var port_val := int(_port_input.text.strip_edges()) if _port_input != null else 27410
+	if port_val < 1024 or port_val > 65535:
+		port_val = 27410
+		if _port_input != null:
+			_port_input.text = "27410"
+	Sfx.play_stamp()
+	_online_state["active"] = true
+	_online_state["is_host"] = true
+	_online_state["address"] = "127.0.0.1:%d" % port_val
+	if String(_online_state.get("status", "")).is_empty():
+		_online_state["status"] = "房间已开启，等待对手连接..."
+	_sync_online_input_visibility()
+	host_online_requested.emit(port_val, get_selected_chapter_keys(), dual_role_mode)
+	queue_redraw()
+
+
+func _trigger_join_room() -> void:
+	if _join_addr_input == null:
+		return
+	var addr := _join_addr_input.text.strip_edges()
+	if addr.is_empty():
+		addr = "127.0.0.1:27410"
+		_join_addr_input.text = addr
+	Sfx.play_stamp()
+	_online_state["active"] = true
+	_online_state["is_host"] = false
+	_online_state["status"] = "正在连接 %s ..." % addr
+	_sync_online_input_visibility()
+	join_online_requested.emit(addr)
+	queue_redraw()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		if _custom_modal_open:
+		if _online_modal_open:
+			Sfx.play_button()
+			_close_online_modal()
+			get_viewport().set_input_as_handled()
+		elif _custom_modal_open:
 			Sfx.play_button()
 			_custom_modal_open = false
 			get_viewport().set_input_as_handled()
@@ -124,6 +282,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_stage = "root"
 			get_viewport().set_input_as_handled()
 			queue_redraw()
+
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
@@ -137,7 +296,10 @@ func _gui_input(event: InputEvent) -> void:
 
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
-			if _custom_modal_open:
+			if _online_modal_open:
+				Sfx.play_button()
+				_close_online_modal()
+			elif _custom_modal_open:
 				Sfx.play_button()
 				_custom_modal_open = false
 				queue_redraw()
@@ -151,10 +313,14 @@ func _gui_input(event: InputEvent) -> void:
 			return
 		var mpos: Vector2 = event.position
 
-		if not _custom_modal_open and _win_mode_rect.has_point(mpos):
+		if not _custom_modal_open and not _online_modal_open and _win_mode_rect.has_point(mpos):
 			Sfx.play_button()
 			toggle_fullscreen_requested.emit()
 			queue_redraw()
+			return
+
+		if _online_modal_open:
+			_handle_online_modal_click(mpos)
 			return
 
 		if _custom_modal_open:
@@ -186,10 +352,19 @@ func _gui_input(event: InputEvent) -> void:
 			for rk in _root_btn_rects.keys():
 				if _root_btn_rects[rk].has_point(mpos):
 					match String(rk):
+						"continue":
+							Sfx.play_stamp()
+							continue_match_requested.emit()
+						"story":
+							Sfx.play_stamp()
+							open_story_mode_requested.emit()
 						"enter":
 							Sfx.play_stamp()
 							_stage = "mode_select"
 							queue_redraw()
+						"archive":
+							Sfx.play_button()
+							open_archive_requested.emit()
 						"codex":
 							Sfx.play_button()
 							open_codex_requested.emit()
@@ -214,11 +389,89 @@ func _gui_input(event: InputEvent) -> void:
 			for mk in _mode_card_rects.keys():
 				if _mode_card_rects[mk].has_point(mpos):
 					selected_mode = String(mk)
-					Sfx.play_stamp()
-					start_match_requested.emit(selected_mode, get_selected_chapter_keys(), dual_role_mode)
+					if selected_mode == "pvp":
+						Sfx.play_button()
+						_online_modal_open = true
+						_sync_online_input_visibility()
+						queue_redraw()
+					else:
+						Sfx.play_stamp()
+						start_match_requested.emit(selected_mode, get_selected_chapter_keys(), dual_role_mode)
 					return
 
+
+func _handle_online_modal_click(mpos: Vector2) -> void:
+	if _online_close_rect.has_point(mpos) or not _online_box_rect.has_point(mpos):
+		Sfx.play_button()
+		_close_online_modal()
+		return
+
+	for tk in _online_tab_rects.keys():
+		if _online_tab_rects[tk].has_point(mpos):
+			if _online_tab != String(tk):
+				Sfx.play_button()
+				if bool(_online_state.get("active", false)):
+					_online_state["active"] = false
+					_online_state["peer_connected"] = false
+					_online_state["status"] = ""
+					cancel_online_requested.emit()
+				_online_tab = String(tk)
+				_sync_online_input_visibility()
+				if _online_tab == "join" and _join_addr_input != null:
+					_join_addr_input.grab_focus()
+				queue_redraw()
+			return
+
+	for bk in _online_btn_rects.keys():
+		if _online_btn_rects[bk].has_point(mpos):
+			match String(bk):
+				"host_start":
+					_trigger_host_room()
+				"copy_addr":
+					var addr_s := String(_online_state.get("address", "127.0.0.1:27410"))
+					DisplayServer.clipboard_set(addr_s)
+					Sfx.play_button()
+					_copy_flash = 2.0
+					queue_redraw()
+				"launch_match":
+					if bool(_online_state.get("peer_connected", false)):
+						Sfx.play_stamp()
+						_online_modal_open = false
+						_sync_online_input_visibility()
+						launch_online_match_requested.emit()
+					else:
+						Sfx.play_error()
+				"cancel_online":
+					Sfx.play_button()
+					_online_state["active"] = false
+					_online_state["peer_connected"] = false
+					_online_state["status"] = "已取消连接"
+					_sync_online_input_visibility()
+					cancel_online_requested.emit()
+					queue_redraw()
+				"paste_addr":
+					if _join_addr_input != null:
+						Sfx.play_button()
+						_join_addr_input.text = DisplayServer.clipboard_get().strip_edges()
+						_join_addr_input.grab_focus()
+						_join_addr_input.caret_column = _join_addr_input.text.length()
+				"join_connect":
+					_trigger_join_room()
+			return
+
+
 func _hit_test(mpos: Vector2) -> String:
+	if _online_modal_open:
+		if _online_close_rect.has_point(mpos):
+			return "on_close"
+		for tk in _online_tab_rects.keys():
+			if _online_tab_rects[tk].has_point(mpos):
+				return "ontab:" + String(tk)
+		for bk in _online_btn_rects.keys():
+			if _online_btn_rects[bk].has_point(mpos):
+				return "onbtn:" + String(bk)
+		return ""
+
 	if _custom_modal_open:
 		if _modal_close_rect.has_point(mpos):
 			return "modal_close"
@@ -249,15 +502,17 @@ func _hit_test(mpos: Vector2) -> String:
 				return String(mk)
 	return ""
 
+
 func _draw() -> void:
-	var w := size.x
-	var h := size.y
+	var w := size.x if size.x > 400.0 else 1920.0
+	var h := size.y if size.y > 300.0 else 1080.0
 	_root_btn_rects.clear()
 	_mode_card_rects.clear()
 	_preset_rects.clear()
 	_chap_rects.clear()
+	_online_tab_rects.clear()
+	_online_btn_rects.clear()
 
-	# 1. 全画幅圣心医院走廊主视觉
 	draw_rect(Rect2(0, 0, w, h), Color("#0D1016"), true)
 	var bg_tex := GameDB.get_title_art()
 	var lamp_flicker := 0.97 + 0.03 * sin(_anim_t * 2.1) * cos(_anim_t * 5.7)
@@ -278,7 +533,6 @@ func _draw() -> void:
 		var pulse_a := float(m["alpha"]) * (0.65 + 0.35 * sin(_anim_t * 1.9 + float(m["phase"])))
 		draw_circle(Vector2(float(m["x"]), float(m["y"])), float(m["r"]), Color(0.92, 0.95, 1.0, pulse_a))
 
-	# 左侧去墨绿纯石墨电影暗角
 	var grad_alpha_scale := 1.0 - _stage_blend * 0.55
 	for step_i in range(24):
 		var u := float(step_i) / 24.0
@@ -291,7 +545,6 @@ func _draw() -> void:
 	if _stage_blend > 0.01:
 		draw_rect(Rect2(0, 0, w, h), Color(0.05, 0.06, 0.09, 0.66 * _stage_blend), true)
 
-	# 右上角简洁窗口/全屏切换按钮
 	var is_fs := DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN
 	_win_mode_rect = Rect2(w - 134.0, 26.0, 104.0, 38.0)
 	GameDB.draw_pill(self, _win_mode_rect, Color("#286684") if _hover_id == "win_mode" else Color(0.09, 0.11, 0.15, 0.82), Color("#60A5FA") if _hover_id == "win_mode" else Color(0.35, 0.42, 0.52, 0.72), 1, 10)
@@ -306,8 +559,30 @@ func _draw() -> void:
 		var mode_a := clampf((_stage_blend - 0.08) / 0.92, 0.0, 1.0)
 		_draw_mode_cards_stage(w, h, mode_a)
 
-	if _custom_modal_open:
-		_draw_custom_modal(w, h)
+	if _custom_modal_open or _custom_anim > 0.02:
+		_draw_custom_modal(w, h, _custom_anim)
+
+	if _online_modal_open or _online_anim > 0.02:
+		_draw_online_lobby_modal(w, h, _online_anim)
+
+
+func _count_unlocked_memory_fragments() -> int:
+	var p := "user://memory_fragments_unlocked.json"
+	if not FileAccess.file_exists(p):
+		return 0
+	var f := FileAccess.open(p, FileAccess.READ)
+	if f == null:
+		return 0
+	var parsed = JSON.parse_string(f.get_as_text())
+	if typeof(parsed) == TYPE_ARRAY:
+		return (parsed as Array).size()
+	if typeof(parsed) == TYPE_DICTIONARY:
+		var d := parsed as Dictionary
+		if d.has("unlocked") and typeof(d["unlocked"]) == TYPE_ARRAY:
+			return (d["unlocked"] as Array).size()
+		return d.size()
+	return 0
+
 
 func _draw_root_menu(shift_x: float, alpha: float) -> void:
 	if alpha <= 0.01:
@@ -315,89 +590,121 @@ func _draw_root_menu(shift_x: float, alpha: float) -> void:
 	var base_x := 112.0 + shift_x
 
 	var tree_tex := GameDB.get_icon("tree_emblem")
-	var badge_rect := Rect2(base_x, 148, 76, 76)
+	var badge_rect := Rect2(base_x, 134, 76, 76)
 	GameDB.draw_panel_pod(self, badge_rect, Color(0.09, 0.11, 0.16, 0.94 * alpha), Color(0.88, 0.72, 0.35, 0.88 * alpha), 18, 16, 0.38 * alpha, 2)
 	if tree_tex != null:
-		draw_texture_rect(tree_tex, Rect2(base_x + 12, 160, 52, 52), false, Color(1, 1, 1, alpha))
+		draw_texture_rect(tree_tex, Rect2(base_x + 12, 146, 52, 52), false, Color(1, 1, 1, alpha))
 
-	draw_string(GameDB.font_bold, Vector2(base_x + 96, 208), "白屋", HORIZONTAL_ALIGNMENT_LEFT, 480, 64, Color(0.98, 0.99, 1.0, alpha))
-	draw_string(GameDB.font_bold, Vector2(base_x + 244, 204), "逃离圣心医院", HORIZONTAL_ALIGNMENT_LEFT, 480, 28, Color(0.90, 0.80, 0.56, alpha))
+	draw_string(GameDB.font_bold, Vector2(base_x + 96, 194), "白屋", HORIZONTAL_ALIGNMENT_LEFT, 480, 64, Color(0.98, 0.99, 1.0, alpha))
+	draw_string(GameDB.font_bold, Vector2(base_x + 244, 190), "逃离圣心医院", HORIZONTAL_ALIGNMENT_LEFT, 480, 28, Color(0.90, 0.80, 0.56, alpha))
 
 	var ecg := PackedVector2Array()
 	var scan := fmod(_anim_t * 210.0, 440.0)
 	for ix in range(0, 410, 4):
 		var rel := float(ix) - scan
 		var p := sin(rel * 0.34) * exp(-absf(rel) * 0.08) * 11.0 if absf(rel) < 26.0 else 0.0
-		ecg.append(Vector2(base_x + float(ix), 252.0 + p))
+		ecg.append(Vector2(base_x + float(ix), 238.0 + p))
 	draw_polyline(ecg, Color(0.58, 0.76, 0.96, 0.56 * alpha), 1.8, true)
 
-	var items := [
-		{"id": "enter", "label": "进入病房", "primary": true},
-		{"id": "codex", "label": "记忆图鉴", "primary": false},
-		{"id": "guide", "label": "生存守则", "primary": false},
-		{"id": "quit", "label": "离开医院", "primary": false}
-	]
+	var has_live := SaveManager.has_live_autosave()
+	var live_sub := ""
+	if has_live:
+		var lmeta := SaveManager.get_live_autosave_meta()
+		live_sub = "第 %d 天" % int(lmeta.get("day", 1))
+	var mem_cnt := _count_unlocked_memory_fragments()
+	var mem_sub := ("记忆 %d" % mem_cnt) if mem_cnt > 0 else ""
 
-	var by := 316.0
-	var bw := 364.0
-	var bh := 68.0
+	var items: Array[Dictionary] = []
+	if has_live:
+		items.append({"id": "continue", "label": "继续游戏", "sub": live_sub, "primary": true, "accent": Color("#38BDF8")})
+	if show_story_mode_entry:
+		items.append({"id": "story", "label": "剧情模式", "sub": "", "primary": false, "hero": true, "accent": Color("#F59E0B")})
+	items.append({"id": "enter", "label": "硬核模式" if show_story_mode_entry else "进入病房", "sub": "", "primary": not has_live, "hero": true, "accent": Color("#34D399")})
+	items.append({"id": "archive", "label": "病历档案", "sub": "", "primary": false, "divider_before": true, "accent": Color("#93C5FD")})
+	items.append({"id": "codex", "label": "记忆图鉴", "sub": mem_sub, "primary": false, "accent": Color("#FDE047")})
+	items.append({"id": "guide", "label": "生存守则", "sub": "", "primary": false, "accent": Color("#93C5FD")})
+	items.append({"id": "quit", "label": "离开医院", "sub": "", "primary": false, "accent": Color("#FB7185")})
+
+	var by := 270.0 if has_live else 284.0
+	var bw := 376.0
+	var bh := 56.0 if has_live else 60.0
+	var b_gap := 12.0 if has_live else 14.0
 	for it in items:
+		if bool(it.get("divider_before", false)):
+			draw_line(Vector2(base_x + 8.0, by + 1.0), Vector2(base_x + bw - 16.0, by + 1.0), Color(0.55, 0.68, 0.85, 0.24 * alpha), 1.0)
+			by += 10.0
+
 		var bid := String(it["id"])
 		var lift := float(_hover_lifts.get(bid, 0.0))
 		var is_pri := bool(it["primary"])
+		var is_hero := bool(it.get("hero", false))
+		var acc: Color = it.get("accent", Color("#60A5FA"))
 		var r := Rect2(base_x + lift * 12.0, by, bw, bh)
 		if _stage == "root":
 			_root_btn_rects[bid] = r
 
 		var pulse := 0.84 + 0.16 * sin(_anim_t * 3.4)
-		var bg := Color(0.16, 0.40, 0.52, 0.96 * alpha) if is_pri else Color(0.09, 0.11, 0.16, (0.86 + 0.10 * lift) * alpha)
-		if is_pri and lift > 0.05:
-			bg = Color(0.20, 0.48, 0.62, 0.98 * alpha)
-		elif not is_pri and lift > 0.05:
+		var bg := Color(0.09, 0.11, 0.16, (0.86 + 0.10 * lift) * alpha)
+		if is_pri:
+			bg = Color(0.14, 0.36, 0.48, 0.96 * alpha).lerp(Color(0.18, 0.45, 0.58, 0.98 * alpha), lift)
+		elif bid == "story":
+			bg = Color(0.15, 0.13, 0.11, 0.92 * alpha).lerp(Color(0.32, 0.22, 0.10, 0.96 * alpha), lift)
+		elif lift > 0.05:
 			bg = Color(0.14, 0.18, 0.25, 0.95 * alpha)
 
-		var bd := Color(0.95, 0.82, 0.48, pulse * alpha) if is_pri else Color(0.32 + 0.30 * lift, 0.40 + 0.32 * lift, 0.52 + 0.32 * lift, 0.88 * alpha)
-		GameDB.draw_panel_pod(self, r, bg, bd, 14, 18 if (is_pri or lift > 0.2) else 8, 0.36 * alpha, 2 if (is_pri or lift > 0.2) else 1)
+		var bd := Color(0.32 + 0.30 * lift, 0.40 + 0.32 * lift, 0.52 + 0.32 * lift, 0.86 * alpha)
+		if is_pri:
+			bd = Color(0.95, 0.84, 0.50, pulse * alpha)
+		elif is_hero:
+			bd = acc.lerp(Color("#FFFFFF"), 0.22 * lift) * Color(1, 1, 1, (0.62 + 0.38 * lift) * alpha)
 
-		var bar_col := Color(0.98, 0.86, 0.52, alpha) if is_pri else Color(0.60, 0.78, 0.98, lift * alpha)
-		if bar_col.a > 0.02:
-			GameDB.draw_pill(self, Rect2(r.position.x + 12, r.position.y + 16, 5, bh - 32), bar_col, Color(0, 0, 0, 0), 0, 3)
+		GameDB.draw_panel_pod(self, r, bg, bd, 14, 18 if (is_pri or is_hero or lift > 0.2) else 8, 0.36 * alpha, 2 if (is_pri or is_hero or lift > 0.2) else 1)
 
+		var bar_a := 1.0 if (is_pri or is_hero) else lift
+		if bar_a > 0.02:
+			var bar_col := acc * Color(1, 1, 1, bar_a * alpha)
+			GameDB.draw_pill(self, Rect2(r.position.x + 12, r.position.y + 13, 5, bh - 26), bar_col, Color.TRANSPARENT, 0, 3)
+
+		var ty_off := bh * 0.5 + 8.5
 		draw_string(
 			GameDB.font_bold,
-			Vector2(r.position.x + 34, r.position.y + 44),
+			Vector2(r.position.x + 34, r.position.y + ty_off),
 			String(it["label"]),
 			HORIZONTAL_ALIGNMENT_LEFT,
-			bw - 80,
-			25 if is_pri else 23,
-			Color(1.0, 1.0, 1.0, alpha) if (is_pri or lift > 0.1) else Color(0.91, 0.94, 0.98, alpha)
+			bw - 124,
+			22 if (is_pri or is_hero) else 20,
+			Color(1.0, 1.0, 1.0, alpha) if (is_pri or is_hero or lift > 0.1) else Color(0.91, 0.94, 0.98, alpha)
 		)
+		var sub_s := String(it.get("sub", ""))
+		if not sub_s.is_empty():
+			draw_string(GameDB.font_bold, Vector2(r.end.x - 138, r.position.y + ty_off - 1.0), sub_s, HORIZONTAL_ALIGNMENT_RIGHT, 88, 14, Color(0.99, 0.91, 0.58, alpha))
 		draw_string(
 			GameDB.font_bold,
-			Vector2(r.end.x - 46, r.position.y + 43),
+			Vector2(r.end.x - 44, r.position.y + ty_off - 1.0),
 			"▸",
 			HORIZONTAL_ALIGNMENT_CENTER,
 			28,
-			22,
-			Color(0.98, 0.88, 0.58, (0.95 if is_pri else (0.35 + 0.65 * lift)) * alpha)
+			19,
+			acc * Color(1, 1, 1, (0.92 if (is_pri or is_hero) else (0.35 + 0.65 * lift)) * alpha)
 		)
-		by += bh + 20.0
+		by += bh + b_gap
+
 
 func _draw_mode_cards_stage(w: float, _h: float, alpha: float) -> void:
 	draw_string(GameDB.font_bold, Vector2(0, 152), "选择游戏模式", HORIZONTAL_ALIGNMENT_CENTER, w, 38, Color(0.97, 0.99, 1.0, alpha))
 
 	var cards := [
-		{"id": "solo", "icon": "route", "title": "单人模式", "tag": "十日逃离", "accent": Color("#34D399")},
-		{"id": "vs_ai", "icon": "psy", "title": "人机对战", "tag": "电脑对手", "accent": Color("#60A5FA")},
-		{"id": "pvp", "icon": "trust", "title": "双人同屏", "tag": "轮流行动", "accent": Color("#F59E0B")}
+		{"id": "solo", "icon": "route", "title": "单人模式", "accent": Color("#34D399")},
+		{"id": "vs_ai", "icon": "psy", "title": "人机对战", "accent": Color("#60A5FA")},
+		{"id": "pvp", "icon": "trust", "title": "联机对战", "accent": Color("#F59E0B")}
 	]
 
 	var cw := 336.0
-	var ch := 386.0
+	var ch := 364.0
 	var gap := 42.0
 	var tot_w := cw * 3.0 + gap * 2.0
 	var sx := (w - tot_w) * 0.5
-	var sy := 228.0 + (1.0 - alpha) * 26.0
+	var sy := 238.0 + (1.0 - alpha) * 26.0
 
 	for i in range(cards.size()):
 		var c: Dictionary = cards[i]
@@ -405,14 +712,14 @@ func _draw_mode_cards_stage(w: float, _h: float, alpha: float) -> void:
 		var lift := float(_hover_lifts.get(mid, 0.0))
 		var accent: Color = c["accent"]
 		var rect := Rect2(sx + float(i) * (cw + gap), sy - lift * 16.0, cw, ch)
-		if _stage == "mode_select" and not _custom_modal_open:
+		if _stage == "mode_select" and not _custom_modal_open and not _online_modal_open:
 			_mode_card_rects[mid] = rect
 
 		var bg := Color(0.10, 0.12, 0.17, 0.95 * alpha).lerp(Color(accent.r * 0.20, accent.g * 0.22, accent.b * 0.28, 0.97 * alpha), lift)
 		var bd := Color(0.28, 0.34, 0.44, 0.85 * alpha).lerp(Color(accent.r, accent.g, accent.b, alpha), 0.35 + 0.65 * lift)
 		GameDB.draw_panel_pod(self, rect, bg, bd, 20, int(14 + lift * 14), 0.42 * alpha, 2 if lift > 0.15 else 1)
 
-		var center_pt := Vector2(rect.get_center().x, rect.position.y + 136.0)
+		var center_pt := Vector2(rect.get_center().x, rect.position.y + 138.0)
 		draw_circle(center_pt, 68.0 + lift * 6.0, Color(accent.r, accent.g, accent.b, (0.12 + 0.14 * lift) * alpha))
 		draw_arc(center_pt, 62.0, 0.0, TAU, 48, Color(accent.r, accent.g, accent.b, (0.45 + 0.45 * lift) * alpha), 2.2, true)
 
@@ -420,21 +727,17 @@ func _draw_mode_cards_stage(w: float, _h: float, alpha: float) -> void:
 		if ic != null:
 			draw_texture_rect(ic, Rect2(center_pt - Vector2(36, 36), Vector2(72, 72)), false, Color(1, 1, 1, alpha))
 
-		draw_string(GameDB.font_bold, Vector2(rect.position.x, rect.position.y + 258.0), String(c["title"]), HORIZONTAL_ALIGNMENT_CENTER, cw, 32, Color(1.0, 1.0, 1.0, alpha))
+		draw_string(GameDB.font_bold, Vector2(rect.position.x, rect.position.y + 266.0), String(c["title"]), HORIZONTAL_ALIGNMENT_CENTER, cw, 32, Color(1.0, 1.0, 1.0, alpha))
 
-		var pill_w := 124.0
-		var pill_r := Rect2(rect.get_center().x - pill_w * 0.5, rect.position.y + 286.0, pill_w, 34.0)
-		GameDB.draw_pill(self, pill_r, Color(accent.r, accent.g, accent.b, 0.18 * alpha), Color(accent.r, accent.g, accent.b, 0.55 * alpha), 1, 17)
-		draw_string(GameDB.font_bold, Vector2(pill_r.position.x, pill_r.position.y + 23.0), String(c["tag"]), HORIZONTAL_ALIGNMENT_CENTER, pill_w, 16, Color(accent.r, accent.g, accent.b, alpha).lightened(0.35))
-
+		var act_hint := "创建或加入房间 ▸" if mid == "pvp" else "进入 ▸"
 		draw_string(
 			GameDB.font_bold,
-			Vector2(rect.position.x, rect.end.y - 26.0),
-			"点击进入 ▸",
+			Vector2(rect.position.x, rect.end.y - 28.0),
+			act_hint,
 			HORIZONTAL_ALIGNMENT_CENTER,
 			cw,
-			18,
-			Color(1.0, 1.0, 1.0, (0.42 + 0.58 * lift) * alpha)
+			17,
+			Color(1.0, 1.0, 1.0, (0.45 + 0.55 * lift) * alpha)
 		)
 
 	var bottom_y := 676.0
@@ -445,13 +748,13 @@ func _draw_mode_cards_stage(w: float, _h: float, alpha: float) -> void:
 
 	var custom_badge := "双角色" if dual_role_mode else ""
 	if active_preset == "base_only":
-		custom_badge = (custom_badge + " · 日常") if not custom_badge.is_empty() else "日常记忆"
+		custom_badge = (custom_badge + " · 基础牌") if not custom_badge.is_empty() else "仅基础牌"
 	elif active_preset == "full_148":
 		custom_badge = (custom_badge + " · 全部") if not custom_badge.is_empty() else "全部记忆"
 	elif active_preset == "custom":
-		custom_badge = (custom_badge + " · 自选") if not custom_badge.is_empty() else "自选篇章"
+		custom_badge = (custom_badge + " · 自选") if not custom_badge.is_empty() else "自选记忆"
 
-	var clbl := "对局定制" if custom_badge.is_empty() else ("对局定制 · " + custom_badge)
+	var clbl := "牌池与设置" if custom_badge.is_empty() else ("设置 · " + custom_badge)
 	var custom_w := maxf(248.0, GameDB.font_bold.get_string_size(clbl, HORIZONTAL_ALIGNMENT_CENTER, -1, 20).x + 56.0)
 	_custom_btn_rect = Rect2(w * 0.5 - 42.0, bottom_y, custom_w, 56.0)
 	var chov := _hover_id == "custom"
@@ -468,34 +771,37 @@ func _draw_mode_cards_stage(w: float, _h: float, alpha: float) -> void:
 	)
 	draw_string(GameDB.font_bold, Vector2(_custom_btn_rect.position.x, _custom_btn_rect.position.y + 36.0), clbl, HORIZONTAL_ALIGNMENT_CENTER, _custom_btn_rect.size.x, 20, Color(0.98, 1.0, 1.0, alpha))
 
-func _draw_custom_modal(w: float, h: float) -> void:
-	draw_rect(Rect2(0, 0, w, h), Color(0.03, 0.04, 0.07, 0.80), true)
+
+func _draw_custom_modal(w: float, h: float, anim_a: float) -> void:
+	var a := clampf(anim_a, 0.0, 1.0)
+	draw_rect(Rect2(0, 0, w, h), Color(0.03, 0.04, 0.07, 0.80 * a), true)
 	var mw := 860.0
 	var mh := 640.0
-	_modal_box_rect = Rect2((w - mw) * 0.5, (h - mh) * 0.5, mw, mh)
+	var y_off := (1.0 - a) * 24.0
+	_modal_box_rect = Rect2((w - mw) * 0.5, (h - mh) * 0.5 + y_off, mw, mh)
 	var r := _modal_box_rect
-	GameDB.draw_panel_pod(self, r, Color("#151922"), Color("#60A5FA"), 18, 24, 0.52, 2)
+	GameDB.draw_panel_pod(self, r, Color(0.08, 0.10, 0.14, 0.98 * a), Color(0.38, 0.65, 0.98, a), 18, 24, 0.52 * a, 2)
 
-	draw_string(GameDB.font_bold, Vector2(r.position.x + 34, r.position.y + 50), "对局定制", HORIZONTAL_ALIGNMENT_LEFT, 360, 26, Color("#F8FAFC"))
+	draw_string(GameDB.font_bold, Vector2(r.position.x + 34, r.position.y + 50), "牌池与设置", HORIZONTAL_ALIGNMENT_LEFT, 360, 26, Color(0.97, 0.98, 0.99, a))
 
 	_modal_close_rect = Rect2(r.end.x - 124, r.position.y + 18, 94, 42)
 	var close_hov := _hover_id == "modal_close"
-	GameDB.draw_pill(self, _modal_close_rect, Color("#286684") if close_hov else Color("#232A38"), Color("#93C5FD"), 1, 10)
-	draw_string(GameDB.font_bold, Vector2(_modal_close_rect.position.x, _modal_close_rect.position.y + 28), "完成", HORIZONTAL_ALIGNMENT_CENTER, 94, 18, Color("#FFFFFF"))
+	GameDB.draw_pill(self, _modal_close_rect, (Color("#286684") if close_hov else Color("#232A38")) * Color(1, 1, 1, a), Color("#93C5FD", a), 1, 10)
+	draw_string(GameDB.font_bold, Vector2(_modal_close_rect.position.x, _modal_close_rect.position.y + 28), "完成", HORIZONTAL_ALIGNMENT_CENTER, 94, 18, Color(1, 1, 1, a))
 
 	var y := r.position.y + 82.0
 	_dual_toggle_rect = Rect2(r.position.x + 32, y, mw - 64, 62)
 	var dhov := _hover_id == "dual"
-	GameDB.draw_panel_pod(self, _dual_toggle_rect, Color("#1E2C3A") if dual_role_mode else Color("#1D222E"), Color("#60A5FA") if (dual_role_mode or dhov) else Color("#364153"), 12, 0, 0.0, 1)
+	GameDB.draw_panel_pod(self, _dual_toggle_rect, (Color("#1E2C3A") if dual_role_mode else Color("#1D222E")) * Color(1, 1, 1, a), Color("#60A5FA", a) if (dual_role_mode or dhov) else Color("#364153", a), 12, 0, 0.0, 1)
 	var sw := Rect2(_dual_toggle_rect.position.x + 22, _dual_toggle_rect.position.y + 17, 52, 28)
-	GameDB.draw_pill(self, sw, Color("#1F7A5C") if dual_role_mode else Color("#334155"))
-	draw_circle(Vector2(sw.position.x + (37.0 if dual_role_mode else 15.0), sw.get_center().y), 10.0, Color("#FFFFFF"))
-	draw_string(GameDB.font_bold, Vector2(_dual_toggle_rect.position.x + 92, _dual_toggle_rect.position.y + 39), "双角色同行", HORIZONTAL_ALIGNMENT_LEFT, 280, 20, Color("#6EE7B7") if dual_role_mode else Color("#F1F5F9"))
+	GameDB.draw_pill(self, sw, (Color("#1F7A5C") if dual_role_mode else Color("#334155")) * Color(1, 1, 1, a))
+	draw_circle(Vector2(sw.position.x + (37.0 if dual_role_mode else 15.0), sw.get_center().y), 10.0, Color(1, 1, 1, a))
+	draw_string(GameDB.font_bold, Vector2(_dual_toggle_rect.position.x + 92, _dual_toggle_rect.position.y + 39), "双角色模式", HORIZONTAL_ALIGNMENT_LEFT, 280, 20, Color("#6EE7B7", a) if dual_role_mode else Color("#F1F5F9", a))
 
 	y += 82.0
 	var presets := [
-		{"id": "s1_standard", "label": "圣心本篇"},
-		{"id": "base_only", "label": "医院日常"},
+		{"id": "s1_standard", "label": "第一卷记忆"},
+		{"id": "base_only", "label": "仅基础牌"},
 		{"id": "full_148", "label": "全部记忆"}
 	]
 	var pw := (mw - 64.0 - 24.0) / 3.0
@@ -506,8 +812,8 @@ func _draw_custom_modal(w: float, h: float) -> void:
 		_preset_rects[pid] = prect
 		var psel := active_preset == pid
 		var phov := _hover_id == ("pre:" + pid)
-		GameDB.draw_panel_pod(self, prect, Color("#286684") if psel else (Color("#252F40") if phov else Color("#1D222E")), Color("#93C5FD") if psel else Color("#364153"), 10, 0, 0.0, 1)
-		draw_string(GameDB.font_bold, Vector2(prect.position.x, prect.position.y + 33), String(pr["label"]), HORIZONTAL_ALIGNMENT_CENTER, pw, 19, Color("#FFFFFF") if psel else Color("#CBD5E1"))
+		GameDB.draw_panel_pod(self, prect, (Color("#286684") if psel else (Color("#252F40") if phov else Color("#1D222E"))) * Color(1, 1, 1, a), Color("#93C5FD", a) if psel else Color("#364153", a), 10, 0, 0.0, 1)
+		draw_string(GameDB.font_bold, Vector2(prect.position.x, prect.position.y + 33), String(pr["label"]), HORIZONTAL_ALIGNMENT_CENTER, pw, 19, Color(1, 1, 1, a) if psel else Color("#CBD5E1", a))
 
 	y += 72.0
 	var cw := (mw - 64.0 - 16.0) * 0.5
@@ -521,9 +827,137 @@ func _draw_custom_modal(w: float, h: float) -> void:
 		var cr := Rect2(rx, ry, cw, ch_h)
 		_chap_rects[ckey] = cr
 		var ch_hov := _hover_id == ("ch:" + ckey)
-		GameDB.draw_panel_pod(self, cr, Color("#1D332B") if on else (Color("#242C3B") if ch_hov else Color("#1B202B")), Color("#34D399") if on else Color("#333D4F"), 10, 0, 0.0, 1)
+		GameDB.draw_panel_pod(self, cr, (Color("#1D332B") if on else (Color("#242C3B") if ch_hov else Color("#1B202B"))) * Color(1, 1, 1, a), Color("#34D399", a) if on else Color("#333D4F", a), 10, 0, 0.0, 1)
 		var cbox := Rect2(rx + 18, ry + 20, 26, 26)
-		GameDB.draw_pill(self, cbox, Color("#1F7A5C") if on else Color("#1E293B"), Color("#6EE7B7") if on else Color("#64748B"), 1, 6)
+		GameDB.draw_pill(self, cbox, (Color("#1F7A5C") if on else Color("#1E293B")) * Color(1, 1, 1, a), Color("#6EE7B7", a) if on else Color("#64748B", a), 1, 6)
 		if on:
-			draw_string(GameDB.font_bold, Vector2(cbox.position.x, cbox.position.y + 20), "✓", HORIZONTAL_ALIGNMENT_CENTER, 26, 17, Color("#FFFFFF"))
-		draw_string(GameDB.font_bold, Vector2(rx + 56, ry + 40), String(ch_def["title"]), HORIZONTAL_ALIGNMENT_LEFT, cw - 72, 18, Color("#FFFFFF") if on else Color("#CBD5E1"))
+			draw_string(GameDB.font_bold, Vector2(cbox.position.x, cbox.position.y + 20), "✓", HORIZONTAL_ALIGNMENT_CENTER, 26, 17, Color(1, 1, 1, a))
+		draw_string(GameDB.font_bold, Vector2(rx + 56, ry + 40), String(ch_def["title"]), HORIZONTAL_ALIGNMENT_LEFT, cw - 72, 18, Color(1, 1, 1, a) if on else Color("#CBD5E1", a))
+
+
+func _draw_online_lobby_modal(w: float, h: float, anim_a: float) -> void:
+	var a := clampf(anim_a, 0.0, 1.0)
+	draw_rect(Rect2(0, 0, w, h), Color(0.03, 0.04, 0.07, 0.82 * a), true)
+
+	var mw := 760.0
+	var mh := 456.0
+	var y_off := (1.0 - a) * 24.0
+	_online_box_rect = Rect2((w - mw) * 0.5, (h - mh) * 0.5 + y_off, mw, mh)
+	var r := _online_box_rect
+	GameDB.draw_panel_pod(self, r, Color(0.08, 0.10, 0.15, 0.98 * a), Color("#F59E0B", a), 18, 28, 0.54 * a, 2)
+
+	var head := Rect2(r.position.x, r.position.y, mw, 72.0)
+	GameDB.draw_panel_pod(self, head, Color("#0C1017", a), Color("#2A3446", a), 16, 0, 0.0, 1)
+	draw_line(Vector2(r.position.x + 16, head.end.y), Vector2(r.end.x - 16, head.end.y), Color("#F59E0B", 0.75 * a), 2.0)
+
+	draw_string(GameDB.font_bold, Vector2(r.position.x + 30, r.position.y + 45), "联机对战", HORIZONTAL_ALIGNMENT_LEFT, 180, 24, Color(0.98, 0.99, 1.0, a))
+
+	var tabs := [
+		{"k": "host", "l": "创建房间"},
+		{"k": "join", "l": "加入房间"}
+	]
+	var tx := r.position.x + 196.0
+	for tb in tabs:
+		var tk := String(tb["k"])
+		var tl := String(tb["l"])
+		var tw_t := 142.0
+		var tr := Rect2(tx, r.position.y + 16.0, tw_t, 40.0)
+		_online_tab_rects[tk] = tr
+		var sel := _online_tab == tk
+		var hov := _hover_id == ("ontab:" + tk)
+		GameDB.draw_pill(self, tr, (Color("#D97706") if sel else (Color("#253042") if hov else Color("#181E2A"))) * Color(1, 1, 1, a), Color("#FEF08A", a) if sel else Color("#3E4C63", a), 2 if sel else 1, 10)
+		draw_string(GameDB.font_bold, Vector2(tx, tr.position.y + 26.0), tl, HORIZONTAL_ALIGNMENT_CENTER, tw_t, 15, Color(1, 1, 1, a) if sel else Color("#CBD5E1", a))
+		tx += tw_t + 10.0
+
+	_online_close_rect = Rect2(r.end.x - 108.0, r.position.y + 16.0, 82.0, 40.0)
+	GameDB.draw_pill(self, _online_close_rect, (Color("#BE344B") if _hover_id == "on_close" else Color("#232B3A")) * Color(1, 1, 1, a), Color("#93C5FD", a), 1, 10)
+	draw_string(GameDB.font_bold, Vector2(_online_close_rect.position.x, _online_close_rect.position.y + 26.0), "关闭", HORIZONTAL_ALIGNMENT_CENTER, 82.0, 15, Color(1, 1, 1, a))
+
+	var is_active := bool(_online_state.get("active", false))
+	var peer_ok := bool(_online_state.get("peer_connected", false))
+	var status_txt := String(_online_state.get("status", ""))
+	var pulse := 0.55 + 0.45 * sin(_anim_t * 4.5)
+
+	if _online_tab == "host":
+		var mode_desc := ("双角色模式" if dual_role_mode else "标准单角色") + "  ·  已选 %d 张额外记忆章节牌" % (get_selected_chapter_keys().size() * 8)
+		draw_string(GameDB.font_sans, Vector2(r.position.x + 36.0, head.end.y + 38.0), "房主牌池配置：" + mode_desc, HORIZONTAL_ALIGNMENT_LEFT, mw - 72.0, 15, Color("#93C5FD", a))
+
+		if not is_active or not bool(_online_state.get("is_host", true)):
+			draw_string(GameDB.font_bold, Vector2(r.position.x + 36.0, head.end.y + 98.0), "监听端口", HORIZONTAL_ALIGNMENT_LEFT, 120.0, 17, Color("#E2E8F0", a))
+			if _port_input != null and _online_modal_open:
+				_port_input.position = Vector2(r.position.x + 142.0, head.end.y + 68.0)
+				_port_input.size = Vector2(210.0, 46.0)
+			draw_string(GameDB.font_sans, Vector2(r.position.x + 368.0, head.end.y + 97.0), "默认 27410，开启后将地址发给对手即可连入", HORIZONTAL_ALIGNMENT_LEFT, 360.0, 14, Color("#94A3B8", a))
+
+			var host_btn := Rect2(r.get_center().x - 140.0, r.end.y - 96.0, 280.0, 56.0)
+			_online_btn_rects["host_start"] = host_btn
+			var h_hov := _hover_id == "onbtn:host_start"
+			GameDB.draw_pill(self, host_btn, (Color("#D97706") if h_hov else Color("#1F7A5C")) * Color(1, 1, 1, a), Color("#FEF08A", a) if h_hov else Color("#6EE7B7", a), 2, 14)
+			draw_string(GameDB.font_bold, Vector2(host_btn.position.x, host_btn.position.y + 36.0), "创建房间 ▸", HORIZONTAL_ALIGNMENT_CENTER, 280.0, 20, Color(1, 1, 1, a))
+		else:
+			var addr_box := Rect2(r.position.x + 36.0, head.end.y + 64.0, mw - 210.0, 58.0)
+			GameDB.draw_pill(self, addr_box, Color("#0E141F", a), Color("#60A5FA", a), 1, 12)
+			draw_string(GameDB.font_sans, Vector2(addr_box.position.x + 18.0, addr_box.position.y + 35.0), "房间地址", HORIZONTAL_ALIGNMENT_LEFT, 90.0, 14, Color("#94A3B8", a))
+			var shown_addr := String(_online_state.get("address", "127.0.0.1:27410"))
+			draw_string(GameDB.font_num, Vector2(addr_box.position.x + 106.0, addr_box.position.y + 37.0), shown_addr, HORIZONTAL_ALIGNMENT_LEFT, addr_box.size.x - 120.0, 21, Color("#FDE047", a))
+
+			var copy_r := Rect2(addr_box.end.x + 12.0, addr_box.position.y, 126.0, 58.0)
+			_online_btn_rects["copy_addr"] = copy_r
+			var c_hov := _hover_id == "onbtn:copy_addr"
+			GameDB.draw_pill(self, copy_r, (Color("#286684") if c_hov else Color("#1E2838")) * Color(1, 1, 1, a), Color("#93C5FD", a), 1, 12)
+			var copy_lbl := "已复制 ✓" if _copy_flash > 0.0 else "复制地址"
+			draw_string(GameDB.font_bold, Vector2(copy_r.position.x, copy_r.position.y + 36.0), copy_lbl, HORIZONTAL_ALIGNMENT_CENTER, 126.0, 16, Color("#6EE7B7", a) if _copy_flash > 0.0 else Color(1, 1, 1, a))
+
+			var st_box := Rect2(r.position.x + 36.0, addr_box.end.y + 24.0, mw - 72.0, 54.0)
+			GameDB.draw_pill(self, st_box, Color("#131C28", a), Color("#34D399", a) if peer_ok else Color("#475569", a), 1, 12)
+			var dot_col := Color("#34D399", a) if peer_ok else Color("#FBBF24", pulse * a)
+			draw_circle(Vector2(st_box.position.x + 24.0, st_box.get_center().y), 6.0, dot_col)
+			var st_disp := status_txt if not status_txt.is_empty() else ("对手已连入，随时可以开始对局" if peer_ok else "等待对手输入地址连入房间...")
+			draw_string(GameDB.font_bold, Vector2(st_box.position.x + 42.0, st_box.position.y + 33.0), st_disp, HORIZONTAL_ALIGNMENT_LEFT, st_box.size.x - 56.0, 16, Color("#ECFDF5", a) if peer_ok else Color("#FDE68A", a))
+
+			var cancel_r := Rect2(r.get_center().x - 246.0, r.end.y - 84.0, 176.0, 52.0)
+			var launch_r := Rect2(r.get_center().x - 52.0, r.end.y - 84.0, 298.0, 52.0)
+			_online_btn_rects["cancel_online"] = cancel_r
+			_online_btn_rects["launch_match"] = launch_r
+
+			GameDB.draw_pill(self, cancel_r, (Color("#BE344B") if _hover_id == "onbtn:cancel_online" else Color("#232B3A")) * Color(1, 1, 1, a), Color("#64748B", a), 1, 12)
+			draw_string(GameDB.font_bold, Vector2(cancel_r.position.x, cancel_r.position.y + 33.0), "取消房间", HORIZONTAL_ALIGNMENT_CENTER, cancel_r.size.x, 16, Color(1, 1, 1, a))
+
+			var l_hov := _hover_id == "onbtn:launch_match" and peer_ok
+			var l_bg := (Color("#D97706") if l_hov else Color("#1F7A5C")) if peer_ok else Color("#28303E")
+			GameDB.draw_pill(self, launch_r, l_bg * Color(1, 1, 1, a), Color("#FEF08A", a) if peer_ok else Color("#475569", a), 2 if peer_ok else 1, 12)
+			draw_string(GameDB.font_bold, Vector2(launch_r.position.x, launch_r.position.y + 33.0), "开始对局 ▸" if peer_ok else "等待对手加入...", HORIZONTAL_ALIGNMENT_CENTER, launch_r.size.x, 18, Color(1, 1, 1, a) if peer_ok else Color("#94A3B8", a))
+
+	else:
+		draw_string(GameDB.font_bold, Vector2(r.position.x + 36.0, head.end.y + 46.0), "房主连接地址", HORIZONTAL_ALIGNMENT_LEFT, 220.0, 17, Color("#E2E8F0", a))
+		if _join_addr_input != null and _online_modal_open:
+			_join_addr_input.position = Vector2(r.position.x + 36.0, head.end.y + 62.0)
+			_join_addr_input.size = Vector2(mw - 196.0, 48.0)
+
+		var paste_r := Rect2(r.end.x - 148.0, head.end.y + 62.0, 112.0, 48.0)
+		_online_btn_rects["paste_addr"] = paste_r
+		GameDB.draw_pill(self, paste_r, (Color("#286684") if _hover_id == "onbtn:paste_addr" else Color("#1E2838")) * Color(1, 1, 1, a), Color("#93C5FD", a), 1, 10)
+		draw_string(GameDB.font_bold, Vector2(paste_r.position.x, paste_r.position.y + 31.0), "粘贴", HORIZONTAL_ALIGNMENT_CENTER, 112.0, 16, Color(1, 1, 1, a))
+
+		var j_status := status_txt if not status_txt.is_empty() else "输入房主 IP 与端口后点击连接房间"
+		var j_box := Rect2(r.position.x + 36.0, head.end.y + 132.0, mw - 72.0, 52.0)
+		GameDB.draw_pill(self, j_box, Color("#131C28", a), Color("#34D399", a) if peer_ok else Color("#3B475C", a), 1, 12)
+		var j_dot := Color("#34D399", a) if peer_ok else (Color("#FBBF24", pulse * a) if is_active else Color("#64748B", a))
+		draw_circle(Vector2(j_box.position.x + 22.0, j_box.get_center().y), 5.5, j_dot)
+		draw_string(GameDB.font_sans, Vector2(j_box.position.x + 40.0, j_box.position.y + 32.0), j_status, HORIZONTAL_ALIGNMENT_LEFT, j_box.size.x - 52.0, 15, Color("#ECFDF5", a) if peer_ok else Color("#CBD5E1", a))
+
+		if is_active and not bool(_online_state.get("is_host", false)):
+			var disc_r := Rect2(r.get_center().x - 230.0, r.end.y - 84.0, 176.0, 52.0)
+			var recon_r := Rect2(r.get_center().x - 38.0, r.end.y - 84.0, 268.0, 52.0)
+			_online_btn_rects["cancel_online"] = disc_r
+			_online_btn_rects["join_connect"] = recon_r
+			GameDB.draw_pill(self, disc_r, (Color("#BE344B") if _hover_id == "onbtn:cancel_online" else Color("#232B3A")) * Color(1, 1, 1, a), Color("#64748B", a), 1, 12)
+			draw_string(GameDB.font_bold, Vector2(disc_r.position.x, disc_r.position.y + 33.0), "断开连接", HORIZONTAL_ALIGNMENT_CENTER, disc_r.size.x, 16, Color(1, 1, 1, a))
+			GameDB.draw_pill(self, recon_r, (Color("#286684") if _hover_id == "onbtn:join_connect" else Color("#1F7A5C")) * Color(1, 1, 1, a), Color("#6EE7B7", a), 1, 12)
+			draw_string(GameDB.font_bold, Vector2(recon_r.position.x, recon_r.position.y + 33.0), "等待房主开局..." if peer_ok else "重新连接 ▸", HORIZONTAL_ALIGNMENT_CENTER, recon_r.size.x, 17, Color(1, 1, 1, a))
+		else:
+			var conn_r := Rect2(r.get_center().x - 140.0, r.end.y - 84.0, 280.0, 54.0)
+			_online_btn_rects["join_connect"] = conn_r
+			var jc_hov := _hover_id == "onbtn:join_connect"
+			GameDB.draw_pill(self, conn_r, (Color("#D97706") if jc_hov else Color("#286684")) * Color(1, 1, 1, a), Color("#FEF08A", a) if jc_hov else Color("#93C5FD", a), 2, 14)
+			draw_string(GameDB.font_bold, Vector2(conn_r.position.x, conn_r.position.y + 34.0), "连接房间 ▸", HORIZONTAL_ALIGNMENT_CENTER, 280.0, 19, Color(1, 1, 1, a))

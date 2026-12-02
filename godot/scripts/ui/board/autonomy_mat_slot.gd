@@ -41,10 +41,12 @@ const PANEL_ACCENTS := {
 	"wooden_cabin": {"accent": Color("#475569"), "hdr_bg": Color("#eff3f6"), "seat_tint": Color("#e3e9ee")}
 }
 
-const COL_P1_MAIN := Color("#118480")
-const COL_P1_LIGHT := Color("#5eead4")
-const COL_P2_MAIN := Color("#d97706")
-const COL_P2_LIGHT := Color("#fde68a")
+const COL_SELF_MAIN := Color("#2563EB")
+const COL_SELF_LIGHT := Color("#93C5FD")
+const COL_SELF_DARK := Color("#1E3A8A")
+const COL_OPP_MAIN := Color("#EA580C")
+const COL_OPP_LIGHT := Color("#FDBA74")
+const COL_OPP_DARK := Color("#9A3412")
 
 var _panel_data: Dictionary = {}
 var _panel_id: String = ""
@@ -58,6 +60,8 @@ var _cursor_index: int = 1
 var _cursor_bonus: int = 0
 var _visual_cursor_pos: float = 1.0
 var _visited_today_by: String = ""
+var _local_player_id: String = "p1"
+var _is_two_player: bool = false
 
 var _highlight_mode: String = "none" # "none" | "selectable" | "hover" | "drag_hover" | "selected"
 var _hovered: bool = false
@@ -117,6 +121,10 @@ func setup_panel(panel_or_id: Variant, state_info: Dictionary = {}) -> void:
 	_visual_cursor_pos = float(init_cur)
 
 	if not state_info.is_empty():
+		if state_info.has("local_player_id"):
+			_local_player_id = String(state_info["local_player_id"])
+		if state_info.has("two_player"):
+			_is_two_player = bool(state_info["two_player"])
 		var raw_seats: Array = state_info.get("seats", [])
 		var cur_idx := int(state_info.get("cursor_index", state_info.get("cursorIndex", init_cur)))
 		var vis_by := String(state_info.get("visited_today_by", state_info.get("visitedTodayBy", "")))
@@ -126,6 +134,26 @@ func setup_panel(panel_or_id: Variant, state_info: Dictionary = {}) -> void:
 	else:
 		_refresh_tooltip()
 		queue_redraw()
+
+func set_perspective(local_pid: String = "p1", two_player: bool = false) -> void:
+	var norm_pid := local_pid if local_pid != "" else "p1"
+	if _local_player_id == norm_pid and _is_two_player == two_player:
+		return
+	_local_player_id = norm_pid
+	_is_two_player = two_player
+	queue_redraw()
+
+func _is_self_owner(owner_key: String) -> bool:
+	var low := owner_key.strip_edges().to_lower()
+	if low == "":
+		return true
+	if low == _local_player_id.to_lower():
+		return true
+	if _local_player_id.to_lower() == "p1" and (low == "1" or low == "teal" or low == "blue"):
+		return true
+	if _local_player_id.to_lower() == "p2" and (low == "2" or low == "amber" or low == "pink" or low == "orange"):
+		return true
+	return false
 
 func update_state(seats: Array, cursor_index: int, visited_today_by: String = "", cursor_bonus: int = 0, animate: bool = true) -> void:
 	set_seats(seats)
@@ -234,8 +262,8 @@ func _refresh_tooltip() -> void:
 	var reward_lbl := _describe_track_unit(cur_val)
 	var lines: Array[String] = [
 		_panel_name + " · " + cat_str,
-		"当前游标收获：" + reward_lbl,
-		"常驻席位：" + str(_seats.size()) + " / " + str(_max_seats)
+		"当前收获：" + reward_lbl,
+		"常驻位置：" + str(_seats.size()) + " / " + str(_max_seats)
 	]
 	if quote != "":
 		lines.append("「" + quote + "」")
@@ -326,33 +354,20 @@ func _draw() -> void:
 			Vector2(35.0, 27.0),
 			_panel_name,
 			HORIZONTAL_ALIGNMENT_LEFT,
-			86.0,
+			98.0,
 			14,
 			Color("#111c24")
 		)
 
-	# 今日已被访问小指示标（纯灯光色标）
-	var led_pos := Vector2(w - 24.0 * float(_max_seats) - 18.0, 22.0)
-	if _visited_today_by != "":
-		var v_low := _visited_today_by.to_lower()
-		var v_col := COL_P2_MAIN if (v_low.find("2") >= 0 or v_low == "pink" or v_low == "amber") else COL_P1_MAIN
-		var v_light := COL_P2_LIGHT if v_col == COL_P2_MAIN else COL_P1_LIGHT
-		draw_circle(led_pos, 6.2, Color(v_col.r, v_col.g, v_col.b, 0.25 + 0.15 * pulse))
-		draw_circle(led_pos, 4.0, v_col)
-		draw_circle(led_pos + Vector2(-1.0, -1.0), 1.4, v_light)
-	else:
-		draw_circle(led_pos, 3.4, Color("#cbd5e1"))
-		draw_arc(led_pos, 3.4, 0.0, TAU, 16, Color("#94a3b8"), 1.0, true)
-
-	# 3. 右上：1~2 枚常驻菱形席位槽（入驻画玩家色标，空位画虚线菱形）
+	# 3. 右上：1~2 枚常驻席位棋子（我方钴蓝圆棋，对手朱橙菱形棋，空位虚线槽）
 	var seat_centers := _get_seat_centers()
 	for s_idx in range(seat_centers.size()):
 		var sc := seat_centers[s_idx]
 		var occupied := s_idx < _seats.size() and _seats[s_idx] != ""
 		if occupied:
-			_draw_occupied_diamond(sc, 9.5, _seats[s_idx])
+			_draw_faction_piece(sc, 9.2, _seats[s_idx])
 		else:
-			_draw_empty_dashed_diamond(sc, 9.2)
+			_draw_empty_dashed_diamond(sc, 8.8)
 
 	# 4. 下半部：7 格递进轨道 + 平滑 Tween 白色 cursor 游标滑块
 	var track_rect := _get_track_rect()
@@ -375,15 +390,17 @@ func _draw() -> void:
 			var sep_x := track_rect.position.x + float(idx) * cell_w
 			draw_line(Vector2(sep_x, track_rect.position.y + 4.0), Vector2(sep_x, track_rect.end.y - 4.0), Color("#cbd8e4"), 1.0)
 
-	# 绘制白色实体游标滑块（位于数值下层衬托高对比读数 + 顶边游标卡扣）
+	# 绘制白色实体游标滑块
 	var slider_x := track_rect.position.x + _visual_cursor_pos * cell_w + 1.5
 	var slider_rect := Rect2(slider_x, track_rect.position.y + 1.5, cell_w - 3.0, track_rect.size.y - 3.0)
 	_draw_rrect_filled(Rect2(slider_rect.position + Vector2(0.5, 2.0), slider_rect.size), 5.0, Color(0.05, 0.10, 0.16, 0.20))
 	_draw_rrect_filled(slider_rect, 5.0, Color("#ffffff"))
-	_draw_rrect_stroke(slider_rect, 5.0, Color("#0f1c26"), 1.6)
-	# 游标顶部石板定位栓
-	var notch_w := minf(10.0, slider_rect.size.x - 6.0)
-	_draw_rrect_filled(Rect2(slider_rect.position.x + (slider_rect.size.x - notch_w) * 0.5, slider_rect.position.y + 2.5, notch_w, 4.0), 1.5, accent)
+	var vis_self := _is_self_owner(_visited_today_by)
+	var vis_col := COL_SELF_MAIN if vis_self else COL_OPP_MAIN
+	_draw_rrect_stroke(slider_rect, 5.0, vis_col if _visited_today_by != "" else Color("#0f1c26"), 1.8 if _visited_today_by != "" else 1.6)
+	if _visited_today_by == "":
+		var notch_w := minf(10.0, slider_rect.size.x - 6.0)
+		_draw_rrect_filled(Rect2(slider_rect.position.x + (slider_rect.size.x - notch_w) * 0.5, slider_rect.position.y + 2.5, notch_w, 4.0), 1.5, accent)
 
 	# 若存在被动游标偏移加成，标示等效落点淡青框
 	if _cursor_bonus > 0 and eff_idx != _cursor_index:
@@ -405,8 +422,14 @@ func _draw() -> void:
 			var fsz := 13 if is_cur else 11
 			var col := Color("#0f172a") if is_cur else (Color("#0f766e") if idx == eff_idx and _cursor_bonus > 0 else Color("#475569"))
 			var tsz := fnt_num.get_string_size(val_str, HORIZONTAL_ALIGNMENT_CENTER, -1, fsz)
-			var ty := track_rect.position.y + track_rect.size.y * 0.58 + float(fsz) * 0.32
+			var ty := track_rect.position.y + (track_rect.size.y * 0.64 if (is_cur and _visited_today_by != "") else track_rect.size.y * 0.58) + float(fsz) * 0.32
 			draw_string(fnt_num, Vector2(cx - tsz.x * 0.5, ty), val_str, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, col)
+
+	# 今日已造访零文字直觉反馈：轻微薄纱暗幕 + 实体阵营棋子直接停驻在游标顶端！
+	if _visited_today_by != "":
+		_draw_rrect_filled(Rect2(1.0, 1.0, w - 2.0, h - 2.0), r - 0.5, Color(0.06, 0.10, 0.16, 0.07))
+		var token_anchor := Vector2(slider_rect.get_center().x, slider_rect.position.y + 2.5)
+		_draw_faction_piece(token_anchor, 7.6, _visited_today_by)
 
 	# 5. 外框描边
 	var border_col := Color("#c2d0dc")
@@ -423,26 +446,42 @@ func _draw() -> void:
 	elif _hovered:
 		border_col = Color("#22b8cf")
 		border_w = 1.6
+	elif _visited_today_by != "":
+		border_col = vis_col.lerp(Color("#94a3b8"), 0.25)
+		border_w = 1.8
 	_draw_rrect_stroke(Rect2(0.5, 0.5, w - 1.0, h - 1.0), r, border_col, border_w)
 
-func _draw_occupied_diamond(center: Vector2, rad: float, owner_key: String) -> void:
-	var low := owner_key.to_lower()
-	var is_p2 := (low.find("2") >= 0 or low == "amber" or low == "pink")
-	var c_main := COL_P2_MAIN if is_p2 else COL_P1_MAIN
-	var c_top := COL_P2_LIGHT if is_p2 else COL_P1_LIGHT
-	var c_dark := Color("#92400e") if is_p2 else Color("#0b5553")
+func _draw_faction_piece(center: Vector2, rad: float, owner_key: String) -> void:
+	if _is_self_owner(owner_key):
+		var r_circ := rad * 0.88
+		draw_circle(center + Vector2(0.0, 1.5), r_circ + 1.4, Color(0.03, 0.06, 0.12, 0.22))
+		draw_circle(center, r_circ + 1.6, Color("#FFFFFF"))
+		draw_circle(center, r_circ, COL_SELF_MAIN)
+		draw_arc(center, r_circ * 0.56, PI * 1.1, PI * 1.85, 12, COL_SELF_LIGHT, 1.5, true)
+		draw_circle(center, r_circ * 0.26, Color("#EFF6FF"))
+		return
 
 	var top := center + Vector2(0, -rad)
 	var right := center + Vector2(rad, 0)
 	var bottom := center + Vector2(0, rad)
 	var left := center + Vector2(-rad, 0)
-
-	# 亚克力切面立体菱形筹码
-	draw_colored_polygon(PackedVector2Array([top + Vector2(0, 1.5), right + Vector2(0, 1.5), bottom + Vector2(0, 1.5), left + Vector2(0, 1.5)]), Color(0, 0, 0, 0.16))
-	draw_colored_polygon(PackedVector2Array([top, right, bottom, left]), c_main)
-	draw_colored_polygon(PackedVector2Array([top, center, left]), c_top)
-	draw_colored_polygon(PackedVector2Array([right, bottom, center]), c_dark)
-	draw_polyline(PackedVector2Array([top, right, bottom, left, top]), Color("#0f1c26"), 1.35, true)
+	var r_out := rad + 1.8
+	var out_poly := PackedVector2Array([
+		center + Vector2(0, -r_out),
+		center + Vector2(r_out, 0),
+		center + Vector2(0, r_out),
+		center + Vector2(-r_out, 0)
+	])
+	draw_colored_polygon(PackedVector2Array([
+		center + Vector2(0, -r_out + 1.6),
+		center + Vector2(r_out, 1.6),
+		center + Vector2(0, r_out + 1.6),
+		center + Vector2(-r_out, 1.6)
+	]), Color(0.03, 0.06, 0.12, 0.22))
+	draw_colored_polygon(out_poly, Color("#FFFFFF"))
+	draw_colored_polygon(PackedVector2Array([top, right, bottom, left]), COL_OPP_MAIN)
+	draw_colored_polygon(PackedVector2Array([top, center, left]), COL_OPP_LIGHT)
+	draw_colored_polygon(PackedVector2Array([right, bottom, center]), COL_OPP_DARK)
 
 func _draw_empty_dashed_diamond(center: Vector2, rad: float) -> void:
 	var top := center + Vector2(0, -rad)

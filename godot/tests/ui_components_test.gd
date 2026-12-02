@@ -198,7 +198,7 @@ func _test_physical_cards() -> void:
 		sweep_card.setup_talent_card(t_entry as Dictionary, false)
 		sweep_card.notification(CanvasItem.NOTIFICATION_DRAW)
 	sweep_card.queue_free()
-	_assert_eq(_db.cards_list.size(), 148, "全量 148 张牌排版与绘制通过")
+	_assert_eq(_db.cards_list.size(), 176, "全量 176 张牌排版与绘制通过")
 	_assert_eq(_db.roles_list.size(), 8, "全量 8 张角色卡排版与绘制通过")
 	_assert_eq(_db.talents_list.size(), 14, "全量 14 张天赋卡排版与绘制通过")
 
@@ -227,7 +227,7 @@ func _test_hospital_map_board() -> void:
 	_assert_eq(_map_board.get_node_at_global_pos(pos_c_n), "", "非可选节点在瞄准态下不误吸附")
 
 	var summary := _map_board.get_node_summary_text("m_nw")
-	_assert_true(summary.find("心感评估厅") >= 0 and summary.find("越权理智 -12") >= 0, "越权理智摘要准确")
+	_assert_true(summary.find("测试室") >= 0 and summary.find("越权理智 -15") >= 0, "越权理智摘要准确")
 	_assert_true(summary.find(String.chr(0xFF1B)) < 0 and summary.find(String.chr(0x003B)) < 0, "地图摘要严禁分号")
 
 	var local_m_nw := _map_board.get_global_transform().affine_inverse() * pos_m_nw

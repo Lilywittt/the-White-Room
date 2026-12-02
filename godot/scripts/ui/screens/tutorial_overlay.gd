@@ -1,39 +1,46 @@
 class_name TutorialOverlay
 extends Control
 
-## 《白屋 · 逃离圣心医院》v2.1 可选聚光灯三步新手引导（零日常界面噪音 · 首次入局按需呈现 · 随时一键跳过）
-## 在不往常驻游戏界面塞任何解释废话的前提下，用 3 步柔和聚光灯直观指向核心规则
+## 《白屋 · 逃离圣心医院》v2.1.1 牌桌三步界面引导（平滑聚光灯位移 · 平实日常语言 · 完整自动换行）
 
 signal finished()
 
 const SAVE_PATH := "user://whiteroom_onboarding_v21.cfg"
 
 var step_index: int = 0
+var _last_drawn_step: int = -1
+var _cur_spot_pos: Vector2 = Vector2(394, 4)
+var _cur_spot_size: Vector2 = Vector2(1004, 572)
+var _cur_card_pos: Vector2 = Vector2(610, 600)
+
 var _next_rect: Rect2 = Rect2()
 var _skip_rect: Rect2 = Rect2()
 var _hover_k: String = ""
 var _anim_t: float = 0.0
+var _closing: bool = false
+var _fade_tween: Tween = null
 
 const STEPS := [
 	{
 		"spot": Rect2(394, 4, 1004, 572),
-		"card_pos": Vector2(610, 608),
-		"title": "1 / 3   十日之内推满三项越狱进度",
-		"body": "在单人模式下，你需要在第 10 天结束前把【路线 12 格 · 权限 7 格 · 混乱 9 格】全部推满。中央平面图上纯白发光且带呼吸绿环的是当前可以直接探路的前线房间，冷灰色的是尚未打通走廊的迷雾区。"
+		"card_pos": Vector2(610, 600),
+		"title": "1 / 3   推满三条进度逃离医院",
+		"body": "单人模式需要在第 10 天结束前把路线 12 格、权限 7 格、混乱 9 格全部推满。点击地图上亮起绿圈的相邻房间就能推进路线，左右两侧可以找话事人交谈或前往特殊地点。"
 	},
 	{
-		"spot": Rect2(18, 272, 344, 242),
-		"card_pos": Vector2(396, 286),
-		"title": "2 / 3   金色八边形费用与自动抵扣",
-		"body": "左侧上舱聚合了三项出牌货币：打出卡牌默认消耗琥珀色【体力】。只要卡牌右上角带有嵌套金色八边形外框的【异能】或【信任】标志，你的异能与信任度就会自动按等式抵扣出牌体力。"
+		"spot": Rect2(14, 72, 352, 636),
+		"card_pos": Vector2(396, 250),
+		"title": "2 / 3   角色技能、费用抵扣与标志筛选",
+		"body": "左侧面板上方可直接点击发动角色技能。打带异能或信任标志的牌时，系统默认选满抵扣并优先消耗异能。点击下方任意标志，还能一键高亮手牌里带该标志的牌。"
 	},
 	{
 		"spot": Rect2(384, 550, 1524, 524),
-		"card_pos": Vector2(560, 290),
-		"title": "3 / 3   出牌、常驻器物与批量平复思绪",
-		"body": "将手牌向上拖出或连点两下即可打出：绿牌即时结算，蓝牌留在上方常驻台每日生效，红牌归入你自己的个人事件红牌并参与算分。点击右侧【平复思绪】可一次多选任意张手牌换取体力，随时可在顶部【守则】重看本引导。"
+		"card_pos": Vector2(560, 260),
+		"title": "3 / 3   打牌、排序平铺与舍弃手牌",
+		"body": "向上拖出手牌或点击即可打出。手牌上方可按【牌标 / 费用 / 因果力】一键整理，也可点【展开平铺】或按 Tab 键无遮挡查看全部手牌。缺体力时可点右侧【舍弃】换取体力。"
 	}
 ]
+
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -41,8 +48,10 @@ func _ready() -> void:
 	z_index = 245
 	visible = false
 
+
 func has_completed_before() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
+
 
 func mark_completed() -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -50,19 +59,90 @@ func mark_completed() -> void:
 		f.store_string("done=1\n")
 		f.close()
 
+
 func open_tutorial(force_open: bool = false) -> void:
 	if not force_open and has_completed_before():
 		return
+	_closing = false
 	step_index = 0
+	_snap_to_step(0)
 	visible = true
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+	if DisplayServer.get_name() == "headless":
+		modulate = Color.WHITE
+	else:
+		modulate = Color(1, 1, 1, 0.0)
+		_fade_tween = create_tween()
+		_fade_tween.tween_property(self, "modulate:a", 1.0, 0.18)
 	queue_redraw()
 
+
+func close_tutorial() -> void:
+	if not visible or _closing:
+		return
+	_closing = true
+	mark_completed()
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+	if DisplayServer.get_name() == "headless":
+		visible = false
+		_closing = false
+		finished.emit()
+		return
+	_fade_tween = create_tween()
+	_fade_tween.tween_property(self, "modulate:a", 0.0, 0.14)
+	_fade_tween.tween_callback(func():
+		visible = false
+		_closing = false
+		modulate = Color.WHITE
+		finished.emit()
+	)
+
+
+func _snap_to_step(idx: int) -> void:
+	var clamped := clampi(idx, 0, STEPS.size() - 1)
+	var st: Dictionary = STEPS[clamped]
+	var sp: Rect2 = st["spot"]
+	_cur_spot_pos = sp.position
+	_cur_spot_size = sp.size
+	_cur_card_pos = st["card_pos"]
+	_last_drawn_step = clamped
+
+
 func _process(delta: float) -> void:
-	if visible:
-		_anim_t += delta
-		queue_redraw()
+	if not visible:
+		return
+	_anim_t += delta
+	if step_index >= 0 and step_index < STEPS.size():
+		var st: Dictionary = STEPS[step_index]
+		var sp: Rect2 = st["spot"]
+		var cp: Vector2 = st["card_pos"]
+		if DisplayServer.get_name() == "headless":
+			_cur_spot_pos = sp.position
+			_cur_spot_size = sp.size
+			_cur_card_pos = cp
+		else:
+			var k := minf(1.0, delta * 13.5)
+			_cur_spot_pos = _cur_spot_pos.lerp(sp.position, k)
+			_cur_spot_size = _cur_spot_size.lerp(sp.size, k)
+			_cur_card_pos = _cur_card_pos.lerp(cp, k)
+		_last_drawn_step = step_index
+	queue_redraw()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or _closing:
+		return
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		Sfx.play_button()
+		close_tutorial()
+
 
 func _gui_input(event: InputEvent) -> void:
+	if _closing:
+		return
 	if event is InputEventMouseMotion:
 		var mpos: Vector2 = event.position
 		var hk := ""
@@ -78,9 +158,7 @@ func _gui_input(event: InputEvent) -> void:
 		var mpos: Vector2 = event.position
 		if _skip_rect.has_point(mpos):
 			Sfx.play_button()
-			mark_completed()
-			visible = false
-			finished.emit()
+			close_tutorial()
 			return
 		if _next_rect.has_point(mpos):
 			Sfx.play_button()
@@ -88,20 +166,21 @@ func _gui_input(event: InputEvent) -> void:
 				step_index += 1
 				queue_redraw()
 			else:
-				mark_completed()
-				visible = false
-				finished.emit()
+				close_tutorial()
+
 
 func _draw() -> void:
 	if step_index < 0 or step_index >= STEPS.size():
 		return
-	var w := size.x
-	var h := size.y
-	var st: Dictionary = STEPS[step_index]
-	var spot: Rect2 = st["spot"]
-	var dim := Color(0.04, 0.06, 0.10, 0.72)
+	if DisplayServer.get_name() == "headless" and _last_drawn_step != step_index:
+		_snap_to_step(step_index)
 
-	# 四周镂空柔和暗幕，聚光高亮真实面板
+	var w := size.x if size.x > 400.0 else 1920.0
+	var h := size.y if size.y > 300.0 else 1080.0
+	var st: Dictionary = STEPS[step_index]
+	var spot := Rect2(_cur_spot_pos, _cur_spot_size)
+	var dim := Color(0.04, 0.06, 0.10, 0.74)
+
 	draw_rect(Rect2(0, 0, w, maxf(0.0, spot.position.y)), dim, true)
 	draw_rect(Rect2(0, spot.end.y, w, maxf(0.0, h - spot.end.y)), dim, true)
 	draw_rect(Rect2(0, spot.position.y, maxf(0.0, spot.position.x), spot.size.y), dim, true)
@@ -110,9 +189,9 @@ func _draw() -> void:
 	var pulse := 0.55 + 0.45 * sin(_anim_t * 4.2)
 	GameDB.draw_pill(self, Rect2(spot.position - Vector2(3, 3), spot.size + Vector2(6, 6)), Color(0, 0, 0, 0), Color("#FBBF24", pulse), 3, 16)
 
-	var cpos: Vector2 = st["card_pos"]
-	var cw := 640.0
-	var ch := 218.0
+	var cpos := _cur_card_pos
+	var cw := 656.0
+	var ch := 232.0
 	var card_r := Rect2(cpos, Vector2(cw, ch))
 	GameDB.draw_panel_pod(self, card_r, Color("#161A22", 0.98), Color("#F59E0B"), 16, 24, 0.50, 2)
 
@@ -120,15 +199,20 @@ func _draw() -> void:
 
 	var tp := TextParagraph.new()
 	tp.width = cw - 48.0
+	tp.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
 	tp.add_string(String(st["body"]), GameDB.font_sans, 15)
 	tp.draw(get_canvas_item(), cpos + Vector2(24, 56), Color("#E2E8F0"))
+
+	for di in range(STEPS.size()):
+		var dpt := Vector2(cpos.x + 28.0 + float(di) * 18.0, card_r.end.y - 35.0)
+		draw_circle(dpt, 5.0 if di == step_index else 3.5, Color("#FBBF24") if di == step_index else Color("#475569"))
 
 	_skip_rect = Rect2(card_r.end.x - 246.0, card_r.end.y - 54.0, 98.0, 38.0)
 	_next_rect = Rect2(card_r.end.x - 138.0, card_r.end.y - 54.0, 114.0, 38.0)
 
 	GameDB.draw_pill(self, _skip_rect, Color("#2D3748") if _hover_k == "skip" else Color("#202634"), Color("#64748B"), 1, 10)
-	draw_string(GameDB.font_bold, Vector2(_skip_rect.position.x, _skip_rect.position.y + 25), "跳过引导", HORIZONTAL_ALIGNMENT_CENTER, 98.0, 14, Color("#CBD5E1"))
+	draw_string(GameDB.font_bold, Vector2(_skip_rect.position.x, _skip_rect.position.y + 25), "跳过", HORIZONTAL_ALIGNMENT_CENTER, 98.0, 14, Color("#CBD5E1"))
 
 	var is_last := step_index == STEPS.size() - 1
 	GameDB.draw_pill(self, _next_rect, Color("#D97706") if _hover_k == "next" else Color("#B45309"), Color("#FDE68A"), 1, 10)
-	draw_string(GameDB.font_bold, Vector2(_next_rect.position.x, _next_rect.position.y + 25), "开始破局" if is_last else "下一步 ▸", HORIZONTAL_ALIGNMENT_CENTER, 114.0, 14, Color("#FFFFFF"))
+	draw_string(GameDB.font_bold, Vector2(_next_rect.position.x, _next_rect.position.y + 25), "开始游戏" if is_last else "下一步 ▸", HORIZONTAL_ALIGNMENT_CENTER, 114.0, 14, Color("#FFFFFF"))

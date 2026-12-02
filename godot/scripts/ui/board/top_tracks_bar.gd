@@ -12,13 +12,14 @@ signal open_guide_pressed()
 signal undo_pressed()
 signal toggle_mute_pressed()
 signal toggle_fullscreen_pressed()
+signal open_archive_pressed()
 signal open_codex_pressed()
 signal back_to_box_pressed()
 
 var day: int = 1
 var max_days: int = 10
 var mode: String = "solo"
-var phase_label: String = "白昼"
+var phase_label: String = "日间"
 var action_step_text: String = ""
 var actions_remaining_dots: int = 2
 var route_val: int = 0
@@ -55,7 +56,7 @@ func sync_bar(data: Dictionary) -> void:
 	day = int(data.get("day", 1))
 	max_days = int(data.get("max_days", 10))
 	mode = String(data.get("mode", "solo"))
-	phase_label = String(data.get("phase_label", "白昼"))
+	phase_label = String(data.get("phase_label", "日间"))
 	action_step_text = String(data.get("action_step_text", ""))
 	actions_remaining_dots = int(data.get("actions_remaining_dots", 2))
 	route_val = int(data.get("route", 0))
@@ -125,6 +126,7 @@ func _gui_input(event: InputEvent) -> void:
 					"undo": undo_pressed.emit()
 					"mute": toggle_mute_pressed.emit()
 					"win_mode": toggle_fullscreen_pressed.emit()
+					"archive": open_archive_pressed.emit()
 					"codex": open_codex_pressed.emit()
 					"box": back_to_box_pressed.emit()
 				return
@@ -253,13 +255,14 @@ func _draw() -> void:
 
 	# 4. 右侧导航按钮组
 	var nav_items := [
-		{"id": "played", "label": "用牌 %d" % played_total_count, "w": 84.0, "hi": claimable_milestone_count > 0},
-		{"id": "undo", "label": "回退", "w": 66.0, "hi": false, "disabled": not can_undo_flag},
-		{"id": "codex", "label": "图鉴", "w": 66.0, "hi": false},
-		{"id": "guide", "label": "守则", "w": 66.0, "hi": false},
-		{"id": "mute", "label": "静音" if Sfx.muted else "音效", "w": 66.0, "hi": false},
-		{"id": "win_mode", "label": "窗口" if is_fullscreen_flag else "全屏", "w": 66.0, "hi": false},
-		{"id": "box", "label": "菜单", "w": 70.0, "hi": false}
+		{"id": "played", "label": "牌面 %d" % played_total_count, "w": 78.0, "hi": claimable_milestone_count > 0},
+		{"id": "undo", "label": "回退", "w": 58.0, "hi": false, "disabled": not can_undo_flag},
+		{"id": "archive", "label": "病历", "w": 60.0, "hi": false},
+		{"id": "codex", "label": "图鉴", "w": 58.0, "hi": false},
+		{"id": "guide", "label": "守则", "w": 58.0, "hi": false},
+		{"id": "mute", "label": "静音" if Sfx.muted else "音效", "w": 58.0, "hi": false},
+		{"id": "win_mode", "label": "窗口" if is_fullscreen_flag else "全屏", "w": 58.0, "hi": false},
+		{"id": "box", "label": "菜单", "w": 60.0, "hi": false}
 	]
 	var rx := w - 16.0
 	for i in range(nav_items.size() - 1, -1, -1):
@@ -282,8 +285,8 @@ func _draw() -> void:
 		var bd := Color("#93C5FD") if (hov or hi) else (Color("#232833") if dis else Color("#3B4557"))
 		GameDB.draw_pill(self, brect, bg, bd, 1, 10)
 		var tc := Color("#475569") if dis else Color("#F8FAFC")
-		draw_string(GameDB.font_bold, Vector2(brect.position.x, brect.position.y + 27), String(it["label"]), HORIZONTAL_ALIGNMENT_CENTER, bw, 15, tc)
-		rx -= 7.0
+		draw_string(GameDB.font_bold, Vector2(brect.position.x, brect.position.y + 27), String(it["label"]), HORIZONTAL_ALIGNMENT_CENTER, bw, 14, tc)
+		rx -= 6.0
 
 	if _hover_score and not scores_snapshot.is_empty():
 		_draw_score_breakdown_popover()
@@ -300,23 +303,23 @@ func _draw_score_breakdown_popover() -> void:
 				if rk == "S": th_s = int(item.get("minVp", 96))
 				elif rk == "A": th_a = int(item.get("minVp", 86))
 				elif rk == "B": th_b = int(item.get("minVp", 75))
-	var pop := Rect2(_score_rect.position.x, h_bottom() + 8.0, 396.0, 178.0 if mode == "solo" else 208.0)
+	var pop := Rect2(_score_rect.position.x, h_bottom() + 8.0, 412.0, 178.0 if mode == "solo" else 208.0)
 	GameDB.draw_panel_pod(self, pop, Color("#161A22", 0.98), Color("#60A5FA"), 14, 18, 0.45, 2)
-	draw_string(GameDB.font_bold, Vector2(pop.position.x + 18, pop.position.y + 32), "因果力构成", HORIZONTAL_ALIGNMENT_LEFT, 320, 18, Color("#93C5FD"))
+	draw_string(GameDB.font_bold, Vector2(pop.position.x + 18, pop.position.y + 32), "得分构成", HORIZONTAL_ALIGNMENT_LEFT, 320, 18, Color("#93C5FD"))
 
 	var y := pop.position.y + 58.0
 	for sc in scores_snapshot:
 		var pname := String(sc.get("player_name", "病患"))
 		var total_v := int(sc.get("total_vp", 0))
-		draw_string(GameDB.font_bold, Vector2(pop.position.x + 18, y), "%s  ·  %d 分" % [pname, total_v], HORIZONTAL_ALIGNMENT_LEFT, 356, 17, Color("#F8FAFC"))
-		var parts := "价值 %d · 地图 %d · 里程碑 %d · 奖项 %d · 牌面 %d" % [
+		draw_string(GameDB.font_bold, Vector2(pop.position.x + 18, y), "%s  ·  %d 分" % [pname, total_v], HORIZONTAL_ALIGNMENT_LEFT, 372, 17, Color("#F8FAFC"))
+		var parts := "实验价值 %d · 地图 %d · 里程碑 %d · 奖项 %d · 卡牌 %d" % [
 			int(sc.get("exp_vp", 0)),
 			int(sc.get("map_vp", 0)),
 			int(sc.get("milestone_vp", 0)),
 			int(sc.get("award_vp", 0)),
 			int(sc.get("card_vp", 0))
 		]
-		draw_string(GameDB.font_sans, Vector2(pop.position.x + 18, y + 25), parts, HORIZONTAL_ALIGNMENT_LEFT, 360, 15, Color("#CBD5E1"))
+		draw_string(GameDB.font_sans, Vector2(pop.position.x + 18, y + 25), parts, HORIZONTAL_ALIGNMENT_LEFT, 380, 14, Color("#CBD5E1"))
 		y += 56.0
 
 	if mode == "solo":

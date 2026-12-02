@@ -14,7 +14,11 @@ Desktop.ini
 demo/**/dist/
 godot/.godot/
 godot/build/
+godot_v3_rpg/.godot/
+godot_v3_rpg/build/
+godot_v3_rpg/screenshots/
 *.exe
 *.pck
 *.tsbuildinfo
 __pycache__/
+match_telemetry/

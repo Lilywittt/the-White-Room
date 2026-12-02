@@ -1,5 +1,5 @@
 {
-  "version": "3.0-godot",
+  "version": "2.1.1",
   "labels": {
     "tags": {
       "psy": "异能",
@@ -62,8 +62,8 @@
     "advanceChaosHazardCost": 4,
     "midRingAuthorityReq": 3,
     "coreRingAuthorityReq": 5,
-    "midRingSanityPenalty": 12,
-    "coreRingSanityPenalty": 24,
+    "midRingSanityPenalty": 15,
+    "coreRingSanityPenalty": 28,
     "routeMax": 12,
     "authorityMax": 7,
     "chaosMax": 9,
@@ -100,8 +100,8 @@
       "discardCardStaminaGain": 1,
       "actCuteStaminaCost": 12,
       "actCuteFreedomGain": 1,
-      "meditateStaminaCost": 10,
-      "meditateSanityGain": 15,
+      "meditateStaminaCost": 12,
+      "meditateSanityGain": 12,
       "cooperateStaminaCost": 16,
       "scoutRouteStaminaCost": 18,
       "sabotageStaminaCost": 14
@@ -147,7 +147,7 @@
     "mapNodes": [
       {
         "id": "anchor_left",
-        "name": "E2西病房",
+        "name": "西病房",
         "ring": 1,
         "x": 168,
         "y": 202,
@@ -159,7 +159,7 @@
       },
       {
         "id": "anchor_right",
-        "name": "E2东病房",
+        "name": "东病房",
         "ring": 1,
         "x": 452,
         "y": 202,
@@ -171,7 +171,7 @@
       },
       {
         "id": "o_nw",
-        "name": "配餐走廊",
+        "name": "配餐间",
         "ring": 1,
         "x": 210,
         "y": 102,
@@ -189,7 +189,7 @@
       },
       {
         "id": "o_n",
-        "name": "观察甬道",
+        "name": "走廊",
         "ring": 1,
         "x": 310,
         "y": 60,
@@ -205,7 +205,7 @@
       },
       {
         "id": "o_ne",
-        "name": "荧光拐角",
+        "name": "活动室",
         "ring": 1,
         "x": 410,
         "y": 102,
@@ -215,16 +215,16 @@
           "m_ne"
         ],
         "reward": {
-          "sanityGain": 5,
           "resourcesGain": {
-            "clue": 1
+            "opp": 1,
+            "stamina": 1
           }
         },
         "vp": 0
       },
       {
         "id": "o_se",
-        "name": "制剂库门",
+        "name": "药房",
         "ring": 1,
         "x": 410,
         "y": 302,
@@ -242,7 +242,7 @@
       },
       {
         "id": "o_s",
-        "name": "通风竖井",
+        "name": "通风道",
         "ring": 1,
         "x": 310,
         "y": 344,
@@ -258,7 +258,7 @@
       },
       {
         "id": "o_sw",
-        "name": "静默隔间",
+        "name": "禁闭室",
         "ring": 1,
         "x": 210,
         "y": 302,
@@ -268,16 +268,16 @@
           "m_sw"
         ],
         "reward": {
-          "sanityGain": 5,
           "resourcesGain": {
-            "clue": 1
+            "clue": 1,
+            "stamina": 1
           }
         },
         "vp": 0
       },
       {
         "id": "m_nw",
-        "name": "心感评估厅",
+        "name": "测试室",
         "ring": 2,
         "x": 234,
         "y": 158,
@@ -296,7 +296,7 @@
       },
       {
         "id": "m_n",
-        "name": "档案阅览室",
+        "name": "档案室",
         "ring": 2,
         "x": 310,
         "y": 114,
@@ -316,7 +316,7 @@
       },
       {
         "id": "m_ne",
-        "name": "外联会客室",
+        "name": "会客室",
         "ring": 2,
         "x": 386,
         "y": 158,
@@ -335,7 +335,7 @@
       },
       {
         "id": "m_se",
-        "name": "脑波调谐室",
+        "name": "检查室",
         "ring": 2,
         "x": 386,
         "y": 246,
@@ -354,7 +354,7 @@
       },
       {
         "id": "m_s",
-        "name": "监控值班室",
+        "name": "监控室",
         "ring": 2,
         "x": 310,
         "y": 290,
@@ -374,7 +374,7 @@
       },
       {
         "id": "m_sw",
-        "name": "行政办公区",
+        "name": "办公室",
         "ring": 2,
         "x": 234,
         "y": 246,
@@ -393,7 +393,7 @@
       },
       {
         "id": "c_n",
-        "name": "玛茵之脑机房",
+        "name": "玛茵机房",
         "ring": 3,
         "x": 310,
         "y": 170,
@@ -410,7 +410,7 @@
       },
       {
         "id": "c_s",
-        "name": "地底升降闸门",
+        "name": "升降梯",
         "ring": 3,
         "x": 310,
         "y": 234,
@@ -445,11 +445,11 @@
           }
         },
         "trackValues": [
-          2,
-          4,
-          6,
-          8,
-          11,
+          3,
+          5,
+          7,
+          9,
+          12,
           14,
           17
         ],
@@ -479,8 +479,8 @@
           1,
           2,
           3,
-          4,
           5,
+          6,
           7,
           9
         ],
@@ -497,7 +497,7 @@
         "name": "杨代",
         "category": "person",
         "maxSeats": 2,
-        "relationCost": 5,
+        "relationCost": 4,
         "visitQuote": "得到了杨代的赏识",
         "relationReward": {
           "effect": {
@@ -507,13 +507,13 @@
           }
         },
         "trackValues": [
-          0,
           1,
-          1,
+          2,
           2,
           3,
           4,
-          5
+          5,
+          6
         ],
         "trackRewardType": "trust",
         "residentBonus": {
@@ -543,8 +543,8 @@
           3,
           4,
           5,
-          7,
-          9
+          6,
+          7
         ],
         "trackRewardType": "hazard",
         "residentBonus": {
@@ -567,13 +567,13 @@
           }
         },
         "trackValues": [
-          0,
           1,
           1,
-          2,
           2,
           3,
-          3
+          3,
+          4,
+          5
         ],
         "trackRewardType": "draw",
         "residentBonus": {
@@ -596,17 +596,17 @@
           }
         },
         "trackValues": [
-          6,
+          4,
+          7,
           10,
-          14,
-          18,
-          22,
-          26,
-          30
+          13,
+          16,
+          20,
+          24
         ],
         "trackRewardType": "sanity",
         "residentBonus": {
-          "sanityGain": 4
+          "sanityGain": 3
         },
         "initialCursor": 1
       },
@@ -615,19 +615,19 @@
         "name": "荒废木屋",
         "category": "place",
         "maxSeats": 2,
-        "relationCost": 4,
+        "relationCost": 2,
         "visitQuote": "在荒废木屋揭开了尘封往事的一角",
         "relationReward": {
           "grantTag": "truth"
         },
         "trackValues": [
-          1,
           2,
           3,
           4,
           5,
           6,
-          7
+          7,
+          8
         ],
         "trackRewardType": "salvage",
         "residentBonus": {
@@ -838,10 +838,10 @@
       "code": "R01",
       "name": "51号 · 单小林",
       "isCoreTestRole": true,
-      "startingStamina": 35,
-      "startingSanity": 70,
+      "startingStamina": 40,
+      "startingSanity": 55,
       "startingResources": {
-        "clue": 2
+        "clue": 1
       },
       "tags": [
         "truth"
@@ -869,6 +869,9 @@
       "uiText": {
         "passiveText": "被动：打出真相牌或获得常驻真相标志时，得 1 线索",
         "actionText": ""
+      },
+      "startingAttributes": {
+        "perception": 1
       }
     },
     {
@@ -877,7 +880,7 @@
       "name": "52号 · 单小伊",
       "isCoreTestRole": true,
       "startingStamina": 42,
-      "startingSanity": 80,
+      "startingSanity": 64,
       "startingAttributes": {
         "compute": 1
       },
@@ -907,7 +910,7 @@
       "name": "53号 · 单小喵",
       "isCoreTestRole": true,
       "startingStamina": 44,
-      "startingSanity": 55,
+      "startingSanity": 48,
       "startingAttributes": {
         "freedom": 1
       },
@@ -932,8 +935,8 @@
       "code": "R04",
       "name": "前代实验体 · 珂珂",
       "isCoreTestRole": true,
-      "startingStamina": 45,
-      "startingSanity": 75,
+      "startingStamina": 42,
+      "startingSanity": 56,
       "startingAttributes": {
         "compute": 2,
         "physique": -1
@@ -946,14 +949,14 @@
       ],
       "activeAction": {
         "resourcesSpend": {
-          "psy": 2
+          "psy": 1
         },
         "lookTopPickOne": 2
       },
       "quote": "我在屏幕里和书本上看过一些，但是，亲自出去的话，一定有很多很多不一样。",
       "uiText": {
         "passiveText": "",
-        "actionText": "消耗 2 异能，看牌堆顶 2 张，免费拿 1 张进手其余弃置"
+        "actionText": "消耗 1 异能，看牌堆顶 2 张，免费拿 1 张进手其余弃置"
       }
     },
     {
@@ -961,10 +964,10 @@
       "code": "R05",
       "name": "17号 · 诗琪",
       "isCoreTestRole": true,
-      "startingStamina": 48,
-      "startingSanity": 65,
+      "startingStamina": 42,
+      "startingSanity": 54,
       "startingResources": {
-        "trust": 2
+        "trust": 1
       },
       "tags": [
         "trust"
@@ -987,15 +990,18 @@
       "uiText": {
         "passiveText": "被动：与话事人打好关系少花 1 信任度，打出其他信任牌时，得 1 信任度",
         "actionText": ""
+      },
+      "startingAttributes": {
+        "charm": 1
       }
     },
     {
       "id": "R06",
       "code": "R06",
-      "name": "小丑面具",
+      "name": "小丑",
       "isCoreTestRole": true,
       "startingStamina": 34,
-      "startingSanity": 75,
+      "startingSanity": 50,
       "startingAttributes": {
         "scheme": 2
       },
@@ -1015,8 +1021,8 @@
       "id": "R07",
       "code": "R07",
       "name": "异乡少女 · 婕娜",
-      "startingStamina": 43,
-      "startingSanity": 78,
+      "startingStamina": 41,
+      "startingSanity": 60,
       "startingAttributes": {
         "perception": 1
       },
@@ -1034,14 +1040,14 @@
             ],
             "includeSelf": false,
             "reward": {
-              "sanity": 3
+              "stamina": 2
             }
           }
         ]
       },
       "quote": "坐过站了吗？没关系没关系，本小姐今天，坐到哪里是哪里！",
       "uiText": {
-        "passiveText": "被动：打外界牌少花 2 体力，打出其他外界牌时，回复 3 理智",
+        "passiveText": "被动：打外界牌少花 2 体力，打出外界牌时获得 2 体力",
         "actionText": ""
       }
     },
@@ -1050,7 +1056,7 @@
       "code": "R08",
       "name": "独行玩家 · 秋秋",
       "startingStamina": 45,
-      "startingSanity": 70,
+      "startingSanity": 53,
       "startingAttributes": {
         "physique": 1
       },
@@ -1149,13 +1155,12 @@
           "freedom": 2
         },
         "resourcesGain": {
-          "opp": 1,
-          "stamina": 4
+          "stamina": 3
         }
       },
       "quote": "手推车的轮子骨碌骨碌滚动。",
       "uiText": {
-        "effectText": "提升 2 自由属性，获得 1 机会 与 4 体力"
+        "effectText": "提升 2 自由属性，获得 3 体力"
       }
     },
     {
@@ -1187,15 +1192,16 @@
       ],
       "effect": {
         "attributes": {
-          "scheme": 2
+          "scheme": 1
         },
         "resourcesGain": {
-          "hazard": 4
+          "hazard": 4,
+          "stamina": 3
         }
       },
       "quote": "最重要的不是推演和计算，而是想象力，哪怕只有0.01%的成功率，都是珍贵的方案。",
       "uiText": {
-        "effectText": "提升 2 筹谋属性，获得 4 隐患"
+        "effectText": "提升 1 筹谋属性，获得 4 隐患 与 3 体力"
       }
     },
     {
@@ -1206,14 +1212,17 @@
         "truth"
       ],
       "effect": {
+        "attributes": {
+          "physique": 1
+        },
         "resourcesGain": {
-          "stamina": 8
+          "stamina": 10
         },
         "drawCards": 3
       },
       "quote": "和护士说的一样，那次手术之后，我的头脑里偶尔会闪回一些零零碎碎的记忆片段。",
       "uiText": {
-        "effectText": "获得 8 体力，摸 3 张牌"
+        "effectText": "提升 1 体质属性，获得 10 体力，摸 3 张牌"
       }
     },
     {
@@ -1230,13 +1239,13 @@
           "perception": 1
         },
         "resourcesGain": {
-          "stamina": 6
+          "stamina": 9
         },
         "drawCards": 2
       },
       "quote": "回忆自动被大脑切断，却一定漏掉了什么重要的东西。",
       "uiText": {
-        "effectText": "扣除 10 理智，提升 1 感知属性，获得 6 体力，摸 2 张牌"
+        "effectText": "扣除 10 理智，提升 1 感知属性，获得 9 体力，摸 2 张牌"
       }
     },
     {
@@ -1270,12 +1279,12 @@
         "expValue": 2,
         "bondLose": 15,
         "resourcesGain": {
-          "stamina": 6
+          "stamina": 10
         }
       },
       "quote": "“明白，我会好好配合。”",
       "uiText": {
-        "effectText": "扣 15 羁绊，为 0 照常生效，提升 2 实验价值，获得 6 体力"
+        "effectText": "扣 15 羁绊，为 0 照常生效，提升 2 实验价值，获得 10 体力"
       }
     },
     {
@@ -1287,13 +1296,13 @@
       ],
       "effect": {
         "resourcesGain": {
-          "stamina": 6
+          "stamina": 9
         },
         "freeRelationCategory": "person_except_ye"
       },
       "quote": "“主人是个好人，你放心吧，他很喜欢你们这些实验体。”",
       "uiText": {
-        "effectText": "获得 6 体力，免费与除叶老师外的任一话事人打好关系"
+        "effectText": "获得 9 体力，免费与除叶老师外的任一话事人打好关系"
       }
     },
     {
@@ -1305,15 +1314,17 @@
         "place"
       ],
       "effect": {
-        "sanityGain": 10,
+        "attributes": {
+          "physique": 1
+        },
         "resourcesGain": {
-          "stamina": 5
+          "stamina": 6
         },
         "freeRelationCategory": "place"
       },
       "quote": "“到底有多久没人打理了啊，这个地方。”",
       "uiText": {
-        "effectText": "回复 10 理智，获得 5 体力，免费获取任一特殊地点常驻标记"
+        "effectText": "提升 1 体质属性，获得 6 体力，免费获取任一特殊地点常驻标记"
       }
     },
     {
@@ -1326,13 +1337,13 @@
       "effect": {
         "resourcesGain": {
           "psy": 3,
-          "stamina": 4
+          "stamina": 7
         },
         "advanceAuthority": 1
       },
       "quote": "“接下来是一些比较常规的测试，其实在房间里也可以完成，但主人希望做个展示。”",
       "uiText": {
-        "effectText": "提升 1 格权限，获得 3 异能 与 4 体力"
+        "effectText": "提升 1 格权限，获得 3 异能 与 7 体力"
       }
     },
     {
@@ -1347,13 +1358,13 @@
           "physique": 1
         },
         "resourcesGain": {
-          "stamina": 4
+          "stamina": 7
         },
         "lightOuterMapNodes": 1
       },
       "quote": "金属门缓缓裂开，熟悉的走廊映入眼帘。",
       "uiText": {
-        "effectText": "提升 1 体质属性，免费点亮 1 处外环相邻节点，获得 4 体力"
+        "effectText": "提升 1 体质属性，免费点亮 1 处外环相邻节点，获得 7 体力"
       }
     }
   ],
@@ -1365,24 +1376,31 @@
       "pack": "base",
       "memoryQuote": "护士给我戴上一个头盔，头盔上拖着一根数据线，连接到房间里的计算机设备。",
       "type": "blue",
-      "cost": 10,
+      "cost": 6,
       "tags": [
         "psy",
-        "sanity"
+        "item"
       ],
       "immediateEffect": {
-        "sanityGain": 5
+        "sanitySpend": 6,
+        "resourcesGain": {
+          "psy": 2,
+          "stamina": 2
+        }
       },
       "passive": {
         "psyRateBonus": 1
       },
       "uiText": {
-        "reqText": "",
-        "immediateText": "回复 5 理智",
+        "reqText": "需要当前理智不低于 6",
+        "immediateText": "扣除 6 理智，获得 2 异能 与 2 体力",
         "blueActionText": "",
         "passiveText": "被动：打异能牌时每点异能多抵 1 体力",
         "vpText": "",
         "redeemText": ""
+      },
+      "requirements": {
+        "minSanity": 6
       }
     },
     {
@@ -1391,7 +1409,7 @@
       "name": "观察室",
       "pack": "base",
       "type": "blue",
-      "cost": 15,
+      "cost": 11,
       "tags": [
         "psy",
         "place"
@@ -1401,7 +1419,7 @@
       },
       "immediateEffect": {
         "resourcesGain": {
-          "psy": 2
+          "psy": 3
         }
       },
       "passive": {
@@ -1412,7 +1430,7 @@
       },
       "uiText": {
         "reqText": "需要门禁权限达到 2",
-        "immediateText": "获得 2 异能",
+        "immediateText": "获得 3 异能",
         "blueActionText": "",
         "passiveText": "被动：打异能牌时每点异能多抵 1 体力",
         "vpText": "",
@@ -1459,24 +1477,31 @@
       "chapterIndex": 3,
       "memoryQuote": "倒计时还剩下600秒左右时，难度陡然攀升，给了我一些压力。",
       "type": "green",
-      "cost": 8,
+      "cost": 5,
       "tags": [
         "psy",
         "truth"
       ],
       "immediateEffect": {
+        "sanitySpend": 8,
         "attributes": {
           "compute": 1
         },
-        "peekTopBuyCount": 2
+        "lookTopPickOne": 2,
+        "resourcesGain": {
+          "stamina": 3
+        }
       },
       "uiText": {
-        "reqText": "",
-        "immediateText": "提升 1 算力属性，看牌堆顶 2 张，每张可花 3 体力留下，其余弃置",
+        "reqText": "需要当前理智不低于 8",
+        "immediateText": "扣除 8 理智，提升 1 算力属性，获得 3 体力，看牌堆顶 2 张免费拿 1 张进手",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
+      },
+      "requirements": {
+        "minSanity": 8
       }
     },
     {
@@ -1490,9 +1515,6 @@
         "psy",
         "truth"
       ],
-      "requirements": {
-        "minTruth": 3
-      },
       "immediateEffect": {
         "resourcesGain": {
           "psy": 1
@@ -1503,14 +1525,15 @@
           "psy": 2
         },
         "resourcesGain": {
-          "clue": 1
+          "clue": 1,
+          "stamina": 1
         },
         "drawCards": 1
       },
       "uiText": {
-        "reqText": "需要至少 3 枚真相标志",
+        "reqText": "",
         "immediateText": "获得 1 异能",
-        "blueActionText": "消耗 2 异能，获得 1 线索，摸 1 张牌",
+        "blueActionText": "消耗 2 异能，获得 1 线索 与 1 体力，摸 1 张牌",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
@@ -1525,30 +1548,31 @@
       "chapterIndex": 5,
       "memoryQuote": "双手枕在脑后，我说：“赌一把吧，为了你的钱。刘岚，你能搞定玛茵之脑的事，我就没问题。”",
       "type": "blue",
-      "cost": 13,
+      "cost": 11,
       "tags": [
         "psy",
         "truth"
       ],
       "requirements": {
-        "minTruth": 4
+        "minTruth": 2
       },
       "immediateEffect": {
         "resourcesGain": {
-          "hazard": 1
+          "psy": 1,
+          "stamina": 2
         }
       },
       "blueAction": {
-        "sanitySpend": 5,
+        "sanitySpend": 6,
         "resourcesGain": {
           "psy": 2
         },
         "drawCards": 1
       },
       "uiText": {
-        "reqText": "需要至少 4 枚真相标志",
-        "immediateText": "获得 1 隐患",
-        "blueActionText": "扣除 5 理智，获得 2 异能，摸 1 张牌",
+        "reqText": "需要至少 2 枚真相标志",
+        "immediateText": "获得 1 异能 与 2 体力",
+        "blueActionText": "扣除 6 理智，获得 2 异能，摸 1 张牌",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
@@ -1572,15 +1596,17 @@
         "minAuthority": 2
       },
       "immediateEffect": {
-        "sanityGain": 3,
         "attributes": {
           "compute": 1,
           "perception": 1
+        },
+        "resourcesGain": {
+          "stamina": 2
         }
       },
       "uiText": {
         "reqText": "需要门禁权限达到 2",
-        "immediateText": "提升 1 算力属性 与 1 感知属性，回复 3 理智",
+        "immediateText": "提升 1 算力属性 与 1 感知属性，获得 2 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -1623,7 +1649,7 @@
       "pack": "base",
       "memoryQuote": "我和她混熟了一些之后，说话也不像刚开始那么拘谨。",
       "type": "blue",
-      "cost": 12,
+      "cost": 10,
       "tags": [
         "trust",
         "freedom"
@@ -1636,11 +1662,17 @@
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "",
+        "immediateText": "获得 1 信任度 与 1 体力",
         "blueActionText": "",
         "passiveText": "被动：打信任牌时每点信任度多抵 1 体力",
         "vpText": "",
         "redeemText": ""
+      },
+      "immediateEffect": {
+        "resourcesGain": {
+          "trust": 1,
+          "stamina": 1
+        }
       }
     },
     {
@@ -1654,7 +1686,8 @@
       "type": "green",
       "cost": 9,
       "tags": [
-        "trust"
+        "trust",
+        "item"
       ],
       "immediateEffect": {
         "attributes": {
@@ -1680,7 +1713,7 @@
       "pack": "base",
       "memoryQuote": "紧跟着的是穿着白袍的实验人员。",
       "type": "green",
-      "cost": 12,
+      "cost": 11,
       "tags": [
         "trust",
         "item"
@@ -1689,12 +1722,12 @@
         "advanceAuthority": 1,
         "resourcesGain": {
           "opp": 1,
-          "stamina": 1
+          "stamina": 2
         }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 格权限，获得 1 机会 与 1 体力",
+        "immediateText": "提升 1 格权限，获得 1 机会 与 2 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -1707,14 +1740,15 @@
       "name": "递纸条",
       "pack": "base",
       "type": "blue",
-      "cost": 12,
+      "cost": 10,
       "tags": [
         "trust",
         "scheme"
       ],
       "immediateEffect": {
         "resourcesGain": {
-          "hazard": 2
+          "hazard": 2,
+          "stamina": 1
         }
       },
       "passive": {
@@ -1722,7 +1756,7 @@
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "获得 2 隐患",
+        "immediateText": "获得 2 隐患 与 1 体力",
         "blueActionText": "",
         "passiveText": "被动：访问话事人或特殊地点时，轨道游标视作右移 1 格结算",
         "vpText": "",
@@ -1736,7 +1770,7 @@
       "pack": "base",
       "memoryQuote": "护士忙完她的事情之后，回来陪我聊天，姑且打发时间。",
       "type": "blue",
-      "cost": 15,
+      "cost": 13,
       "tags": [
         "trust",
         "freedom"
@@ -1745,21 +1779,24 @@
         "minPersonRelations": 1
       },
       "immediateEffect": {
-        "extraAutonomyLimit": 1
+        "extraAutonomyLimit": 1,
+        "resourcesGain": {
+          "opp": 1
+        }
       },
       "passive": {
         "onTrustTalkReward": {
-          "stamina": 2
+          "stamina": 3
         }
       },
       "vp": {
         "fixed": 1
       },
       "uiText": {
-        "reqText": "需要与至少 1 位话事人熟络",
-        "immediateText": "每日自主行动次数上限 +1",
+        "reqText": "需要与至少 1 位话事人打好关系",
+        "immediateText": "每日自主行动次数上限 +1，获得 1 机会",
         "blueActionText": "",
-        "passiveText": "被动：花信任度与话事人交谈后得 2 体力",
+        "passiveText": "被动：花信任度与话事人交谈后得 3 体力",
         "vpText": "",
         "redeemText": ""
       }
@@ -1772,21 +1809,23 @@
       "storyEpisode": "Episode-05",
       "chapterIndex": 5,
       "memoryQuote": "刘岚蹲下来收拾摔落一地的平板和文件。",
-      "type": "green",
-      "cost": 12,
+      "type": "red",
+      "cost": 10,
       "tags": [
         "clue",
-        "scheme"
+        "scheme",
+        "event"
       ],
       "immediateEffect": {
+        "advanceAuthority": 1,
         "resourcesGain": {
-          "clue": 1
-        },
-        "advanceAuthority": 1
+          "clue": 1,
+          "stamina": 2
+        }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 格权限，获得 1 线索",
+        "immediateText": "提升 1 格权限，获得 1 线索 与 2 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -1799,7 +1838,7 @@
       "name": "查房",
       "pack": "base",
       "type": "red",
-      "cost": 9,
+      "cost": 8,
       "tags": [
         "clue",
         "event"
@@ -1807,14 +1846,15 @@
       "immediateEffect": {
         "resourcesGain": {
           "clue": 3
-        }
+        },
+        "drawCards": 1
       },
       "vp": {
         "fixed": 1
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "获得 3 线索",
+        "immediateText": "获得 3 线索，摸 1 张牌",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -1827,20 +1867,20 @@
       "name": "深呼吸",
       "pack": "base",
       "type": "green",
-      "cost": 7,
+      "cost": 6,
       "tags": [
         "sanity",
         "scheme"
       ],
       "immediateEffect": {
-        "sanityGain": 12,
         "attributes": {
           "physique": 1
-        }
+        },
+        "sanityGain": 14
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 体质属性，回复 12 理智",
+        "immediateText": "提升 1 体质属性，回复 14 理智",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -1884,7 +1924,7 @@
       "name": "观察窗",
       "pack": "base",
       "type": "green",
-      "cost": 9,
+      "cost": 10,
       "tags": [
         "clue",
         "place"
@@ -1915,17 +1955,14 @@
       "name": "翻抽屉",
       "pack": "base",
       "type": "green",
-      "cost": 11,
+      "cost": 8,
       "tags": [
         "clue",
         "truth"
       ],
-      "requirements": {
-        "minChaos": 5
-      },
       "immediateEffect": {
         "resourcesGain": {
-          "clue": 3
+          "clue": 2
         },
         "drawCards": 1
       },
@@ -1933,8 +1970,8 @@
         "fixed": 1
       },
       "uiText": {
-        "reqText": "需要全局混乱达到 5",
-        "immediateText": "获得 3 线索，摸 1 张牌",
+        "reqText": "",
+        "immediateText": "获得 2 线索，摸 1 张牌",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -1947,27 +1984,29 @@
       "name": "值班表",
       "pack": "base",
       "type": "blue",
-      "cost": 6,
+      "cost": 7,
       "tags": [
         "clue",
         "scheme"
       ],
       "immediateEffect": {
-        "sanityGain": 2,
         "resourcesGain": {
-          "clue": 1
+          "stamina": 1
         }
       },
       "blueAction": {
         "resourcesSpend": {
           "clue": 1
         },
+        "resourcesGain": {
+          "stamina": 3
+        },
         "drawCards": 1
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "回复 2 理智，获得 1 线索",
-        "blueActionText": "消耗 1 线索，摸 1 张牌",
+        "immediateText": "获得 1 体力",
+        "blueActionText": "消耗 1 线索，获得 3 体力，摸 1 张牌",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
@@ -1982,7 +2021,7 @@
       "chapterIndex": 2,
       "memoryQuote": "回收餐盘的时候，她弯下腰，从床底下的缝隙里摸出一把叉子。",
       "type": "green",
-      "cost": 6,
+      "cost": 8,
       "tags": [
         "scheme",
         "item"
@@ -2010,14 +2049,14 @@
       "name": "撬锁",
       "pack": "base",
       "type": "green",
-      "cost": 9,
+      "cost": 12,
       "tags": [
         "scheme"
       ],
       "requirements": {
         "minResource": {
           "resource": "hazard",
-          "count": 6
+          "count": 3
         }
       },
       "immediateEffect": {
@@ -2027,7 +2066,7 @@
         "advanceChaos": 1
       },
       "uiText": {
-        "reqText": "需要手头至少有 6 隐患",
+        "reqText": "需要手头至少有 3 隐患",
         "immediateText": "提升 1 筹谋属性，推进 1 格混乱",
         "blueActionText": "",
         "passiveText": "",
@@ -2041,7 +2080,7 @@
       "name": "配电箱",
       "pack": "base",
       "type": "blue",
-      "cost": 10,
+      "cost": 11,
       "tags": [
         "scheme",
         "place"
@@ -2049,19 +2088,24 @@
       "blueAction": {
         "burstResource": {
           "resource": "hazard",
-          "min": 3,
-          "max": 8,
-          "staminaPerUnit": 2,
-          "bonusDrawAtLeast": 6
+          "min": 2,
+          "max": 7,
+          "staminaPerUnit": 3,
+          "bonusDrawAtLeast": 4
         }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "",
-        "blueActionText": "消耗 3 至 8 隐患，每点换 2 体力，满 6 点额外摸 1 张牌",
+        "immediateText": "获得 2 隐患",
+        "blueActionText": "消耗 2 至 7 隐患，每点换 3 体力，满 4 点额外摸 1 张牌",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
+      },
+      "immediateEffect": {
+        "resourcesGain": {
+          "hazard": 2
+        }
       }
     },
     {
@@ -2073,25 +2117,24 @@
       "chapterIndex": 2,
       "memoryQuote": "她注视着我把药片吞了下去，然后让我张开嘴巴，确保药片没有被藏在舌头下方或是别的地方，而后偷偷吐掉。",
       "type": "green",
-      "cost": 5,
+      "cost": 6,
       "tags": [
-        "freedom",
-        "scheme"
+        "bond",
+        "trust"
       ],
-      "requirements": {
-        "maxChaos": 4
-      },
       "immediateEffect": {
+        "bondLose": 10,
         "attributes": {
-          "freedom": 1
+          "physique": 2
         },
         "resourcesGain": {
-          "opp": 1
+          "trust": 2,
+          "stamina": 2
         }
       },
       "uiText": {
-        "reqText": "需要全局混乱不超过 4",
-        "immediateText": "提升 1 自由属性，获得 1 机会",
+        "reqText": "",
+        "immediateText": "扣除最多 10 羁绊，提升 2 体质属性，获得 2 信任度 与 2 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -2103,11 +2146,11 @@
       "code": "C25",
       "name": "甬道",
       "pack": "memory",
-      "storyEpisode": "Episode-03",
-      "chapterIndex": 3,
+      "storyEpisode": "Episode-01",
+      "chapterIndex": 1,
       "memoryQuote": "甬道就像一个电梯间，只不过电梯是上下移动，而它兼具了水平移动。",
       "type": "green",
-      "cost": 6,
+      "cost": 5,
       "tags": [
         "freedom",
         "place"
@@ -2116,7 +2159,7 @@
         "attributes": {
           "freedom": -1,
           "perception": 1,
-          "physique": 1
+          "physique": 2
         },
         "resourcesGain": {
           "clue": 1
@@ -2124,7 +2167,7 @@
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "降低 1 自由属性，提升 1 感知属性 与 1 体质属性，获得 1 线索",
+        "immediateText": "降低 1 自由属性，提升 1 感知属性 与 2 体质属性，获得 1 线索",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -2137,7 +2180,7 @@
       "name": "查房间隙",
       "pack": "base",
       "type": "blue",
-      "cost": 10,
+      "cost": 12,
       "tags": [
         "freedom",
         "scheme"
@@ -2145,6 +2188,9 @@
       "immediateEffect": {
         "attributes": {
           "freedom": 1
+        },
+        "resourcesGain": {
+          "opp": 1
         }
       },
       "blueAction": {
@@ -2156,7 +2202,7 @@
             "id": "opt_0",
             "effect": {
               "resourcesGain": {
-                "stamina": 3
+                "stamina": 5
               }
             }
           },
@@ -2164,7 +2210,8 @@
             "id": "opt_1",
             "effect": {
               "resourcesGain": {
-                "psy": 2
+                "psy": 2,
+                "stamina": 1
               }
             }
           },
@@ -2172,7 +2219,8 @@
             "id": "opt_2",
             "effect": {
               "resourcesGain": {
-                "trust": 1
+                "trust": 1,
+                "stamina": 2
               }
             }
           }
@@ -2180,8 +2228,8 @@
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 自由属性",
-        "blueActionText": "消耗 1 机会，任选获得 3 体力、2 异能或1 信任度",
+        "immediateText": "提升 1 自由属性，获得 1 机会",
+        "blueActionText": "消耗 1 机会，任选获得 5 体力、2 异能与 1 体力、或 1 信任度与 2 体力",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
@@ -2193,7 +2241,7 @@
       "name": "加餐",
       "pack": "base",
       "type": "green",
-      "cost": 9,
+      "cost": 7,
       "tags": [
         "item",
         "outside"
@@ -2203,12 +2251,12 @@
           "physique": 2
         },
         "resourcesGain": {
-          "stamina": 2
+          "stamina": 3
         }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 2 体质属性，获得 2 体力",
+        "immediateText": "提升 2 体质属性，获得 3 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -2221,7 +2269,7 @@
       "name": "潜意识",
       "pack": "base",
       "type": "green",
-      "cost": 11,
+      "cost": 12,
       "tags": [
         "sanity",
         "psy"
@@ -2262,12 +2310,12 @@
         "advanceAuthority": 1,
         "resourcesGain": {
           "trust": 1,
-          "stamina": 1
+          "stamina": 2
         }
       },
       "uiText": {
         "reqText": "需要当前理智不低于 70",
-        "immediateText": "提升 1 格权限，获得 1 信任度 与 1 体力",
+        "immediateText": "提升 1 格权限，获得 1 信任度 与 2 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -2297,7 +2345,7 @@
       "passive": {
         "nightHighSanityBonus": {
           "minSanity": 80,
-          "staminaGain": 2,
+          "staminaGain": 3,
           "bondGain": 5
         }
       },
@@ -2308,7 +2356,7 @@
         "reqText": "需要当前理智不低于 85",
         "immediateText": "提升 15 羁绊",
         "blueActionText": "",
-        "passiveText": "被动：入夜若理智不低于 80，得 2 体力并提升 5 羁绊",
+        "passiveText": "被动：入夜若理智不低于 80，得 3 体力并提升 5 羁绊",
         "vpText": "",
         "redeemText": ""
       }
@@ -2324,22 +2372,22 @@
       "type": "red",
       "cost": 2,
       "tags": [
-        "sanity",
+        "psy",
         "event"
       ],
       "requirements": {
-        "minSanity": 20
+        "minSanity": 18
       },
       "immediateEffect": {
-        "sanitySpend": 20,
+        "sanitySpend": 18,
         "resourcesGain": {
-          "stamina": 4
+          "stamina": 11
         },
-        "drawCards": 2
+        "drawCards": 3
       },
       "uiText": {
-        "reqText": "需要当前理智不低于 20",
-        "immediateText": "扣除 20 理智，获得 4 体力，摸 2 张牌",
+        "reqText": "需要当前理智不低于 18",
+        "immediateText": "扣除 18 理智，获得 11 体力，摸 3 张牌",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -2355,24 +2403,28 @@
       "chapterIndex": 5,
       "memoryQuote": "细发被拽住，仰头的姿势遭遇巨力阻碍，死死地按下去。",
       "type": "red",
-      "cost": 6,
+      "cost": 1,
       "tags": [
         "psy",
         "event"
       ],
       "immediateEffect": {
+        "sanitySpend": 16,
         "resourcesGain": {
-          "psy": 2,
-          "hazard": 3
+          "stamina": 12,
+          "psy": 3
         }
       },
       "uiText": {
-        "reqText": "",
-        "immediateText": "获得 2 异能 与 3 隐患",
+        "reqText": "需要当前理智不低于 16",
+        "immediateText": "扣除 16 理智，获得 12 体力 与 3 异能",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
+      },
+      "requirements": {
+        "minSanity": 16
       }
     },
     {
@@ -2384,7 +2436,7 @@
       "chapterIndex": 2,
       "memoryQuote": "“痛楚这种东西，一人分一半承担，就会没有那么难以忍受。”",
       "type": "red",
-      "cost": 7,
+      "cost": 4,
       "tags": [
         "psy",
         "bond",
@@ -2397,6 +2449,7 @@
         "sanitySpend": 15,
         "bondGain": 15,
         "resourcesGain": {
+          "stamina": 5,
           "clue": 2,
           "psy": 2
         }
@@ -2406,7 +2459,7 @@
       },
       "uiText": {
         "reqText": "需要当前理智不低于 15",
-        "immediateText": "扣除 15 理智，提升 15 羁绊，获得 2 线索 与 2 异能",
+        "immediateText": "扣除 15 理智，提升 15 羁绊，获得 5 体力、2 线索 与 2 异能",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -2422,25 +2475,29 @@
       "chapterIndex": 5,
       "memoryQuote": "“打完了吗？”我哑着嗓子问。",
       "type": "red",
-      "cost": 11,
+      "cost": 4,
       "tags": [
         "scheme",
         "event"
       ],
       "immediateEffect": {
+        "sanitySpend": 14,
         "advanceChaos": 1,
         "resourcesGain": {
-          "opp": 1,
-          "hazard": 1
+          "stamina": 6,
+          "opp": 1
         }
       },
       "uiText": {
-        "reqText": "",
-        "immediateText": "推进 1 格混乱，获得 1 机会 与 1 隐患",
+        "reqText": "需要当前理智不低于 14",
+        "immediateText": "扣除 14 理智，推进 1 格混乱，获得 6 体力 与 1 机会",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
+      },
+      "requirements": {
+        "minSanity": 14
       }
     },
     {
@@ -2452,7 +2509,7 @@
       "chapterIndex": 1,
       "memoryQuote": "她的胸口佩戴着一个徽章，图案像棵倒垂的树，枝桠两边分岔。",
       "type": "green",
-      "cost": 5,
+      "cost": 6,
       "tags": [
         "truth",
         "clue"
@@ -2461,11 +2518,11 @@
         "resourcesGain": {
           "clue": 2
         },
-        "peekTopBuyCount": 1
+        "lookTopPickOne": 2
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "获得 2 线索，看牌堆顶 1 张，可花 3 体力留下，否则弃置",
+        "immediateText": "获得 2 线索，看牌堆顶 2 张，免费拿 1 张进手其余弃置",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -2478,7 +2535,7 @@
       "name": "记事本",
       "pack": "base",
       "type": "blue",
-      "cost": 10,
+      "cost": 9,
       "tags": [
         "truth",
         "item"
@@ -2527,24 +2584,26 @@
       "chapterIndex": 1,
       "memoryQuote": "对于我的提问，护士一般都会快速给出答案，或者快速拒绝回答。",
       "type": "blue",
-      "cost": 12,
+      "cost": 11,
       "tags": [
         "truth",
         "clue"
       ],
-      "requirements": {
-        "minTruth": 3
-      },
       "blueAction": {
         "lookTopPickOne": 2
       },
       "uiText": {
-        "reqText": "需要至少 3 枚真相标志",
-        "immediateText": "",
+        "reqText": "",
+        "immediateText": "获得 1 体力",
         "blueActionText": "看牌堆顶 2 张，免费拿 1 张进手其余弃置",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
+      },
+      "immediateEffect": {
+        "resourcesGain": {
+          "stamina": 1
+        }
       }
     },
     {
@@ -2556,21 +2615,24 @@
       "chapterIndex": 4,
       "memoryQuote": "我再次确认E2区的结构——一个双层嵌套的圆环，外层一圈普通病房，中间一圈特护病房、办公区域，中厅和数据中心等研究设施包裹在内层。",
       "type": "green",
-      "cost": 12,
+      "cost": 11,
       "tags": [
         "truth",
         "place"
       ],
       "requirements": {
-        "minTruth": 3
+        "minTruth": 1
       },
       "immediateEffect": {
-        "drawCards": 1,
-        "lightMapNodes": 1
+        "lightMapNodes": 1,
+        "resourcesGain": {
+          "stamina": 2
+        },
+        "drawCards": 1
       },
       "uiText": {
-        "reqText": "需要至少 3 枚真相标志",
-        "immediateText": "免费点亮 1 处相邻地图节点，摸 1 张牌",
+        "reqText": "需要至少 1 枚真相标志",
+        "immediateText": "免费点亮 1 处相邻地图节点，获得 2 体力，摸 1 张牌",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -2586,15 +2648,17 @@
       "chapterIndex": 5,
       "memoryQuote": "“我的脑波被拿去当训练数据，足够多时你们用来解析心感力场。所以我越努力工作，就让自己越容易被淘汰掉？”",
       "type": "green",
-      "cost": 18,
+      "cost": 13,
       "tags": [
         "truth",
         "scheme"
       ],
       "requirements": {
-        "minTruth": 5
+        "minTruth": 4,
+        "minSanity": 10
       },
       "immediateEffect": {
+        "sanitySpend": 10,
         "attributes": {
           "compute": 1,
           "scheme": 1
@@ -2605,11 +2669,11 @@
         "fixed": 1
       },
       "uiText": {
-        "reqText": "需要至少 5 枚真相标志",
-        "immediateText": "提升 1 算力属性 与 1 筹谋属性，摸 2 张牌",
+        "reqText": "需要至少 4 枚真相标志且理智不低于 10",
+        "immediateText": "扣除 10 理智，提升 1 算力属性 与 1 筹谋属性，摸 2 张牌",
         "blueActionText": "",
         "passiveText": "",
-        "vpText": "",
+        "vpText": "固定 1 分",
         "redeemText": ""
       }
     },
@@ -2619,13 +2683,13 @@
       "name": "条件反射",
       "pack": "base",
       "type": "blue",
-      "cost": 14,
+      "cost": 15,
       "tags": [
         "truth",
         "psy"
       ],
       "requirements": {
-        "minTruth": 4
+        "minTruth": 3
       },
       "passive": {
         "onPlayTagTriggers": [
@@ -2639,15 +2703,16 @@
               {
                 "id": "c40_0",
                 "effect": {
-                  "resourcesGain": {
-                    "psy": 1
-                  }
+                  "drawCards": 1
                 }
               },
               {
                 "id": "c40_1",
                 "effect": {
-                  "sanityGain": 5
+                  "resourcesGain": {
+                    "psy": 1,
+                    "stamina": 1
+                  }
                 }
               }
             ]
@@ -2658,10 +2723,10 @@
         "fixed": 2
       },
       "uiText": {
-        "reqText": "需要至少 4 枚真相标志",
+        "reqText": "需要至少 3 枚真相标志",
         "immediateText": "",
         "blueActionText": "",
-        "passiveText": "被动：打出其他真相或异能牌时，任选得 1 异能或回复 5 理智",
+        "passiveText": "被动：打出其他真相或异能牌时，任选摸 1 张牌或获得 1 异能与 1 体力",
         "vpText": "",
         "redeemText": ""
       }
@@ -2678,7 +2743,7 @@
         "outside"
       ],
       "requirements": {
-        "minTruth": 5
+        "minTruth": 3
       },
       "immediateEffect": {
         "attributes": {
@@ -2688,7 +2753,7 @@
         "advanceAuthority": 1
       },
       "uiText": {
-        "reqText": "需要至少 5 枚真相标志",
+        "reqText": "需要至少 3 枚真相标志",
         "immediateText": "提升 1 体质属性 与 1 魅力属性，提升 1 格权限",
         "blueActionText": "",
         "passiveText": "",
@@ -2702,13 +2767,13 @@
       "name": "备用钥匙",
       "pack": "base",
       "type": "blue",
-      "cost": 16,
+      "cost": 15,
       "tags": [
         "truth",
         "item"
       ],
       "requirements": {
-        "minTruth": 6
+        "minTruth": 5
       },
       "passive": {
         "globalCardDiscount": 2
@@ -2717,12 +2782,15 @@
         "fixed": 2
       },
       "uiText": {
-        "reqText": "需要至少 6 枚真相标志",
-        "immediateText": "",
+        "reqText": "需要至少 5 枚真相标志",
+        "immediateText": "摸 1 张牌",
         "blueActionText": "",
         "passiveText": "被动：打所有牌少花 2 体力",
         "vpText": "",
         "redeemText": ""
+      },
+      "immediateEffect": {
+        "drawCards": 1
       }
     },
     {
@@ -2732,27 +2800,32 @@
       "pack": "base",
       "memoryQuote": "“开玩笑的，我们往里走吧，去弄明白你想知道的、全部的真相。”",
       "type": "green",
-      "cost": 22,
+      "cost": 18,
       "tags": [
         "truth",
         "sanity"
       ],
       "requirements": {
-        "minTruth": 7
+        "minTruth": 5,
+        "minSanity": 10
       },
       "immediateEffect": {
-        "expValue": 2,
-        "drawCards": 2
+        "sanitySpend": 10,
+        "advanceAuthority": 1,
+        "resourcesGain": {
+          "clue": 2
+        },
+        "drawCards": 3
       },
       "vp": {
         "fixed": 3
       },
       "uiText": {
-        "reqText": "需要至少 7 枚真相标志",
-        "immediateText": "提升 2 实验价值，摸 2 张牌",
+        "reqText": "需要至少 5 枚真相标志且理智不低于 10",
+        "immediateText": "扣除 10 理智，提升 1 格权限，获得 2 线索，摸 3 张牌",
         "blueActionText": "",
         "passiveText": "",
-        "vpText": "",
+        "vpText": "固定 3 分",
         "redeemText": ""
       }
     },
@@ -2763,7 +2836,7 @@
       "pack": "base",
       "memoryQuote": "“我不认识她，你最好还是换个东西威胁我。”",
       "type": "green",
-      "cost": 6,
+      "cost": 4,
       "tags": [
         "bond",
         "trust"
@@ -2774,12 +2847,12 @@
           "physique": 2
         },
         "resourcesGain": {
-          "stamina": 3
+          "stamina": 4
         }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "扣 10 羁绊，为 0 照常生效，提升 2 体质属性，获得 3 体力",
+        "immediateText": "扣除最多 10 羁绊，提升 2 体质属性，获得 4 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -2809,7 +2882,7 @@
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "扣 12 羁绊，为 0 照常生效，提升 1 算力属性 与 1 筹谋属性",
+        "immediateText": "扣除最多 12 羁绊，提升 1 算力属性 与 1 筹谋属性",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -2825,21 +2898,22 @@
       "chapterIndex": 5,
       "memoryQuote": "六面透明的房间里，她箕坐于地，墙面的透明度渐渐消失，变回纯洁无瑕的白。",
       "type": "green",
-      "cost": 9,
+      "cost": 6,
       "tags": [
         "bond",
         "trust"
       ],
       "immediateEffect": {
-        "expValue": 1,
         "bondLose": 15,
+        "expValue": 1,
         "resourcesGain": {
-          "trust": 2
+          "trust": 2,
+          "stamina": 4
         }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "扣 15 羁绊，为 0 照常生效，提升 1 实验价值，获得 2 信任度",
+        "immediateText": "扣除最多 15 羁绊，提升 1 实验价值，获得 2 信任度 与 4 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -2861,18 +2935,20 @@
         "freedom"
       ],
       "requirements": {
-        "maxChaos": 5
+        "maxChaos": 6
       },
       "immediateEffect": {
-        "sanityGain": 6,
-        "bondGain": 15,
         "attributes": {
           "freedom": 1
+        },
+        "bondGain": 15,
+        "resourcesGain": {
+          "opp": 1
         }
       },
       "uiText": {
-        "reqText": "需要全局混乱不超过 5",
-        "immediateText": "提升 1 自由属性，提升 15 羁绊，回复 6 理智",
+        "reqText": "需要全局混乱不超过 6",
+        "immediateText": "提升 1 自由属性，提升 15 羁绊，获得 1 机会",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -2886,26 +2962,29 @@
       "pack": "base",
       "memoryQuote": "她睡不着，于是找我聊天。",
       "type": "blue",
-      "cost": 6,
+      "cost": 8,
       "tags": [
         "bond",
         "sanity"
       ],
       "immediateEffect": {
-        "sanityGain": 4,
-        "bondGain": 10
+        "bondGain": 10,
+        "drawCards": 1
       },
       "blueAction": {
-        "sanityGain": 4,
-        "bondGain": 8,
         "resourcesSpend": {
           "opp": 1
-        }
+        },
+        "resourcesGain": {
+          "stamina": 2
+        },
+        "bondGain": 8,
+        "sanityGain": 4
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 10 羁绊，回复 4 理智",
-        "blueActionText": "消耗 1 机会，提升 8 羁绊，回复 4 理智",
+        "immediateText": "提升 10 羁绊，摸 1 张牌",
+        "blueActionText": "消耗 1 机会，获得 2 体力，提升 8 羁绊，回复 4 理智",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
@@ -2920,29 +2999,34 @@
       "chapterIndex": 3,
       "memoryQuote": "隐瞒了一部分方案的，不止她一个人。",
       "type": "red",
-      "cost": 18,
+      "cost": 6,
       "tags": [
-        "trust",
+        "bond",
         "scheme",
         "event"
       ],
       "immediateEffect": {
-        "expValue": 1,
-        "bondGain": 20,
+        "sanitySpend": 12,
+        "advanceChaos": 1,
+        "bondGain": 15,
         "resourcesGain": {
-          "opp": 2
+          "opp": 1,
+          "stamina": 2
         }
       },
       "vp": {
         "fixed": 1
       },
       "uiText": {
-        "reqText": "",
-        "immediateText": "提升 1 实验价值，提升 20 羁绊，获得 2 机会",
+        "reqText": "需要当前理智不低于 12",
+        "immediateText": "扣除 12 理智，推进 1 格混乱，提升 15 羁绊，获得 1 机会 与 2 体力",
         "blueActionText": "",
         "passiveText": "",
-        "vpText": "",
+        "vpText": "固定 1 分",
         "redeemText": ""
+      },
+      "requirements": {
+        "minSanity": 12
       }
     },
     {
@@ -2952,28 +3036,32 @@
       "pack": "base",
       "memoryQuote": "“嘘——别出声！用心灵来说话！”",
       "type": "blue",
-      "cost": 20,
+      "cost": 16,
       "tags": [
         "bond",
         "psy"
       ],
       "immediateEffect": {
-        "bondGain": 5,
         "attributes": {
           "compute": 1
-        }
+        },
+        "bondGain": 8,
+        "drawCards": 1
       },
       "vp": {
-        "perBond": 20,
-        "multiplier": 1,
-        "maxTotal": 5
+        "fixed": 1,
+        "perTag": {
+          "tag": "bond",
+          "per": 2
+        },
+        "multiplier": 1
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 算力属性，提升 5 羁绊",
+        "immediateText": "提升 1 算力属性，提升 8 羁绊，摸 1 张牌",
         "blueActionText": "",
         "passiveText": "",
-        "vpText": "每满 20 羁绊得 1 因果力，最高 5 点",
+        "vpText": "基础 1 分，你在场每满 2 枚羁绊标志额外得 1 因果力",
         "redeemText": ""
       }
     },
@@ -2986,34 +3074,41 @@
       "chapterIndex": 3,
       "memoryQuote": "指缝间漏下金黄，那是久违的阳光啊。",
       "type": "blue",
-      "cost": 25,
+      "cost": 16,
       "tags": [
         "bond",
         "outside"
       ],
       "immediateEffect": {
-        "bondGain": 12,
-        "sanityGain": 8
+        "bondGain": 15,
+        "resourcesGain": {
+          "opp": 1,
+          "stamina": 2
+        }
       },
       "blueAction": {
         "resourcesSpend": {
           "opp": 1
         },
-        "bondGain": 10,
-        "sanityGain": 4
+        "resourcesGain": {
+          "stamina": 3
+        },
+        "bondGain": 10
       },
       "vp": {
-        "perBond": 20,
-        "multiplier": 1,
-        "maxTotal": 5
+        "perBond": 16,
+        "multiplier": 1
       },
       "uiText": {
-        "reqText": "",
-        "immediateText": "提升 12 羁绊，回复 8 理智",
-        "blueActionText": "消耗 1 机会，提升 10 羁绊，回复 4 理智",
+        "reqText": "需要当前羁绊不低于 35",
+        "immediateText": "提升 15 羁绊，获得 1 机会 与 2 体力",
+        "blueActionText": "消耗 1 机会，获得 3 体力，提升 10 羁绊",
         "passiveText": "",
-        "vpText": "每满 20 羁绊得 1 因果力，最高 5 点",
+        "vpText": "每满 16 点羁绊得 1 因果力",
         "redeemText": ""
+      },
+      "requirements": {
+        "minBond": 35
       }
     },
     {
@@ -3023,33 +3118,36 @@
       "pack": "base",
       "memoryQuote": "“我要回家……呜……我们回家。”",
       "type": "green",
-      "cost": 24,
+      "cost": 16,
       "tags": [
         "bond",
-        "trust"
+        "outside"
       ],
       "requirements": {
         "minTag": {
           "tag": "bond",
-          "count": 2
+          "count": 3
         }
       },
       "immediateEffect": {
-        "sanityGain": 10,
-        "bondGain": 15
+        "bondGain": 15,
+        "resourcesGain": {
+          "stamina": 5
+        }
       },
       "vp": {
-        "fixed": 1,
-        "perBond": 20,
-        "multiplier": 1,
-        "maxTotal": 6
+        "perTag": {
+          "tag": "bond",
+          "per": 1
+        },
+        "multiplier": 1
       },
       "uiText": {
-        "reqText": "需要至少 2 枚羁绊标志",
-        "immediateText": "提升 15 羁绊，回复 10 理智",
+        "reqText": "需要至少 3 枚羁绊标志",
+        "immediateText": "提升 15 羁绊，获得 5 体力",
         "blueActionText": "",
         "passiveText": "",
-        "vpText": "基础 1 分，每满 20 羁绊得 1 因果力，最高 6 点",
+        "vpText": "你在场每有 1 枚羁绊标志得 1 因果力",
         "redeemText": ""
       }
     },
@@ -3062,17 +3160,20 @@
       "chapterIndex": 2,
       "memoryQuote": "“吃这个，温开水送服，有助于恢复记忆。”",
       "type": "blue",
-      "cost": 10,
+      "cost": 9,
       "tags": [
         "item",
         "sanity"
       ],
       "immediateEffect": {
-        "addSelfTokens": 2
+        "addSelfTokens": 1
       },
       "blueAction": {
-        "sanityGain": 9,
-        "spendSelfTokens": 1
+        "spendSelfTokens": 1,
+        "sanityGain": 4,
+        "resourcesGain": {
+          "stamina": 2
+        }
       },
       "passive": {
         "addSelfTokenOnVisitPanels": {
@@ -3087,11 +3188,15 @@
       "tokenName": "药片",
       "uiText": {
         "reqText": "",
-        "immediateText": "在本牌放 2 枚专属标记",
-        "blueActionText": "移去本牌 1 枚专属标记，回复 9 理智",
+        "immediateText": "在本牌放 1 枚专属标记",
+        "blueActionText": "移去本牌 1 枚专属标记，回复 4 理智，获得 2 体力",
         "passiveText": "被动：与护士或刘岚交谈时，本牌放 1 枚专属标记",
         "vpText": "",
-        "redeemText": ""
+        "redeemText": "满 2 枚标记可移去全部标记，每枚换 3 体力"
+      },
+      "tokenRedeem": {
+        "minTokens": 2,
+        "staminaPerToken": 3
       }
     },
     {
@@ -3103,17 +3208,16 @@
       "chapterIndex": 2,
       "memoryQuote": "白色的笔尖在墙上接触到哪里，哪里就发光，黑色的则是熄灭。",
       "type": "blue",
-      "cost": 9,
+      "cost": 8,
       "tags": [
         "item",
         "freedom"
       ],
       "blueAction": {
-        "sanityGain": 6,
         "resourcesSpend": {
           "opp": 1
         },
-        "addSelfTokens": 1
+        "addSelfTokens": 2
       },
       "hasItemTokens": true,
       "tokenName": "涂鸦",
@@ -3124,11 +3228,21 @@
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "",
-        "blueActionText": "消耗 1 机会，回复 6 理智，在本牌放 1 枚专属标记",
+        "immediateText": "在本牌放 1 枚专属标记，获得 1 体力",
+        "blueActionText": "消耗 1 机会，在本牌放 2 枚专属标记",
         "passiveText": "",
         "vpText": "本牌每 2 枚专属标记得 1 因果力，最高 4 点",
-        "redeemText": ""
+        "redeemText": "满 2 枚标记可移去全部标记，每枚换 3 体力"
+      },
+      "immediateEffect": {
+        "addSelfTokens": 1,
+        "resourcesGain": {
+          "stamina": 1
+        }
+      },
+      "tokenRedeem": {
+        "minTokens": 2,
+        "staminaPerToken": 3
       }
     },
     {
@@ -3137,25 +3251,29 @@
       "name": "既视感",
       "pack": "base",
       "type": "green",
-      "cost": 14,
+      "cost": 7,
       "tags": [
         "truth",
         "place"
       ],
-      "requirements": {
-        "maxChaos": 5
-      },
       "immediateEffect": {
+        "sanitySpend": 10,
         "lightMapNodes": 1,
-        "salvageFromDiscard": 3
+        "salvageFromDiscard": 3,
+        "resourcesGain": {
+          "stamina": 2
+        }
       },
       "uiText": {
-        "reqText": "需要全局混乱不超过 5",
-        "immediateText": "免费点亮 1 处相邻地图节点，从弃牌堆随机翻 3 张选 1 张免费拿回手牌",
+        "reqText": "需要当前理智不低于 10",
+        "immediateText": "扣除 10 理智，免费点亮 1 处相邻地图节点，获得 2 体力，从弃牌堆翻 3 张选 1 张免费拿回",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
+      },
+      "requirements": {
+        "minSanity": 10
       }
     },
     {
@@ -3170,24 +3288,30 @@
       "cost": 11,
       "tags": [
         "outside",
-        "place"
+        "freedom"
       ],
       "immediateEffect": {
-        "sanityGain": 4
+        "resourcesGain": {
+          "opp": 1,
+          "stamina": 2
+        }
       },
       "blueAction": {
         "resourcesSpend": {
           "opp": 1
         },
-        "sanityGain": 10
+        "resourcesGain": {
+          "stamina": 3
+        },
+        "drawCards": 1
       },
       "vp": {
         "fixed": 1
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "回复 4 理智",
-        "blueActionText": "消耗 1 机会，回复 10 理智",
+        "immediateText": "获得 1 机会 与 2 体力",
+        "blueActionText": "消耗 1 机会，获得 3 体力，摸 1 张牌",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
@@ -3200,13 +3324,15 @@
       "pack": "base",
       "memoryQuote": "所以我们决定躲开所有人。",
       "type": "blue",
-      "cost": 13,
+      "cost": 12,
       "tags": [
         "place",
         "clue"
       ],
       "immediateEffect": {
-        "sanityGain": 4
+        "resourcesGain": {
+          "clue": 1
+        }
       },
       "passive": {
         "onLightMapNode": {
@@ -3216,7 +3342,7 @@
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "回复 4 理智",
+        "immediateText": "获得 1 线索",
         "blueActionText": "",
         "passiveText": "被动：点亮地图节点返 2 体力，中环或中枢另得 1 线索",
         "vpText": "",
@@ -3232,23 +3358,26 @@
       "chapterIndex": 6,
       "memoryQuote": "泡沫漫涌，褪去，一遍又一遍。",
       "type": "green",
-      "cost": 8,
+      "cost": 6,
       "tags": [
         "place"
       ],
       "immediateEffect": {
-        "sanityGain": 5,
         "attributes": {
           "physique": 2
-        }
+        },
+        "sanityGain": 8
       },
       "uiText": {
-        "reqText": "",
-        "immediateText": "提升 2 体质属性，回复 5 理智",
+        "reqText": "需要当前理智不超过 58",
+        "immediateText": "提升 2 体质属性，回复 8 理智",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
+      },
+      "requirements": {
+        "maxSanity": 58
       }
     },
     {
@@ -3267,15 +3396,15 @@
         "event"
       ],
       "immediateEffect": {
-        "sanityGain": 15,
+        "sanityGain": 10,
         "resourcesGain": {
-          "stamina": 2
+          "stamina": 4
         },
         "addAnyItemTokens": 1
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "回复 15 理智，获得 2 体力，任选场上 1 张可放标记的物品牌放 1 枚标记",
+        "immediateText": "回复 10 理智，获得 4 体力，任选场上 1 张可放标记的物品牌放 1 枚标记",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -3288,24 +3417,24 @@
       "name": "应激反应",
       "pack": "base",
       "type": "red",
-      "cost": 3,
+      "cost": 2,
       "tags": [
         "sanity",
         "event"
       ],
       "requirements": {
-        "minSanity": 15
+        "minSanity": 16
       },
       "immediateEffect": {
-        "sanitySpend": 15,
+        "sanitySpend": 16,
         "resourcesGain": {
-          "stamina": 4
+          "stamina": 13
         },
         "drawCards": 2
       },
       "uiText": {
-        "reqText": "需要当前理智不低于 15",
-        "immediateText": "扣除 15 理智，获得 4 体力，摸 2 张牌",
+        "reqText": "需要当前理智不低于 16",
+        "immediateText": "扣除 16 理智，获得 13 体力，摸 2 张牌",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -3318,26 +3447,30 @@
       "name": "脑电图",
       "pack": "base",
       "type": "green",
-      "cost": 6,
+      "cost": 3,
       "tags": [
         "psy",
         "item"
       ],
       "immediateEffect": {
+        "sanitySpend": 8,
         "attributes": {
           "compute": 1
         },
         "resourcesGain": {
-          "stamina": 1
+          "stamina": 5
         }
       },
       "uiText": {
-        "reqText": "",
-        "immediateText": "提升 1 算力属性，获得 1 体力",
+        "reqText": "需要当前理智不低于 8",
+        "immediateText": "扣除 8 理智，提升 1 算力属性，获得 5 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
+      },
+      "requirements": {
+        "minSanity": 8
       }
     },
     {
@@ -3347,7 +3480,7 @@
       "pack": "base",
       "memoryQuote": "“没关系，会有办法打开的。”",
       "type": "green",
-      "cost": 8,
+      "cost": 7,
       "tags": [
         "truth",
         "item"
@@ -3376,7 +3509,7 @@
       "pack": "base",
       "memoryQuote": "什么东西破碎的声音传来，接着是刺耳的警报声。",
       "type": "red",
-      "cost": 12,
+      "cost": 9,
       "tags": [
         "psy",
         "event"
@@ -3389,6 +3522,9 @@
       },
       "immediateEffect": {
         "advanceChaos": 1,
+        "resourcesGain": {
+          "stamina": 1
+        },
         "drawCards": 1
       },
       "vp": {
@@ -3396,7 +3532,7 @@
       },
       "uiText": {
         "reqText": "需要至少 2 枚异能标志",
-        "immediateText": "推进 1 格混乱，摸 1 张牌",
+        "immediateText": "推进 1 格混乱，获得 1 体力，摸 1 张牌",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -3409,7 +3545,7 @@
       "name": "套近乎",
       "pack": "base",
       "type": "green",
-      "cost": 12,
+      "cost": 11,
       "tags": [
         "trust",
         "place"
@@ -3435,24 +3571,28 @@
       "name": "吊桥效应",
       "pack": "base",
       "type": "red",
-      "cost": 9,
+      "cost": 4,
       "tags": [
         "bond",
+        "scheme",
         "event"
       ],
       "requirements": {
-        "minChaos": 3
+        "minChaos": 3,
+        "minSanity": 10
       },
       "immediateEffect": {
-        "expValue": 1,
+        "sanitySpend": 10,
         "bondGain": 20,
         "resourcesGain": {
+          "stamina": 6,
           "opp": 1
-        }
+        },
+        "drawCards": 1
       },
       "uiText": {
-        "reqText": "需要全局混乱达到 3",
-        "immediateText": "提升 1 实验价值，提升 20 羁绊，获得 1 机会",
+        "reqText": "需要全局混乱达到 3 且理智不低于 10",
+        "immediateText": "扣除 10 理智，提升 20 羁绊，获得 6 体力 与 1 机会，摸 1 张牌",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -3465,7 +3605,7 @@
       "name": "消防演习",
       "pack": "base",
       "type": "red",
-      "cost": 18,
+      "cost": 15,
       "tags": [
         "trust",
         "outside",
@@ -3476,14 +3616,17 @@
       },
       "immediateEffect": {
         "advanceAuthority": 1,
-        "advanceChaos": 1
+        "advanceChaos": 1,
+        "resourcesGain": {
+          "stamina": 1
+        }
       },
       "vp": {
         "fixed": 1
       },
       "uiText": {
         "reqText": "需要全局混乱达到 4",
-        "immediateText": "提升 1 格权限，推进 1 格混乱",
+        "immediateText": "提升 1 格权限，推进 1 格混乱，获得 1 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -3499,7 +3642,7 @@
       "chapterIndex": 1,
       "memoryQuote": "护士的手掌印上去，墙面便左右分开，待她通过后，自动合上。",
       "type": "green",
-      "cost": 8,
+      "cost": 7,
       "tags": [
         "clue",
         "place"
@@ -3552,17 +3695,20 @@
       "pack": "base",
       "memoryQuote": "里面已不再有活生生的心灵。",
       "type": "green",
-      "cost": 11,
+      "cost": 10,
       "tags": [
         "clue",
         "place"
       ],
       "immediateEffect": {
-        "lightMapNodes": 1
+        "lightMapNodes": 1,
+        "resourcesGain": {
+          "stamina": 2
+        }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "免费点亮 1 处相邻地图节点",
+        "immediateText": "免费点亮 1 处相邻地图节点，获得 2 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -3575,7 +3721,7 @@
       "name": "通风管",
       "pack": "base",
       "type": "green",
-      "cost": 5,
+      "cost": 7,
       "tags": [
         "scheme",
         "place"
@@ -3603,7 +3749,7 @@
       "name": "记路线",
       "pack": "base",
       "type": "green",
-      "cost": 11,
+      "cost": 15,
       "tags": [
         "scheme",
         "clue"
@@ -3631,22 +3777,21 @@
       "type": "red",
       "cost": 6,
       "tags": [
-        "psy",
+        "trust",
+        "scheme",
         "event"
       ],
-      "requirements": {
-        "minSanity": 15
-      },
       "immediateEffect": {
-        "sanitySpend": 15,
         "resourcesGain": {
-          "trust": 3,
-          "hazard": 4
-        }
+          "trust": 1,
+          "hazard": 2,
+          "stamina": 1
+        },
+        "addAnyItemTokens": 1
       },
       "uiText": {
-        "reqText": "需要当前理智不低于 15",
-        "immediateText": "扣除 15 理智，获得 3 信任度 与 4 隐患",
+        "reqText": "",
+        "immediateText": "获得 1 信任度、2 隐患 与 1 体力，任选场上 1 张可放标记的物品牌放 1 枚标记",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -3659,21 +3804,21 @@
       "name": "安慰剂",
       "pack": "base",
       "type": "red",
-      "cost": 6,
+      "cost": 5,
       "tags": [
         "outside",
         "event"
       ],
       "immediateEffect": {
-        "sanityGain": 15,
+        "sanityGain": 12,
         "resourcesGain": {
-          "stamina": 1
+          "stamina": 2
         },
         "addAnyItemTokens": 1
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "回复 15 理智，获得 1 体力，任选场上 1 张可放标记的物品牌放 1 枚标记",
+        "immediateText": "回复 12 理智，获得 2 体力，任选场上 1 张可放标记的物品牌放 1 枚标记",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -3687,17 +3832,20 @@
       "pack": "base",
       "memoryQuote": "到了十点整，四面墙壁和天花板发出的白光准时熄灭。",
       "type": "red",
-      "cost": 15,
+      "cost": 14,
       "tags": [
         "scheme",
         "event"
       ],
       "immediateEffect": {
-        "advanceChaos": 2
+        "advanceChaos": 2,
+        "resourcesGain": {
+          "stamina": 1
+        }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "推进 2 格混乱",
+        "immediateText": "推进 2 格混乱，获得 1 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -3710,14 +3858,19 @@
       "name": "制造骚乱",
       "pack": "base",
       "type": "red",
-      "cost": 8,
+      "cost": 3,
       "tags": [
         "scheme",
         "event"
       ],
       "immediateEffect": {
+        "scaledGain": {
+          "perAllSpendResource": "hazard",
+          "resource": "stamina",
+          "amount": 3
+        },
         "resourcesGain": {
-          "hazard": 2,
+          "stamina": 5,
           "opp": 1
         }
       },
@@ -3726,7 +3879,7 @@
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "获得 2 隐患 与 1 机会",
+        "immediateText": "获得 5 体力 与 1 机会，并清空全部隐患，每点隐患额外换 3 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -3742,16 +3895,16 @@
       "chapterIndex": 2,
       "memoryQuote": "“喝吧，助眠的，要加糖我这里有。”",
       "type": "green",
-      "cost": 6,
+      "cost": 5,
       "tags": [
         "sanity",
         "item"
       ],
       "immediateEffect": {
-        "sanityGain": 10,
         "attributes": {
           "physique": 1
-        }
+        },
+        "sanityGain": 10
       },
       "uiText": {
         "reqText": "",
@@ -3768,24 +3921,25 @@
       "name": "幽闭恐惧",
       "pack": "base",
       "type": "red",
-      "cost": 4,
+      "cost": 3,
       "tags": [
         "psy",
         "event"
       ],
       "requirements": {
-        "minSanity": 15
+        "minSanity": 14
       },
       "immediateEffect": {
-        "sanitySpend": 15,
+        "sanitySpend": 14,
         "advanceChaos": 1,
         "resourcesGain": {
+          "stamina": 4,
           "psy": 2
         }
       },
       "uiText": {
-        "reqText": "需要当前理智不低于 15",
-        "immediateText": "扣除 15 理智，推进 1 格混乱，获得 2 异能",
+        "reqText": "需要当前理智不低于 14",
+        "immediateText": "扣除 14 理智，推进 1 格混乱，获得 4 体力 与 2 异能",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -3798,7 +3952,7 @@
       "name": "值班电脑",
       "pack": "base",
       "type": "green",
-      "cost": 9,
+      "cost": 7,
       "tags": [
         "psy",
         "place"
@@ -3825,20 +3979,24 @@
       "pack": "base",
       "memoryQuote": "“谢谢你。”护士傻傻地说。",
       "type": "green",
-      "cost": 9,
+      "cost": 12,
       "tags": [
         "trust",
         "bond"
       ],
       "immediateEffect": {
-        "bondGain": 6,
         "attributes": {
           "charm": 1
+        },
+        "bondGain": 10,
+        "resourcesGain": {
+          "clue": 1,
+          "stamina": 1
         }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 魅力属性，提升 6 羁绊",
+        "immediateText": "提升 1 魅力属性，提升 10 羁绊，获得 1 线索 与 1 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -3857,17 +4015,19 @@
         "scheme"
       ],
       "requirements": {
-        "maxChaos": 4
+        "maxChaos": 6
       },
       "immediateEffect": {
-        "sanityGain": 5,
         "attributes": {
           "freedom": 1
+        },
+        "resourcesGain": {
+          "stamina": 1
         }
       },
       "uiText": {
-        "reqText": "需要全局混乱不超过 4",
-        "immediateText": "提升 1 自由属性，回复 5 理智",
+        "reqText": "需要全局混乱不超过 6",
+        "immediateText": "提升 1 自由属性，获得 1 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -3881,7 +4041,7 @@
       "pack": "base",
       "memoryQuote": "初夏的风，呼啦啦的吹起来。",
       "type": "green",
-      "cost": 6,
+      "cost": 7,
       "tags": [
         "freedom",
         "outside"
@@ -3889,11 +4049,14 @@
       "immediateEffect": {
         "attributes": {
           "freedom": 1
+        },
+        "resourcesGain": {
+          "opp": 1
         }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 自由属性",
+        "immediateText": "提升 1 自由属性，获得 1 机会",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -3909,18 +4072,22 @@
       "type": "green",
       "cost": 6,
       "tags": [
-        "bond"
+        "bond",
+        "trust"
       ],
       "immediateEffect": {
         "bondLose": 10,
         "attributes": {
           "physique": 1,
           "freedom": 1
+        },
+        "resourcesGain": {
+          "stamina": 3
         }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "扣 10 羁绊，为 0 照常生效，提升 1 体质属性 与 1 自由属性",
+        "immediateText": "扣除最多 10 羁绊，提升 1 体质属性 与 1 自由属性，获得 3 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -3939,18 +4106,20 @@
         "outside"
       ],
       "requirements": {
-        "maxChaos": 5
+        "maxChaos": 6
       },
       "immediateEffect": {
-        "sanityGain": 10,
-        "bondGain": 15,
         "attributes": {
-          "physique": 1
+          "physique": 2
+        },
+        "bondGain": 15,
+        "resourcesGain": {
+          "stamina": 2
         }
       },
       "uiText": {
-        "reqText": "需要全局混乱不超过 5",
-        "immediateText": "提升 1 体质属性，提升 15 羁绊，回复 10 理智",
+        "reqText": "需要全局混乱不超过 6",
+        "immediateText": "提升 2 体质属性，提升 15 羁绊，获得 2 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -3968,17 +4137,19 @@
       "type": "green",
       "cost": 3,
       "tags": [
-        "place"
+        "item"
       ],
       "immediateEffect": {
-        "sanityGain": 4,
         "attributes": {
           "physique": 1
+        },
+        "resourcesGain": {
+          "stamina": 3
         }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 体质属性，回复 4 理智",
+        "immediateText": "提升 1 体质属性，获得 3 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -3991,14 +4162,14 @@
       "name": "例行体检",
       "pack": "base",
       "type": "green",
-      "cost": 4,
+      "cost": 6,
       "tags": [
         "place",
         "clue"
       ],
       "immediateEffect": {
         "attributes": {
-          "physique": 1
+          "physique": 2
         },
         "resourcesGain": {
           "stamina": 2
@@ -4006,7 +4177,7 @@
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 体质属性，获得 2 体力",
+        "immediateText": "提升 2 体质属性，获得 2 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -4019,13 +4190,15 @@
       "name": "做白日梦",
       "pack": "base",
       "type": "blue",
-      "cost": 12,
+      "cost": 13,
       "tags": [
         "outside",
         "place"
       ],
       "immediateEffect": {
-        "sanityGain": 8
+        "resourcesGain": {
+          "stamina": 2
+        }
       },
       "passive": {
         "tagDiscounts": {
@@ -4034,20 +4207,21 @@
         "onPlayTagTriggers": [
           {
             "tags": [
-              "outside"
+              "outside",
+              "event"
             ],
             "includeSelf": false,
             "reward": {
-              "sanity": 3
+              "stamina": 2
             }
           }
         ]
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "回复 8 理智",
+        "immediateText": "获得 2 体力",
         "blueActionText": "",
-        "passiveText": "被动：打外界牌少花 2 体力，打出其他外界牌时，回复 3 理智",
+        "passiveText": "被动：打外界牌少花 2 体力，打出其他外界或事件牌时获得 2 体力",
         "vpText": "",
         "redeemText": ""
       }
@@ -4058,7 +4232,7 @@
       "name": "镇静剂",
       "pack": "base",
       "type": "blue",
-      "cost": 10,
+      "cost": 11,
       "tags": [
         "psy",
         "item"
@@ -4089,7 +4263,11 @@
         "blueActionText": "移去本牌 1 枚专属标记，获得 2 异能",
         "passiveText": "被动：与岸本或护士交谈时，本牌放 1 枚专属标记",
         "vpText": "",
-        "redeemText": ""
+        "redeemText": "满 2 枚标记可移去全部标记，每枚换 3 体力"
+      },
+      "tokenRedeem": {
+        "minTokens": 2,
+        "staminaPerToken": 3
       }
     },
     {
@@ -4104,7 +4282,6 @@
         "event"
       ],
       "immediateEffect": {
-        "sanityGain": 2,
         "resourcesGain": {
           "stamina": 2,
           "hazard": 2
@@ -4113,7 +4290,7 @@
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "回复 2 理智，获得 2 体力 与 2 隐患，任选场上 1 张可放标记的物品牌放 1 枚标记",
+        "immediateText": "获得 2 体力 与 2 隐患，任选场上 1 张可放标记的物品牌放 1 枚标记",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -4126,7 +4303,7 @@
       "name": "储物柜",
       "pack": "base",
       "type": "blue",
-      "cost": 11,
+      "cost": 10,
       "tags": [
         "place",
         "item"
@@ -4134,6 +4311,9 @@
       "immediateEffect": {
         "attributes": {
           "physique": 1
+        },
+        "resourcesGain": {
+          "stamina": 1
         }
       },
       "passive": {
@@ -4149,7 +4329,7 @@
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 体质属性",
+        "immediateText": "提升 1 体质属性，获得 1 体力",
         "blueActionText": "",
         "passiveText": "被动：打地点或物品牌少花 2 体力，含多个对应标志也只减免一次",
         "vpText": "",
@@ -4162,7 +4342,7 @@
       "name": "门禁卡",
       "pack": "base",
       "type": "red",
-      "cost": 20,
+      "cost": 17,
       "tags": [
         "item",
         "freedom",
@@ -4190,7 +4370,7 @@
       "chapterIndex": 1,
       "memoryQuote": "护士把手里的毛巾往我脸上捂，我变得晕乎乎的，就要失去意识。",
       "type": "red",
-      "cost": 7,
+      "cost": 5,
       "tags": [
         "sanity",
         "event"
@@ -4202,12 +4382,13 @@
         "sanitySpend": 15,
         "advanceAuthority": 1,
         "resourcesGain": {
+          "stamina": 4,
           "clue": 2
         }
       },
       "uiText": {
         "reqText": "需要当前理智不低于 15",
-        "immediateText": "扣除 15 理智，提升 1 格权限，获得 2 线索",
+        "immediateText": "扣除 15 理智，提升 1 格权限，获得 4 体力 与 2 线索",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -4222,22 +4403,23 @@
       "storyEpisode": "Episode-01",
       "chapterIndex": 1,
       "memoryQuote": "护士一股脑说了出来，像精准报时的闹钟。",
-      "type": "green",
-      "cost": 9,
+      "type": "red",
+      "cost": 6,
       "tags": [
         "trust",
-        "clue"
+        "clue",
+        "event"
       ],
       "immediateEffect": {
-        "sanityGain": 3,
         "resourcesGain": {
           "trust": 2,
-          "clue": 2
-        }
+          "clue": 1
+        },
+        "drawCards": 1
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "回复 3 理智，获得 2 信任度 与 2 线索",
+        "immediateText": "获得 2 信任度 与 1 线索，摸 1 张牌",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -4253,7 +4435,7 @@
       "chapterIndex": 2,
       "memoryQuote": "“你知道吗，失去了会伤心的感觉，就叫喜欢。”",
       "type": "green",
-      "cost": 9,
+      "cost": 8,
       "tags": [
         "trust",
         "truth"
@@ -4281,24 +4463,25 @@
       "chapterIndex": 2,
       "memoryQuote": "深夜，嘶哑的惨叫声从走廊里传来。",
       "type": "red",
-      "cost": 16,
+      "cost": 10,
       "tags": [
         "sanity",
         "event"
       ],
       "requirements": {
-        "minSanity": 15
+        "minSanity": 16
       },
       "immediateEffect": {
-        "sanitySpend": 15,
+        "sanitySpend": 16,
         "advanceChaos": 2,
         "resourcesGain": {
           "clue": 2
-        }
+        },
+        "drawCards": 1
       },
       "uiText": {
-        "reqText": "需要当前理智不低于 15",
-        "immediateText": "扣除 15 理智，推进 2 格混乱，获得 2 线索",
+        "reqText": "需要当前理智不低于 16",
+        "immediateText": "扣除 16 理智，推进 2 格混乱，获得 2 线索，摸 1 张牌",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -4320,21 +4503,25 @@
         "bond"
       ],
       "immediateEffect": {
-        "bondGain": 5
+        "bondGain": 8,
+        "resourcesGain": {
+          "psy": 1
+        }
       },
       "blueAction": {
         "resourcesSpend": {
           "opp": 1
         },
         "resourcesGain": {
-          "psy": 2
+          "psy": 2,
+          "stamina": 1
         },
-        "bondGain": 5
+        "bondGain": 6
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 5 羁绊",
-        "blueActionText": "消耗 1 机会，提升 5 羁绊，获得 2 异能",
+        "immediateText": "提升 8 羁绊，获得 1 异能",
+        "blueActionText": "消耗 1 机会，获得 2 异能 与 1 体力，提升 6 羁绊",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
@@ -4346,13 +4533,13 @@
       "name": "病历夹",
       "pack": "base",
       "type": "green",
-      "cost": 13,
+      "cost": 11,
       "tags": [
         "truth",
         "clue"
       ],
       "requirements": {
-        "minTruth": 3
+        "minTruth": 2
       },
       "immediateEffect": {
         "attributes": {
@@ -4361,7 +4548,7 @@
         "drawCards": 2
       },
       "uiText": {
-        "reqText": "需要至少 3 枚真相标志",
+        "reqText": "需要至少 2 枚真相标志",
         "immediateText": "提升 1 感知属性，摸 2 张牌",
         "blueActionText": "",
         "passiveText": "",
@@ -4378,7 +4565,7 @@
       "chapterIndex": 1,
       "memoryQuote": "“都过去一整天了！担心死我了！”",
       "type": "blue",
-      "cost": 16,
+      "cost": 13,
       "tags": [
         "bond",
         "place"
@@ -4388,7 +4575,9 @@
       },
       "immediateEffect": {
         "bondGain": 10,
-        "sanityGain": 5
+        "resourcesGain": {
+          "stamina": 3
+        }
       },
       "passive": {
         "tagDiscounts": {
@@ -4401,16 +4590,17 @@
             ],
             "includeSelf": false,
             "reward": {
-              "sanity": 5
+              "stamina": 2,
+              "bond": 3
             }
           }
         ]
       },
       "uiText": {
         "reqText": "需要当前羁绊不低于 40",
-        "immediateText": "提升 10 羁绊，回复 5 理智",
+        "immediateText": "提升 10 羁绊，获得 3 体力",
         "blueActionText": "",
-        "passiveText": "被动：打羁绊牌少花 2 体力，打出其他羁绊牌时，回复 5 理智",
+        "passiveText": "被动：打羁绊牌少花 2 体力，打出其他羁绊牌时得 2 体力并提升 3 羁绊",
         "vpText": "",
         "redeemText": ""
       }
@@ -4424,20 +4614,22 @@
       "chapterIndex": 6,
       "memoryQuote": "印象里，与生俱来地，她的周围就已环绕着永不止息的单轨车，将天边云翳映成浅紫红色的都市霓虹。",
       "type": "green",
-      "cost": 9,
+      "cost": 8,
       "tags": [
         "truth",
         "outside"
       ],
       "immediateEffect": {
-        "sanityGain": 5,
         "attributes": {
           "freedom": 1
+        },
+        "resourcesGain": {
+          "opp": 1
         }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 自由属性，回复 5 理智",
+        "immediateText": "提升 1 自由属性，获得 1 机会",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -4453,7 +4645,7 @@
       "chapterIndex": 6,
       "memoryQuote": "中央空调的冷风混着香水气息从摇下的车窗吹进来，窗里窗外，仿佛两个世界。",
       "type": "blue",
-      "cost": 18,
+      "cost": 14,
       "tags": [
         "trust",
         "outside"
@@ -4465,6 +4657,10 @@
         "extraAutonomyLimit": 1,
         "attributes": {
           "freedom": 1
+        },
+        "resourcesGain": {
+          "opp": 1,
+          "stamina": 3
         }
       },
       "vp": {
@@ -4472,7 +4668,7 @@
       },
       "uiText": {
         "reqText": "需要门禁权限达到 3",
-        "immediateText": "提升 1 自由属性，每日自主行动次数上限 +1",
+        "immediateText": "提升 1 自由属性，每日自主行动次数上限 +1，获得 1 机会 与 3 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -4488,13 +4684,13 @@
       "chapterIndex": 3,
       "memoryQuote": "上方的单向玻璃突然变得透明，医生向护士示意：“就到这里吧。”",
       "type": "blue",
-      "cost": 14,
+      "cost": 11,
       "tags": [
         "truth",
         "place"
       ],
       "requirements": {
-        "minTruth": 4
+        "minTruth": 2
       },
       "immediateEffect": {
         "resourcesGain": {
@@ -4505,16 +4701,18 @@
         "resourcesSpend": {
           "opp": 1
         },
-        "drawCards": 1,
-        "sanityGain": 4
+        "resourcesGain": {
+          "stamina": 3
+        },
+        "drawCards": 1
       },
       "vp": {
         "fixed": 1
       },
       "uiText": {
-        "reqText": "需要至少 4 枚真相标志",
+        "reqText": "需要至少 2 枚真相标志",
         "immediateText": "获得 2 线索",
-        "blueActionText": "消耗 1 机会，回复 4 理智，摸 1 张牌",
+        "blueActionText": "消耗 1 机会，获得 3 体力，摸 1 张牌",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
@@ -4529,18 +4727,21 @@
       "chapterIndex": 4,
       "memoryQuote": "原本坚硬的材质渐渐凹下去，我用全身力气撞上去，墙面竟变得如此柔软，陷出一个流形的坑将我包裹、承接，然后缓缓弹回。",
       "type": "green",
-      "cost": 6,
+      "cost": 5,
       "tags": [
         "place"
       ],
       "immediateEffect": {
         "attributes": {
           "physique": 2
+        },
+        "resourcesGain": {
+          "stamina": 1
         }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 2 体质属性",
+        "immediateText": "提升 2 体质属性，获得 1 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -4556,27 +4757,48 @@
       "chapterIndex": 4,
       "memoryQuote": "隔着变为透明的墙面，我与一只白兔面面相觑。",
       "type": "blue",
-      "cost": 9,
+      "cost": 7,
       "tags": [
         "freedom",
         "sanity"
       ],
       "immediateEffect": {
-        "sanityGain": 5
+        "resourcesGain": {
+          "opp": 1,
+          "stamina": 2
+        }
       },
       "blueAction": {
         "resourcesSpend": {
           "opp": 1
         },
-        "resourcesGain": {
-          "psy": 2
-        },
-        "sanityGain": 3
+        "chooseOne": [
+          {
+            "id": "clue_opt",
+            "label": "获得 1 线索 与 2 体力",
+            "effect": {
+              "resourcesGain": {
+                "clue": 1,
+                "stamina": 2
+              }
+            }
+          },
+          {
+            "id": "psy_opt",
+            "label": "获得 2 异能 与 1 体力",
+            "effect": {
+              "resourcesGain": {
+                "psy": 2,
+                "stamina": 1
+              }
+            }
+          }
+        ]
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "回复 5 理智",
-        "blueActionText": "消耗 1 机会，回复 3 理智，获得 2 异能",
+        "immediateText": "获得 1 机会 与 2 体力",
+        "blueActionText": "消耗 1 机会，任选获得 1 线索与 2 体力，或获得 2 异能与 1 体力",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
@@ -4591,10 +4813,10 @@
       "chapterIndex": 4,
       "memoryQuote": "中厅地板下陷，升起一座直径约两米的大型容器，其中浸泡着奇异的生物组织，有丰富的褶皱，贴满电极，通过一定规律编排在一起。",
       "type": "blue",
-      "cost": 12,
+      "cost": 11,
       "tags": [
-        "place",
-        "clue"
+        "psy",
+        "place"
       ],
       "requirements": {
         "minAuthority": 2
@@ -4605,11 +4827,10 @@
         }
       },
       "blueAction": {
-        "resourcesSpend": {
-          "opp": 1
-        },
+        "sanitySpend": 6,
         "resourcesGain": {
-          "psy": 2
+          "psy": 2,
+          "stamina": 2
         }
       },
       "vp": {
@@ -4618,9 +4839,9 @@
       "uiText": {
         "reqText": "需要门禁权限达到 2",
         "immediateText": "提升 1 算力属性",
-        "blueActionText": "消耗 1 机会，获得 2 异能",
+        "blueActionText": "扣除 6 理智，获得 2 异能 与 2 体力",
         "passiveText": "",
-        "vpText": "",
+        "vpText": "固定 1 分",
         "redeemText": ""
       }
     },
@@ -4633,7 +4854,7 @@
       "chapterIndex": 4,
       "memoryQuote": "我们都知道彼此在打什么算盘。总得给我点希望，不是吗？",
       "type": "blue",
-      "cost": 18,
+      "cost": 17,
       "tags": [
         "trust",
         "scheme"
@@ -4671,22 +4892,22 @@
       "storyEpisode": "Episode-05",
       "chapterIndex": 5,
       "memoryQuote": "刘岚离开又折返，将兜里所有的糖哗啦啦往下丢。",
-      "type": "green",
-      "cost": 5,
+      "type": "red",
+      "cost": 2,
       "tags": [
         "item",
-        "sanity"
+        "trust",
+        "event"
       ],
       "immediateEffect": {
-        "sanityGain": 8,
         "resourcesGain": {
-          "trust": 1,
-          "stamina": 2
-        }
+          "stamina": 4
+        },
+        "addAnyItemTokens": 1
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "回复 8 理智，获得 1 信任度 与 2 体力",
+        "immediateText": "获得 4 体力，任选场上 1 张可放标记的物品牌放 1 枚标记",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -4702,9 +4923,10 @@
       "chapterIndex": 6,
       "memoryQuote": "十字路口的瘤无形消融，跑车缓缓驶过，从远而近，像烧红的铁球坠入冰块，杨代轻轻鼓掌。",
       "type": "red",
-      "cost": 11,
+      "cost": 9,
       "tags": [
         "outside",
+        "trust",
         "event"
       ],
       "requirements": {
@@ -4712,12 +4934,15 @@
       },
       "immediateEffect": {
         "expValue": 1,
-        "sanityGain": 8,
+        "resourcesGain": {
+          "trust": 1,
+          "stamina": 2
+        },
         "drawCards": 1
       },
       "uiText": {
         "reqText": "需要门禁权限达到 2",
-        "immediateText": "提升 1 实验价值，回复 8 理智，摸 1 张牌",
+        "immediateText": "提升 1 实验价值，获得 1 信任度 与 2 体力，摸 1 张牌",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -4730,7 +4955,7 @@
       "name": "换班",
       "pack": "base",
       "type": "green",
-      "cost": 9,
+      "cost": 8,
       "tags": [
         "freedom",
         "outside"
@@ -4797,11 +5022,11 @@
         "resourcesGain": {
           "clue": 2
         },
-        "sanityGain": 3
+        "drawCards": 1
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "回复 3 理智，获得 2 线索",
+        "immediateText": "获得 2 线索，摸 1 张牌",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -4817,7 +5042,7 @@
       "chapterIndex": 7,
       "memoryQuote": "单小伊关掉燃气灶，蓝色的火焰熄灭，在灶台中央的圆柱上，露出被烤得黑漆漆的可怜硬币。",
       "type": "green",
-      "cost": 6,
+      "cost": 8,
       "tags": [
         "scheme",
         "item"
@@ -4857,16 +5082,22 @@
         "attributes": {
           "compute": 1
         },
-        "sanityGain": 4,
-        "bondGain": 10
+        "bondGain": 12,
+        "resourcesGain": {
+          "stamina": 1
+        },
+        "drawCards": 1
       },
       "uiText": {
-        "reqText": "",
-        "immediateText": "提升 1 算力属性，提升 10 羁绊，回复 4 理智",
+        "reqText": "需要当前理智不低于 75",
+        "immediateText": "提升 1 算力属性，提升 12 羁绊，获得 1 体力，摸 1 张牌",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
+      },
+      "requirements": {
+        "minSanity": 75
       }
     },
     {
@@ -4885,17 +5116,20 @@
       ],
       "immediateEffect": {
         "attributes": {
-          "charm": 1
-        },
-        "sanityGain": 3
+          "charm": 1,
+          "physique": 1
+        }
       },
       "uiText": {
-        "reqText": "",
-        "immediateText": "提升 1 魅力属性，回复 3 理智",
+        "reqText": "需要当前理智不低于 75",
+        "immediateText": "提升 1 魅力属性 与 1 体质属性",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
+      },
+      "requirements": {
+        "minSanity": 75
       }
     },
     {
@@ -4907,7 +5141,7 @@
       "chapterIndex": 7,
       "memoryQuote": "小伊依言，将自己的信标仔细钉在树干的空洞中。",
       "type": "green",
-      "cost": 12,
+      "cost": 10,
       "tags": [
         "place",
         "freedom"
@@ -4918,12 +5152,13 @@
       "immediateEffect": {
         "lightMapNodes": 1,
         "resourcesGain": {
-          "opp": 1
+          "opp": 1,
+          "stamina": 1
         }
       },
       "uiText": {
         "reqText": "需要门禁权限达到 2",
-        "immediateText": "免费点亮 1 处相邻地图节点，获得 1 机会",
+        "immediateText": "免费点亮 1 处相邻地图节点，获得 1 机会 与 1 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -4939,26 +5174,29 @@
       "chapterIndex": 7,
       "memoryQuote": "火堆边的夜，众人聊起天来，讲述着穹窿里，或穹窿外的故事。",
       "type": "blue",
-      "cost": 12,
+      "cost": 9,
       "tags": [
         "trust",
         "bond"
       ],
       "immediateEffect": {
         "bondGain": 10,
-        "sanityGain": 5
+        "resourcesGain": {
+          "trust": 1,
+          "stamina": 3
+        }
       },
       "blueAction": {
         "resourcesSpend": {
           "opp": 1
         },
-        "sanityGain": 6,
-        "bondGain": 10
+        "bondGain": 10,
+        "drawCards": 1
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 10 羁绊，回复 5 理智",
-        "blueActionText": "消耗 1 机会，提升 10 羁绊，回复 6 理智",
+        "immediateText": "提升 10 羁绊，获得 1 信任度 与 3 体力",
+        "blueActionText": "消耗 1 机会，提升 10 羁绊，摸 1 张牌",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
@@ -4973,9 +5211,10 @@
       "chapterIndex": 7,
       "memoryQuote": "当阴鱼和阳鱼的距离由远及近时，原本晦暗的玉会越来越亮，温度也会变暖、变烫。",
       "type": "blue",
-      "cost": 14,
+      "cost": 11,
       "tags": [
         "psy",
+        "bond",
         "item"
       ],
       "immediateEffect": {
@@ -4989,7 +5228,8 @@
           "psy": 1
         },
         "resourcesGain": {
-          "clue": 1
+          "clue": 1,
+          "stamina": 1
         },
         "bondGain": 5
       },
@@ -4999,9 +5239,9 @@
       "uiText": {
         "reqText": "",
         "immediateText": "提升 10 羁绊，获得 1 异能",
-        "blueActionText": "消耗 1 异能，提升 5 羁绊，获得 1 线索",
+        "blueActionText": "消耗 1 异能，获得 1 线索 与 1 体力，提升 5 羁绊",
         "passiveText": "",
-        "vpText": "",
+        "vpText": "固定 1 分",
         "redeemText": ""
       }
     },
@@ -5014,13 +5254,13 @@
       "chapterIndex": 7,
       "memoryQuote": "只见教堂中央，矗立着一座黑色方碑。",
       "type": "blue",
-      "cost": 16,
+      "cost": 13,
       "tags": [
         "truth",
         "place"
       ],
       "requirements": {
-        "minTruth": 5
+        "minTruth": 4
       },
       "immediateEffect": {
         "resourcesGain": {
@@ -5031,16 +5271,18 @@
         "resourcesSpend": {
           "clue": 1
         },
-        "drawCards": 1,
-        "sanityGain": 4
+        "resourcesGain": {
+          "stamina": 3
+        },
+        "drawCards": 1
       },
       "vp": {
         "fixed": 2
       },
       "uiText": {
-        "reqText": "需要至少 5 枚真相标志",
+        "reqText": "需要至少 4 枚真相标志",
         "immediateText": "获得 2 线索",
-        "blueActionText": "消耗 1 线索，回复 4 理智，摸 1 张牌",
+        "blueActionText": "消耗 1 线索，获得 3 体力，摸 1 张牌",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
@@ -5086,7 +5328,7 @@
       "chapterIndex": 7,
       "memoryQuote": "我抓住机会，将一口巨大的铁锅扣在单小伊头顶，她的整个上半身被罩在锅里，两条腿露在外面蹬啊蹬，我顺手抄起一柄擀面杖，对准铁锅底部的中心。",
       "type": "red",
-      "cost": 16,
+      "cost": 9,
       "tags": [
         "freedom",
         "event"
@@ -5096,9 +5338,13 @@
       },
       "immediateEffect": {
         "advanceChaos": 1,
+        "scaledGain": {
+          "perAllSpendResource": "opp",
+          "resource": "stamina",
+          "amount": 4
+        },
         "resourcesGain": {
-          "opp": 2,
-          "stamina": 2
+          "stamina": 6
         }
       },
       "vp": {
@@ -5106,7 +5352,7 @@
       },
       "uiText": {
         "reqText": "需要全局混乱达到 3",
-        "immediateText": "推进 1 格混乱，获得 2 机会 与 2 体力",
+        "immediateText": "推进 1 格混乱，获得 6 体力，并清空全部机会，每点机会额外换 4 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -5122,21 +5368,22 @@
       "chapterIndex": 8,
       "memoryQuote": "小喵忐忑地把它拔出来，一只手堪堪握住，推了一下针筒尾部发现居然是一支笔，我们俩笑个不停，小伊跑过来疑惑地问：“怎么了？”",
       "type": "green",
-      "cost": 4,
+      "cost": 5,
       "tags": [
         "item",
         "bond"
       ],
       "immediateEffect": {
-        "sanityGain": 8,
         "bondGain": 10,
+        "sanityGain": 6,
         "resourcesGain": {
           "stamina": 1
-        }
+        },
+        "drawCards": 1
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 10 羁绊，回复 8 理智，获得 1 体力",
+        "immediateText": "提升 10 羁绊，回复 6 理智，获得 1 体力，摸 1 张牌",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -5152,7 +5399,7 @@
       "chapterIndex": 8,
       "memoryQuote": "借着惯性，自行车飞一般钻入月亮河公园山腰那片黑黢黢的山林，数秒之后，柏油路的另一端现出了三人的身影。",
       "type": "green",
-      "cost": 6,
+      "cost": 7,
       "tags": [
         "freedom",
         "outside"
@@ -5160,11 +5407,12 @@
       "immediateEffect": {
         "attributes": {
           "freedom": 1
-        }
+        },
+        "drawCards": 1
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 自由属性",
+        "immediateText": "提升 1 自由属性，摸 1 张牌",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -5190,12 +5438,12 @@
           "charm": 1
         },
         "resourcesGain": {
-          "stamina": 1
+          "stamina": 2
         }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 魅力属性，获得 1 体力",
+        "immediateText": "提升 1 魅力属性，获得 2 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -5211,7 +5459,7 @@
       "chapterIndex": 8,
       "memoryQuote": "雪千秋比赛的项目是一种三维战棋，蓝色的光点和线条在特制桌面上方的空中交织构成棋盘，规则还算好懂，我观察了一会，计算量比想象中大。",
       "type": "green",
-      "cost": 10,
+      "cost": 9,
       "tags": [
         "psy",
         "scheme"
@@ -5243,30 +5491,31 @@
       "chapterIndex": 8,
       "memoryQuote": "百叶窗滤进昏黄的光，CT片挂在灯箱上，泛着冷蓝色。",
       "type": "green",
-      "cost": 13,
+      "cost": 6,
       "tags": [
         "truth",
         "clue"
       ],
-      "requirements": {
-        "minTruth": 3
-      },
       "immediateEffect": {
+        "sanitySpend": 8,
         "attributes": {
           "perception": 1
         },
         "resourcesGain": {
-          "clue": 2
-        },
-        "sanityGain": 4
+          "clue": 1,
+          "stamina": 3
+        }
       },
       "uiText": {
-        "reqText": "需要至少 3 枚真相标志",
-        "immediateText": "提升 1 感知属性，回复 4 理智，获得 2 线索",
+        "reqText": "需要当前理智不低于 8",
+        "immediateText": "扣除 8 理智，提升 1 感知属性，获得 1 线索 与 3 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
+      },
+      "requirements": {
+        "minSanity": 8
       }
     },
     {
@@ -5278,25 +5527,31 @@
       "chapterIndex": 8,
       "memoryQuote": "躺着的小喵努力抬起腿，脚尖刚好够到墙上的开关，一片黑暗，星星点点的光芒从水晶球的帷幕深处亮起，成了房间里唯一的光源，球壳表面的小小缺口旋转着，在头顶留下星月图案的投影。",
       "type": "blue",
-      "cost": 9,
+      "cost": 8,
       "tags": [
         "sanity",
         "bond"
       ],
       "immediateEffect": {
-        "sanityGain": 6
+        "bondGain": 10,
+        "resourcesGain": {
+          "stamina": 2
+        }
       },
       "blueAction": {
         "resourcesSpend": {
           "opp": 1
         },
-        "sanityGain": 8,
-        "bondGain": 5
+        "sanityGain": 5,
+        "bondGain": 8,
+        "resourcesGain": {
+          "stamina": 2
+        }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "回复 6 理智",
-        "blueActionText": "消耗 1 机会，提升 5 羁绊，回复 8 理智",
+        "immediateText": "提升 10 羁绊，获得 2 体力",
+        "blueActionText": "消耗 1 机会，回复 5 理智，提升 8 羁绊，获得 2 体力",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
@@ -5311,13 +5566,17 @@
       "chapterIndex": 8,
       "memoryQuote": "女巫眯眼歪头一笑：“妹妹，想抽张塔罗牌吗？”",
       "type": "blue",
-      "cost": 11,
+      "cost": 9,
       "tags": [
         "psy",
         "clue"
       ],
       "immediateEffect": {
-        "sanityGain": 5
+        "resourcesGain": {
+          "psy": 1,
+          "stamina": 1
+        },
+        "lookTopPickOne": 2
       },
       "blueAction": {
         "resourcesSpend": {
@@ -5327,7 +5586,7 @@
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "回复 5 理智",
+        "immediateText": "获得 1 异能 与 1 体力，看牌堆顶 2 张免费拿 1 张进手",
         "blueActionText": "消耗 1 异能，看牌堆顶 2 张，免费拿 1 张进手其余弃置",
         "passiveText": "",
         "vpText": "",
@@ -5343,32 +5602,33 @@
       "chapterIndex": 8,
       "memoryQuote": "然后他拧开保温杯灌了一口，说出了那句精准撩动单小伊心弦的话：“我很好奇。”",
       "type": "blue",
-      "cost": 18,
+      "cost": 14,
       "tags": [
         "trust",
         "truth"
       ],
       "requirements": {
-        "minTruth": 4
+        "minTruth": 2
       },
       "immediateEffect": {
         "resourcesGain": {
-          "clue": 2
+          "trust": 1
         }
       },
       "passive": {
+        "trustRateBonus": 1,
         "tagDiscounts": {
           "sanity": 2
         }
       },
       "vp": {
-        "fixed": 2
+        "fixed": 1
       },
       "uiText": {
-        "reqText": "需要至少 4 枚真相标志",
-        "immediateText": "获得 2 线索",
+        "reqText": "需要至少 2 枚真相标志",
+        "immediateText": "获得 1 信任度",
         "blueActionText": "",
-        "passiveText": "被动：打理智牌少花 2 体力",
+        "passiveText": "被动：打信任牌时每点信任度多抵 1 体力，打理智牌少花 2 体力",
         "vpText": "",
         "redeemText": ""
       }
@@ -5382,7 +5642,7 @@
       "chapterIndex": 8,
       "memoryQuote": "五分钟后，黑色雨伞回到B座配电室附近逗留，并再次进入监控死角，此后再未出现。",
       "type": "red",
-      "cost": 10,
+      "cost": 9,
       "tags": [
         "scheme",
         "clue",
@@ -5392,12 +5652,12 @@
         "advanceChaos": 1,
         "resourcesGain": {
           "clue": 1,
-          "stamina": 1
+          "stamina": 2
         }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "推进 1 格混乱，获得 1 线索 与 1 体力",
+        "immediateText": "推进 1 格混乱，获得 1 线索 与 2 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -5413,7 +5673,7 @@
       "chapterIndex": 8,
       "memoryQuote": "不到三十秒后，另一道急促的脚步声自上而下奏响，我推开防火门拐向通往C座的走廊，待两人通过后，从单小伊的手提袋底部掏出手枪，功率10%，白色的射线打爆了身后墙沿的LED长明灯，通道里唯一的绿色光源就此停摆。",
       "type": "red",
-      "cost": 16,
+      "cost": 12,
       "tags": [
         "place",
         "scheme",
@@ -5425,7 +5685,7 @@
       "immediateEffect": {
         "lightMapNodes": 1,
         "resourcesGain": {
-          "hazard": 1
+          "hazard": 2
         }
       },
       "vp": {
@@ -5433,7 +5693,7 @@
       },
       "uiText": {
         "reqText": "需要门禁权限达到 2",
-        "immediateText": "免费点亮 1 处相邻地图节点，获得 1 隐患",
+        "immediateText": "免费点亮 1 处相邻地图节点，获得 2 隐患",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -5449,20 +5709,22 @@
       "chapterIndex": 9,
       "memoryQuote": "脚底踩在菱形交错的塑料防滑垫上，印出酥酥麻麻的感觉。",
       "type": "green",
-      "cost": 4,
+      "cost": 7,
       "tags": [
         "place",
-        "sanity"
+        "outside"
       ],
       "immediateEffect": {
         "attributes": {
-          "physique": 1
+          "physique": 2
         },
-        "sanityGain": 5
+        "resourcesGain": {
+          "stamina": 3
+        }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 体质属性，回复 5 理智",
+        "immediateText": "提升 2 体质属性，获得 3 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -5478,20 +5740,24 @@
       "chapterIndex": 9,
       "memoryQuote": "她一点儿也不恐惧迷路，沙漠中的迷路代表生命危险，而在瀚海城，她可以肆无忌惮探索足迹的边界，坐到哪里是哪里！",
       "type": "green",
-      "cost": 9,
+      "cost": 7,
       "tags": [
         "outside",
         "clue"
       ],
       "immediateEffect": {
-        "attributes": {
-          "perception": 1
+        "resourcesGain": {
+          "clue": 1
         },
-        "sanityGain": 3
+        "scaledGain": {
+          "perTag": "outside",
+          "resource": "stamina",
+          "amount": 3
+        }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 感知属性，回复 3 理智",
+        "immediateText": "获得 1 线索，场上每有 1 枚外界标志获得 3 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -5516,11 +5782,11 @@
         "attributes": {
           "compute": 1
         },
-        "peekTopBuyCount": 3
+        "lookTopPickOne": 3
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 算力属性，看牌堆顶 3 张，每张可花 3 体力留下，其余弃置",
+        "immediateText": "提升 1 算力属性，看牌堆顶 3 张，免费拿 1 张进手其余弃置",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -5536,20 +5802,23 @@
       "chapterIndex": 9,
       "memoryQuote": "游泳馆高悬的电子时钟跳秒，到15：00，小伊拉起我的手，十指悄悄相扣，往更衣间的方向折返。",
       "type": "green",
-      "cost": 9,
+      "cost": 8,
       "tags": [
         "trust",
         "bond"
       ],
       "immediateEffect": {
-        "bondGain": 15,
         "attributes": {
           "freedom": 1
+        },
+        "bondGain": 15,
+        "resourcesGain": {
+          "stamina": 1
         }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 自由属性，提升 15 羁绊",
+        "immediateText": "提升 1 自由属性，提升 15 羁绊，获得 1 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -5565,13 +5834,13 @@
       "chapterIndex": 9,
       "memoryQuote": "辉夜做出的每次裁定都对应一串独一无二的哈希值，这段64位十六进制字符串被称为辉夜文书。",
       "type": "green",
-      "cost": 14,
+      "cost": 13,
       "tags": [
         "truth",
         "outside"
       ],
       "requirements": {
-        "minTruth": 4
+        "minTruth": 2
       },
       "immediateEffect": {
         "advanceAuthority": 1,
@@ -5581,7 +5850,7 @@
         }
       },
       "uiText": {
-        "reqText": "需要至少 4 枚真相标志",
+        "reqText": "需要至少 2 枚真相标志",
         "immediateText": "提升 1 格权限，获得 2 线索，摸 1 张牌",
         "blueActionText": "",
         "passiveText": "",
@@ -5598,30 +5867,36 @@
       "chapterIndex": 9,
       "memoryQuote": "待到转进绿洲，偷得片刻安宁，深沉中带着热烈的民谣从某处唱响，得到呼应，火堆边的夜，与认识或不认识的人碰头，久而久之，婕娜成了反抗军里著名的“公主殿下”。",
       "type": "blue",
-      "cost": 11,
+      "cost": 8,
       "tags": [
         "place",
         "sanity"
       ],
       "immediateEffect": {
-        "sanityGain": 8
+        "resourcesGain": {
+          "trust": 1,
+          "stamina": 4
+        }
       },
       "blueAction": {
         "resourcesSpend": {
           "opp": 1
         },
         "resourcesGain": {
-          "trust": 1
-        },
-        "sanityGain": 5
+          "trust": 1,
+          "stamina": 3
+        }
       },
       "uiText": {
-        "reqText": "",
-        "immediateText": "回复 8 理智",
-        "blueActionText": "消耗 1 机会，回复 5 理智，获得 1 信任度",
+        "reqText": "需要当前理智不低于 75",
+        "immediateText": "获得 1 信任度 与 4 体力",
+        "blueActionText": "消耗 1 机会，获得 1 信任度 与 3 体力",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
+      },
+      "requirements": {
+        "minSanity": 75
       }
     },
     {
@@ -5633,19 +5908,17 @@
       "chapterIndex": 9,
       "memoryQuote": "她亮出指甲，在我的小臂上划下“正”字的一笔，皮肤表面留下浅淡的白痕，但附有因果力的手笔，想要消散可没有那么容易。",
       "type": "blue",
-      "cost": 12,
+      "cost": 11,
       "tags": [
         "psy",
         "truth"
       ],
-      "requirements": {
-        "minTruth": 3
-      },
       "immediateEffect": {
-        "bondGain": 10
+        "bondGain": 10,
+        "addSelfTokens": 1
       },
       "blueAction": {
-        "sanitySpend": 5,
+        "sanitySpend": 6,
         "addSelfTokens": 1,
         "resourcesGain": {
           "psy": 2
@@ -5659,12 +5932,16 @@
         "maxTotal": 4
       },
       "uiText": {
-        "reqText": "需要至少 3 枚真相标志",
-        "immediateText": "提升 10 羁绊",
-        "blueActionText": "扣除 5 理智，获得 2 异能，在本牌放 1 枚专属标记",
+        "reqText": "",
+        "immediateText": "提升 10 羁绊，在本牌放 1 枚专属标记",
+        "blueActionText": "扣除 6 理智，获得 2 异能，在本牌放 1 枚专属标记",
         "passiveText": "",
         "vpText": "本牌每 2 枚专属标记得 1 因果力，最高 4 点",
-        "redeemText": ""
+        "redeemText": "满 2 枚标记可移去全部标记，每枚换 3 体力"
+      },
+      "tokenRedeem": {
+        "minTokens": 2,
+        "staminaPerToken": 3
       }
     },
     {
@@ -5676,7 +5953,7 @@
       "chapterIndex": 9,
       "memoryQuote": "圣心把幸福从我的生活中夺走，由我亲自夺回。",
       "type": "blue",
-      "cost": 18,
+      "cost": 14,
       "tags": [
         "trust",
         "freedom"
@@ -5685,7 +5962,10 @@
         "minAuthority": 3
       },
       "immediateEffect": {
-        "advanceChaos": 1
+        "advanceChaos": 1,
+        "resourcesGain": {
+          "stamina": 2
+        }
       },
       "passive": {
         "tagDiscounts": {
@@ -5697,7 +5977,7 @@
       },
       "uiText": {
         "reqText": "需要门禁权限达到 3",
-        "immediateText": "推进 1 格混乱",
+        "immediateText": "推进 1 格混乱，获得 2 体力",
         "blueActionText": "",
         "passiveText": "被动：打自由牌少花 2 体力",
         "vpText": "",
@@ -5720,15 +6000,16 @@
         "event"
       ],
       "immediateEffect": {
-        "sanityGain": 10,
         "bondGain": 15,
+        "sanityGain": 8,
         "resourcesGain": {
-          "opp": 1
+          "opp": 1,
+          "stamina": 2
         }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 15 羁绊，回复 10 理智，获得 1 机会",
+        "immediateText": "提升 15 羁绊，回复 8 理智，获得 1 机会 与 2 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -5744,24 +6025,30 @@
       "chapterIndex": 9,
       "memoryQuote": "什么都不管了，踮起足尖，轻身一跃。",
       "type": "red",
-      "cost": 16,
+      "cost": 4,
       "tags": [
-        "sanity",
         "freedom",
+        "outside",
         "event"
       ],
       "immediateEffect": {
-        "expValue": 1,
-        "bondGain": 10,
+        "sanitySpend": 8,
+        "resourcesGain": {
+          "opp": 2,
+          "stamina": 3
+        },
         "drawCards": 2
       },
       "uiText": {
-        "reqText": "",
-        "immediateText": "提升 1 实验价值，提升 10 羁绊，摸 2 张牌",
+        "reqText": "需要当前理智不低于 8",
+        "immediateText": "扣除 8 理智，获得 2 机会 与 3 体力，摸 2 张牌",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
+      },
+      "requirements": {
+        "minSanity": 8
       }
     },
     {
@@ -5773,7 +6060,7 @@
       "chapterIndex": 10,
       "memoryQuote": "“一个，两个，三个，四个，只剩下四枚硬币啦。”",
       "type": "green",
-      "cost": 4,
+      "cost": 6,
       "tags": [
         "item"
       ],
@@ -5781,13 +6068,15 @@
         "attributes": {
           "physique": 1
         },
-        "resourcesGain": {
-          "stamina": 2
+        "scaledGain": {
+          "perTag": "item",
+          "resource": "stamina",
+          "amount": 2
         }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 体质属性，获得 2 体力",
+        "immediateText": "提升 1 体质属性，场上每有 1 枚物品标志获得 2 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -5809,18 +6098,20 @@
         "item"
       ],
       "requirements": {
-        "maxChaos": 5
+        "minSanity": 70
       },
       "immediateEffect": {
-        "sanityGain": 10,
-        "bondGain": 10,
         "attributes": {
-          "physique": 1
+          "physique": 2
+        },
+        "bondGain": 10,
+        "resourcesGain": {
+          "stamina": 1
         }
       },
       "uiText": {
-        "reqText": "需要全局混乱不超过 5",
-        "immediateText": "提升 1 体质属性，提升 10 羁绊，回复 10 理智",
+        "reqText": "需要当前理智不低于 70",
+        "immediateText": "提升 2 体质属性，提升 10 羁绊，获得 1 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -5835,24 +6126,22 @@
       "storyEpisode": "DRAFT-旧稿",
       "chapterIndex": 10,
       "memoryQuote": "她后退一步，我自觉地靠边站了站，然后她一记飞踢赏给了自动售票机。",
-      "type": "green",
-      "cost": 9,
+      "type": "red",
+      "cost": 4,
       "tags": [
         "freedom",
-        "outside"
+        "outside",
+        "event"
       ],
       "immediateEffect": {
-        "attributes": {
-          "freedom": 1
-        },
         "resourcesGain": {
-          "opp": 1,
-          "stamina": 1
+          "stamina": 6,
+          "opp": 1
         }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 1 自由属性，获得 1 机会 与 1 体力",
+        "immediateText": "获得 6 体力 与 1 机会",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -5871,17 +6160,20 @@
       "cost": 9,
       "tags": [
         "trust",
-        "place"
+        "item"
       ],
       "immediateEffect": {
         "attributes": {
           "physique": 2
         },
-        "sanityGain": 6
+        "sanityGain": 6,
+        "resourcesGain": {
+          "stamina": 3
+        }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 2 体质属性，回复 6 理智",
+        "immediateText": "提升 2 体质属性，回复 6 理智，获得 3 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -5897,24 +6189,23 @@
       "chapterIndex": 10,
       "memoryQuote": "小伊在白板上写下第三行字，接着画出三个箭头，同时指向一个问号。",
       "type": "green",
-      "cost": 14,
+      "cost": 13,
       "tags": [
         "psy",
         "truth"
       ],
       "requirements": {
-        "minTruth": 3
+        "minTruth": 2
       },
       "immediateEffect": {
         "attributes": {
           "perception": 1,
           "compute": 1
-        },
-        "sanityGain": 2
+        }
       },
       "uiText": {
-        "reqText": "需要至少 3 枚真相标志",
-        "immediateText": "提升 1 感知属性 与 1 算力属性，回复 2 理智",
+        "reqText": "需要至少 2 枚真相标志",
+        "immediateText": "提升 1 感知属性 与 1 算力属性",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -5930,7 +6221,7 @@
       "chapterIndex": 10,
       "memoryQuote": "然而她张开双臂原地旋转一圈，便化为点点星尘般的碎屑，融入夜色，无迹可寻。",
       "type": "blue",
-      "cost": 10,
+      "cost": 7,
       "tags": [
         "psy",
         "truth"
@@ -5940,17 +6231,22 @@
           "psy": 1
         },
         "resourcesGain": {
+          "stamina": 2,
           "clue": 1
-        },
-        "sanityGain": 4
+        }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "",
-        "blueActionText": "消耗 1 异能，回复 4 理智，获得 1 线索",
+        "immediateText": "获得 1 异能",
+        "blueActionText": "消耗 1 异能，获得 2 体力 与 1 线索",
         "passiveText": "",
         "vpText": "",
         "redeemText": ""
+      },
+      "immediateEffect": {
+        "resourcesGain": {
+          "psy": 1
+        }
       }
     },
     {
@@ -5962,7 +6258,7 @@
       "chapterIndex": 10,
       "memoryQuote": "孤儿院这些天的氛围有些不一样，节日的气息洋溢，我们到访的时候，小喵正在一只又一只地折着小小的纸船，门框之类的地方，也挂上了叮铃铃的风铃。",
       "type": "blue",
-      "cost": 6,
+      "cost": 7,
       "tags": [
         "bond",
         "item"
@@ -5972,7 +6268,7 @@
           "opp": 1
         },
         "addSelfTokens": 1,
-        "sanityGain": 4
+        "bondGain": 12
       },
       "hasItemTokens": true,
       "tokenName": "纸船",
@@ -5983,11 +6279,21 @@
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "",
-        "blueActionText": "消耗 1 机会，回复 4 理智，在本牌放 1 枚专属标记",
+        "immediateText": "在本牌放 1 枚专属标记，获得 1 体力",
+        "blueActionText": "消耗 1 机会，提升 12 羁绊，在本牌放 1 枚专属标记",
         "passiveText": "",
         "vpText": "本牌每 2 枚专属标记得 1 因果力，最高 3 点",
-        "redeemText": ""
+        "redeemText": "满 2 枚标记可移去全部标记，每枚换 3 体力"
+      },
+      "immediateEffect": {
+        "addSelfTokens": 1,
+        "resourcesGain": {
+          "stamina": 1
+        }
+      },
+      "tokenRedeem": {
+        "minTokens": 2,
+        "staminaPerToken": 3
       }
     },
     {
@@ -5999,22 +6305,26 @@
       "chapterIndex": 10,
       "memoryQuote": "这样想着此前和此后的事情，我和小伊依偎在一起，眼皮越来越重，单小喵的腿上已经打上了石膏，白色的绷带上扎出一只小小的蝴蝶结。",
       "type": "blue",
-      "cost": 17,
+      "cost": 14,
       "tags": [
         "place",
+        "bond",
         "sanity"
       ],
       "immediateEffect": {
-        "sanityGain": 8,
-        "bondGain": 15
+        "attributes": {
+          "physique": 1
+        },
+        "bondGain": 12,
+        "sanityGain": 6
       },
       "blueAction": {
         "resourcesSpend": {
           "opp": 1
         },
-        "sanityGain": 8,
+        "sanityGain": 6,
         "resourcesGain": {
-          "stamina": 1
+          "stamina": 3
         }
       },
       "vp": {
@@ -6022,10 +6332,10 @@
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 15 羁绊，回复 8 理智",
-        "blueActionText": "消耗 1 机会，回复 8 理智，获得 1 体力",
+        "immediateText": "提升 1 体质属性，提升 12 羁绊，回复 6 理智",
+        "blueActionText": "消耗 1 机会，回复 6 理智，获得 3 体力",
         "passiveText": "",
-        "vpText": "",
+        "vpText": "固定 1 分",
         "redeemText": ""
       }
     },
@@ -6038,7 +6348,7 @@
       "chapterIndex": 10,
       "memoryQuote": "然后她钻进了一辆运输啤酒的货车。",
       "type": "red",
-      "cost": 11,
+      "cost": 10,
       "tags": [
         "scheme",
         "event"
@@ -6047,12 +6357,13 @@
         "advanceChaos": 1,
         "resourcesGain": {
           "hazard": 1,
-          "opp": 1
+          "opp": 1,
+          "stamina": 1
         }
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "推进 1 格混乱，获得 1 隐患 与 1 机会",
+        "immediateText": "推进 1 格混乱，获得 1 隐患、1 机会 与 1 体力",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",
@@ -6068,7 +6379,7 @@
       "chapterIndex": 10,
       "memoryQuote": "接着她对记者们说：“我接受采访。”",
       "type": "red",
-      "cost": 18,
+      "cost": 16,
       "tags": [
         "trust",
         "outside",
@@ -6079,14 +6390,1018 @@
       },
       "immediateEffect": {
         "advanceAuthority": 1,
-        "advanceChaos": 1
+        "advanceChaos": 1,
+        "resourcesGain": {
+          "stamina": 2
+        }
       },
       "vp": {
         "fixed": 1
       },
       "uiText": {
         "reqText": "需要全局混乱达到 4",
-        "immediateText": "提升 1 格权限，推进 1 格混乱",
+        "immediateText": "提升 1 格权限，推进 1 格混乱，获得 2 体力",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C149",
+      "code": "C149",
+      "name": "认知失调",
+      "pack": "base",
+      "memoryQuote": "只要在心里说服自己这一切本就无可挽回，收下优待配给时手就不会发抖。",
+      "type": "red",
+      "cost": 3,
+      "tags": [
+        "trust",
+        "bond",
+        "event"
+      ],
+      "requirements": {
+        "minBond": 18
+      },
+      "immediateEffect": {
+        "bondLose": 18,
+        "resourcesGain": {
+          "stamina": 10,
+          "opp": 1
+        },
+        "drawCards": 1
+      },
+      "uiText": {
+        "reqText": "需要当前羁绊不低于 18",
+        "immediateText": "扣除 18 羁绊，获得 10 体力 与 1 机会，摸 1 张牌",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C150",
+      "code": "C150",
+      "name": "旁观者效应",
+      "pack": "base",
+      "memoryQuote": "走廊尽头传来争执与拖拽声，隔墙的呼吸顿了顿便重新退回死寂。",
+      "type": "green",
+      "cost": 3,
+      "tags": [
+        "bond",
+        "freedom"
+      ],
+      "requirements": {
+        "minBond": 16
+      },
+      "immediateEffect": {
+        "bondLose": 16,
+        "resourcesGain": {
+          "stamina": 9
+        },
+        "drawCards": 2
+      },
+      "uiText": {
+        "reqText": "需要当前羁绊不低于 16",
+        "immediateText": "扣除 16 羁绊，获得 9 体力，摸 2 张牌",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C151",
+      "code": "C151",
+      "name": "刺猬效应",
+      "pack": "base",
+      "memoryQuote": "寒夜里靠得太近只会扎伤彼此，退回各自的床角反而能睡个安稳觉。",
+      "type": "green",
+      "cost": 4,
+      "tags": [
+        "bond",
+        "outside"
+      ],
+      "requirements": {
+        "minBond": 15
+      },
+      "immediateEffect": {
+        "bondLose": 15,
+        "attributes": {
+          "physique": 2
+        },
+        "resourcesGain": {
+          "stamina": 8
+        }
+      },
+      "uiText": {
+        "reqText": "需要当前羁绊不低于 15",
+        "immediateText": "扣除 15 羁绊，提升 2 体质属性，获得 8 体力",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C152",
+      "code": "C152",
+      "name": "情感隔离",
+      "pack": "base",
+      "memoryQuote": "只要把情绪从画面里抽离出去，再刺眼的记录也只是一串数字。",
+      "type": "blue",
+      "cost": 8,
+      "tags": [
+        "psy",
+        "bond"
+      ],
+      "requirements": {},
+      "immediateEffect": {
+        "resourcesGain": {
+          "psy": 1,
+          "stamina": 2
+        }
+      },
+      "blueAction": {
+        "bondSpend": 10,
+        "resourcesGain": {
+          "stamina": 2
+        },
+        "lookTopPickOne": 2
+      },
+      "uiText": {
+        "reqText": "",
+        "immediateText": "获得 1 异能 与 2 体力",
+        "blueActionText": "扣除 10 羁绊，获得 2 体力，看牌堆顶 2 张免费拿 1 张进手",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C153",
+      "code": "C153",
+      "name": "惊跳反射",
+      "pack": "base",
+      "memoryQuote": "冷光灯骤然亮起的一瞬，身体在意识反应过来之前已经弹向门口。",
+      "type": "green",
+      "cost": 4,
+      "tags": [
+        "freedom",
+        "outside"
+      ],
+      "requirements": {
+        "minSanity": 10
+      },
+      "immediateEffect": {
+        "sanitySpend": 10,
+        "attributes": {
+          "freedom": 1
+        },
+        "resourcesGain": {
+          "stamina": 5,
+          "opp": 1
+        }
+      },
+      "uiText": {
+        "reqText": "需要当前理智不低于 10",
+        "immediateText": "扣除 10 理智，提升 1 自由属性，获得 5 体力 与 1 机会",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C154",
+      "code": "C154",
+      "name": "感官剥夺",
+      "pack": "base",
+      "memoryQuote": "纯白墙壁吞没了最后一丝回音，唯有在脑海里反复推演破坏方案才能抵抗空白的吞噬。",
+      "type": "green",
+      "cost": 6,
+      "tags": [
+        "scheme",
+        "place"
+      ],
+      "requirements": {
+        "minSanity": 10
+      },
+      "immediateEffect": {
+        "sanitySpend": 10,
+        "attributes": {
+          "scheme": 1
+        },
+        "resourcesGain": {
+          "hazard": 2,
+          "stamina": 4
+        }
+      },
+      "uiText": {
+        "reqText": "需要当前理智不低于 10",
+        "immediateText": "扣除 10 理智，提升 1 筹谋属性，获得 2 隐患 与 4 体力",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C155",
+      "code": "C155",
+      "name": "强迫观念",
+      "pack": "base",
+      "memoryQuote": "天花板通风口第三根格栅的朝向不对，不数清楚就无法入睡。",
+      "type": "green",
+      "cost": 5,
+      "tags": [
+        "truth",
+        "psy"
+      ],
+      "requirements": {
+        "minSanity": 10
+      },
+      "immediateEffect": {
+        "sanitySpend": 10,
+        "attributes": {
+          "compute": 1
+        },
+        "resourcesGain": {
+          "stamina": 5
+        },
+        "lookTopPickOne": 2
+      },
+      "uiText": {
+        "reqText": "需要当前理智不低于 10",
+        "immediateText": "扣除 10 理智，提升 1 算力属性，获得 5 体力，看牌堆顶 2 张免费拿 1 张进手",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C156",
+      "code": "C156",
+      "name": "寒意",
+      "pack": "base",
+      "memoryQuote": "走廊明明空无一人，后颈却泛起凉意，抬头便对上了墙角的镜头。",
+      "type": "blue",
+      "cost": 8,
+      "tags": [
+        "clue",
+        "scheme"
+      ],
+      "requirements": {},
+      "immediateEffect": {
+        "resourcesGain": {
+          "clue": 1,
+          "stamina": 3
+        }
+      },
+      "blueAction": {
+        "sanitySpend": 6,
+        "resourcesGain": {
+          "stamina": 3,
+          "clue": 1
+        }
+      },
+      "uiText": {
+        "reqText": "",
+        "immediateText": "获得 1 线索 与 3 体力",
+        "blueActionText": "扣除 6 理智，获得 3 体力 与 1 线索",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C157",
+      "code": "C157",
+      "name": "回光返照",
+      "pack": "base",
+      "memoryQuote": "监护仪发出长鸣的刹那，涣散的瞳孔忽然重新聚焦。",
+      "type": "red",
+      "cost": 2,
+      "tags": [
+        "sanity",
+        "event"
+      ],
+      "requirements": {
+        "maxSanity": 35
+      },
+      "immediateEffect": {
+        "resourcesGain": {
+          "stamina": 4
+        },
+        "drawCards": 1
+      },
+      "uiText": {
+        "reqText": "需要当前理智不超过 35",
+        "immediateText": "获得 4 体力，摸 1 张牌",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C158",
+      "code": "C158",
+      "name": "困兽之斗",
+      "pack": "base",
+      "memoryQuote": "退无可退的受试者撞翻了测试仪器，监护屏上的波形骤然冲顶。",
+      "type": "red",
+      "cost": 3,
+      "tags": [
+        "scheme",
+        "freedom",
+        "event"
+      ],
+      "requirements": {
+        "minSanity": 15
+      },
+      "immediateEffect": {
+        "sanitySpend": 15,
+        "lightMapNodes": 1,
+        "resourcesGain": {
+          "stamina": 6
+        }
+      },
+      "uiText": {
+        "reqText": "需要当前理智不低于 15",
+        "immediateText": "扣除 15 理智，免费点亮 1 处相邻地图节点，获得 6 体力",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C159",
+      "code": "C159",
+      "name": "选择性注意",
+      "pack": "base",
+      "memoryQuote": "唯有神思足够清明，才能在例行问询的语气起伏里辨出半分松动。",
+      "type": "green",
+      "cost": 9,
+      "tags": [
+        "trust",
+        "outside"
+      ],
+      "requirements": {
+        "minSanity": 75
+      },
+      "immediateEffect": {
+        "attributes": {
+          "freedom": 1,
+          "physique": 1
+        },
+        "resourcesGain": {
+          "stamina": 4
+        }
+      },
+      "uiText": {
+        "reqText": "需要当前理智不低于 75",
+        "immediateText": "提升 1 自由属性 与 1 体质属性，获得 4 体力",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C160",
+      "code": "C160",
+      "name": "共生效应",
+      "pack": "base",
+      "memoryQuote": "隔着一道白墙，两张病床上的呼吸频率在深夜渐渐同步。",
+      "type": "blue",
+      "cost": 14,
+      "tags": [
+        "bond",
+        "freedom"
+      ],
+      "requirements": {
+        "minSanity": 72
+      },
+      "immediateEffect": {
+        "bondGain": 10,
+        "resourcesGain": {
+          "opp": 1,
+          "stamina": 2
+        }
+      },
+      "blueAction": {
+        "resourcesSpend": {
+          "opp": 1
+        },
+        "chooseOne": [
+          {
+            "id": "c160_clue",
+            "label": "获得 4 体力 与 1 线索",
+            "effect": {
+              "resourcesGain": {
+                "stamina": 4,
+                "clue": 1
+              }
+            }
+          },
+          {
+            "id": "c160_bond",
+            "label": "获得 5 体力，提升 8 羁绊",
+            "effect": {
+              "resourcesGain": {
+                "stamina": 5
+              },
+              "bondGain": 8
+            }
+          }
+        ]
+      },
+      "vp": {
+        "fixed": 1
+      },
+      "uiText": {
+        "reqText": "需要当前理智不低于 72",
+        "immediateText": "提升 10 羁绊，获得 1 机会 与 2 体力",
+        "blueActionText": "消耗 1 机会，任选获得 4 体力与 1 线索，或获得 5 体力并提升 8 羁绊",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C161",
+      "code": "C161",
+      "name": "囚徒困境",
+      "pack": "base",
+      "memoryQuote": "一墙之隔的审讯室里，谁先开口迎合，谁就能换来今晚的安宁。",
+      "type": "green",
+      "cost": 5,
+      "tags": [
+        "bond",
+        "scheme"
+      ],
+      "requirements": {
+        "minBond": 18
+      },
+      "immediateEffect": {
+        "bondLose": 18,
+        "attributes": {
+          "scheme": 1
+        },
+        "resourcesGain": {
+          "stamina": 5,
+          "hazard": 1
+        }
+      },
+      "uiText": {
+        "reqText": "需要当前羁绊不低于 18",
+        "immediateText": "扣除 18 羁绊，提升 1 筹谋属性，获得 5 体力 与 1 隐患",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C162",
+      "code": "C162",
+      "name": "他者目光",
+      "pack": "base",
+      "memoryQuote": "单向玻璃背后总有视线停留，演好他们期待的模样，便不会招来追问。",
+      "type": "green",
+      "cost": 9,
+      "tags": [
+        "bond",
+        "trust"
+      ],
+      "requirements": {
+        "minBond": 16
+      },
+      "immediateEffect": {
+        "bondLose": 16,
+        "attributes": {
+          "charm": 1,
+          "physique": 1
+        },
+        "resourcesGain": {
+          "stamina": 7
+        }
+      },
+      "uiText": {
+        "reqText": "需要当前羁绊不低于 16",
+        "immediateText": "扣除 16 羁绊，提升 1 魅力属性 与 1 体质属性，获得 7 体力",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C163",
+      "code": "C163",
+      "name": "移开视线",
+      "pack": "base",
+      "memoryQuote": "走廊照面时彼此移开视线，心照不宣地把关切压回心底，各自保全有用之身。",
+      "type": "blue",
+      "cost": 9,
+      "tags": [
+        "bond",
+        "outside"
+      ],
+      "requirements": {},
+      "immediateEffect": {
+        "resourcesGain": {
+          "opp": 1,
+          "stamina": 2
+        }
+      },
+      "blueAction": {
+        "bondSpend": 10,
+        "resourcesGain": {
+          "stamina": 3
+        },
+        "drawCards": 1
+      },
+      "uiText": {
+        "reqText": "",
+        "immediateText": "获得 1 机会 与 2 体力",
+        "blueActionText": "扣除 10 羁绊，获得 3 体力，摸 1 张牌",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C164",
+      "code": "C164",
+      "name": "宿命论",
+      "pack": "base",
+      "memoryQuote": "倘若结局早在落笔时便已注定，收起无谓的牵挂反而能换来眼前的优待。",
+      "type": "red",
+      "cost": 4,
+      "tags": [
+        "bond",
+        "freedom",
+        "event"
+      ],
+      "requirements": {
+        "minBond": 20
+      },
+      "immediateEffect": {
+        "bondLose": 20,
+        "expValue": 1,
+        "resourcesGain": {
+          "stamina": 7
+        },
+        "drawCards": 1
+      },
+      "uiText": {
+        "reqText": "需要当前羁绊不低于 20",
+        "immediateText": "扣除 20 羁绊，提升 1 实验价值，获得 7 体力，摸 1 张牌",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C165",
+      "code": "C165",
+      "name": "缸中之脑",
+      "pack": "base",
+      "memoryQuote": "倘若痛觉、光线与记忆都能由电极输入，该如何证明此刻并非泡在容器之中。",
+      "type": "green",
+      "cost": 7,
+      "tags": [
+        "truth",
+        "outside"
+      ],
+      "requirements": {
+        "minSanity": 10
+      },
+      "immediateEffect": {
+        "sanitySpend": 10,
+        "attributes": {
+          "perception": 1
+        },
+        "resourcesGain": {
+          "stamina": 5,
+          "clue": 1
+        }
+      },
+      "uiText": {
+        "reqText": "需要当前理智不低于 10",
+        "immediateText": "扣除 10 理智，提升 1 感知属性，获得 5 体力 与 1 线索",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C166",
+      "code": "C166",
+      "name": "第一因",
+      "pack": "base",
+      "memoryQuote": "顺着环环相扣的异常逆流而上，在一切被抹去的开端必定藏着最初的动因。",
+      "type": "green",
+      "cost": 7,
+      "tags": [
+        "truth",
+        "scheme"
+      ],
+      "requirements": {
+        "minSanity": 8
+      },
+      "immediateEffect": {
+        "sanitySpend": 8,
+        "attributes": {
+          "scheme": 1
+        },
+        "resourcesGain": {
+          "stamina": 3
+        },
+        "lookTopPickOne": 2
+      },
+      "uiText": {
+        "reqText": "需要当前理智不低于 8",
+        "immediateText": "扣除 8 理智，提升 1 筹谋属性，获得 3 体力，看牌堆顶 2 张免费拿 1 张进手",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C167",
+      "code": "C167",
+      "name": "怀疑论",
+      "pack": "base",
+      "memoryQuote": "把院方灌输的常识逐一打上问号，哪怕头颅欲裂，也不再盲从眼前的假象。",
+      "type": "green",
+      "cost": 5,
+      "tags": [
+        "truth",
+        "freedom"
+      ],
+      "requirements": {
+        "minSanity": 8
+      },
+      "immediateEffect": {
+        "sanitySpend": 8,
+        "attributes": {
+          "freedom": 1
+        },
+        "resourcesGain": {
+          "stamina": 3
+        },
+        "drawCards": 1
+      },
+      "uiText": {
+        "reqText": "需要当前理智不低于 8",
+        "immediateText": "扣除 8 理智，提升 1 自由属性，获得 3 体力，摸 1 张牌",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C168",
+      "code": "C168",
+      "name": "镜中之人",
+      "pack": "base",
+      "memoryQuote": "光滑的白墙映出陌生的年幼轮廓，被清洗过记忆的躯壳里住着的究竟是谁。",
+      "type": "green",
+      "cost": 13,
+      "tags": [
+        "truth",
+        "psy"
+      ],
+      "requirements": {
+        "minTruth": 2,
+        "minSanity": 10
+      },
+      "immediateEffect": {
+        "sanitySpend": 10,
+        "attributes": {
+          "compute": 1
+        },
+        "advanceAuthority": 1,
+        "resourcesGain": {
+          "stamina": 5
+        },
+        "drawCards": 1
+      },
+      "uiText": {
+        "reqText": "需要至少 2 枚真相标志且理智不低于 10",
+        "immediateText": "扣除 10 理智，提升 1 算力属性，提升 1 格权限，获得 5 体力，摸 1 张牌",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C169",
+      "code": "C169",
+      "name": "凝视深渊",
+      "pack": "base",
+      "memoryQuote": "清醒地望向漆黑的深处，赶在被黑暗吞没之前看清底部的轮廓。",
+      "type": "blue",
+      "cost": 9,
+      "tags": [
+        "psy",
+        "sanity"
+      ],
+      "requirements": {},
+      "immediateEffect": {
+        "resourcesGain": {
+          "psy": 2,
+          "stamina": 2
+        }
+      },
+      "blueAction": {
+        "sanitySpend": 6,
+        "resourcesGain": {
+          "psy": 1
+        },
+        "lookTopPickOne": 2
+      },
+      "uiText": {
+        "reqText": "",
+        "immediateText": "获得 2 异能 与 2 体力",
+        "blueActionText": "扣除 6 理智，获得 1 异能，看牌堆顶 2 张免费拿 1 张进手",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C170",
+      "code": "C170",
+      "name": "向死而生",
+      "pack": "base",
+      "memoryQuote": "唯有直面终结的界限以命相搏，看守者才不得不打开禁区大门前来抢救。",
+      "type": "red",
+      "cost": 9,
+      "tags": [
+        "trust",
+        "scheme",
+        "event"
+      ],
+      "requirements": {
+        "minSanity": 14
+      },
+      "immediateEffect": {
+        "sanitySpend": 14,
+        "advanceAuthority": 1,
+        "advanceChaos": 1,
+        "resourcesGain": {
+          "stamina": 5
+        }
+      },
+      "uiText": {
+        "reqText": "需要当前理智不低于 14",
+        "immediateText": "扣除 14 理智，提升 1 格权限，推进 1 格混乱，获得 5 体力",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C171",
+      "code": "C171",
+      "name": "洞穴之影",
+      "pack": "base",
+      "memoryQuote": "四壁映出的只是摇晃的影子，唯有保持头脑清明，才能推算出光源所在的方向。",
+      "type": "green",
+      "cost": 10,
+      "tags": [
+        "outside",
+        "place"
+      ],
+      "requirements": {
+        "minSanity": 72
+      },
+      "immediateEffect": {
+        "attributes": {
+          "perception": 1,
+          "physique": 1
+        },
+        "resourcesGain": {
+          "stamina": 1
+        }
+      },
+      "uiText": {
+        "reqText": "需要当前理智不低于 72",
+        "immediateText": "提升 1 感知属性 与 1 体质属性，获得 1 体力",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C172",
+      "code": "C172",
+      "name": "悬置判断",
+      "pack": "base",
+      "memoryQuote": "在拼齐所有碎片之前，不对任何人的许诺下定论，也不轻信眼前的表象。",
+      "type": "blue",
+      "cost": 10,
+      "tags": [
+        "clue",
+        "sanity"
+      ],
+      "requirements": {
+        "minSanity": 70
+      },
+      "immediateEffect": {
+        "resourcesGain": {
+          "clue": 1,
+          "stamina": 3
+        }
+      },
+      "blueAction": {
+        "resourcesSpend": {
+          "clue": 1
+        },
+        "chooseOne": [
+          {
+            "id": "c172_sta",
+            "label": "获得 6 体力",
+            "effect": {
+              "resourcesGain": {
+                "stamina": 6
+              }
+            }
+          },
+          {
+            "id": "c172_pick",
+            "label": "获得 2 体力，看牌堆顶 2 张免费拿 1 张进手",
+            "effect": {
+              "resourcesGain": {
+                "stamina": 2
+              },
+              "lookTopPickOne": 2
+            }
+          }
+        ]
+      },
+      "uiText": {
+        "reqText": "需要当前理智不低于 70",
+        "immediateText": "获得 1 线索 与 3 体力",
+        "blueActionText": "消耗 1 线索，任选获得 6 体力，或获得 2 体力并看牌堆顶 2 张免费拿 1 张进手",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C173",
+      "code": "C173",
+      "name": "自由意志",
+      "pack": "base",
+      "memoryQuote": "哪怕四肢被困在纯白病房里，只要心智未曾屈服，如何抉择便永远握在自己手中。",
+      "type": "blue",
+      "cost": 14,
+      "tags": [
+        "freedom",
+        "outside"
+      ],
+      "requirements": {
+        "minSanity": 74
+      },
+      "immediateEffect": {
+        "attributes": {
+          "freedom": 1
+        },
+        "resourcesGain": {
+          "opp": 1,
+          "stamina": 2
+        }
+      },
+      "blueAction": {
+        "resourcesSpend": {
+          "opp": 1
+        },
+        "resourcesGain": {
+          "stamina": 2
+        },
+        "drawCards": 1
+      },
+      "vp": {
+        "fixed": 1
+      },
+      "uiText": {
+        "reqText": "需要当前理智不低于 74",
+        "immediateText": "提升 1 自由属性，获得 1 机会 与 2 体力",
+        "blueActionText": "消耗 1 机会，获得 2 体力，摸 1 张牌",
+        "passiveText": "",
+        "vpText": "固定 1 分",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C174",
+      "code": "C174",
+      "name": "低头认错",
+      "pack": "base",
+      "memoryQuote": "顺着护工的训斥垂下眼帘认个错，换来按时发放的餐食与片刻松动的看管。",
+      "type": "green",
+      "cost": 4,
+      "tags": [
+        "bond",
+        "scheme"
+      ],
+      "requirements": {
+        "minBond": 15
+      },
+      "immediateEffect": {
+        "bondLose": 15,
+        "attributes": {
+          "physique": 2
+        },
+        "resourcesGain": {
+          "stamina": 4,
+          "opp": 1
+        }
+      },
+      "uiText": {
+        "reqText": "需要当前羁绊不低于 15",
+        "immediateText": "扣除 15 羁绊，提升 2 体质属性，获得 4 体力 与 1 机会",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C175",
+      "code": "C175",
+      "name": "现实之锚",
+      "pack": "base",
+      "memoryQuote": "虚幻与规训交织的漫长日子里，留住一件微小的旧物就像在心底抛下一只锚。",
+      "type": "blue",
+      "cost": 7,
+      "tags": [
+        "outside",
+        "item"
+      ],
+      "requirements": {},
+      "immediateEffect": {
+        "resourcesGain": {
+          "opp": 1,
+          "stamina": 3
+        }
+      },
+      "blueAction": {
+        "resourcesSpend": {
+          "opp": 1
+        },
+        "resourcesGain": {
+          "stamina": 1
+        },
+        "lookTopPickOne": 2
+      },
+      "uiText": {
+        "reqText": "",
+        "immediateText": "获得 1 机会 与 3 体力",
+        "blueActionText": "消耗 1 机会，获得 1 体力，看牌堆顶 2 张免费拿 1 张进手",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C176",
+      "code": "C176",
+      "name": "擦水雾",
+      "pack": "base",
+      "memoryQuote": "抬手抹去玻璃表面凝结的薄雾，外头走廊的轮廓与动静顿时清晰起来。",
+      "type": "red",
+      "cost": 4,
+      "tags": [
+        "clue",
+        "sanity",
+        "event"
+      ],
+      "requirements": {},
+      "immediateEffect": {
+        "resourcesGain": {
+          "stamina": 6
+        },
+        "drawCards": 1
+      },
+      "uiText": {
+        "reqText": "",
+        "immediateText": "获得 6 体力，摸 1 张牌",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "",

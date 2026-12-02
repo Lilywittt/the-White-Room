@@ -3,7 +3,7 @@ extends Control
 
 ## 右侧病房日常行动与记忆牌叠面板 v2.1（344 × 724）
 ## 1. 去墨绿纯石墨头栏与暖骨瓷底衬
-## 2. 公共【遗忘】牌堆使用无红叉纯叠牌图标，且绝不混入个人事件红牌
+## 2. 弃牌堆使用无红叉纯叠牌图标，且绝不混入已打出的红牌
 ## 3. 【平复思绪】支持点击进入 1~20+ 张手牌批量多选舍弃模式（随时可取消），也支持单张拖入
 
 signal standard_action_clicked(action_key: String)
@@ -23,6 +23,8 @@ var unused_opp_count: int = 0
 var madness_active: bool = false
 var shred_hovered: bool = false
 var batch_discard_active: bool = false
+var _local_player_id: String = "p1"
+var _is_two_player: bool = false
 
 var _std_rects: Dictionary = {}
 var _shred_rect: Rect2 = Rect2()
@@ -51,7 +53,54 @@ func sync_rail(data: Dictionary) -> void:
 	unused_opp_count = int(data.get("unused_opp", 0))
 	madness_active = bool(data.get("madness", false))
 	batch_discard_active = bool(data.get("batch_discard_active", false))
+	if data.has("local_player_id"):
+		_local_player_id = String(data["local_player_id"])
+	if data.has("two_player"):
+		_is_two_player = bool(data["two_player"])
 	queue_redraw()
+
+func set_perspective(local_pid: String = "p1", two_player: bool = false) -> void:
+	var norm := local_pid if local_pid != "" else "p1"
+	if _local_player_id == norm and _is_two_player == two_player:
+		return
+	_local_player_id = norm
+	_is_two_player = two_player
+	queue_redraw()
+
+func _is_self_owner(owner_key: String) -> bool:
+	var low := owner_key.strip_edges().to_lower()
+	if low == "":
+		return true
+	if low == _local_player_id.to_lower():
+		return true
+	if _local_player_id.to_lower() == "p1" and (low == "1" or low == "teal" or low == "blue"):
+		return true
+	if _local_player_id.to_lower() == "p2" and (low == "2" or low == "amber" or low == "pink" or low == "orange"):
+		return true
+	return false
+
+func _draw_owner_pip(center: Vector2, owner_key: String) -> void:
+	if owner_key.is_empty():
+		draw_arc(center, 4.4, 0.0, TAU, 16, Color("#94A3B8"), 1.3, true)
+		return
+	if _is_self_owner(owner_key):
+		draw_circle(center, 5.4, Color("#FFFFFF"))
+		draw_circle(center, 4.2, Color("#2563EB"))
+	else:
+		var r_out := 5.8
+		var r_in := 4.4
+		draw_colored_polygon(PackedVector2Array([
+			center + Vector2(0, -r_out),
+			center + Vector2(r_out, 0),
+			center + Vector2(0, r_out),
+			center + Vector2(-r_out, 0)
+		]), Color("#FFFFFF"))
+		draw_colored_polygon(PackedVector2Array([
+			center + Vector2(0, -r_in),
+			center + Vector2(r_in, 0),
+			center + Vector2(0, r_in),
+			center + Vector2(-r_in, 0)
+		]), Color("#EA580C"))
 
 func set_shred_hovered(flag: bool) -> void:
 	if shred_hovered != flag:
@@ -135,7 +184,8 @@ func _std_gain_badge(ak: String) -> Dictionary:
 		"act_cute", "cute":
 			return {"icon": "opp", "text": "自由+1", "col": Color("#4F46E5")}
 		"meditate":
-			return {"icon": "sanity", "text": "+15", "col": Color("#0D9488")}
+			var med_gain := int((GameDB.balance.get("standardActions", {}) as Dictionary).get("meditateSanityGain", 12))
+			return {"icon": "sanity", "text": "+%d" % med_gain, "col": Color("#0D9488")}
 		"cooperate_exp", "cooperate":
 			return {"icon": "authority", "text": "+1", "col": Color("#2563EB")}
 		"scout_route", "scout":
@@ -161,9 +211,9 @@ func _draw() -> void:
 	head_sb.anti_aliasing = true
 	draw_style_box(head_sb, Rect2(0, 0, w, 52))
 
-	draw_string(GameDB.font_bold, Vector2(18, 34), "病房日常行动", HORIZONTAL_ALIGNMENT_LEFT, 196, 19, Color("#F8FAFC"))
+	draw_string(GameDB.font_bold, Vector2(18, 34), "标准行动", HORIZONTAL_ALIGNMENT_LEFT, 196, 19, Color("#F8FAFC"))
 	if madness_active:
-		draw_string(GameDB.font_bold, Vector2(w - 138, 34), "心神失常", HORIZONTAL_ALIGNMENT_RIGHT, 120, 16, Color("#FB7185"))
+		draw_string(GameDB.font_bold, Vector2(w - 138, 34), "疯狂状态", HORIZONTAL_ALIGNMENT_RIGHT, 120, 16, Color("#FB7185"))
 
 	var y := 64.0
 
@@ -172,15 +222,21 @@ func _draw() -> void:
 	var ms_hov := _hover_key == "ms_plaque"
 	var claimed_cnt := 0
 	var ready_cnt := 0
+	var ms_owners: Array[String] = []
 	for m in milestones_summary:
-		if not String(m.get("claimed_by", "")).is_empty():
+		var cb := String(m.get("claimed_by", ""))
+		if not cb.is_empty():
 			claimed_cnt += 1
+			ms_owners.append(cb)
 		elif bool(m.get("can_claim", false)):
 			ready_cnt += 1
 	var funded_cnt := 0
+	var aw_owners: Array[String] = []
 	for a in awards_summary:
-		if not String(a.get("funded_by", "")).is_empty():
+		var fb := String(a.get("funded_by", ""))
+		if not fb.is_empty():
 			funded_cnt += 1
+			aw_owners.append(fb)
 
 	var ms_bg := Color("#EFF6FC") if ms_hov else Color("#FFFFFF")
 	var ms_bd := Color("#10B981") if ready_cnt > 0 else (Color("#286684") if ms_hov else Color("#CBD5E1"))
@@ -188,12 +244,19 @@ func _draw() -> void:
 
 	var tree_ic := GameDB.get_icon("tree_emblem")
 	if tree_ic != null:
-		draw_texture_rect(tree_ic, Rect2(24, y + 16, 28, 28), false)
-	draw_string(GameDB.font_bold, Vector2(60, y + 37), "里程碑 %d/3  ·  奖项 %d/3" % [claimed_cnt, funded_cnt], HORIZONTAL_ALIGNMENT_LEFT, 214, 17, GameDB.COL_INK)
+		draw_texture_rect(tree_ic, Rect2(22, y + 16, 28, 28), false)
+	draw_string(GameDB.font_bold, Vector2(56, y + 28), "里程碑 %d/3  ·  奖项 %d/3" % [claimed_cnt, funded_cnt], HORIZONTAL_ALIGNMENT_LEFT, 206, 15, GameDB.COL_INK)
+	for mi in range(3):
+		var m_own := ms_owners[mi] if mi < ms_owners.size() else ""
+		_draw_owner_pip(Vector2(62.0 + float(mi) * 15.0, y + 45.0), m_own)
+	draw_line(Vector2(113.0, y + 39.0), Vector2(113.0, y + 51.0), Color("#CBD5E1"), 1.0)
+	for ai in range(3):
+		var a_own := aw_owners[ai] if ai < aw_owners.size() else ""
+		_draw_owner_pip(Vector2(126.0 + float(ai) * 15.0, y + 45.0), a_own)
 	if ready_cnt > 0:
-		var r_pill := Rect2(w - 78, y + 15, 54, 30)
+		var r_pill := Rect2(w - 86, y + 15, 64, 30)
 		GameDB.draw_pill(self, r_pill, Color("#059669"), Color(0, 0, 0, 0), 0, 15)
-		draw_string(GameDB.font_bold, Vector2(r_pill.position.x, r_pill.position.y + 21), "可领", HORIZONTAL_ALIGNMENT_CENTER, 54, 15, Color("#FFFFFF"))
+		draw_string(GameDB.font_bold, Vector2(r_pill.position.x, r_pill.position.y + 21), "可宣告", HORIZONTAL_ALIGNMENT_CENTER, 64, 13, Color("#FFFFFF"))
 	else:
 		draw_string(GameDB.font_bold, Vector2(w - 46, y + 37), "▸", HORIZONTAL_ALIGNMENT_CENTER, 24, 18, Color("#286684"))
 
@@ -262,7 +325,7 @@ func _draw() -> void:
 	var tree_back := GameDB.get_icon("tree_emblem")
 	if tree_back != null:
 		draw_texture_rect(tree_back, Rect2(_deck_rect.get_center().x - 15, _deck_rect.position.y + 20, 30, 30), false, Color(1, 1, 1, 0.82))
-	draw_string(GameDB.font_bold, Vector2(_deck_rect.position.x, _deck_rect.end.y - 40), "待抽记忆", HORIZONTAL_ALIGNMENT_CENTER, col_w, 14, Color("#CBD5E1"))
+	draw_string(GameDB.font_bold, Vector2(_deck_rect.position.x, _deck_rect.end.y - 40), "抽牌堆", HORIZONTAL_ALIGNMENT_CENTER, col_w, 15, Color("#CBD5E1"))
 	draw_string(GameDB.font_num, Vector2(_deck_rect.position.x, _deck_rect.end.y - 16), str(deck_count), HORIZONTAL_ALIGNMENT_CENTER, col_w, 20, Color("#93C5FD"))
 
 	var disc_hov := _hover_key == "discard_view"
@@ -271,7 +334,7 @@ func _draw() -> void:
 	var disc_ic := GameDB.get_res_icon("discard")
 	if disc_ic != null:
 		draw_texture_rect(disc_ic, Rect2(_discard_rect.get_center().x - 15, _discard_rect.position.y + 18, 30, 30), false)
-	draw_string(GameDB.font_bold, Vector2(_discard_rect.position.x, _discard_rect.end.y - 40), "遗忘", HORIZONTAL_ALIGNMENT_CENTER, col_w, 16, GameDB.COL_INK)
+	draw_string(GameDB.font_bold, Vector2(_discard_rect.position.x, _discard_rect.end.y - 40), "弃牌堆", HORIZONTAL_ALIGNMENT_CENTER, col_w, 15, GameDB.COL_INK)
 	draw_string(GameDB.font_num, Vector2(_discard_rect.position.x, _discard_rect.end.y - 16), str(discard_count), HORIZONTAL_ALIGNMENT_CENTER, col_w, 20, Color("#286684"))
 
 	var sh_active := shred_hovered or batch_discard_active or _hover_key == "shred"
@@ -280,18 +343,19 @@ func _draw() -> void:
 	var sta_ic := GameDB.get_res_icon("stamina")
 	if sta_ic != null:
 		draw_texture_rect(sta_ic, Rect2(_shred_rect.get_center().x - 15, _shred_rect.position.y + 18, 30, 30), false)
-	draw_string(GameDB.font_bold, Vector2(_shred_rect.position.x, _shred_rect.end.y - 42), "选牌中" if batch_discard_active else "平复思绪", HORIZONTAL_ALIGNMENT_CENTER, col_w, 15, Color("#92400E") if sh_active else GameDB.COL_INK)
+	draw_string(GameDB.font_bold, Vector2(_shred_rect.position.x, _shred_rect.end.y - 42), "选牌中" if batch_discard_active else "舍弃", HORIZONTAL_ALIGNMENT_CENTER, col_w, 15, Color("#92400E") if sh_active else GameDB.COL_INK)
 	var card_ic_sh := GameDB.get_res_icon("card")
 	var eq_x := _shred_rect.get_center().x - 32.0
 	var eq_y := _shred_rect.end.y - 30.0
+	var disc_gain := int(GameDB.balance.get("standardActions", {}).get("discardCardStaminaGain", GameDB.balance.get("discardCardStaminaGain", 1)))
 	if card_ic_sh != null:
 		draw_texture_rect(card_ic_sh, Rect2(eq_x, eq_y, 16, 16), false)
 	draw_string(GameDB.font_bold, Vector2(eq_x + 17.0, eq_y + 13.0), "➔", HORIZONTAL_ALIGNMENT_LEFT, 16, 12, Color("#92400E"))
 	if sta_ic != null:
 		draw_texture_rect(sta_ic, Rect2(eq_x + 31.0, eq_y, 16, 16), false)
-	draw_string(GameDB.font_num, Vector2(eq_x + 48.0, eq_y + 13.5), "+1", HORIZONTAL_ALIGNMENT_LEFT, 24, 13, Color("#B45309"))
+	draw_string(GameDB.font_num, Vector2(eq_x + 48.0, eq_y + 13.5), "+%d" % disc_gain, HORIZONTAL_ALIGNMENT_LEFT, 24, 13, Color("#B45309"))
 
-	# 4. 底部熄灯休息开关（去墨绿深石墨钢蓝质感）
+	# 4. 底部结束今日行动开关
 	_pass_rect = Rect2(12, h - 84, w - 24, 70)
 	var p_hov := _hover_key == "pass" and can_pass
 	var pulse_ready := 0.5 + 0.5 * sin(_pulse_t * 4.2) if actions_taken_in_turn >= 1 else 0.0
@@ -301,14 +365,14 @@ func _draw() -> void:
 	var pass_bd := Color("#93C5FD") if (p_hov or pulse_ready > 0.5) else (Color("#4B6482") if can_pass else Color("#CBD5E1"))
 	GameDB.draw_panel_pod(self, _pass_rect, pass_bg, pass_bd, 14, 10 if can_pass else 0, 0.28, 2 if p_hov else 1)
 
-	var main_pass_title := "熄灯休息" if actions_taken_in_turn != 1 else "结束今日"
+	var main_pass_title := "结束今日行动"
 	if unused_opp_count > 0 and can_pass:
-		draw_string(GameDB.font_bold, Vector2(_pass_rect.position.x + 24, _pass_rect.position.y + 43), main_pass_title, HORIZONTAL_ALIGNMENT_LEFT, 160, 22, Color("#FFFFFF"))
-		var san_pill := Rect2(_pass_rect.end.x - 118, _pass_rect.position.y + 18, 98, 34)
+		draw_string(GameDB.font_bold, Vector2(_pass_rect.position.x + 20, _pass_rect.position.y + 43), main_pass_title, HORIZONTAL_ALIGNMENT_LEFT, 178, 20, Color("#FFFFFF"))
+		var san_pill := Rect2(_pass_rect.end.x - 114, _pass_rect.position.y + 18, 96, 34)
 		GameDB.draw_pill(self, san_pill, Color("#14B8A6", 0.22), Color("#5EEAD4"), 1, 17)
-		draw_string(GameDB.font_bold, Vector2(san_pill.position.x, san_pill.position.y + 23), "+%d 理智" % unused_opp_count, HORIZONTAL_ALIGNMENT_CENTER, 98, 16, Color("#99F6E4"))
+		draw_string(GameDB.font_bold, Vector2(san_pill.position.x, san_pill.position.y + 23), "+%d 理智" % unused_opp_count, HORIZONTAL_ALIGNMENT_CENTER, 96, 16, Color("#99F6E4"))
 	else:
-		draw_string(GameDB.font_bold, Vector2(_pass_rect.position.x, _pass_rect.position.y + 43), main_pass_title, HORIZONTAL_ALIGNMENT_CENTER, _pass_rect.size.x, 22, Color("#FFFFFF") if can_pass else Color("#64748B"))
+		draw_string(GameDB.font_bold, Vector2(_pass_rect.position.x, _pass_rect.position.y + 43), main_pass_title, HORIZONTAL_ALIGNMENT_CENTER, _pass_rect.size.x, 21, Color("#FFFFFF") if can_pass else Color("#64748B"))
 
 	if not hovered_std_item.is_empty():
 		var tip_title := String(hovered_std_item.get("name", ""))
@@ -319,6 +383,7 @@ func _draw_left_tooltip(mpos: Vector2, title: String, body: String) -> void:
 	var bw := 292.0
 	var tp := TextParagraph.new()
 	tp.width = bw - 32.0
+	tp.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
 	tp.add_string(body, GameDB.font_sans, 15)
 	var bh := 48.0 + tp.get_size().y + 16.0
 	var bx := -bw - 14.0

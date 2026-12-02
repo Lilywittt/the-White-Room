@@ -113,9 +113,23 @@ func _score_effect_value(engine: WhiteRoomEngine, player: Dictionary, eff: Dicti
 			score -= float(sp_san) * 0.45
 
 	if eff.has("bondGain"):
-		score += float(eff["bondGain"]) * 0.22
+		var cur_bond_g: int = int(player.get("bond", 25))
+		var room_b: float = clampf(float(100 - cur_bond_g) / 30.0, 0.05, 1.0)
+		score += float(eff["bondGain"]) * 0.22 * room_b
 	if eff.has("bondLose"):
-		score -= float(eff["bondLose"]) * 0.12
+		score -= float(eff["bondLose"]) * (0.04 if int(player.get("bond", 25)) >= 80 else 0.14)
+	if eff.has("bondSpend"):
+		score -= float(eff["bondSpend"]) * (0.04 if int(player.get("bond", 25)) >= 80 else 0.16)
+	if eff.has("chooseOne"):
+		var best_c_sub: float = 0.0
+		for co in eff["chooseOne"]:
+			var cod: Dictionary = co as Dictionary
+			if cod.has("minBond") and int(player.get("bond", 25)) < int(cod["minBond"]):
+				continue
+			var c_sub: float = _score_effect_value(engine, player, cod.get("effect", {}), nights_left)
+			if c_sub > best_c_sub:
+				best_c_sub = c_sub
+		score += best_c_sub
 
 	if eff.has("attributes"):
 		var at: Dictionary = eff["attributes"]
@@ -142,6 +156,23 @@ func _score_effect_value(engine: WhiteRoomEngine, player: Dictionary, eff: Dicti
 				"opp": score += rv * 3.0
 				"clue": score += rv * (2.8 if int(tracks.get("route", 0)) < 12 else 1.0)
 				"hazard": score += rv * (2.6 if int(tracks.get("chaos", 0)) < 9 else 0.8)
+
+	if eff.has("scaledGain"):
+		var sg: Dictionary = eff["scaledGain"]
+		var factor: float = 0.0
+		if sg.has("perTag"):
+			var p_tags: Dictionary = engine.count_player_tags(String(player.get("id", "p1")))
+			factor = float(p_tags.get(String(sg["perTag"]), 0))
+		elif sg.has("perAllSpendResource"):
+			var sp_res: String = String(sg["perAllSpendResource"])
+			factor = float((player.get("resources", {}) as Dictionary).get(sp_res, 0))
+			var sp_cost_w: float = 1.8
+			if sp_res == "opp":
+				sp_cost_w = 2.2
+			elif sp_res == "hazard":
+				sp_cost_w = 2.0 if int(tracks.get("chaos", 0)) < 9 else 0.5
+			score -= factor * sp_cost_w
+		score += factor * float(sg.get("amount", 0)) * 1.05
 
 	if eff.has("resourcesSpend"):
 		var rsp: Dictionary = eff["resourcesSpend"]
@@ -676,31 +707,37 @@ func _resolve_ai_prompt(engine: WhiteRoomEngine, player: Dictionary, prompt: Dic
 
 func _build_smart_payment_plan(engine: WhiteRoomEngine, player: Dictionary, card_id: String, check_info: Dictionary) -> Dictionary:
 	var pid: String = String(player["id"])
-	var auto_plan: Dictionary = check_info["auto_plan"]
+	var max_plan: Dictionary = check_info.get("max_offset_plan", check_info["auto_plan"])
 	var p_res: Dictionary = player["resources"]
 	var cur_trust: int = int(p_res["trust"])
+	var cur_psy: int = int(p_res["psy"])
 
 	var want_save_trust: bool = false
-	if int(auto_plan.get("trust", 0)) > 0 and cur_trust >= 3 and cur_trust <= 6:
+	if int(max_plan.get("trust", 0)) > 0 and cur_trust >= 3 and cur_trust <= 6:
 		for pan_id in ["teacher_ye", "nurse", "kishimoto", "liulan", "yangdai"]:
 			var p_info: Dictionary = engine.get_panel_action_info(pid, pan_id)
 			if bool(p_info.get("ok", false)) and not bool(p_info["has_seat"]) and int(p_info["seats"].size()) < int(p_info["max_seats"]):
 				want_save_trust = true
 				break
 
-	if want_save_trust:
-		var alt: Dictionary = engine.compute_payment_plan(pid, card_id, int(auto_plan["psy"]), 0)
-		if bool(alt.get("ok", false)) and int(p_res["stamina"]) - int(alt["stamina"]) >= 4:
-			return alt["plan"]
+	var target_psy: int = int(max_plan.get("psy", 0))
+	var target_trust: int = 0 if want_save_trust else int(max_plan.get("trust", 0))
+	# 若拥有珂珂且今日尚未发动主动技能，优先保留 2 点异能给技能摸牌
+	if (player.get("roleIds", []) as Array).has("R04") and not (player.get("activatedRolesToday", []) as Array).has("R04") and cur_psy - target_psy < 2:
+		target_psy = maxi(0, cur_psy - 2)
 
-	return auto_plan
+	var alt: Dictionary = engine.compute_payment_plan(pid, card_id, target_psy, target_trust)
+	if bool(alt.get("ok", false)) and int(p_res["stamina"]) - int(alt["stamina"]) >= 3:
+		return alt["plan"]
+
+	return max_plan
 
 
 func _score_play_card_now(engine: WhiteRoomEngine, player: Dictionary, card_id: String, check_info: Dictionary) -> float:
 	var card: Dictionary = engine._cards_by_id[card_id]
 	var nights: float = _expected_remaining_nights(engine)
 	var eff_cost: float = float(check_info["effective_cost"])
-	var plan: Dictionary = check_info["auto_plan"]
+	var plan: Dictionary = check_info.get("max_offset_plan", check_info["auto_plan"])
 	var sta_paid: float = float(plan["stamina"])
 
 	var score: float = 16.0 - sta_paid * 0.95 - float(plan["psy"]) * 1.4 - float(plan["trust"]) * 1.9
@@ -825,20 +862,25 @@ func _step_day_action(engine: WhiteRoomEngine, player: Dictionary) -> Dictionary
 			continue
 
 		if bool(p_info["can_build_seat"]):
-			var seat_sc: float = 40.0 + nights_rem * 4.5
-			if pan_id == "teacher_ye":
-				seat_sc = 93.0 if int(tracks.get("authority", 0)) < 7 else 74.0
-			elif pan_id == "nurse":
-				seat_sc = 56.0 + nights_rem * 4.2
-			elif pan_id == "sky_tree":
-				seat_sc = 55.0 + nights_rem * 4.2
-			elif pan_id == "kishimoto" or pan_id == "liulan" or pan_id == "yangdai":
-				seat_sc = 50.0 + nights_rem * 3.8
-			elif pan_id == "wooden_cabin":
-				seat_sc = 52.0 + nights_rem * 3.0
-			if mode != "solo" and int(p_info["max_seats"]) - int((p_info["seats"] as Array).size()) == 1:
-				seat_sc += 9.0
-			candidates.append({"score": seat_sc, "kind": "build_seat", "id": pan_id})
+			var is_prim_seat: bool = bool(p_info.get("can_build_seat_primary", true))
+			var seat_sta_c: int = int(p_info.get("seat_stamina_cost", 14))
+			if is_prim_seat or cur_sta >= seat_sta_c + 8 or pan_id == "teacher_ye":
+				var seat_sc: float = 40.0 + nights_rem * 4.5
+				if pan_id == "teacher_ye":
+					seat_sc = 93.0 if int(tracks.get("authority", 0)) < 7 else 74.0
+				elif pan_id == "nurse":
+					seat_sc = 56.0 + nights_rem * 4.2
+				elif pan_id == "sky_tree":
+					seat_sc = 55.0 + nights_rem * 4.2
+				elif pan_id == "kishimoto" or pan_id == "liulan" or pan_id == "yangdai":
+					seat_sc = 50.0 + nights_rem * 3.8
+				elif pan_id == "wooden_cabin":
+					seat_sc = 52.0 + nights_rem * 3.0
+				if not is_prim_seat:
+					seat_sc -= 14.0
+				if mode != "solo" and int(p_info["max_seats"]) - int((p_info["seats"] as Array).size()) == 1:
+					seat_sc += 9.0
+				candidates.append({"score": seat_sc, "kind": "build_seat", "id": pan_id, "pay_mode": "primary" if is_prim_seat else "stamina"})
 
 		if bool(p_info["can_visit"]):
 			var eff_cur: int = int(p_info["effective_cursor"])
@@ -997,7 +1039,7 @@ func _step_day_action(engine: WhiteRoomEngine, player: Dictionary) -> Dictionary
 			"blue_action":
 				exec_res = engine.activate_blue_card(pid, String(cand["id"]))
 			"build_seat":
-				exec_res = engine.build_panel_seat(pid, String(cand["id"]))
+				exec_res = engine.build_panel_seat(pid, String(cand["id"]), String(cand.get("pay_mode", "auto")))
 			"visit_panel":
 				exec_res = engine.visit_autonomy_panel(pid, String(cand["id"]), String(cand["pay_mode"]))
 			"clue_route":

@@ -1,2 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="-12 -12 24 24" class="wh-inline-icon" aria-label="隐患"><g><g><rect x="-11" y="-11" width="22" height="22" rx="4.2" fill="#16212b"></rect><rect x="-10" y="-10" width="20" height="20" rx="3.4" fill="#9f1239"></rect><rect x="-10" y="-10" width="20" height="14.6" rx="3.4" fill="#e11d48"></rect><circle cx="0" cy="-0.6" r="7.0" fill="#fecdd3" fill-opacity="0.26"></circle><rect x="-9.4" y="-9.4" width="18.8" height="18.8" rx="2.9" fill="none" stroke="#ffffff" stroke-opacity="0.5" stroke-width="0.8"></rect><path d="M-9.2,-6.4 C-9.2,-8.2 -8.2,-9.2 -6.4,-9.2 H6.4 C8.2,-9.2 9.2,-8.2 9.2,-6.4 V-3.6 Q0,-1.4 -9.2,-3.6 Z" fill="#ffffff" fill-opacity="0.16"></path><path d="M-9.4,6.6 Q0,8.6 9.4,6.6 V7.0 Q9.4,9.4 7.0,9.4 H-7.0 Q-9.4,9.4 -9.4,7.0 Z" fill="#000000" fill-opacity="0.14"></path></g><g><path d="M0,-6.6 L6.7,5.0 C7.1,5.8 6.6,6.5 5.8,6.5 H-5.8 C-6.6,6.5 -7.1,5.8 -6.7,5.0 Z" fill="#ffffff" stroke="#4c0519" stroke-width="1.3" stroke-linejoin="round"></path><polyline points="3.5,-0.2 1.9,1.1 3.3,2.3 2.1,3.7" fill="none" stroke="#be123c" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round"></polyline><line x1="-0.4" y1="-2.6" x2="-0.4" y2="1.6" stroke="#9f1239" stroke-width="2.1" stroke-linecap="round"></line><circle cx="-0.4" cy="4.0" r="1.15" fill="#9f1239"></circle></g></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="-12 -12 24 24">
+  <g>
+    <polygon points="0,-11.5 11.5,0 0,11.5 -11.5,0" fill="#0F172A" stroke="#0F172A" stroke-width="0.9" stroke-linejoin="round"/>
+    <polygon points="0,-10.3 10.3,0 0,10.3 -10.3,0" fill="#DBE3EA" stroke-linejoin="round"/>
+    <polygon points="0,-9.3 9.3,0 0,9.3 -9.3,0" fill="#7F1D1D" stroke-linejoin="round"/>
+    <polygon points="0,-9.3 9.3,0 5.0,4.3 -5.0,4.3 -9.3,0" fill="#DC2626" stroke-linejoin="round"/>
+    <polygon points="0,-8.6 5.6,-3.0 -5.6,-3.0" fill="#FFFFFF" fill-opacity="0.20"/>
+  </g>
+  <g transform="scale(0.80)">
+    <polygon points="0,-2.2 6.3,-6.3 2.2,0 6.3,6.3 0,2.2 -6.3,6.3 -2.2,0 -6.3,-6.3" fill="#FDE047" stroke="#450A0A" stroke-width="1.15" stroke-linejoin="round"/>
+    <polygon points="0,-7.9 2.9,-3.7 0,-2.3 -2.9,-3.7" fill="#FFFFFF" stroke="#450A0A" stroke-width="1.3" stroke-linejoin="round"/>
+    <polygon points="0,7.9 2.9,3.7 0,2.3 -2.9,3.7" fill="#FFFFFF" stroke="#450A0A" stroke-width="1.3" stroke-linejoin="round"/>
+    <polygon points="-7.9,0 -3.7,-2.9 -2.3,0 -3.7,2.9" fill="#FFFFFF" stroke="#450A0A" stroke-width="1.3" stroke-linejoin="round"/>
+    <polygon points="7.9,0 3.7,-2.9 2.3,0 3.7,2.9" fill="#FFFFFF" stroke="#450A0A" stroke-width="1.3" stroke-linejoin="round"/>
+    <polygon points="0,-2.1 2.1,0 0,2.1 -2.1,0" fill="#FACC15" stroke="#450A0A" stroke-width="0.9" stroke-linejoin="round"/>
+    <circle cx="0" cy="0" r="0.85" fill="#FFFFFF"/>
+  </g>
+</svg>

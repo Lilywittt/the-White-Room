@@ -32,8 +32,14 @@ func _sfx() -> SfxType:
 		_cached_sfx = (ml as SceneTree).root.get_node_or_null("Sfx") as SfxType
 	return _cached_sfx
 
-const COL_P2_AMBER := Color("#C97E26")
-const COL_P2_BRIGHT := Color("#FBBF24")
+const COL_SELF_MAIN := Color("#2563EB")
+const COL_SELF_BRIGHT := Color("#60A5FA")
+const COL_SELF_DARK := Color("#1E3A8A")
+const COL_OPP_MAIN := Color("#EA580C")
+const COL_OPP_BRIGHT := Color("#FB923C")
+const COL_OPP_DARK := Color("#7C2D12")
+const COL_P2_AMBER := Color("#EA580C")
+const COL_P2_BRIGHT := Color("#FB923C")
 
 const RING_STROKE := {
 	1: Color("#64748B"),
@@ -51,6 +57,9 @@ var _frontier_set: Dictionary = {}
 var _can_afford_scout: bool = false
 var _p1_role_id: String = "R01"
 var _p2_role_id: String = "R03"
+var _local_pid: String = "p1"
+var _two_player: bool = false
+var _last_opp_nid: String = ""
 
 var _current_authority: int = 0
 var _route_val: int = 0
@@ -127,6 +136,12 @@ func set_player_roles(p1_role: String, p2_role: String = "R03") -> void:
 		_p2_role_id = p2_role
 	queue_redraw()
 
+func set_perspective(local_pid: String = "p1", two_player: bool = false, last_opp_nid: String = "") -> void:
+	_local_pid = local_pid if local_pid != "" else "p1"
+	_two_player = two_player
+	_last_opp_nid = last_opp_nid
+	queue_redraw()
+
 func set_frontier_nodes(node_ids: Array, can_afford_scout: bool = false) -> void:
 	_frontier_set.clear()
 	for item in node_ids:
@@ -144,10 +159,10 @@ func _compute_fallback_frontier() -> Dictionary:
 			continue
 		for nb in nd.get("neighbors", []):
 			var nbs := String(nb)
-			if _node_owners.get(nbs, "") == "p1":
+			if _normalize_pid(String(_node_owners.get(nbs, ""))) == _local_pid:
 				out[nid] = true
 				break
-			if _nodes_by_id.has(nbs) and String((_nodes_by_id[nbs] as Dictionary).get("isStartAnchor", "")) == "p1":
+			if _nodes_by_id.has(nbs) and _normalize_pid(String((_nodes_by_id[nbs] as Dictionary).get("isStartAnchor", ""))) == _local_pid:
 				out[nid] = true
 				break
 	return out
@@ -253,6 +268,8 @@ func get_node_summary_text(node_id: String) -> String:
 		return ""
 	var nd: Dictionary = _nodes_by_id[node_id]
 	var room_name := String(nd.get("name", node_id))
+	if node_id == "m_nw" and room_name == "测试室":
+		room_name = "测试室 · 心感评估厅"
 	var parts: Array[String] = []
 	var rw_str := _describe_reward_short(nd.get("reward", {}))
 	if rw_str != "":
@@ -332,14 +349,41 @@ func _compute_sanity_penalty(nd: Dictionary) -> int:
 		return int(_db().balance.get("coreRingSanityPenalty", 24))
 	return 0
 
-func _owner_palette(owner_key: String) -> Dictionary:
-	var low := owner_key.to_lower()
+func _normalize_pid(owner_key: String) -> String:
+	var low := owner_key.strip_edges().to_lower()
 	if low == "p1" or low == "0" or low == "blue" or low == "teal" or low == "player1":
-		var liv := GameDBType.get_role_livery(_p1_role_id)
-		return {"main": liv["primary"] as Color, "bright": liv["accent"] as Color}
-	if low == "p2" or low == "1" or low == "amber" or low == "pink" or low == "player2":
-		return {"main": COL_P2_AMBER, "bright": COL_P2_BRIGHT}
-	return {}
+		return "p1"
+	if low == "p2" or low == "1" or low == "amber" or low == "pink" or low == "player2" or low == "ai":
+		return "p2"
+	return ""
+
+func _has_any_opp_node() -> bool:
+	for k in _node_owners.keys():
+		var np := _normalize_pid(String(_node_owners[k]))
+		if np != "" and np != _local_pid:
+			return true
+	return false
+
+func _effective_node_owner(nd: Dictionary) -> String:
+	if nd.has("isStartAnchor"):
+		var aw := _normalize_pid(String(nd["isStartAnchor"]))
+		if not _two_player and not _has_any_opp_node() and aw != _local_pid:
+			return ""
+		return aw
+	return _normalize_pid(String(_node_owners.get(String(nd.get("id", "")), "")))
+
+func _owner_palette(owner_key: String) -> Dictionary:
+	var norm := _normalize_pid(owner_key)
+	if norm == "":
+		return {}
+	var is_self := (norm == _local_pid)
+	if _two_player or _has_any_opp_node():
+		if is_self:
+			return {"main": COL_SELF_MAIN, "bright": COL_SELF_BRIGHT, "dark": COL_SELF_DARK, "is_opp": false}
+		return {"main": COL_OPP_MAIN, "bright": COL_OPP_BRIGHT, "dark": COL_OPP_DARK, "is_opp": true}
+	var rid := _p1_role_id if norm == "p1" else _p2_role_id
+	var liv := GameDBType.get_role_livery(rid)
+	return {"main": liv["primary"] as Color, "bright": liv["accent"] as Color, "dark": liv["dark_bg"] as Color, "is_opp": not is_self}
 
 # ==================== 三环建筑图纸与三态迷雾绘制 ====================
 
@@ -412,10 +456,14 @@ func _draw() -> void:
 	# 4. 三态拓扑走廊（已通电实线脉冲 / 可探路前线动态行军虚线 / 迷雾区暗淡细虚线）
 	_draw_corridor_edges(k, active_frontier)
 
-	# 5. 16 枚医院房间节点（强三态对比渲染）
+	# 5. 16 枚医院房间节点（强三态对比渲染 + 敌我圆/菱形区分）
 	_draw_all_nodes(k, active_frontier)
 
-	# 6. 悬停房间详情独立检查浮层
+	# 6. 双人模式左上角纯图形阵营对比图例（钴蓝圆章 + 角色 + 房间数 vs 朱红橙菱形章 + 角色 + 房间数）
+	if _two_player or _has_any_opp_node():
+		_draw_faction_legend(k)
+
+	# 7. 悬停房间详情独立检查浮层
 	if _hovered_node_id != "" and _nodes_by_id.has(_hovered_node_id):
 		_draw_hovered_node_inspector(_nodes_by_id[_hovered_node_id], active_frontier.has(_hovered_node_id))
 
@@ -527,9 +575,6 @@ func _draw_global_tracks(center: Vector2, r_mid: float, r_core: float, k: float)
 
 func _draw_corridor_edges(k: float, active_frontier: Dictionary) -> void:
 	var pulse_u := fmod(_anim_time * 0.65, 1.0)
-	var liv_p1 := GameDBType.get_role_livery(_p1_role_id)
-	var p1_main: Color = liv_p1["primary"]
-	var p1_acc: Color = liv_p1["accent"]
 
 	for pair in _edges:
 		var na: Dictionary = pair[0]
@@ -538,30 +583,59 @@ func _draw_corridor_edges(k: float, active_frontier: Dictionary) -> void:
 		var pb := _node_local_pos(nb)
 		var id_a := String(na.get("id", ""))
 		var id_b := String(nb.get("id", ""))
-		var lit_a := na.has("isStartAnchor") or _node_owners.has(id_a)
-		var lit_b := nb.has("isStartAnchor") or _node_owners.has(id_b)
+		var own_a := _effective_node_owner(na)
+		var own_b := _effective_node_owner(nb)
+		var lit_a := own_a != ""
+		var lit_b := own_b != ""
 		var is_lit := lit_a and lit_b
-		var is_frontier_edge := (lit_a and active_frontier.has(id_b)) or (lit_b and active_frontier.has(id_a))
+		var self_lit_a := (own_a == _local_pid)
+		var self_lit_b := (own_b == _local_pid)
+		var is_frontier_edge := (self_lit_a and active_frontier.has(id_b)) or (self_lit_b and active_frontier.has(id_a))
 
 		if is_lit:
-			# 状态 A：已打通走廊 —— 实心高亮能量轨 + 流动光珠
-			draw_line(pa, pb, Color(p1_main.r, p1_main.g, p1_main.b, 0.28), 7.5 * k, true)
-			draw_line(pa, pb, p1_main, 3.2 * k, true)
-			var bead := pa.lerp(pb, pulse_u)
-			draw_circle(bead, 3.2 * k, p1_acc)
+			var pal_a := _owner_palette(own_a)
+			var pal_b := _owner_palette(own_b)
+			var col_a: Color = pal_a.get("main", COL_SELF_MAIN)
+			var acc_a: Color = pal_a.get("bright", COL_SELF_BRIGHT)
+			if own_a == own_b:
+				draw_line(pa, pb, Color(col_a.r, col_a.g, col_a.b, 0.28), 7.5 * k, true)
+				draw_line(pa, pb, col_a, 3.2 * k, true)
+				var bead := pa.lerp(pb, pulse_u)
+				draw_circle(bead, 3.2 * k, acc_a)
+			else:
+				# 敌我交界走廊：从中点一分为二绘制钴蓝与朱红橙双色光束 + 分界印记
+				var col_b: Color = pal_b.get("main", COL_OPP_MAIN)
+				var mid := pa.lerp(pb, 0.5)
+				draw_line(pa, mid, Color(col_a.r, col_a.g, col_a.b, 0.26), 7.2 * k, true)
+				draw_line(mid, pb, Color(col_b.r, col_b.g, col_b.b, 0.26), 7.2 * k, true)
+				draw_line(pa, mid, col_a, 3.2 * k, true)
+				draw_line(mid, pb, col_b, 3.2 * k, true)
+				draw_circle(mid, 4.2 * k, Color("#FFFFFF"))
+				draw_circle(mid, 2.5 * k, Color("#FBBF24"))
 		elif is_frontier_edge:
-			# 状态 B：可探路前线走廊 —— 由已占领点流向前线节点的动态翠绿导引虚线
-			var from_pt := pa if lit_a else pb
-			var to_pt := pb if lit_a else pa
+			var from_pt := pa if self_lit_a else pb
+			var to_pt := pb if self_lit_a else pa
 			draw_line(from_pt, to_pt, Color("#10B981", 0.18), 6.0 * k, true)
 			_draw_animated_dashed_line(from_pt, to_pt, Color("#059669", 0.92), 2.5 * k, 6.5 * k, 4.5 * k, _anim_time * 24.0 * k)
 		else:
-			# 状态 C：尚未连通的迷雾走廊 —— 低透明细虚线退后处理
 			_draw_dashed_line(pa, pb, Color("#94A3B8", 0.32), 1.3 * k, 3.5 * k, 4.5 * k)
+
+func _draw_diamond_poly(center: Vector2, rad: float, fill: Color, stroke: Color, sw: float) -> void:
+	var pts := PackedVector2Array([
+		center + Vector2(0.0, -rad),
+		center + Vector2(rad, 0.0),
+		center + Vector2(0.0, rad),
+		center + Vector2(-rad, 0.0)
+	])
+	if fill.a > 0.001:
+		draw_colored_polygon(pts, fill)
+	if sw > 0.05:
+		draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), stroke, sw, true)
 
 func _draw_all_nodes(k: float, active_frontier: Dictionary) -> void:
 	var pulse := 0.5 + 0.5 * sin(_anim_time * 4.4)
 	var ripple := fmod(_anim_time * 0.65, 1.0)
+	var multi_visual := _two_player or _has_any_opp_node()
 
 	for nd in _nodes:
 		var nid := String(nd.get("id", ""))
@@ -570,18 +644,30 @@ func _draw_all_nodes(k: float, active_frontier: Dictionary) -> void:
 		var is_hov := (nid == _hovered_node_id)
 
 		if nd.has("isStartAnchor"):
-			var anchor_who := String(nd["isStartAnchor"])
-			var pal := _owner_palette(anchor_who)
-			var ac: Color = pal.get("main", Color("#3B6480"))
-			var ab: Color = pal.get("bright", Color("#5B9BD5"))
+			var anchor_who := _effective_node_owner(nd)
 			var ar := 15.5 * k
+			if anchor_who == "":
+				draw_circle(pos, ar * 0.88, Color("#DCE4EE", 0.80))
+				_draw_dashed_circle(pos, ar * 0.88, Color("#94A3B8"), 1.3 * k, 16)
+				_draw_room_name_tag(pos, ar * 0.88, room_name, nid, k, "fog", is_hov, false)
+				continue
+			var pal := _owner_palette(anchor_who)
+			var ac: Color = pal.get("main", COL_SELF_MAIN)
+			var ab: Color = pal.get("bright", COL_SELF_BRIGHT)
+			var a_opp := bool(pal.get("is_opp", false))
 
-			draw_circle(pos, ar + 4.5 * k, Color(ac.r, ac.g, ac.b, 0.22))
-			draw_circle(pos, ar, ac)
-			draw_arc(pos, ar, 0.0, TAU, 32, Color("#FFFFFF"), 2.2 * k, true)
-			draw_arc(pos, ar + 2.0 * k, 0.0, TAU, 32, ab if is_hov else ac, 1.4 * k, true)
-			draw_circle(pos, 4.5 * k, Color("#FFFFFF"))
-			_draw_room_name_tag(pos, ar, room_name, nid, k, "claimed", is_hov)
+			if a_opp and multi_visual:
+				_draw_diamond_poly(pos, ar * 1.26, Color(ac.r, ac.g, ac.b, 0.22), Color(0, 0, 0, 0), 0.0)
+				_draw_diamond_poly(pos, ar * 1.12, ac, Color("#FFFFFF"), 2.2 * k)
+				_draw_diamond_poly(pos, ar * 1.24, Color(0, 0, 0, 0), ab if is_hov else ac, 1.4 * k)
+				_draw_diamond_poly(pos, 5.2 * k, Color("#FFFFFF"), Color(0, 0, 0, 0), 0.0)
+			else:
+				draw_circle(pos, ar + 4.5 * k, Color(ac.r, ac.g, ac.b, 0.22))
+				draw_circle(pos, ar, ac)
+				draw_arc(pos, ar, 0.0, TAU, 32, Color("#FFFFFF"), 2.2 * k, true)
+				draw_arc(pos, ar + 2.0 * k, 0.0, TAU, 32, ab if is_hov else ac, 1.4 * k, true)
+				draw_circle(pos, 4.5 * k, Color("#FFFFFF"))
+			_draw_room_name_tag(pos, ar, room_name, nid, k, "claimed", is_hov, a_opp and multi_visual)
 			continue
 
 		var ring_num := int(nd.get("ring", 1))
@@ -589,6 +675,7 @@ func _draw_all_nodes(k: float, active_frontier: Dictionary) -> void:
 		var owner_id := String(_node_owners.get(nid, ""))
 		var owner_pal := _owner_palette(owner_id)
 		var has_owner := not owner_pal.is_empty()
+		var is_opp_owner := bool(owner_pal.get("is_opp", false))
 		var is_sel := _selectable_set.has(nid)
 		var is_frontier := (not has_owner) and (is_sel or active_frontier.has(nid))
 
@@ -599,33 +686,54 @@ func _draw_all_nodes(k: float, active_frontier: Dictionary) -> void:
 			draw_arc(pos, raw_r + (4.0 + u_prog * 24.0) * k, 0.0, TAU, 40, Color(rip_col.r, rip_col.g, rip_col.b, u_rem * 0.85), 2.5 * k, true)
 
 		if has_owner:
-			# ==================== 状态 A：已探明领地（实心角色涂装盘 + 白勾角标） ====================
 			var om: Color = owner_pal["main"]
 			var ob: Color = owner_pal["bright"]
-			draw_circle(pos + Vector2(0, 1.8 * k), raw_r, Color(0.05, 0.08, 0.12, 0.20))
-			draw_circle(pos, raw_r + 3.5 * k, Color(om.r, om.g, om.b, 0.22))
-			draw_circle(pos, raw_r, om)
-			draw_arc(pos, raw_r, 0.0, TAU, 36, Color("#FFFFFF"), 2.2 * k, true)
-			draw_arc(pos, raw_r + 2.2 * k, 0.0, TAU, 36, ob if is_hov else om, 1.4 * k, true)
+			if is_opp_owner and multi_visual:
+				# 对手占领房间：朱红琥珀橙 45° 外切双层菱形外框 + 左上菱形阵营章 + 最新落子呼吸瞄准环！
+				var d_rad := raw_r * 1.24
+				_draw_diamond_poly(pos + Vector2(0, 2.0 * k), d_rad, Color(0.05, 0.08, 0.12, 0.22), Color(0, 0, 0, 0), 0.0)
+				_draw_diamond_poly(pos, d_rad + 3.8 * k, Color(om.r, om.g, om.b, 0.22), Color(0, 0, 0, 0), 0.0)
+				_draw_diamond_poly(pos, d_rad, om, Color("#FFFFFF"), 2.2 * k)
+				_draw_diamond_poly(pos, d_rad + 2.4 * k, Color(0, 0, 0, 0), ob if is_hov else om, 1.5 * k)
+				_draw_node_reward_icons(pos, nd.get("reward", {}), k, 0.34, true)
 
-			# 已结算战利品降为淡水印，避免误以为还能再拿一次即时奖励
-			_draw_node_reward_icons(pos, nd.get("reward", {}), k, 0.34, true)
+				var crest_c := pos + Vector2(-raw_r * 0.78, -raw_r * 0.78)
+				_draw_diamond_poly(crest_c, 8.2 * k, COL_OPP_MAIN, Color("#FFFFFF"), 1.5 * k)
+				_draw_diamond_poly(crest_c, 3.4 * k, Color("#FEF08A"), Color(0, 0, 0, 0), 0.0)
 
-			# 左上角鲜明翡翠已探明对勾印记，与红色门禁惩罚标彻底拉开语义
-			var chk_c := pos + Vector2(-raw_r * 0.72, -raw_r * 0.72)
-			draw_circle(chk_c, 7.2 * k, Color("#059669"))
-			draw_arc(chk_c, 7.2 * k, 0.0, TAU, 20, Color("#FFFFFF"), 1.4 * k, true)
-			draw_polyline(PackedVector2Array([
-				chk_c + Vector2(-3.0 * k, 0.2 * k),
-				chk_c + Vector2(-0.8 * k, 2.4 * k),
-				chk_c + Vector2(3.2 * k, -2.4 * k)
-			]), Color("#FFFFFF"), 1.8 * k, true)
+				if _last_opp_nid != "" and nid == _last_opp_nid:
+					var ret_r := d_rad + (5.5 + pulse * 3.2) * k
+					var rot_base := _anim_time * 1.15
+					for seg_i in range(4):
+						var a0 := rot_base + float(seg_i) * (PI * 0.5) + 0.18
+						var a1 := a0 + (PI * 0.5) - 0.36
+						draw_arc(pos, ret_r, a0, a1, 12, Color("#FB923C", 0.72 + 0.26 * pulse), 2.4 * k, true)
+			else:
+				# 我方占领房间：冷冽钴蓝（或单人角色色）实心圆盘 + 左上圆章印记
+				draw_circle(pos + Vector2(0, 1.8 * k), raw_r, Color(0.05, 0.08, 0.12, 0.20))
+				draw_circle(pos, raw_r + 3.5 * k, Color(om.r, om.g, om.b, 0.22))
+				draw_circle(pos, raw_r, om)
+				draw_arc(pos, raw_r, 0.0, TAU, 36, Color("#FFFFFF"), 2.2 * k, true)
+				draw_arc(pos, raw_r + 2.2 * k, 0.0, TAU, 36, ob if is_hov else om, 1.4 * k, true)
+				_draw_node_reward_icons(pos, nd.get("reward", {}), k, 0.34, true)
+
+				var chk_c := pos + Vector2(-raw_r * 0.72, -raw_r * 0.72)
+				var chk_bg := COL_SELF_MAIN if multi_visual else Color("#059669")
+				draw_circle(chk_c, 7.2 * k, chk_bg)
+				draw_arc(chk_c, 7.2 * k, 0.0, TAU, 20, Color("#FFFFFF"), 1.5 * k, true)
+				if multi_visual:
+					draw_circle(chk_c, 3.0 * k, Color("#FFFFFF"))
+				else:
+					draw_polyline(PackedVector2Array([
+						chk_c + Vector2(-3.0 * k, 0.2 * k),
+						chk_c + Vector2(-0.8 * k, 2.4 * k),
+						chk_c + Vector2(3.2 * k, -2.4 * k)
+					]), Color("#FFFFFF"), 1.8 * k, true)
 
 			_draw_vp_badge(pos, raw_r, int(nd.get("vp", 0)), k, 1.0)
-			_draw_room_name_tag(pos, raw_r, room_name, nid, k, "claimed", is_hov)
+			_draw_room_name_tag(pos, raw_r, room_name, nid, k, "claimed", is_hov, is_opp_owner and multi_visual)
 
 		elif is_frontier:
-			# ==================== 状态 B：当前可探路前线（1.12x 纯白高亮盘 + 呼吸光环 + 越权警示标） ====================
 			var front_r := raw_r * 1.12
 			var san_pen := _compute_sanity_penalty(nd)
 			var halo_col := Color("#F59E0B") if san_pen > 0 else Color("#10B981")
@@ -643,7 +751,6 @@ func _draw_all_nodes(k: float, active_frontier: Dictionary) -> void:
 			_draw_node_reward_icons(pos, nd.get("reward", {}), k * 1.08, 1.0, false)
 			_draw_vp_badge(pos, front_r, int(nd.get("vp", 0)), k, 1.0)
 
-			# 若当前权限不足强闯该前线房间，左上角直观显示理智代价角标（-12 / -24）
 			if san_pen > 0 and _db().font_num != null:
 				var pen_rect := Rect2(pos.x - front_r - 12.0 * k, pos.y - front_r * 0.72, 26.0 * k, 13.5 * k)
 				_draw_rrect_filled(pen_rect, 6.5 * k, Color("#9F1239"))
@@ -651,17 +758,62 @@ func _draw_all_nodes(k: float, active_frontier: Dictionary) -> void:
 				var pfsz := maxi(8, int(round(8.8 * k)))
 				draw_string(_db().font_num, Vector2(pen_rect.position.x, pen_rect.position.y + pfsz + 1.2 * k), "-" + str(san_pen), HORIZONTAL_ALIGNMENT_CENTER, pen_rect.size.x, pfsz, Color("#FFFFFF"))
 
-			_draw_room_name_tag(pos, front_r, room_name, nid, k, "frontier", is_hov or is_sel)
+			_draw_room_name_tag(pos, front_r, room_name, nid, k, "frontier", is_hov or is_sel, false)
 
 		else:
-			# ==================== 状态 C：尚未连通的迷雾区（0.86x 雾化灰盘 + 低饱和图标） ====================
 			var fog_r := raw_r * 0.86
 			draw_circle(pos, fog_r, Color("#DCE4EE", 0.78) if not is_hov else Color("#E8EEF5", 0.92))
 			_draw_dashed_circle(pos, fog_r, RING_STROKE.get(ring_num, Color("#94A3B8")) * Color(1, 1, 1, 0.45), 1.3 * k, 16)
 			_draw_node_reward_icons(pos, nd.get("reward", {}), k * 0.82, 0.28 if not is_hov else 0.70, false)
 			if is_hov:
 				_draw_vp_badge(pos, fog_r, int(nd.get("vp", 0)), k, 0.92)
-			_draw_room_name_tag(pos, fog_r, room_name, nid, k, "fog", is_hov)
+			_draw_room_name_tag(pos, fog_r, room_name, nid, k, "fog", is_hov, false)
+
+func _role_short_label(rid: String) -> String:
+	var rdef: Dictionary = _db().roles_by_id.get(rid, {})
+	var full := String(rdef.get("name", rid))
+	if full.contains("·"):
+		var parts := full.split("·")
+		return parts[parts.size() - 1].strip_edges()
+	return full
+
+func _draw_faction_legend(k: float) -> void:
+	if _db().font_bold == null or _db().font_num == null:
+		return
+	var self_cnt := 0
+	var opp_cnt := 0
+	for nk in _node_owners.keys():
+		var np := _normalize_pid(String(_node_owners[nk]))
+		if np == _local_pid:
+			self_cnt += 1
+		elif np != "":
+			opp_cnt += 1
+
+	var self_rid := _p1_role_id if _local_pid == "p1" else _p2_role_id
+	var opp_rid := _p2_role_id if _local_pid == "p1" else _p1_role_id
+	var leg_r := Rect2(12.0, 12.0, 134.0 * maxf(0.92, minf(1.12, k)), 50.0 * maxf(0.92, minf(1.12, k)))
+	_draw_rrect_filled(leg_r, 9.0, Color("#FFFFFF", 0.92))
+	_draw_rrect_stroke(leg_r, 9.0, Color("#CBD5E1"), 1.2)
+
+	var row1_y := leg_r.position.y + leg_r.size.y * 0.30
+	var row2_y := leg_r.position.y + leg_r.size.y * 0.73
+	var cx := leg_r.position.x + 13.0
+	var fsz := maxi(10, int(round(10.5 * minf(1.1, k))))
+
+	draw_circle(Vector2(cx, row1_y), 5.2, COL_SELF_MAIN)
+	draw_arc(Vector2(cx, row1_y), 5.2, 0.0, TAU, 16, Color("#FFFFFF"), 1.3, true)
+	var p1_tex := _db().get_role_portrait(self_rid)
+	if p1_tex != null:
+		draw_texture_rect(p1_tex, Rect2(cx + 8.0, row1_y - 8.0, 16.0, 16.0), false)
+	draw_string(_db().font_bold, Vector2(cx + 27.0, row1_y + 4.0), _role_short_label(self_rid), HORIZONTAL_ALIGNMENT_LEFT, 68.0, fsz, COL_SELF_DARK)
+	draw_string(_db().font_num, Vector2(leg_r.end.x - 28.0, row1_y + 4.2), str(self_cnt), HORIZONTAL_ALIGNMENT_RIGHT, 20.0, fsz + 1, COL_SELF_MAIN)
+
+	_draw_diamond_poly(Vector2(cx, row2_y), 6.0, COL_OPP_MAIN, Color("#FFFFFF"), 1.3)
+	var p2_tex := _db().get_role_portrait(opp_rid)
+	if p2_tex != null:
+		draw_texture_rect(p2_tex, Rect2(cx + 8.0, row2_y - 8.0, 16.0, 16.0), false)
+	draw_string(_db().font_bold, Vector2(cx + 27.0, row2_y + 4.0), _role_short_label(opp_rid), HORIZONTAL_ALIGNMENT_LEFT, 68.0, fsz, COL_OPP_DARK)
+	draw_string(_db().font_num, Vector2(leg_r.end.x - 28.0, row2_y + 4.2), str(opp_cnt), HORIZONTAL_ALIGNMENT_RIGHT, 20.0, fsz + 1, COL_OPP_MAIN)
 
 func _draw_vp_badge(pos: Vector2, rad: float, vp_val: int, k: float, alpha: float) -> void:
 	if vp_val <= 0:
@@ -731,7 +883,7 @@ func _draw_ring_sector_marks(center: Vector2, r_outer: float, r_mid: float, r_co
 		_draw_rrect_stroke(rr, ph * 0.48, mk["bd"] as Color, 1.0)
 		draw_string(fnt, Vector2(rr.position.x, rr.position.y + float(fsz) + 0.6 * k), lbl, HORIZONTAL_ALIGNMENT_CENTER, pw, fsz, mk["fg"] as Color)
 
-func _draw_room_name_tag(node_pos: Vector2, radius: float, room_name: String, nid: String, k: float, state_kind: String, hovered: bool) -> void:
+func _draw_room_name_tag(node_pos: Vector2, radius: float, room_name: String, nid: String, k: float, state_kind: String, hovered: bool, is_opp_claimed: bool = false) -> void:
 	var fnt: Font = _db().font_bold if (state_kind != "fog" or hovered) else _db().font_sans
 	if fnt == null:
 		return
@@ -740,7 +892,6 @@ func _draw_room_name_tag(node_pos: Vector2, radius: float, room_name: String, ni
 	var pw := tw + 8.0 * k
 	var ph := float(fsz) + 4.2 * k
 
-	# 中轴纵向密集节点（m_n、c_n、c_s、m_s）采用无遮挡错位排布，彻底杜绝压碰相邻节点与角标！
 	var pill_rect := Rect2(node_pos.x - pw * 0.5, node_pos.y + radius + 2.5 * k, pw, ph)
 	if nid == "o_n":
 		pill_rect = Rect2(node_pos.x - pw * 0.5, node_pos.y - radius - ph - 2.8 * k, pw, ph)
@@ -758,9 +909,18 @@ func _draw_room_name_tag(node_pos: Vector2, radius: float, room_name: String, ni
 	var bd_col := Color("#10B981", 0.90)
 
 	if state_kind == "claimed":
-		bg_col = Color("#181C24", 0.92)
-		fg_col = Color("#F8FAFC")
-		bd_col = Color("#64748B", 0.80)
+		if is_opp_claimed:
+			bg_col = Color("#7C2D12", 0.94)
+			fg_col = Color("#FFF7ED")
+			bd_col = Color("#FB923C", 0.92)
+		elif _two_player or _has_any_opp_node():
+			bg_col = Color("#1E3A8A", 0.94)
+			fg_col = Color("#EFF6FF")
+			bd_col = Color("#60A5FA", 0.92)
+		else:
+			bg_col = Color("#181C24", 0.92)
+			fg_col = Color("#F8FAFC")
+			bd_col = Color("#64748B", 0.80)
 	elif state_kind == "frontier":
 		bg_col = Color("#064E3B", 0.94) if hovered else Color("#FFFFFF", 0.96)
 		fg_col = Color("#FFFFFF") if hovered else Color("#064E3B")
@@ -786,28 +946,28 @@ func _draw_hovered_node_inspector(nd: Dictionary, is_frontier: bool) -> void:
 	var san_pen := _compute_sanity_penalty(nd)
 	var vp_num := int(nd.get("vp", 0))
 	var rw_text := _describe_reward_short(nd.get("reward", {}))
-	var owner_id := String(_node_owners.get(nid, ""))
+	var owner_id := _normalize_pid(String(_node_owners.get(nid, "")))
 
 	var lines: Array[String] = []
 	if nd.has("isStartAnchor"):
-		lines.append("起始病房锚点 · " + ring_label)
+		lines.append("起始病房 · " + ring_label)
 	else:
 		if owner_id != "":
-			var who_txt := "我方已探明占领" if owner_id.to_lower().begins_with("p1") else "病友已抢先占领"
+			var who_txt := "我方已点亮" if owner_id == _local_pid else "对手已点亮"
 			lines.append(who_txt + " · " + ring_label)
 		elif is_frontier:
-			lines.append("当前可探路前线 · 准入权限 " + str(req_auth))
+			lines.append("可点亮 · 需权限 " + str(req_auth))
 			if san_pen > 0:
-				lines.append("强闯越权代价 理智 -" + str(san_pen))
+				lines.append("越权扣除理智 -" + str(san_pen))
 			else:
-				lines.append("权限已满足 免扣理智")
+				lines.append("权限已满足，不扣理智")
 		else:
-			lines.append("尚未连通迷雾区 · 需先探明相邻走廊")
+			lines.append("未连通 · 需先点亮相邻房间")
 
 		if rw_text != "":
-			lines.append("探明奖励 " + rw_text)
+			lines.append("即时收获 " + rw_text)
 		if vp_num > 0:
-			lines.append("终局评级 因果力 +" + str(vp_num))
+			lines.append("因果力 +" + str(vp_num))
 
 	var box_w := 196.0
 	for ln in lines:
@@ -815,10 +975,10 @@ func _draw_hovered_node_inspector(nd: Dictionary, is_frontier: bool) -> void:
 		box_w = maxf(box_w, lw)
 	var box_h := 34.0 + float(lines.size()) * 17.5
 
-	var box_pos := Vector2(10.0, 10.0)
+	var box_pos := Vector2(maxf(10.0, size.x - box_w - 10.0), 10.0) if (_two_player or _has_any_opp_node()) else Vector2(10.0, 10.0)
 	var npos := _node_local_pos(nd)
-	if npos.x < box_w + 36.0 and npos.y < box_h + 36.0:
-		box_pos.x = maxf(10.0, size.x - box_w - 10.0)
+	if npos.distance_to(box_pos + Vector2(box_w, box_h) * 0.5) < box_w * 0.58:
+		box_pos.x = 10.0 if box_pos.x > 40.0 else maxf(10.0, size.x - box_w - 10.0)
 
 	var rect := Rect2(box_pos, Vector2(box_w, box_h))
 	_draw_rrect_filled(Rect2(rect.position + Vector2(2.0, 4.0), rect.size), 8.0, Color(0, 0, 0, 0.24))
@@ -830,9 +990,13 @@ func _draw_hovered_node_inspector(nd: Dictionary, is_frontier: bool) -> void:
 
 	for i in range(lines.size()):
 		var l_col := Color("#CBD5E1")
-		if lines[i].find("越权代价") >= 0:
+		if lines[i].find("扣除理智") >= 0:
 			l_col = Color("#FDA4AF")
-		elif lines[i].find("可探路前线") >= 0 or lines[i].find("探明奖励") >= 0:
+		elif lines[i].find("对手已点亮") >= 0:
+			l_col = Color("#FDBA74")
+		elif lines[i].find("我方已点亮") >= 0:
+			l_col = Color("#93C5FD")
+		elif lines[i].find("可点亮") >= 0 or lines[i].find("即时收获") >= 0:
 			l_col = Color("#6EE7B7")
 		elif lines[i].find("因果力") >= 0:
 			l_col = Color("#FDE047")

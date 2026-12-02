@@ -40,6 +40,7 @@ var _shake_time: float = 0.0
 var _shake_duration: float = 0.0
 var _shake_amp: float = 0.0
 var _base_board_pos: Vector2 = Vector2.ZERO
+var _active_transition_tween: Tween = null
 
 var night_blend: float = 0.0:
 	set(v):
@@ -72,6 +73,29 @@ func clear_transient_fx() -> void:
 	_banner_alpha = 0.0
 	queue_redraw()
 
+
+func force_abort_all_transitions() -> void:
+	if _active_transition_tween != null and _active_transition_tween.is_valid():
+		_active_transition_tween.kill()
+	_active_transition_tween = null
+	_awakening_active = false
+	_awakening_dark = 0.0
+	_awakening_ecg = -1.0
+	_awakening_eyelid = 0.0
+	_awakening_white_flash = 0.0
+	_door_active = false
+	_door_close_ratio = 0.0
+	_scan_ring_progress = -1.0
+	_shake_time = 0.0
+	_shake_duration = 0.0
+	_shake_amp = 0.0
+	if board_shake_target != null:
+		board_shake_target.position = _base_board_pos
+	night_blend = 0.0
+	chaos_pulse = 0.0
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clear_transient_fx()
+
 func play_hospital_awakening(on_switch_screen: Callable, on_finished: Callable = Callable()) -> void:
 	_awakening_active = true
 	_awakening_dark = 0.0
@@ -82,6 +106,7 @@ func play_hospital_awakening(on_switch_screen: Callable, on_finished: Callable =
 	Sfx.play_morning_chime()
 
 	var tw := create_tween()
+	_active_transition_tween = tw
 	# 1. 沉入圣心暗场 + 青绿心电图扫描线划破黑暗
 	tw.tween_property(self, "_awakening_dark", 1.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(self, "_awakening_ecg", 1.15, 0.56).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -115,6 +140,7 @@ func play_ward_door_transition(day_num: int, on_switch_to_board: Callable, on_fi
 	Sfx.play_stamp()
 
 	var tw := create_tween()
+	_active_transition_tween = tw
 	# 1. 纯白气密隔离门合拢切场
 	tw.tween_property(self, "_door_close_ratio", 1.0, 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(func():
@@ -131,7 +157,7 @@ func play_ward_door_transition(day_num: int, on_switch_to_board: Callable, on_fi
 		_door_active = false
 		_scan_ring_progress = -1.0
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		show_phase_banner("第 %d 天 · 白昼" % day_num, "", false, 0.90)
+		show_phase_banner("第 %d 天 · 日间阶段" % day_num, "", false, 0.90)
 		if on_finished.is_valid():
 			on_finished.call()
 		queue_redraw()
@@ -149,6 +175,7 @@ func play_endgame_curtain(escaped: bool, on_reveal: Callable) -> void:
 	else:
 		Sfx.play_chaos_alarm()
 	var tw := create_tween()
+	_active_transition_tween = tw
 	if escaped:
 		tw.tween_property(self, "_awakening_white_flash", 0.92, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	else:
@@ -292,8 +319,9 @@ func show_phase_banner(title: String, subtitle: String = "", is_night: bool = fa
 
 func play_night_transition(_from_day: int, to_day: int, _summary_line: String, on_midpoint: Callable, on_finished: Callable) -> void:
 	Sfx.play_lights_out()
-	show_phase_banner("22:00  ·  熄灯入夜", "", true, 0.95)
+	show_phase_banner("夜间阶段  ·  22:00 熄灯", "", true, 0.95)
 	var tw := create_tween()
+	_active_transition_tween = tw
 	tw.tween_property(self, "night_blend", 0.94, 0.48).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(func():
 		if on_midpoint.is_valid():
@@ -302,7 +330,7 @@ func play_night_transition(_from_day: int, to_day: int, _summary_line: String, o
 	tw.tween_interval(0.70)
 	tw.tween_callback(func():
 		Sfx.play_morning_chime()
-		show_phase_banner("第 %d 天  ·  清晨" % to_day, "", false, 0.80)
+		show_phase_banner("第 %d 天  ·  晨间阶段" % to_day, "", false, 0.80)
 	)
 	tw.tween_property(self, "night_blend", 0.0, 0.52).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func():
@@ -388,7 +416,8 @@ func _draw() -> void:
 		var z_col := Color("#f59e0b") if _drag_in_shred else (Color("#10b981") if _drag_in_play else Color("#22b8cf"))
 		var bg_a := 0.24 if (_drag_in_play or _drag_in_shred) else 0.12
 		GameDB.draw_pill(self, zone, Color(z_col.r, z_col.g, z_col.b, bg_a + 0.06 * pulse), Color(z_col.r, z_col.g, z_col.b, 0.90), 2, 24)
-		var msg := "松手弃置  ·  +1 体力" if _drag_in_shred else (
+		var disc_gain := int(GameDB.balance.get("standardActions", {}).get("discardCardStaminaGain", GameDB.balance.get("discardCardStaminaGain", 1)))
+		var msg := ("松手舍弃  ·  +%d 体力" % disc_gain) if _drag_in_shred else (
 			("松手打出《%s》  ·  %s" % [_drag_card_title, _drag_cost_hint]) if _drag_in_play else ("拖至此处打出  ·  %s" % _drag_cost_hint)
 		)
 		draw_string(GameDB.font_bold, Vector2(zone.position.x, zone.position.y + 49), msg, HORIZONTAL_ALIGNMENT_CENTER, zone.size.x, 20, Color("#ffffff") if (_drag_in_play or _drag_in_shred) else Color("#0f172a"))
