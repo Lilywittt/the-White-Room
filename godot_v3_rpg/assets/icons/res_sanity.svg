@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="-12 -12 24 24">
+  <g>
+    <path d="M0,-11.3 L9.9,-7.3 V0.8 C9.9,6.6 5.1,9.8 0,11.3 C-5.1,9.8 -9.9,6.6 -9.9,0.8 V-7.3 Z" fill="#0F172A" stroke="#0F172A" stroke-width="0.7" stroke-linejoin="round"/>
+    <path d="M0,-10.2 L8.9,-6.5 V0.7 C8.9,5.9 4.5,8.8 0,10.2 C-4.5,8.8 -8.9,5.9 -8.9,0.7 V-6.5 Z" fill="#DBE3EA" stroke-linejoin="round"/>
+    <path d="M0,-9.3 L8.1,-5.9 V0.6 C8.1,5.4 4.1,8.0 0,9.3 C-4.1,8.0 -8.1,5.4 -8.1,0.6 V-5.9 Z" fill="#0F766E" stroke-linejoin="round"/>
+    <path d="M0,-9.3 L8.1,-5.9 V0.2 C8.1,3.2 4.1,5.8 0,6.8 C-4.1,5.8 -8.1,3.2 -8.1,0.2 V-5.9 Z" fill="#14B8A6"/>
+    <path d="M0,-8.7 L7.4,-5.4 V-2.6 Q0,-0.6 -7.4,-2.6 V-5.4 Z" fill="#FFFFFF" fill-opacity="0.22"/>
+  </g>
+  <g>
+    <polyline points="-6.0,0.2 -2.8,0.2 -1.2,-4.0 1.0,4.2 2.7,-1.4 3.9,0.2 6.0,0.2" fill="none" stroke="#042F2E" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="-6.0,0.2 -2.8,0.2 -1.2,-4.0 1.0,4.2 2.7,-1.4 3.9,0.2 6.0,0.2" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

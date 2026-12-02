@@ -1,0 +1,1826 @@
+{
+  "episode_id": "ep02",
+  "episode_num": 2,
+  "episode_key": "Episode-02",
+  "chapter_title": "铁锈晕染的喜欢",
+  "source_file": "Episode-02 铁锈晕染的喜欢.md",
+  "scenes": [
+    {
+      "scene_id": "ep02_s01_blank_mind",
+      "section_anchor": "【1.2.1】",
+      "stage_id": "ward_dual",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "left_center",
+          "pose": "idle",
+          "facing": "up"
+        },
+        {
+          "actor": "xiaoyi",
+          "at": "right_far_wall",
+          "pose": "lean_wall",
+          "facing": "right"
+        },
+        {
+          "actor": "nurse",
+          "at": [
+            140,
+            108
+          ],
+          "pose": "idle",
+          "facing": "down"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "happy",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“喂——你好——能听见吗——我叫单小伊——”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "xiaoyi",
+              "emote": "music_note"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "这两天，小伊一直在努力与她隔壁的女生（？）交流，而我把注意力放在护士身上。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我和她混熟了一些之后，说话也不像刚开始那么拘谨。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C09"
+            },
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 2,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“我很喜欢和人说话，但我不擅长说话，所以我需要学习。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "smile",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“嗯，我也喜欢和你说话。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "她笑了。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "其实护士平日里也总是温柔的，只是这次的笑在我眼里，显得尤其明媚了些。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "最直接的方法就是闭上眼睛，用单小伊教我的方法，可是，什么都没有感觉到。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "telepathy_stars"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "一片空白。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 2
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“护士会不会也是能力者，因为比我们厉害很多，所以我们才找不到她的心灵？”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "door_open_left"
+            },
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": "left_door",
+              "speed": 64
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "angry",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“不要！”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "door_close_left"
+            },
+            {
+              "op": "move",
+              "actor": "xiaoyi",
+              "to": "right_wall_edge",
+              "speed": 70
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“这些坏人不一定知道我们有心灵通话能力！要藏起来当秘密武器！”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "cold",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“不太可能，我觉得我们的能力，恰恰和圣心医院的实验有关。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "angry",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“除非我们出生前被就动了手脚！基因工程，我在书上看过！对人类做这种事情可是非法的！”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“还有一种可能性，不是坏人赋予我们能力，而是我们因为天生的能力被发现了，才被坏人抓进来。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“坏人连这都没发现的话，为什么还要抓我们。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep02_s02a_no53_voice",
+      "section_anchor": "【1.2.2】",
+      "stage_id": "ward_dual",
+      "lighting": "clinical_dim",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "left_bed",
+          "pose": "sit_curl",
+          "facing": "right"
+        },
+        {
+          "actor": "xiaoyi",
+          "at": "right_far_wall",
+          "pose": "lean_wall",
+          "facing": "right"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "和护士说的一样，那次手术之后，我的头脑里偶尔会闪回一些零零碎碎的记忆片段。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "令人不安的是，这些片段里，从来没有出现单小伊的身影。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "happy",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“小林哥哥！告诉你一个好消息！”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaoyi",
+              "to": "right_wall_edge",
+              "speed": 72
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "happy",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“Bingo！我隔壁的女生清醒过来了！她说她是53号，不知道几岁，不知道读几年级，不知道爸爸妈妈在哪里。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“生在这里，长在这里，逃出去，去哪里。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“不，不是，和她的心灵通话一直是我在单向维持，所以和她说话有点累。不过，问题不大，只要睡一觉，精神就回来了。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "no53",
+          "speaker_label": "53号",
+          "portrait": "fear",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“医生，弄得我痛。我，很痛。我，怕痛。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": -3,
+              "bond": 0,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "angry",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“我们要帮帮她！”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 3,
+              "truth": 0
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep02_s02b_rabbits_and_like",
+      "section_anchor": "【1.2.2】",
+      "stage_id": "ward_dual",
+      "lighting": "clinical_dim",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "left_bed",
+          "pose": "idle",
+          "facing": "right"
+        },
+        {
+          "actor": "xiaoyi",
+          "at": "right_far_wall",
+          "pose": "sit_curl",
+          "facing": "right"
+        },
+        {
+          "actor": "nurse",
+          "at": [
+            124,
+            108
+          ],
+          "pose": "idle",
+          "facing": "left"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "5月25日晚上，小伊在陪53号，我和护士闲聊。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“吃这个，温开水送服，有助于恢复记忆。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C53"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "她注视着我把药片吞了下去，然后让我张开嘴巴，确保药片没有被藏在舌头下方或是别的地方，而后偷偷吐掉。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C24"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "smile",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“你知道的，有些小孩吃药会不乖。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "到了十点整，四面墙壁和天花板发出的白光准时熄灭。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "lights_off"
+            },
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C74"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "病房里漆黑一片，只有某处的电子仪器发出些微的蓝色光晕。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“护士姐姐，电灯在哪里？”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“墙壁上涂了荧光漆，只需要特定频率的电信号就能发光、熄灭。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "白色的笔尖在墙上接触到哪里，哪里就发光，黑色的则是熄灭。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C54"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "先把全房间置为黑暗，就能用白色笔尖在墙上画画。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "“给你玩。”护士像哄小孩一样对我。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "pickup"
+            },
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": "left_bed",
+              "speed": 52
+            },
+            {
+              "op": "pose",
+              "actor": "nurse",
+              "pose": "lie_bed",
+              "facing": "down"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "她见我一时半会不睡，便在床上坐下了，不一会就变成半躺。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaolin",
+              "to": "left_corner",
+              "speed": 66
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我画了一只乌龟，一条狗，一只猫，两只猫，三只猫……一共九只猫在争抢一个毛线团，九龙戏珠，我想。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "wall_doodle_cats"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "smile",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“好看吗？”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“好看。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "smile",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“我喜欢猫。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“护士姐姐，你知道什么叫喜欢吗？”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“可以概括为大脑里产生的一种信号，它让人在面对特定事物时产生愉悦的情绪。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "smile",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“护士姐姐，我喜欢兔子。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "walk_interact",
+          "actor": "xiaolin",
+          "target": "left_wall_edge",
+          "radius": 18,
+          "on_reach_fx": "wall_doodle_rabbits",
+          "on_reach_sfx": "pickup"
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我换了一面空白的墙，画了好多好多兔子，有蹲着的，有趴着的，有提着前爪竖起耳朵的，有的在吃草，有的在嚼油菜花，一只耳朵支棱起来，另一只耳朵耷拉在背上……",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "wall_doodle_rabbits"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "记忆片段倏忽而来。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "smile",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“我小学时养了一只白兔，天天放学回家陪它玩，它每天晚上都来刨我的房门，偶尔还在厨房偷花生、翻土豆……”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "sad",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“有一天，它被大人宰来吃了。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "sad",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“后来陆陆续续又养了三只，一只白的，两只灰的，我最喜欢的灰兔说是被小区里的狗叼走了，另外两只也不长久，不知是又被捉来吃了还是如何，大人说是跑掉了，在后面山上打洞呢，可我总觉得他们骗我。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "记忆如潮水般涌来，头好疼啊，我想切断回忆，可是,可是——",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "clutch_head",
+              "facing": "down"
+            },
+            {
+              "op": "fx",
+              "name": "headache_pulse"
+            },
+            {
+              "op": "sfx",
+              "name": "tinnitus"
+            },
+            {
+              "op": "emote",
+              "actor": "xiaolin",
+              "emote": "pain_spark"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我终于想起了妈妈的脸。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": -5,
+              "bond": 0,
+              "truth": 3
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我捂着额头，声音开始颤抖。护士握住我的手。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "nurse",
+              "pose": "idle",
+              "facing": "right"
+            },
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": [
+                192,
+                136
+              ],
+              "speed": 62
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "sad",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“你知道吗，失去了会伤心的感觉，就叫喜欢。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C93"
+            },
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 4,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“我从表情可以察觉到，你很痛苦。喜欢居然会带来痛苦，我需要一定的思考才能理解其间逻辑。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "pain",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“护士姐姐，我主要是头疼，可以给我一些止痛药吗？”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C72"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“止痛药的成分与你服用的spp-301试剂有少许冲突，会拖慢实验的进度，但实验体的情绪状态也是重要的影响因子，所以如果你坚持，我会给你提供。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "pain",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“对记忆恢复有影响吗？”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“可能有。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "choice",
+          "options": [
+            {
+              "label_text": "“那还是不用了，谢谢你。”",
+              "source_file": "Episode-02 铁锈晕染的喜欢.md",
+              "stat_delta": {
+                "exp_value": 0,
+                "authority": 0,
+                "sanity": -4,
+                "bond": 2,
+                "truth": 2
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "xiaolin",
+                  "speaker_label": "小林",
+                  "portrait": "sad",
+                  "mode": "normal",
+                  "telepathy": false,
+                  "channel": "voice",
+                  "text": "“护士姐姐，我很担心，我不知道你们最后会对我做什么……”",
+                  "source_file": "Episode-02 铁锈晕染的喜欢.md",
+                  "actions": []
+                }
+              ]
+            },
+            {
+              "label_text": "“护士姐姐，我主要是头疼，可以给我一些止痛药吗？”",
+              "source_file": "Episode-02 铁锈晕染的喜欢.md",
+              "stat_delta": {
+                "exp_value": 0,
+                "authority": 1,
+                "sanity": 5,
+                "bond": 0,
+                "truth": -1
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "nurse",
+                  "speaker_label": "护士",
+                  "portrait": "normal",
+                  "mode": "normal",
+                  "telepathy": false,
+                  "channel": "voice",
+                  "text": "“主人很喜欢你。”",
+                  "source_file": "Episode-02 铁锈晕染的喜欢.md",
+                  "actions": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "cold",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“我要是死掉了，他眉头都不会皱一下吧。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "idle",
+              "facing": "left"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“不，还是会皱的。请相信我的判断。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我还是没能想起来这个妹妹，我感觉很对不起她。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep02_s03a_midnight_scream",
+      "section_anchor": "【1.2.3】",
+      "stage_id": "ward_dual",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "left_center",
+          "pose": "idle",
+          "facing": "left"
+        },
+        {
+          "actor": "xiaoyi",
+          "at": "right_far_wall",
+          "pose": "lean_wall",
+          "facing": "right"
+        },
+        {
+          "actor": "nurse",
+          "at": [
+            104,
+            114
+          ],
+          "pose": "idle",
+          "facing": "left"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“不要着急，spp-301试剂有一定的副作用，需要控制服用剂量和间隔时间。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“主要是成瘾性。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "回收餐盘的时候，她弯下腰，从床底下的缝隙里摸出一把叉子。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "xiaolin",
+              "emote": "exclaim"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“不小心搞掉了。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "那里无论如何都是视觉死角，她却毫无悬念地发现了。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "door_open_left"
+            },
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": "left_door",
+              "speed": 64
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“护士进53号的房间了！她在害怕。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "door_close_left"
+            },
+            {
+              "op": "emote",
+              "actor": "xiaoyi",
+              "emote": "exclaim"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“有！一团模模糊糊的心灵，我来不及看，他们把她带走了！”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "shock",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“今天是星期二！他们开始对53号做第二阶段的实验了！”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "lights_off"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "持续探测周围的心灵非常耗费精力，单小伊昏昏沉沉地睡着了。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaoyi",
+              "to": "right_bed",
+              "speed": 52
+            },
+            {
+              "op": "pose",
+              "actor": "xiaoyi",
+              "pose": "lie_bed",
+              "facing": "down"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "深夜，嘶哑的惨叫声从走廊里传来。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "alarm_flash"
+            },
+            {
+              "op": "sfx",
+              "name": "tinnitus"
+            },
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "clutch_head",
+              "facing": "down"
+            },
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C94"
+            },
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": -8,
+              "bond": 0,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "这是我第一次感受到53号的心灵，每一个神经元都仿佛在诉说着“痛”这个概念，我睁开眼睛大口喘着气，只是与她的心灵接触，就仿佛自己也遭受了那种折磨。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "xiaolin",
+              "emote": "pain_spark"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "另一团模糊的心灵缓缓跟过来，那一定就是“主人”了，我带着怒意控制着自己的精神触须向那边发起冲击，却无论如何也突破不进去。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "shock",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“小伊！单小伊！快醒醒！53号她回来了！”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaolin",
+              "to": "left_wall_edge",
+              "speed": 76
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "单小伊从床上弹起来。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaoyi",
+              "pose": "idle",
+              "facing": "left"
+            },
+            {
+              "op": "micro",
+              "actor": "xiaoyi",
+              "act": "jump_startle"
+            },
+            {
+              "op": "move",
+              "actor": "xiaoyi",
+              "to": "right_wall_edge",
+              "speed": 76
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "broken",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“全是一团乱麻，听不到，除了痛什么都没有……小林，我感觉她的心灵已经被弄坏了……”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我们都再也睡不着了，铁锈味似笼罩着两个房间。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“我知道的，三天后的星期五，他们会对我做同样的实验。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "注意到她心灵异常的颤抖，我明白了，小伊一直维持着和53号的心灵连接。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "micro",
+              "actor": "xiaoyi",
+              "act": "shiver"
+            }
+          ]
+        },
+        {
+          "type": "choice",
+          "options": [
+            {
+              "label_text": "“那也请给我分三分之一吧。”",
+              "source_file": "Episode-02 铁锈晕染的喜欢.md",
+              "stat_delta": {
+                "exp_value": 0,
+                "authority": 0,
+                "sanity": -4,
+                "bond": 8,
+                "truth": 1
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "",
+                  "speaker_label": "",
+                  "portrait": "",
+                  "mode": "monologue",
+                  "telepathy": false,
+                  "channel": "narration",
+                  "text": "这一刻，我们的心灵，彼此敞开着。",
+                  "source_file": "Episode-02 铁锈晕染的喜欢.md",
+                  "actions": []
+                }
+              ]
+            },
+            {
+              "label_text": "“把连接断开吧，会受不了的。”",
+              "source_file": "Episode-02 铁锈晕染的喜欢.md",
+              "stat_delta": {
+                "exp_value": 0,
+                "authority": 0,
+                "sanity": 3,
+                "bond": 2,
+                "truth": 0
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "xiaoyi",
+                  "speaker_label": "单小伊",
+                  "portrait": "broken",
+                  "mode": "telepathy",
+                  "telepathy": true,
+                  "channel": "telepathy",
+                  "text": "“她很痛……我想陪陪她。”",
+                  "source_file": "Episode-02 铁锈晕染的喜欢.md",
+                  "actions": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“痛楚这种东西，一人分一半承担，就会没有那么难以忍受。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C33"
+            },
+            {
+              "op": "fx",
+              "name": "telepathy_stars"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "小伊在心里给我画了一个笑脸。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "xiaoyi",
+              "emote": "heart_wave"
+            },
+            {
+              "op": "emote",
+              "actor": "xiaolin",
+              "emote": "heart_wave"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“真奇怪，你发现了吗，他的心灵是封闭的，我怎么都进不去。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "shock",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“封闭的……我知道了！我上次看到他的头上戴着一个奇怪的装置，像个大头娃娃，那个装置说不定就是用来屏蔽我们的能力！”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 3
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“那也得让他把头上的乌龟壳摘掉。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "cold",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“是啊，前提是处理掉屏蔽装置。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep02_s03b_hot_milk",
+      "section_anchor": "【1.2.3】",
+      "stage_id": "ward_dual",
+      "lighting": "night_dark",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "left_wall_edge",
+          "pose": "idle",
+          "facing": "right"
+        },
+        {
+          "actor": "xiaoyi",
+          "at": "right_corner",
+          "pose": "sit_curl",
+          "facing": "left"
+        },
+        {
+          "actor": "nurse",
+          "at": [
+            152,
+            112
+          ],
+          "pose": "idle",
+          "facing": "down"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "5月27日，星期三，距离小伊被带走还有两天半。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "53号现在还深陷在持续不断的痛苦中，她已经哭得没有声音了。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "她的遭遇，打破了我对护士抱有的最后一点幻想。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "现在看来，53号的痛楚当然缺不了她的一份功劳，亲眼目睹了这一切却无动于衷的她，或许也洗不掉指尖沾染的那抹黯色吧。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "晚上，我拿着那支钝头笔在墙上写写画画。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "wall_doodle_rabbits"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "护士为我端了一杯热牛奶过来。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": [
+                186,
+                136
+              ],
+              "speed": 58
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“喝吧，助眠的，要加糖我这里有。”",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我接受着她的善意，张了张嘴，但终究只是低着头沉默抿着有点烫的牛奶，脑袋埋在阴影里。",
+          "source_file": "Episode-02 铁锈晕染的喜欢.md",
+          "actions": [
+            {
+              "op": "micro",
+              "actor": "xiaolin",
+              "act": "turn_away"
+            },
+            {
+              "op": "fx",
+              "name": "door_open_left"
+            },
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": "left_door",
+              "speed": 62
+            },
+            {
+              "op": "move",
+              "actor": "xiaolin",
+              "to": "left_center",
+              "speed": 54
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": true,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": [
+          {
+            "id": "ep02_hs_fork",
+            "at": [
+              96,
+              138
+            ],
+            "fragment_id": "C21",
+            "quote_text": "回收餐盘的时候，她弯下腰，从床底下的缝隙里摸出一把叉子。",
+            "source_file": "Episode-02 铁锈晕染的喜欢.md"
+          },
+          {
+            "id": "ep02_hs_milk",
+            "at": [
+              198,
+              90
+            ],
+            "fragment_id": "C76",
+            "quote_text": "“喝吧，助眠的，要加糖我这里有。”",
+            "source_file": "Episode-02 铁锈晕染的喜欢.md"
+          }
+        ]
+      }
+    }
+  ]
+}

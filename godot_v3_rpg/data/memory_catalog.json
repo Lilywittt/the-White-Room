@@ -1,0 +1,746 @@
+{
+  "version": "3.0.0",
+  "tag_labels": {
+    "psy": "异能",
+    "trust": "信任",
+    "clue": "线索",
+    "scheme": "筹谋",
+    "freedom": "自由",
+    "sanity": "理智",
+    "truth": "真相",
+    "bond": "羁绊",
+    "outside": "外界",
+    "place": "地点",
+    "item": "物品",
+    "event": "事件"
+  },
+  "fragments": [
+    {
+      "id": "C25",
+      "name": "甬道",
+      "pack": "memory",
+      "tags": [
+        "freedom",
+        "place"
+      ],
+      "episode_key": "Episode-01",
+      "source_file": "Episode-01 苍白有瑕的囚笼.md",
+      "memory_quote": "甬道就像一个电梯间，只不过电梯是上下移动，而它兼具了水平移动。"
+    },
+    {
+      "id": "C35",
+      "name": "银色徽章",
+      "pack": "memory",
+      "tags": [
+        "truth",
+        "clue"
+      ],
+      "episode_key": "Episode-01",
+      "source_file": "Episode-01 苍白有瑕的囚笼.md",
+      "memory_quote": "她的胸口佩戴着一个徽章，图案像棵倒垂的树，枝桠两边分岔。"
+    },
+    {
+      "id": "C37",
+      "name": "试探提问",
+      "pack": "memory",
+      "tags": [
+        "truth",
+        "clue"
+      ],
+      "episode_key": "Episode-01",
+      "source_file": "Episode-01 苍白有瑕的囚笼.md",
+      "memory_quote": "对于我的提问，护士一般都会快速给出答案，或者快速拒绝回答。"
+    },
+    {
+      "id": "C48",
+      "name": "贴墙夜谈",
+      "pack": "base",
+      "tags": [
+        "bond",
+        "sanity"
+      ],
+      "episode_key": "Episode-01",
+      "source_file": "Episode-01 苍白有瑕的囚笼.md",
+      "memory_quote": "她睡不着，于是找我聊天。"
+    },
+    {
+      "id": "C50",
+      "name": "心灵感应",
+      "pack": "base",
+      "tags": [
+        "bond",
+        "psy"
+      ],
+      "episode_key": "Episode-01",
+      "source_file": "Episode-01 苍白有瑕的囚笼.md",
+      "memory_quote": "“嘘——别出声！用心灵来说话！”"
+    },
+    {
+      "id": "C67",
+      "name": "掌纹门",
+      "pack": "memory",
+      "tags": [
+        "clue",
+        "place"
+      ],
+      "episode_key": "Episode-01",
+      "source_file": "Episode-01 苍白有瑕的囚笼.md",
+      "memory_quote": "护士的手掌印上去，墙面便左右分开，待她通过后，自动合上。"
+    },
+    {
+      "id": "C79",
+      "name": "道谢",
+      "pack": "base",
+      "tags": [
+        "trust",
+        "bond"
+      ],
+      "episode_key": "Episode-01",
+      "source_file": "Episode-01 苍白有瑕的囚笼.md",
+      "memory_quote": "“谢谢你。”护士傻傻地说。"
+    },
+    {
+      "id": "C82",
+      "name": "按时服药",
+      "pack": "base",
+      "tags": [
+        "bond"
+      ],
+      "episode_key": "Episode-01",
+      "source_file": "Episode-01 苍白有瑕的囚笼.md",
+      "memory_quote": "护士说得没错，失忆的恢复再急也没有用，只能慢慢来。"
+    },
+    {
+      "id": "C84",
+      "name": "玉米粥",
+      "pack": "memory",
+      "tags": [
+        "place"
+      ],
+      "episode_key": "Episode-01",
+      "source_file": "Episode-01 苍白有瑕的囚笼.md",
+      "memory_quote": "粥里面加了玉米粒，我很喜欢。"
+    },
+    {
+      "id": "C91",
+      "name": "迷药毛巾",
+      "pack": "memory",
+      "tags": [
+        "sanity",
+        "event"
+      ],
+      "episode_key": "Episode-01",
+      "source_file": "Episode-01 苍白有瑕的囚笼.md",
+      "memory_quote": "护士把手里的毛巾往我脸上捂，我变得晕乎乎的，就要失去意识。"
+    },
+    {
+      "id": "C92",
+      "name": "精准报时",
+      "pack": "memory",
+      "tags": [
+        "trust",
+        "clue",
+        "event"
+      ],
+      "episode_key": "Episode-01",
+      "source_file": "Episode-01 苍白有瑕的囚笼.md",
+      "memory_quote": "护士一股脑说了出来，像精准报时的闹钟。"
+    },
+    {
+      "id": "C95",
+      "name": "隔壁星光",
+      "pack": "memory",
+      "tags": [
+        "psy",
+        "bond"
+      ],
+      "episode_key": "Episode-01",
+      "source_file": "Episode-01 苍白有瑕的囚笼.md",
+      "memory_quote": "在黑暗中，眼前变得星光点点，有一团模糊的光晕。"
+    },
+    {
+      "id": "C97",
+      "name": "苏醒呼唤",
+      "pack": "memory",
+      "tags": [
+        "bond",
+        "place"
+      ],
+      "episode_key": "Episode-01",
+      "source_file": "Episode-01 苍白有瑕的囚笼.md",
+      "memory_quote": "“都过去一整天了！担心死我了！”"
+    },
+    {
+      "id": "C09",
+      "name": "礼貌问好",
+      "pack": "base",
+      "tags": [
+        "trust",
+        "freedom"
+      ],
+      "episode_key": "Episode-02",
+      "source_file": "Episode-02 铁锈晕染的喜欢.md",
+      "memory_quote": "我和她混熟了一些之后，说话也不像刚开始那么拘谨。"
+    },
+    {
+      "id": "C21",
+      "name": "偷藏餐叉",
+      "pack": "memory",
+      "tags": [
+        "scheme",
+        "item"
+      ],
+      "episode_key": "Episode-02",
+      "source_file": "Episode-02 铁锈晕染的喜欢.md",
+      "memory_quote": "回收餐盘的时候，她弯下腰，从床底下的缝隙里摸出一把叉子。"
+    },
+    {
+      "id": "C24",
+      "name": "张嘴查药",
+      "pack": "memory",
+      "tags": [
+        "freedom",
+        "scheme"
+      ],
+      "episode_key": "Episode-02",
+      "source_file": "Episode-02 铁锈晕染的喜欢.md",
+      "memory_quote": "她注视着我把药片吞了下去，然后让我张开嘴巴，确保药片没有被藏在舌头下方或是别的地方，而后偷偷吐掉。"
+    },
+    {
+      "id": "C33",
+      "name": "分担痛楚",
+      "pack": "memory",
+      "tags": [
+        "psy",
+        "bond",
+        "event"
+      ],
+      "episode_key": "Episode-02",
+      "source_file": "Episode-02 铁锈晕染的喜欢.md",
+      "memory_quote": "“痛楚这种东西，一人分一半承担，就会没有那么难以忍受。”"
+    },
+    {
+      "id": "C53",
+      "name": "白色药片",
+      "pack": "memory",
+      "tags": [
+        "item",
+        "sanity"
+      ],
+      "episode_key": "Episode-02",
+      "source_file": "Episode-02 铁锈晕染的喜欢.md",
+      "memory_quote": "“吃这个，温开水送服，有助于恢复记忆。”"
+    },
+    {
+      "id": "C54",
+      "name": "调光笔",
+      "pack": "memory",
+      "tags": [
+        "item",
+        "freedom"
+      ],
+      "episode_key": "Episode-02",
+      "source_file": "Episode-02 铁锈晕染的喜欢.md",
+      "memory_quote": "白色的笔尖在墙上接触到哪里，哪里就发光，黑色的则是熄灭。"
+    },
+    {
+      "id": "C72",
+      "name": "装病",
+      "pack": "base",
+      "tags": [
+        "psy",
+        "sanity",
+        "event"
+      ],
+      "episode_key": "Episode-02",
+      "source_file": "Episode-02 铁锈晕染的喜欢.md",
+      "memory_quote": "“护士姐姐，我主要是头疼，可以给我一些止痛药吗？”"
+    },
+    {
+      "id": "C74",
+      "name": "熄灯停电",
+      "pack": "base",
+      "tags": [
+        "scheme",
+        "event"
+      ],
+      "episode_key": "Episode-02",
+      "source_file": "Episode-02 铁锈晕染的喜欢.md",
+      "memory_quote": "到了十点整，四面墙壁和天花板发出的白光准时熄灭。"
+    },
+    {
+      "id": "C76",
+      "name": "热牛奶",
+      "pack": "memory",
+      "tags": [
+        "sanity",
+        "item"
+      ],
+      "episode_key": "Episode-02",
+      "source_file": "Episode-02 铁锈晕染的喜欢.md",
+      "memory_quote": "“喝吧，助眠的，要加糖我这里有。”"
+    },
+    {
+      "id": "C93",
+      "name": "童年灰兔",
+      "pack": "memory",
+      "tags": [
+        "trust",
+        "truth"
+      ],
+      "episode_key": "Episode-02",
+      "source_file": "Episode-02 铁锈晕染的喜欢.md",
+      "memory_quote": "“你知道吗，失去了会伤心的感觉，就叫喜欢。”"
+    },
+    {
+      "id": "C94",
+      "name": "午夜惨叫",
+      "pack": "memory",
+      "tags": [
+        "sanity",
+        "event"
+      ],
+      "episode_key": "Episode-02",
+      "source_file": "Episode-02 铁锈晕染的喜欢.md",
+      "memory_quote": "深夜，嘶哑的惨叫声从走廊里传来。"
+    },
+    {
+      "id": "C01",
+      "name": "感应头盔",
+      "pack": "base",
+      "tags": [
+        "psy",
+        "sanity"
+      ],
+      "episode_key": "Episode-03",
+      "source_file": "Episode-03 二者难兼的希望.md",
+      "memory_quote": "护士给我戴上一个头盔，头盔上拖着一根数据线，连接到房间里的计算机设备。"
+    },
+    {
+      "id": "C04",
+      "name": "限时解题",
+      "pack": "memory",
+      "tags": [
+        "psy",
+        "truth"
+      ],
+      "episode_key": "Episode-03",
+      "source_file": "Episode-03 二者难兼的希望.md",
+      "memory_quote": "倒计时还剩下600秒左右时，难度陡然攀升，给了我一些压力。"
+    },
+    {
+      "id": "C08",
+      "name": "打翻头盔",
+      "pack": "memory",
+      "tags": [
+        "psy",
+        "event"
+      ],
+      "episode_key": "Episode-03",
+      "source_file": "Episode-03 二者难兼的希望.md",
+      "memory_quote": "在冰凉的地板上，躺着医生头部佩戴的屏蔽仪器。"
+    },
+    {
+      "id": "C100",
+      "name": "单向玻璃",
+      "pack": "memory",
+      "tags": [
+        "truth",
+        "place"
+      ],
+      "episode_key": "Episode-03",
+      "source_file": "Episode-03 二者难兼的希望.md",
+      "memory_quote": "上方的单向玻璃突然变得透明，医生向护士示意：“就到这里吧。”"
+    },
+    {
+      "id": "C17",
+      "name": "走廊草图",
+      "pack": "memory",
+      "tags": [
+        "clue",
+        "freedom"
+      ],
+      "episode_key": "Episode-03",
+      "source_file": "Episode-03 二者难兼的希望.md",
+      "memory_quote": "走廊是一段圆弧，两端都有甬道。"
+    },
+    {
+      "id": "C47",
+      "name": "叫我一声妹妹",
+      "pack": "memory",
+      "tags": [
+        "bond",
+        "freedom"
+      ],
+      "episode_key": "Episode-03",
+      "source_file": "Episode-03 二者难兼的希望.md",
+      "memory_quote": "“可以叫我一声妹妹吗？”"
+    },
+    {
+      "id": "C49",
+      "name": "各自隐瞒",
+      "pack": "memory",
+      "tags": [
+        "trust",
+        "scheme",
+        "sanity",
+        "event"
+      ],
+      "episode_key": "Episode-03",
+      "source_file": "Episode-03 二者难兼的希望.md",
+      "memory_quote": "隐瞒了一部分方案的，不止她一个人。"
+    },
+    {
+      "id": "C51",
+      "name": "冲向阳光",
+      "pack": "memory",
+      "tags": [
+        "bond",
+        "outside"
+      ],
+      "episode_key": "Episode-03",
+      "source_file": "Episode-03 二者难兼的希望.md",
+      "memory_quote": "指缝间漏下金黄，那是久违的阳光啊。"
+    },
+    {
+      "id": "C63",
+      "name": "急诊警报",
+      "pack": "base",
+      "tags": [
+        "psy",
+        "event"
+      ],
+      "episode_key": "Episode-03",
+      "source_file": "Episode-03 二者难兼的希望.md",
+      "memory_quote": "什么东西破碎的声音传来，接着是刺耳的警报声。"
+    },
+    {
+      "id": "C68",
+      "name": "听脚步",
+      "pack": "base",
+      "tags": [
+        "clue",
+        "freedom"
+      ],
+      "episode_key": "Episode-03",
+      "source_file": "Episode-03 二者难兼的希望.md",
+      "memory_quote": "房间外，脚步声由远及近，又由近及远。"
+    },
+    {
+      "id": "C69",
+      "name": "空病房",
+      "pack": "base",
+      "tags": [
+        "clue",
+        "place"
+      ],
+      "episode_key": "Episode-03",
+      "source_file": "Episode-03 二者难兼的希望.md",
+      "memory_quote": "里面已不再有活生生的心灵。"
+    },
+    {
+      "id": "C10",
+      "name": "复古钢笔",
+      "pack": "memory",
+      "tags": [
+        "trust"
+      ],
+      "episode_key": "Episode-04",
+      "source_file": "Episode-04 无选择的糖.md",
+      "memory_quote": "“不过，议员先生的耐心有限，光靠纸面上的玩具是融不到钱的，他希望看到能落地的应用。”"
+    },
+    {
+      "id": "C101",
+      "name": "柔软白墙",
+      "pack": "memory",
+      "tags": [
+        "place"
+      ],
+      "episode_key": "Episode-04",
+      "source_file": "Episode-04 无选择的糖.md",
+      "memory_quote": "原本坚硬的材质渐渐凹下去，我用全身力气撞上去，墙面竟变得如此柔软，陷出一个流形的坑将我包裹、承接，然后缓缓弹回。"
+    },
+    {
+      "id": "C102",
+      "name": "逗弄白兔",
+      "pack": "memory",
+      "tags": [
+        "freedom",
+        "sanity"
+      ],
+      "episode_key": "Episode-04",
+      "source_file": "Episode-04 无选择的糖.md",
+      "memory_quote": "隔着变为透明的墙面，我与一只白兔面面相觑。"
+    },
+    {
+      "id": "C103",
+      "name": "玛茵之脑",
+      "pack": "memory",
+      "tags": [
+        "place",
+        "clue"
+      ],
+      "episode_key": "Episode-04",
+      "source_file": "Episode-04 无选择的糖.md",
+      "memory_quote": "中厅地板下陷，升起一座直径约两米的大型容器，其中浸泡着奇异的生物组织，有丰富的褶皱，贴满电极，通过一定规律编排在一起。"
+    },
+    {
+      "id": "C104",
+      "name": "私下交易",
+      "pack": "memory",
+      "tags": [
+        "trust",
+        "scheme"
+      ],
+      "episode_key": "Episode-04",
+      "source_file": "Episode-04 无选择的糖.md",
+      "memory_quote": "我们都知道彼此在打什么算盘。总得给我点希望，不是吗？"
+    },
+    {
+      "id": "C31",
+      "name": "强行回忆",
+      "pack": "memory",
+      "tags": [
+        "sanity",
+        "truth",
+        "event"
+      ],
+      "episode_key": "Episode-04",
+      "source_file": "Episode-04 无选择的糖.md",
+      "memory_quote": "我将心景幻成之利刃，刺向自己的心灵。"
+    },
+    {
+      "id": "C38",
+      "name": "双层圆环",
+      "pack": "memory",
+      "tags": [
+        "truth",
+        "place"
+      ],
+      "episode_key": "Episode-04",
+      "source_file": "Episode-04 无选择的糖.md",
+      "memory_quote": "我再次确认E2区的结构——一个双层嵌套的圆环，外层一圈普通病房，中间一圈特护病房、办公区域，中厅和数据中心等研究设施包裹在内层。"
+    },
+    {
+      "id": "C44",
+      "name": "装不认识",
+      "pack": "base",
+      "tags": [
+        "bond",
+        "trust"
+      ],
+      "episode_key": "Episode-04",
+      "source_file": "Episode-04 无选择的糖.md",
+      "memory_quote": "“我不认识她，你最好还是换个东西威胁我。”"
+    },
+    {
+      "id": "C45",
+      "name": "橘子糖",
+      "pack": "memory",
+      "tags": [
+        "bond",
+        "psy"
+      ],
+      "episode_key": "Episode-04",
+      "source_file": "Episode-04 无选择的糖.md",
+      "memory_quote": "我沉默抿着水果糖，打量墙那头的女生，思绪复杂。"
+    },
+    {
+      "id": "C06",
+      "name": "夜半赌约",
+      "pack": "memory",
+      "tags": [
+        "psy",
+        "truth"
+      ],
+      "episode_key": "Episode-05",
+      "source_file": "Episode-05 墨色晕染的白纸.md",
+      "memory_quote": "双手枕在脑后，我说：“赌一把吧，为了你的钱。刘岚，你能搞定玛茵之脑的事，我就没问题。”"
+    },
+    {
+      "id": "C105",
+      "name": "满地糖果",
+      "pack": "memory",
+      "tags": [
+        "item",
+        "trust",
+        "event"
+      ],
+      "episode_key": "Episode-05",
+      "source_file": "Episode-05 墨色晕染的白纸.md",
+      "memory_quote": "刘岚离开又折返，将兜里所有的糖哗啦啦往下丢。"
+    },
+    {
+      "id": "C14",
+      "name": "撞落文件",
+      "pack": "memory",
+      "tags": [
+        "clue",
+        "scheme",
+        "event"
+      ],
+      "episode_key": "Episode-05",
+      "source_file": "Episode-05 墨色晕染的白纸.md",
+      "memory_quote": "刘岚蹲下来收拾摔落一地的平板和文件。"
+    },
+    {
+      "id": "C30",
+      "name": "海平面",
+      "pack": "memory",
+      "tags": [
+        "sanity",
+        "bond"
+      ],
+      "episode_key": "Episode-05",
+      "source_file": "Episode-05 墨色晕染的白纸.md",
+      "memory_quote": "海平面下的鱼，轻轻搭上我的触须。"
+    },
+    {
+      "id": "C32",
+      "name": "水箱",
+      "pack": "memory",
+      "tags": [
+        "psy",
+        "sanity",
+        "event"
+      ],
+      "episode_key": "Episode-05",
+      "source_file": "Episode-05 墨色晕染的白纸.md",
+      "memory_quote": "细发被拽住，仰头的姿势遭遇巨力阻碍，死死地按下去。"
+    },
+    {
+      "id": "C34",
+      "name": "电击鞭",
+      "pack": "memory",
+      "tags": [
+        "scheme",
+        "sanity",
+        "event"
+      ],
+      "episode_key": "Episode-05",
+      "source_file": "Episode-05 墨色晕染的白纸.md",
+      "memory_quote": "“打完了吗？”我哑着嗓子问。"
+    },
+    {
+      "id": "C39",
+      "name": "训练数据",
+      "pack": "memory",
+      "tags": [
+        "truth",
+        "scheme"
+      ],
+      "episode_key": "Episode-05",
+      "source_file": "Episode-05 墨色晕染的白纸.md",
+      "memory_quote": "“我的脑波被拿去当训练数据，足够多时你们用来解析心感力场。所以我越努力工作，就让自己越容易被淘汰掉？”"
+    },
+    {
+      "id": "C46",
+      "name": "透明房间",
+      "pack": "memory",
+      "tags": [
+        "bond",
+        "trust"
+      ],
+      "episode_key": "Episode-05",
+      "source_file": "Episode-05 墨色晕染的白纸.md",
+      "memory_quote": "六面透明的房间里，她箕坐于地，墙面的透明度渐渐消失，变回纯洁无瑕的白。"
+    },
+    {
+      "id": "C03",
+      "name": "八音盒",
+      "pack": "memory",
+      "tags": [
+        "psy",
+        "item"
+      ],
+      "episode_key": "Episode-06",
+      "source_file": "Episode-06 光与暗的界限.md",
+      "memory_quote": "她忽然发现，八音盒里，从未发出任何声音。"
+    },
+    {
+      "id": "C07",
+      "name": "寻找双亲",
+      "pack": "memory",
+      "tags": [
+        "psy",
+        "outside"
+      ],
+      "episode_key": "Episode-06",
+      "source_file": "Episode-06 光与暗的界限.md",
+      "memory_quote": "“这孩子找不到爸爸妈妈，所以陷入焦躁和恐惧，想要处理情绪，必须解决问题产生的根因。”"
+    },
+    {
+      "id": "C106",
+      "name": "十字路口",
+      "pack": "memory",
+      "tags": [
+        "outside",
+        "sanity",
+        "event"
+      ],
+      "episode_key": "Episode-06",
+      "source_file": "Episode-06 光与暗的界限.md",
+      "memory_quote": "十字路口的瘤无形消融，跑车缓缓驶过，从远而近，像烧红的铁球坠入冰块，杨代轻轻鼓掌。"
+    },
+    {
+      "id": "C56",
+      "name": "充气城堡",
+      "pack": "memory",
+      "tags": [
+        "outside",
+        "freedom"
+      ],
+      "episode_key": "Episode-06",
+      "source_file": "Episode-06 光与暗的界限.md",
+      "memory_quote": "堆满海洋球的充气城堡，结构复杂的立体迷宫滑梯，上下攀爬的网，水上悠波球对对碰……哇，好想玩。"
+    },
+    {
+      "id": "C58",
+      "name": "清洁舱",
+      "pack": "memory",
+      "tags": [
+        "place"
+      ],
+      "episode_key": "Episode-06",
+      "source_file": "Episode-06 光与暗的界限.md",
+      "memory_quote": "泡沫漫涌，褪去，一遍又一遍。"
+    },
+    {
+      "id": "C59",
+      "name": "汉堡",
+      "pack": "memory",
+      "tags": [
+        "outside",
+        "item",
+        "event"
+      ],
+      "episode_key": "Episode-06",
+      "source_file": "Episode-06 光与暗的界限.md",
+      "memory_quote": "“好想吃一个汉堡啊。”"
+    },
+    {
+      "id": "C99",
+      "name": "加长跑车",
+      "pack": "memory",
+      "tags": [
+        "trust",
+        "outside"
+      ],
+      "episode_key": "Episode-06",
+      "source_file": "Episode-06 光与暗的界限.md",
+      "memory_quote": "中央空调的冷风混着香水气息从摇下的车窗吹进来，窗里窗外，仿佛两个世界。"
+    },
+    {
+      "id": "C98",
+      "name": "单轨车",
+      "pack": "memory",
+      "tags": [
+        "truth",
+        "outside"
+      ],
+      "episode_key": "Episode-07",
+      "source_file": "Episode-07 夜色喧嚣落幕.md",
+      "memory_quote": "印象里，与生俱来地，她的周围就已环绕着永不止息的单轨车，将天边云翳映成浅紫红色的都市霓虹。"
+    }
+  ]
+}

@@ -1,0 +1,598 @@
+{
+  "episode_id": "ep07",
+  "episode_num": 7,
+  "episode_key": "Episode-07",
+  "chapter_title": "夜色喧嚣落幕",
+  "source_file": "Episode-07 夜色喧嚣落幕.md",
+  "scenes": [
+    {
+      "scene_id": "ep07_s01_abyss_neon_memory",
+      "section_anchor": "【1.7.1】",
+      "stage_id": "e3_water_tank",
+      "lighting": "clinical_dim",
+      "protagonist": "xiaoyi",
+      "actors": [
+        {
+          "actor": "xiaoyi",
+          "id": "xiaoyi",
+          "at": "e3_room_center",
+          "anchor": "e3_room_center",
+          "facing": "down",
+          "pose": "sit_curl"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "一定是他，那个恶魔。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "“不要，别过来，我……”",
+          "actions": [
+            {
+              "op": "micro",
+              "actor": "xiaoyi",
+              "act": "tremble"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "好耻辱啊。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "怎么就，变成这个样子了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "反抗就会被打，动作慢了就会被打。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "在无意义的消磨中反复循环，只流露维系身体机能的本能，只剩下关机边缘的能量。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "我以前，不是这样的。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "一定是在一次又一次的徒劳中变得无助了吧。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "无论我做什么，结果都总是这样。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "依对方的心情被虐待，或是放过。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "没有意义了……",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "折起双腿，坐在冰凉的地板上。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "腰肢向后弯曲，仰面躺倒。",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaoyi",
+              "pose": "lie_bed",
+              "facing": "down"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "睁开眼睛，又闭上，眼睑遮覆苍白的光晕。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "生平第一次地，单小伊双手在胸前合拢，祈祷如鲠在喉。",
+          "actions": []
+        },
+        {
+          "type": "choice",
+          "choice_id": "ep07_c01_abyss_prayer",
+          "options": [
+            {
+              "option_id": "opt_pray_kaguya",
+              "source_file": "Episode-07 夜色喧嚣落幕.md",
+              "label_text": "辉夜……救救我。",
+              "stat_delta": {
+                "exp_value": 0,
+                "authority": 0,
+                "sanity": 0,
+                "bond": 5,
+                "truth": 10
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "xiaoyi",
+                  "speaker_label": "单小伊",
+                  "portrait": "broken",
+                  "telepathy": false,
+                  "mode": "normal",
+                  "source_file": "Episode-07 夜色喧嚣落幕.md",
+                  "text": "“辉夜……救救我。”",
+                  "actions": []
+                }
+              ]
+            },
+            {
+              "option_id": "opt_call_father",
+              "source_file": "Episode-07 夜色喧嚣落幕.md",
+              "label_text": "爸爸、爸爸……！",
+              "stat_delta": {
+                "exp_value": 0,
+                "authority": 0,
+                "sanity": 5,
+                "bond": 0,
+                "truth": 10
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "xiaoyi",
+                  "speaker_label": "单小伊",
+                  "portrait": "broken",
+                  "telepathy": false,
+                  "mode": "normal",
+                  "source_file": "Episode-07 夜色喧嚣落幕.md",
+                  "text": "“辉夜……救救我。”",
+                  "actions": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "记忆的气泡，在深海里上浮，接触空气的一瞬间，“啪”的一下，在单小伊的意识里绽开，撕扯，重放。",
+          "actions": [
+            {
+              "op": "lighting",
+              "lighting": "neon_memory"
+            },
+            {
+              "op": "fx",
+              "name": "neon_memory"
+            },
+            {
+              "op": "sfx",
+              "name": "water"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "“爸爸、爸爸……！”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "苍老的恶魔",
+          "portrait": "mock",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "“辉夜庇佑的，可不是你这样的实验体。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "记忆外的现实，苍老的恶魔冰冷嘲讽。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "单小伊想起爸爸。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "很小的时候，她就和爸爸妈妈一起，住在瀚海城里。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "老爸和老妈都很好，她喜欢爸爸妈妈。小林哥哥很坏，经常欺负她，单小伊讨厌小林。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "那时候，他们关系不好，后来，哥哥生了病，每天都见不到的时候，她反而很想他。",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 8,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "还能回去吗，这样的日子，为什么突然，我就被当做牲畜一样对待了……为什么为什么为什么？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "印象里，与生俱来地，她的周围就已环绕着永不止息的单轨车，将天边云翳映成浅紫红色的都市霓虹。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "neon_memory"
+            },
+            {
+              "op": "sfx",
+              "name": "music_box"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "最早的记忆……",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "爸爸",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "“这样就可以了，这样就好了。此即为我们的应许之地，十七……还有两个小家伙。踏出这一步，我们就得到安宁了。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "爸爸不相信神明，但他把辉夜，当神一样崇拜。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "我习以为常的安宁，都是祂的赐福吗，现在却……辉夜，你抛弃我了吗？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "爸爸长得不高，但他的背总是挺得直的，私下的时候，有时看起来摇摇欲坠，但在人前，又完全是渊渟岳峙的一方人物了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "邱部长",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "“单先生，感谢您为公链广播法案做出的贡献……欢迎来到月庭海关。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "爸爸",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "“呵呵……您好，您好，邱部长别来无恙啊。咦，这位先生年轻有为，却是生面孔，请问尊姓大名？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "这私宴名为接风洗尘，列席实际显然不止爸爸和友人的一家，小伊那时，就这样萌萌的被妈妈抱在怀里，妈妈哄完她，又去哄小林。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "真是奇怪的感觉，当年都只是一片幻影的记忆，因为药物的作用，就这样重放在眼前了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "邱叔叔的妻子端着酒盅敬了一圈，替不便自夸的达官和老钱们通上姓名，牵线搭桥，各自的长处换着花样称赞，讲得叔叔们富态的脸红光满面，敬陪末座的一人有些拘谨，端起盛着橙色液体的杯子又放下来，显得无所适从。爸爸的脸上挂着持之以恒的笑，这是他必须要做的事——散去手握的横财，换取再多钱也得不到的东西。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "噢，那便是新生活的开始，辉夜的赐福笼罩，海关的认证程序却也是由“人”执行，在那之后，小伊在月亮河大区的CBD定居，成长，生活无忧无虑。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "清谷天",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "“我是清谷天，如果你对我的幻月科技有兴趣，欢迎……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-07 夜色喧嚣落幕.md",
+          "text": "单小伊忽然明白，爸爸并不是辉夜当做神的，他什么都不信，钱对他有用，他便相信钱，辉夜对他们有利，他便选择了辉夜。",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaoyi",
+              "pose": "stand",
+              "facing": "down"
+            },
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 15
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": true,
+        "protagonist": "xiaoyi",
+        "advance_anchor": [
+          272,
+          176
+        ],
+        "hotspots": [
+          {
+            "id": "hs_ep07_monorail",
+            "anchor": "e3_corner",
+            "radius": 22,
+            "source_file": "Episode-07 夜色喧嚣落幕.md",
+            "quote_text": "印象里，与生俱来地，她的周围就已环绕着永不止息的单轨车，将天边云翳映成浅紫红色的都市霓虹。",
+            "fragment_id": "C98"
+          },
+          {
+            "id": "hs_ep07_customs_memory",
+            "anchor": [
+              396,
+              106
+            ],
+            "radius": 20,
+            "source_file": "Episode-07 夜色喧嚣落幕.md",
+            "quote_text": "噢，那便是新生活的开始，辉夜的赐福笼罩，海关的认证程序却也是由“人”执行，在那之后，小伊在月亮河大区的CBD定居，成长，生活无忧无虑。",
+            "fragment_id": ""
+          },
+          {
+            "id": "hs_ep07_prayer_spot",
+            "anchor": "e3_clean_pod",
+            "radius": 20,
+            "source_file": "Episode-07 夜色喧嚣落幕.md",
+            "quote_text": "生平第一次地，单小伊双手在胸前合拢，祈祷如鲠在喉。",
+            "fragment_id": ""
+          }
+        ]
+      }
+    }
+  ]
+}

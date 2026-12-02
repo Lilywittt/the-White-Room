@@ -1,0 +1,3060 @@
+{
+  "episode_id": "ep01",
+  "episode_num": 1,
+  "episode_key": "Episode-01",
+  "chapter_title": "苍白有瑕的囚笼",
+  "source_file": "Episode-01 苍白有瑕的囚笼.md",
+  "scenes": [
+    {
+      "scene_id": "ep01_s00_prologue",
+      "section_anchor": "【序】",
+      "stage_id": "ward_dual",
+      "lighting": "night_dark",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "left_bed",
+          "pose": "lie_bed",
+          "facing": "down"
+        },
+        {
+          "actor": "xiaoyi",
+          "at": "right_bed",
+          "pose": "lie_bed",
+          "facing": "down"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "仲夏的风",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "呼啦啦啦吹起来",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "平淡无趣的人生",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "仿佛自由的囹圄",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "苍白有瑕的囚笼",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "在天幕间无形笼盖着",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "一旦向着月光伸手",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "便倏忽拉远距离",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "在一天又一天的颓唐与寂寥中",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "消磨着……",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep01_s01a_wake",
+      "section_anchor": "【1.1.1】",
+      "stage_id": "ward_dual",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "left_bed",
+          "pose": "lie_bed",
+          "facing": "down"
+        },
+        {
+          "actor": "xiaoyi",
+          "at": "right_bed",
+          "pose": "lie_bed",
+          "facing": "down"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我从梦中醒来。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "lights_on"
+            },
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "idle",
+              "facing": "down"
+            },
+            {
+              "op": "emote",
+              "actor": "xiaolin",
+              "emote": "question"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "四面都是苍白光洁的墙，没有门，也没有窗户。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaolin",
+              "to": "left_center",
+              "speed": 56
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我抖掉身上冰凉的被单，光滑的墙上映着幼小的身躯，稚嫩的脸。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "shock",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "这里是什么地方？我是谁？",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "一时间，什么都想不起来。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "micro",
+              "actor": "xiaolin",
+              "act": "hesitate"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "墙面忽然裂开，缓缓推移。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "door_open_left"
+            },
+            {
+              "op": "sfx",
+              "name": "door"
+            },
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "idle",
+              "facing": "up"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我强装镇定。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "micro",
+              "actor": "xiaolin",
+              "act": "step_back"
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep01_s01b_porridge_spill",
+      "section_anchor": "【1.1.1】",
+      "stage_id": "ward_dual",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "left_center",
+          "pose": "idle",
+          "facing": "up"
+        },
+        {
+          "actor": "xiaoyi",
+          "at": "right_bed",
+          "pose": "lie_bed",
+          "facing": "down"
+        },
+        {
+          "actor": "nurse",
+          "at": "left_door",
+          "pose": "idle",
+          "facing": "down"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "一名少女护士端着托盘走进来。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": [
+                140,
+                112
+              ],
+              "speed": 62
+            },
+            {
+              "op": "fx",
+              "name": "door_close_left"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "她的胸口佩戴着一个徽章，图案像棵倒垂的树，枝桠两边分岔。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我望过去，她对我的目光没有反应，只是走过来，一言不发，把勺子凑到我嘴边。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": [
+                140,
+                124
+              ],
+              "speed": 54
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "shock",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“你要干什么！”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "micro",
+              "actor": "xiaolin",
+              "act": "jump_startle"
+            },
+            {
+              "op": "emote",
+              "actor": "xiaolin",
+              "emote": "exclaim"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "只是粥而已。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“我自己来吧。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "护士愣了一瞬，我把碗和勺子接过来。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我还不适应自己的身体，动作极其笨拙。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "“哐啷！”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "shatter"
+            },
+            {
+              "op": "micro",
+              "actor": "xiaolin",
+              "act": "step_back"
+            },
+            {
+              "op": "emote",
+              "actor": "xiaolin",
+              "emote": "exclaim"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "碗掉在地上，粥洒了出来。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我带着歉意，害怕地看着她，不敢说话。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "micro",
+              "actor": "xiaolin",
+              "act": "shiver"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“没关系，我再去做一份。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "护士抿着红唇轻轻说，听不出喜怒。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "她白皙的手印在墙面上，它如之前一般裂开，然后合上，护士已经离去，墙壁光洁如初，依然冷淡地泛着白光。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "door_open_left"
+            },
+            {
+              "op": "sfx",
+              "name": "door"
+            },
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": "left_door",
+              "speed": 66
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep01_s02_corn_porridge",
+      "section_anchor": "【1.1.2】",
+      "stage_id": "ward_dual",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "left_bed",
+          "pose": "idle",
+          "facing": "right"
+        },
+        {
+          "actor": "xiaoyi",
+          "at": "right_bed",
+          "pose": "lie_bed",
+          "facing": "down"
+        },
+        {
+          "actor": "nurse",
+          "at": [
+            124,
+            108
+          ],
+          "pose": "idle",
+          "facing": "left"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "吃饭时，护士一直盯着我，像观察小动物一样。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "粥里面加了玉米粒，我很喜欢。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "遥远的记忆不知从何方泛起。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我以前，是现在这幅样子吗？十一二岁的身体？",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "头突然好痛。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "clutch_head",
+              "facing": "down"
+            },
+            {
+              "op": "fx",
+              "name": "headache_pulse"
+            },
+            {
+              "op": "sfx",
+              "name": "tinnitus"
+            },
+            {
+              "op": "emote",
+              "actor": "xiaolin",
+              "emote": "pain_spark"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "具体地说，是头颅中心深处，脑仁疼。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "回忆自动被大脑切断，却一定漏掉了什么重要的东西。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "idle",
+              "facing": "right"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“护士姐姐，你能不能不要走？我想和你说说话。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“可以。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“你知道我是谁吗？”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“你是实验体51号。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "xiaolin",
+              "emote": "exclaim"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "shock",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“这里是什么地方？”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“圣心医院E2区5号病房。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“医院？我是病人吗？”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“不，你是实验体51号。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“实验体是什么东西？”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“主人的实验用人类。第三阶段及以前的实验体都住在E2区。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": -2,
+              "bond": 0,
+              "truth": 2
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我没有再问其他问题，护士让墙壁裂开，然后离去。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "door_open_left"
+            },
+            {
+              "op": "sfx",
+              "name": "door"
+            },
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": "left_door",
+              "speed": 66
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "这间病房，如同软禁之囚笼，不见天日，只有四面墙发出的柔柔白光，清冷而苍白。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "door_close_left"
+            },
+            {
+              "op": "move",
+              "actor": "xiaolin",
+              "to": "left_center",
+              "speed": 58
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我闭上眼，尝试回忆一些小事。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "兔子也爱啃土豆。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我家养过兔子。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "墙上的白光灭了，我渐渐坠入梦境。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "lights_off"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "是坠落的感觉、冰冷的感觉。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "明明说好不要分开的。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我有一个同伴。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "剧痛如意料一般传来了。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "clutch_head",
+              "facing": "down"
+            },
+            {
+              "op": "fx",
+              "name": "headache_pulse"
+            },
+            {
+              "op": "sfx",
+              "name": "tinnitus"
+            },
+            {
+              "op": "emote",
+              "actor": "xiaolin",
+              "emote": "pain_spark"
+            }
+          ]
+        },
+        {
+          "type": "choice",
+          "options": [
+            {
+              "label_text": "我是谁？",
+              "source_file": "Episode-01 苍白有瑕的囚笼.md",
+              "stat_delta": {
+                "exp_value": 0,
+                "authority": 0,
+                "sanity": -6,
+                "bond": 1,
+                "truth": 2
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "",
+                  "speaker_label": "",
+                  "portrait": "",
+                  "mode": "monologue",
+                  "telepathy": false,
+                  "channel": "narration",
+                  "text": "我捂着脑袋，疼得叫不出声。",
+                  "source_file": "Episode-01 苍白有瑕的囚笼.md",
+                  "actions": []
+                }
+              ]
+            },
+            {
+              "label_text": "不能再想了！",
+              "source_file": "Episode-01 苍白有瑕的囚笼.md",
+              "stat_delta": {
+                "exp_value": 2,
+                "authority": 0,
+                "sanity": 4,
+                "bond": 0,
+                "truth": 0
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "xiaolin",
+                  "speaker_label": "单小林",
+                  "portrait": "pain",
+                  "mode": "normal",
+                  "telepathy": false,
+                  "channel": "voice",
+                  "text": "不，停下！",
+                  "source_file": "Episode-01 苍白有瑕的囚笼.md",
+                  "actions": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "一时间，什么都想不起来。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "lights_on"
+            },
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "idle",
+              "facing": "down"
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": true,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": [
+          {
+            "id": "ep01_hs_porridge",
+            "at": [
+              116,
+              172
+            ],
+            "fragment_id": "C84",
+            "quote_text": "粥里面加了玉米粒，我很喜欢。",
+            "source_file": "Episode-01 苍白有瑕的囚笼.md"
+          },
+          {
+            "id": "ep01_hs_emblem",
+            "at": [
+              198,
+              92
+            ],
+            "fragment_id": "C35",
+            "quote_text": "她的胸口佩戴着一个徽章，图案像棵倒垂的树，枝桠两边分岔。",
+            "source_file": "Episode-01 苍白有瑕的囚笼.md"
+          },
+          {
+            "id": "ep01_hs_door",
+            "at": [
+              140,
+              78
+            ],
+            "fragment_id": "C67",
+            "quote_text": "护士的手掌印上去，墙面便左右分开，待她通过后，自动合上。",
+            "source_file": "Episode-01 苍白有瑕的囚笼.md"
+          },
+          {
+            "id": "ep01_hs_probe",
+            "at": [
+              72,
+              168
+            ],
+            "fragment_id": "C37",
+            "quote_text": "对于我的提问，护士一般都会快速给出答案，或者快速拒绝回答。",
+            "source_file": "Episode-01 苍白有瑕的囚笼.md"
+          }
+        ]
+      }
+    },
+    {
+      "scene_id": "ep01_s03a_knock_wall",
+      "section_anchor": "【1.1.3】",
+      "stage_id": "ward_dual",
+      "lighting": "night_dark",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "left_bed",
+          "pose": "idle",
+          "facing": "right"
+        },
+        {
+          "actor": "xiaoyi",
+          "at": "right_bed",
+          "pose": "sit_curl",
+          "facing": "left"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "白色房间渐渐黯淡下来。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "闭上眼睛，一个女孩子的声音突然从心中响起。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "telepathy_stars"
+            },
+            {
+              "op": "pose",
+              "actor": "xiaoyi",
+              "pose": "idle",
+              "facing": "left"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“单小林！你怎么样了？那个护士走了吗？”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "shock",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“你是谁？！”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "micro",
+              "actor": "xiaolin",
+              "act": "jump_startle"
+            },
+            {
+              "op": "emote",
+              "actor": "xiaolin",
+              "emote": "exclaim"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“嘘——别出声！用心灵来说话！”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C50"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "shock",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "你是谁？",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "happy",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“还能是谁？我单小伊啊！你妹妹！不然呢？哪来这么多能力者？”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 6,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我有妹妹吗？",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "sad",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“我好像失去了一部分记忆。到底发生什么事了？”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“我们被坏人抓了！我刚醒过来，你看，我就在你的隔壁！”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaoyi",
+              "to": "right_wall_edge",
+              "speed": 76
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "某处传来笃笃的声音，我循声望去，一定是小伊在拍打着那边的墙壁。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaoyi",
+              "pose": "knock_wall",
+              "facing": "left"
+            },
+            {
+              "op": "fx",
+              "name": "knock_ripple"
+            },
+            {
+              "op": "sfx",
+              "name": "knock"
+            }
+          ]
+        },
+        {
+          "type": "walk_interact",
+          "actor": "xiaolin",
+          "target": "left_wall_edge",
+          "radius": 18,
+          "on_reach_fx": "knock_ripple",
+          "on_reach_sfx": "knock"
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“小林，我们得想办法逃出去！”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "lean_wall",
+              "facing": "right"
+            },
+            {
+              "op": "pose",
+              "actor": "xiaoyi",
+              "pose": "lean_wall",
+              "facing": "left"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“怎么办呢？”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "有机会的时候，向护士套取一些情报吧。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "这一晚，我的心里不断传来单小伊的声音。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "她睡不着，于是找我聊天。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C48"
+            },
+            {
+              "op": "emote",
+              "actor": "xiaoyi",
+              "emote": "heart_wave"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "要是让小伊知道，她认为的哥哥失忆得这么彻底，一定会非常伤心吧。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我倒情愿是她认错人了。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "一个没有人会因此受伤的误会。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“小伊，你可以通过心灵给我说话，也可以听见我在心里说的话。那你能不能，在别人不知道的情况下，听见她心里想的是什么？”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“必须对方配合才行。不配合的话，只能搞清楚大概的情绪啦，有没有说假话之类的就容易搞错，至于读心，就绝对不可能。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“我也是能力者……我该怎么进去到别人的心灵？”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "happy",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“你以前一直都不行，只能连接到我的，”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "happy",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“我想这大概是因为，我比你要厉害一些。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "smile",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“给它取个名字吧，我们的超能力。就叫‘通晓因果之力’如何！”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "happy",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“噗哈哈哈哈我不行了，单小林，你个中二病！”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "xiaoyi",
+              "emote": "music_note"
+            },
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 4,
+              "bond": 5,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "单小伊陷入了一阵狂笑，弄得我很羞耻，再也不好意思提这个称呼。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep01_s03b_morning_clock",
+      "section_anchor": "【1.1.3】",
+      "stage_id": "ward_dual",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "left_center",
+          "pose": "idle",
+          "facing": "up"
+        },
+        {
+          "actor": "xiaoyi",
+          "at": "right_wall_edge",
+          "pose": "lean_wall",
+          "facing": "left"
+        },
+        {
+          "actor": "nurse",
+          "at": [
+            140,
+            108
+          ],
+          "pose": "idle",
+          "facing": "down"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "第二天早上，我从护士手里接过餐盘。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "smile",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“你是专门服侍我…吃饭的吗？”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“是的，你暂时并不需要医学上的护理，我对你的主要职责就只是送饭。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "angry",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“你行不行呀，不行我来！”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“护士姐姐，现在是什么时间？”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“现在是129年5月23日8时25分57秒。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "护士一股脑说了出来，像精准报时的闹钟。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C92"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“不是第51个实验体，而是实验体51号，”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“目前的圣心医院E2区，一共产出过203个存活的实验体。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "shock",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“目前？存活？有人死了吗？”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "micro",
+              "actor": "xiaolin",
+              "act": "shiver"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“死亡是普遍存在的现象。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": -4,
+              "bond": 0,
+              "truth": 1
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“没有那么多。我负责的只有51到59号，而你和相邻房间的52号都恢复了基本的自理能力，为我省了不少工作量。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "smile",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“那你可得感谢我。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "“谢谢你。”护士傻傻地说。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C79"
+            },
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 2,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“你的猜想对了一部分。这层楼的走廊是一个很大的环形区域，外环一圈都是你们的病房，内环是手术室、实验室、数据中心等研究设施。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“那你们怎么出去呢？”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“通过甬道。甬道会自动载着我们到达想去的单元。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 2
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep01_s04a_palm_intel",
+      "section_anchor": "【1.1.4】",
+      "stage_id": "ward_dual",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "left_wall_edge",
+          "pose": "lean_wall",
+          "facing": "right"
+        },
+        {
+          "actor": "xiaoyi",
+          "at": "right_wall_edge",
+          "pose": "lean_wall",
+          "facing": "left"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "等护士把单小伊的餐盘也收走之后，我们迫不及待地交换起情报。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“小林，你知道吗，门的密码是护士右手的掌纹！”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "也就是说，不存在她忘记把门关好，然后我们偷偷逃出去的可能性。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“爸爸妈妈现在，一定在满世界找我们。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“好想爸爸，好想妈妈。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "sad",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“嗯，我也想。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“喂，你说我们可不可以，把护士打晕，然后用她的掌纹跑出去？”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "十一二岁的少年身体。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "smile",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“怎么想都打不过吧。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "没等我们想出更实际的办法，走廊外就传来了护士的脚步声。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "idle",
+              "facing": "up"
+            },
+            {
+              "op": "emote",
+              "actor": "xiaolin",
+              "emote": "exclaim"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "不，脚步声不止一个人。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "door_open_left"
+            },
+            {
+              "op": "sfx",
+              "name": "door"
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep01_s04b_drug_towel",
+      "section_anchor": "【1.1.4】",
+      "stage_id": "ward_dual",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "left_center",
+          "pose": "idle",
+          "facing": "up"
+        },
+        {
+          "actor": "xiaoyi",
+          "at": "right_wall_edge",
+          "pose": "lean_wall",
+          "facing": "left"
+        },
+        {
+          "actor": "nurse",
+          "at": "left_door",
+          "pose": "idle",
+          "facing": "down"
+        },
+        {
+          "actor": "ye",
+          "at": [
+            140,
+            76
+          ],
+          "pose": "idle",
+          "facing": "down"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "护士打开通道走向我，身后跟着一个穿着白袍的干瘦老头，脸上沟壑纵横，秃顶，微微佝偻，手背在身后。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": [
+                140,
+                122
+              ],
+              "speed": 66
+            },
+            {
+              "op": "move",
+              "actor": "ye",
+              "to": [
+                140,
+                94
+              ],
+              "speed": 48
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "护士把手里的毛巾往我脸上捂，我变得晕乎乎的，就要失去意识。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "collapsed",
+              "facing": "down"
+            },
+            {
+              "op": "sfx",
+              "name": "tinnitus"
+            },
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C91"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“喂！喂！小林哥哥，你怎么了，你还好吗？”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaoyi",
+              "pose": "knock_wall",
+              "facing": "left"
+            },
+            {
+              "op": "fx",
+              "name": "knock_ripple"
+            },
+            {
+              "op": "sfx",
+              "name": "knock"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "干瘦老头的脑袋上戴着一样奇怪的装置，显得头很大，像一个蘑菇。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“主人，手术条件已经准备好了。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "主人",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“了解。监控好实验体52号的恢复情况。他们两个是最特殊的。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 5,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "主人",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“没有关系，只要有利于其自我意识恢复的行为，都应当鼓励。但是，不可提及β密级以上的事务。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 2
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "干枯的手指伸向我的脸。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "ye",
+              "to": [
+                140,
+                114
+              ],
+              "speed": 42
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "眼前渐渐黑下去了。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "lights_off"
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep01_s04c_surgery_eavesdrop",
+      "section_anchor": "【1.1.4】",
+      "stage_id": "surgery_room",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "op_bed",
+          "pose": "lie_bed",
+          "facing": "down"
+        },
+        {
+          "actor": "ye",
+          "at": "op_console",
+          "pose": "idle",
+          "facing": "left"
+        },
+        {
+          "actor": "nurse",
+          "at": "op_side",
+          "pose": "idle",
+          "facing": "right"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "再次醒过来的时候，头顶隐隐作痛。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "tinnitus"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "在天花板晃眼的白光下，我闻到了消毒药水特有的刺鼻味道。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "主人",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“阿尔贝区的修复完成得很顺利，实验体51号进入观察期，时长15到30天，视数据可能缩短。另外，预计下周二和下周五，分别对实验体53号和52号进行第二阶段手术，把准备工作都做好。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": -5,
+              "bond": 0,
+              "truth": 3
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“是，主人。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "主人",
+          "portrait": "mock",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“至于实验体54号到59号，连自我意识都还没有，移送到E3区处理掉吧。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我躺着的床忽然动了起来，我这才发现，自己已经不在原来的房间。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": "op_door",
+              "speed": 58
+            },
+            {
+              "op": "move",
+              "actor": "xiaolin",
+              "to": "op_door",
+              "speed": 58
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep01_s04d_corridor_passage",
+      "section_anchor": "【1.1.4】",
+      "stage_id": "corridor_ring",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "passage_left",
+          "pose": "lie_bed",
+          "facing": "right"
+        },
+        {
+          "actor": "nurse",
+          "at": [
+            76,
+            142
+          ],
+          "pose": "idle",
+          "facing": "right"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "护士推着我，经由甬道回到漫长的走廊。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaolin",
+              "to": "door_51",
+              "speed": 64
+            },
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": [
+                148,
+                108
+              ],
+              "speed": 64
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "甬道就像一个电梯间，只不过电梯是上下移动，而它兼具了水平移动。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C25"
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep01_s04e_post_surgery_qa",
+      "section_anchor": "【1.1.4】",
+      "stage_id": "ward_dual",
+      "lighting": "clinical_dim",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "left_bed",
+          "pose": "lie_bed",
+          "facing": "right"
+        },
+        {
+          "actor": "xiaoyi",
+          "at": "right_wall_edge",
+          "pose": "lean_wall",
+          "facing": "left"
+        },
+        {
+          "actor": "nurse",
+          "at": [
+            122,
+            108
+          ],
+          "pose": "idle",
+          "facing": "left"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“你醒了，感觉怎么样，想起什么来了吗？”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "idle",
+              "facing": "right"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“主人对你的阿尔贝区进行了一些修复，”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "shock",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“阿尔贝区？修复？我的记忆原来是被你们弄没的吗？这是实验的一部分？”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "smile",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“是的，恭喜你，最危险的流程已经过去了，只要在观察期内没有崩坏，你就完全通过了第二阶段实验。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 5,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "choice",
+          "options": [
+            {
+              "label_text": "“那失败了会怎样？”",
+              "source_file": "Episode-01 苍白有瑕的囚笼.md",
+              "stat_delta": {
+                "exp_value": 0,
+                "authority": 0,
+                "sanity": -3,
+                "bond": 0,
+                "truth": 2
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "nurse",
+                  "speaker_label": "护士",
+                  "portrait": "normal",
+                  "mode": "normal",
+                  "telepathy": false,
+                  "channel": "voice",
+                  "text": "“移送到E3区。事实上，实验体54号到58号就是这样的情况。”",
+                  "source_file": "Episode-01 苍白有瑕的囚笼.md",
+                  "actions": []
+                }
+              ]
+            },
+            {
+              "label_text": "“‘主人’是谁？”",
+              "source_file": "Episode-01 苍白有瑕的囚笼.md",
+              "stat_delta": {
+                "exp_value": 0,
+                "authority": 2,
+                "sanity": 0,
+                "bond": 0,
+                "truth": 1
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "nurse",
+                  "speaker_label": "护士",
+                  "portrait": "smile",
+                  "mode": "normal",
+                  "telepathy": false,
+                  "channel": "voice",
+                  "text": "“主人是个好人，你放心吧，他很喜欢你们这些实验体。”",
+                  "source_file": "Episode-01 苍白有瑕的囚笼.md",
+                  "actions": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "shock",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“那52号……和53号呢？”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“52号的进度比你落后一些，第二阶段的实验预计在下个星期进行。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“最后一个问题，现在是什么时间？”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“129年5月24日19时19分8秒。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "护士转身走了，而我在心灵里急切地呼唤着单小伊。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "door_open_left"
+            },
+            {
+              "op": "sfx",
+              "name": "door"
+            },
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": "left_door",
+              "speed": 68
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep01_s05_starlight",
+      "section_anchor": "【1.1.5】",
+      "stage_id": "ward_dual",
+      "lighting": "night_dark",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "left_wall_edge",
+          "pose": "lean_wall",
+          "facing": "right"
+        },
+        {
+          "actor": "xiaoyi",
+          "at": "right_wall_edge",
+          "pose": "lean_wall",
+          "facing": "left"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "happy",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“小林哥哥！太好了，你终于回来了！你没事吧！”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "xiaoyi",
+              "emote": "heart_wave"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“都过去一整天了！担心死我了！”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C97"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "关于这个妹妹，我皱着眉头，还是没有任何关于她的回忆。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "sad",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“那么，他们马上要对你的大脑动手术，时间是下周五。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我把坏消息告诉单小伊，隔着墙壁，我感觉到她有点害怕的情绪。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "micro",
+              "actor": "xiaoyi",
+              "act": "step_back"
+            },
+            {
+              "op": "micro",
+              "actor": "xiaoyi",
+              "act": "shiver"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "cold",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“不，不一样，护士告诉我，我刚刚那是第二阶段实验的最后收尾，而你的第二阶段还没开始。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“小林哥哥，你不在的时候，我做了一些尝试。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaoyi",
+              "to": "right_wall_edge",
+              "speed": 56
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "在我的疑惑中，单小伊让我闭上眼睛，用心感受。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "telepathy_stars"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "在黑暗中，眼前变得星光点点，有一团模糊的光晕。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "happy",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“感觉到了吗？我的隔壁还有人！有一个别人的心灵！”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“她在我的隔壁病房，你看不到，应该是距离太远了的原因。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我明白了，小伊在我的隔壁，那个人在小伊的隔壁，我们中间隔了两堵墙。",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaolin",
+              "to": "left_center",
+              "speed": 58
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "happy",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“她的心灵一看就是女生。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "happy",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“我们女生的感觉啦，你不懂的。”",
+          "source_file": "Episode-01 苍白有瑕的囚笼.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 4,
+              "truth": 0
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": true,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": [
+          {
+            "id": "ep01_hs_starlight",
+            "at": [
+              214,
+              136
+            ],
+            "fragment_id": "C95",
+            "quote_text": "在黑暗中，眼前变得星光点点，有一团模糊的光晕。",
+            "source_file": "Episode-01 苍白有瑕的囚笼.md"
+          },
+          {
+            "id": "ep01_hs_patience",
+            "at": [
+              198,
+              88
+            ],
+            "fragment_id": "C82",
+            "quote_text": "护士说得没错，失忆的恢复再急也没有用，只能慢慢来。",
+            "source_file": "Episode-01 苍白有瑕的囚笼.md"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,2280 @@
+{
+  "episode_id": "ep03",
+  "episode_num": 3,
+  "episode_key": "Episode-03",
+  "chapter_title": "二者难兼的希望",
+  "source_file": "Episode-03 二者难兼的希望.md",
+  "scenes": [
+    {
+      "scene_id": "ep03_s01_escape_plan",
+      "section_anchor": "【1.3.1】",
+      "stage_id": "ward_dual",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "left_wall_edge",
+          "pose": "lean_wall",
+          "facing": "right"
+        },
+        {
+          "actor": "xiaoyi",
+          "at": "right_wall_edge",
+          "pose": "lean_wall",
+          "facing": "left"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“我们应该在地底下吧。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“我也这么觉得，你看，没有窗子，一点太阳光都看不到，哪里有房子这么修的，所以这里一定是地下室，所以，要逃出去必须往上。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "happy",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“小林哥哥是夜猫子。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "smile",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“小伊是夜狗子。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "单小伊忽然乐了起来，嘻嘻嘻笑个不停。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "xiaoyi",
+              "emote": "music_note"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "今天是5月28日，星期四。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "只有一天了。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“呐，我说，实在没有办法的话，要不就算了吧。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "micro",
+              "actor": "xiaoyi",
+              "act": "turn_away"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "broken",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“连一点机会都找不到，想不出该怎么逃出去，最后只能……他们对我做什么，我就默默承受下来好了，不就是第二阶段实验吗，既然已经经历过来的你能安然无恙，那我也可以……”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "choice",
+          "options": [
+            {
+              "label_text": "“不，不是这样的！”",
+              "source_file": "Episode-03 二者难兼的希望.md",
+              "stat_delta": {
+                "exp_value": 0,
+                "authority": 0,
+                "sanity": 2,
+                "bond": 6,
+                "truth": 1
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "",
+                  "speaker_label": "",
+                  "portrait": "",
+                  "mode": "monologue",
+                  "telepathy": false,
+                  "channel": "narration",
+                  "text": "虽然兄妹的身份犹待商榷，但一想到同样的惨叫可能会出自小伊，心就微微刺痛。",
+                  "source_file": "Episode-03 二者难兼的希望.md",
+                  "actions": []
+                }
+              ]
+            },
+            {
+              "label_text": "算……了？",
+              "source_file": "Episode-03 二者难兼的希望.md",
+              "stat_delta": {
+                "exp_value": 0,
+                "authority": 0,
+                "sanity": -4,
+                "bond": 2,
+                "truth": 0
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "",
+                  "speaker_label": "",
+                  "portrait": "",
+                  "mode": "monologue",
+                  "telepathy": false,
+                  "channel": "narration",
+                  "text": "安然无恙吗？",
+                  "source_file": "Episode-03 二者难兼的希望.md",
+                  "actions": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "angry",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“不行！小林，我什么都不想忘记！”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaoyi",
+              "pose": "lean_wall",
+              "facing": "left"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "cold",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“我们要被关在这里多久，一辈子吗？”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“小林，我不想死，也不想在这里待一辈子。医生把我们关起来，是不对的，是犯法的。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "房间外，脚步声由远及近，又由近及远。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C68"
+            },
+            {
+              "op": "emote",
+              "actor": "xiaolin",
+              "emote": "dots"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "54号之后都是失败品，会被移送到E3区处理掉。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "cold",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“医生和护士是敌人。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“也就是说，如果屏住呼吸，能多坚持一会儿对吧？”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "happy",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“学游泳的时候我玩过憋气，最多能憋一分多钟！”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“护士年轻力壮，我们不是对手，但医生已经老了，如果突然逃跑，医生未必能追上。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“这样的话，必须先把护士引开。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "cold",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“就由我来做吧。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "smile",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“我会给他们一个，不得不管这边的理由。剩下的就交给你，护士说，走廊的尽头是甬道，出口没可能在别的地方了。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“那你呢，你怎么办？你搞完破坏，他们会对你做什么？”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "smile",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“不重要了。你只要能出去，找到爸爸妈妈，找到警察，就能把我救出来。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“嗯，小林哥哥你放心，我不会犹豫的。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 5,
+              "truth": 0
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep03_s02a_unexpected_visit",
+      "section_anchor": "【1.3.2】",
+      "stage_id": "ward_dual",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "left_center",
+          "pose": "idle",
+          "facing": "up"
+        },
+        {
+          "actor": "xiaoyi",
+          "at": "right_wall_edge",
+          "pose": "lean_wall",
+          "facing": "left"
+        },
+        {
+          "actor": "nurse",
+          "at": "left_door",
+          "pose": "idle",
+          "facing": "down"
+        },
+        {
+          "actor": "ye",
+          "at": [
+            140,
+            78
+          ],
+          "pose": "idle",
+          "facing": "down"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "当天上午，意外发生了。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "door_open_left"
+            },
+            {
+              "op": "sfx",
+              "name": "door"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "护士和她的“主人”，也就是医生，来到了我的房间。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": [
+                140,
+                114
+              ],
+              "speed": 64
+            },
+            {
+              "op": "move",
+              "actor": "ye",
+              "to": [
+                140,
+                90
+              ],
+              "speed": 48
+            },
+            {
+              "op": "emote",
+              "actor": "xiaoyi",
+              "emote": "exclaim"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "“主人”的心灵像是一团雾，如果想强行探进去，会被一堵墙挡在外面。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "而护士的心灵则是根本不存在。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "单小伊是这样形容护士的：",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "用眼睛看，护士就站在这里",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "用心灵看，根本没有这个人。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 3
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“接下来是一些比较常规的测试，其实在房间里也可以完成，但主人希望做个展示。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": "left_door",
+              "speed": 62
+            },
+            {
+              "op": "move",
+              "actor": "xiaolin",
+              "to": "left_door",
+              "speed": 62
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep03_s02b_atrium_showcase",
+      "section_anchor": "【1.3.2】",
+      "stage_id": "atrium_center",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "test_desk",
+          "pose": "idle",
+          "facing": "up"
+        },
+        {
+          "actor": "nurse",
+          "at": [
+            198,
+            148
+          ],
+          "pose": "idle",
+          "facing": "left"
+        },
+        {
+          "actor": "no53",
+          "at": "glass_cell_center",
+          "pose": "sit_curl",
+          "facing": "left"
+        },
+        {
+          "actor": "ye",
+          "at": "upper_gallery_2",
+          "pose": "idle",
+          "facing": "down"
+        },
+        {
+          "actor": "gold_prof",
+          "at": "upper_gallery_1",
+          "pose": "idle",
+          "facing": "down"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "最终我被带到一个环形中厅，垂直高度约两层楼，面积比病房大，内部构筑类似会议室或教室，中厅的四周墙壁在约三米之下的材质和病房一样，而那之上的部分由单向透光的玻璃构成。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "护士给我戴上一个头盔，头盔上拖着一根数据线，连接到房间里的计算机设备。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "pickup"
+            },
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C01"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "大屏幕的右下角，倒计时的数字以秒为单位跳动着。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "倒计时还剩下600秒左右时，难度陡然攀升，给了我一些压力。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C04"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "算下来感觉额头都在隐隐发烫，我写出答案，放下触控笔，看向护士。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 8,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "接下来倒计时刷新，大屏幕上出现一百张图片，护士要求我记住他们，一段时间后，数百张相似但各有特征的图片混杂进来，然后打乱，我需要在其中选出之前记忆的那些。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“玻璃管里已经被抽成了真空，里面放着一根羽毛，你需要在不接触玻璃管的情况下，让羽毛移动。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我直接拍了一下桌子底部，羽毛弹起来。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "knock"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "smile",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“不是这样的，桌底也不能接触，你要试着用意念。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“做不到。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "她伸手一按，那一角的墙壁忽然变得透明。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaolin",
+              "to": "glass_wall_left",
+              "speed": 66
+            },
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": [
+                276,
+                134
+              ],
+              "speed": 66
+            },
+            {
+              "op": "fx",
+              "name": "transparent_wall_on"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "一名年龄与我相仿的女生环抱着双膝，缩在墙壁另一端的角落发抖，脑袋埋在膝盖间。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "micro",
+              "actor": "no53",
+              "act": "shiver"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“你能告诉我，她在想什么吗？”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "sad",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“她在害怕。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "sad",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“她的头很疼，给她点止痛药吧。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“她在想今天中午吃什么。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“你能驱使着她做出特定动作吗？例如，站起来，原地旋转两周半，然后蹲下。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "xiaolin",
+              "emote": "question"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "上方的单向玻璃突然变得透明，医生向护士示意：“就到这里吧。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C100"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "gold_prof",
+          "speaker_label": "同僚",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“Guess who he reminds of me?”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "医生",
+          "portrait": "mock",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“与当年的珂珂比起来，呵呵，”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "医生",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“圣心的道路几乎被她改变。你也当过她的信徒，不是吗？”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 3
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "医生",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“是的，事实已经证明，能力的运用需要经过训练，而算力决定的是上限。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep03_s02c_corridor_empty",
+      "section_anchor": "【1.3.2】",
+      "stage_id": "corridor_ring",
+      "lighting": "clinical_dim",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "corridor_mid",
+          "pose": "idle",
+          "facing": "left"
+        },
+        {
+          "actor": "nurse",
+          "at": [
+            196,
+            142
+          ],
+          "pose": "idle",
+          "facing": "left"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“刚刚那算什么？”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "smile",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“没想到在这里也要考试，真是无处可逃。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "路过走廊时，我留意了与我和单小伊邻近的另外7个房间。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "失败品失去一切，胜者活到最后。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": -3,
+              "bond": 0,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "而谁又能一直赢下去呢？",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": "door_51",
+              "speed": 62
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": true,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "door_51"
+        },
+        "hotspots": [
+          {
+            "id": "ep03_hs_empty_ward",
+            "at": [
+              316,
+              108
+            ],
+            "fragment_id": "C69",
+            "quote_text": "里面已不再有活生生的心灵。",
+            "source_file": "Episode-03 二者难兼的希望.md"
+          }
+        ]
+      }
+    },
+    {
+      "scene_id": "ep03_s03_ring_sketch",
+      "section_anchor": "【1.3.3】",
+      "stage_id": "ward_dual",
+      "lighting": "night_dark",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "left_center",
+          "pose": "idle",
+          "facing": "right"
+        },
+        {
+          "actor": "xiaoyi",
+          "at": "right_wall_edge",
+          "pose": "lean_wall",
+          "facing": "left"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“你走后不久，53号也被带走了！”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“嗯，我知道，我见到她了。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "一边在墙上画图，我一边和小伊推测着周围的结构。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaolin",
+              "to": "left_corner",
+              "speed": 66
+            },
+            {
+              "op": "fx",
+              "name": "wall_doodle_map"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "最后，我们的猜想是，整个圣心医院E区由多段同心圆环构成，我们房间外走廊向左弯曲，也就是一段弧，走廊的尽头有通往内层圆环、外层圆环的通道，对应三岔路口的不同甬道，往左的甬道通向更内层的实验机构，另外两条不知道哪一个是出口。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "我们的心灵，难道不止可以传递信息吗？",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaolin",
+              "to": "left_center",
+              "speed": 62
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "happy",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“让我来试试！”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "她让我把右手食指插在左鼻孔，左手食指插在右鼻孔里。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "smile",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“我才不。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“她是我的朋友，我们要把她也救出去。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 4,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "在那个破绽百出的计划中，我和单小伊缝缝补补，像两个走投无路的裁缝。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        }
+      ],
+      "free_roam": {
+        "enabled": true,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": [
+          {
+            "id": "ep03_hs_ring_map",
+            "at": [
+              76,
+              94
+            ],
+            "fragment_id": "C17",
+            "quote_text": "走廊是一段圆弧，两端都有甬道。",
+            "source_file": "Episode-03 二者难兼的希望.md"
+          }
+        ]
+      }
+    },
+    {
+      "scene_id": "ep03_s04a_call_me_sister",
+      "section_anchor": "【1.3.4】",
+      "stage_id": "ward_dual",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "setup_actors": [
+        {
+          "actor": "xiaolin",
+          "at": "left_center",
+          "pose": "idle",
+          "facing": "right"
+        },
+        {
+          "actor": "xiaoyi",
+          "at": "right_wall_edge",
+          "pose": "lean_wall",
+          "facing": "left"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "5月29日，星期五，倒计时归零了。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "哥哥的计划，一点都没有考虑到自己的安危吧。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "除非她能拿出属于自己的方案。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“呐，小林，护士说，你已经恢复了很多记忆，要进入第三阶段的实验了。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“那，你想起我了吗？”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "micro",
+              "actor": "xiaolin",
+              "act": "hesitate"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“我们一起去过的公园，写过的作业，吃过的冰激凌，挨过的打，受过的欺负和欺负别人……关于我们的一切，你都想起来了吗？”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "normal",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“不用再假装了，我很聪明的。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "happy",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“但尽管如此，我还是非常肯定你就是单小林。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "happy",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“因为心灵与心灵之间，是不一样的。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "telepathy_stars"
+            }
+          ]
+        },
+        {
+          "type": "walk_interact",
+          "actor": "xiaolin",
+          "target": "left_wall_edge",
+          "radius": 18,
+          "on_reach_fx": "knock_ripple",
+          "on_reach_sfx": "knock"
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "worried",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“可以叫我一声妹妹吗？”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C47"
+            },
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "lean_wall",
+              "facing": "right"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "这些天里，他还从来没有说出这个称呼。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "choice",
+          "options": [
+            {
+              "label_text": "“小伊……妹妹。你是我的妹妹……”",
+              "source_file": "Episode-03 二者难兼的希望.md",
+              "stat_delta": {
+                "exp_value": 0,
+                "authority": 0,
+                "sanity": 4,
+                "bond": 12,
+                "truth": 0
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "xiaoyi",
+                  "speaker_label": "单小伊",
+                  "portrait": "happy",
+                  "mode": "telepathy",
+                  "telepathy": true,
+                  "channel": "telepathy",
+                  "text": "“嗯！”",
+                  "source_file": "Episode-03 二者难兼的希望.md",
+                  "actions": []
+                }
+              ]
+            },
+            {
+              "label_text": "“……”",
+              "source_file": "Episode-03 二者难兼的希望.md",
+              "stat_delta": {
+                "exp_value": 0,
+                "authority": 0,
+                "sanity": -3,
+                "bond": 6,
+                "truth": 1
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "xiaolin",
+                  "speaker_label": "单小林",
+                  "portrait": "sad",
+                  "mode": "telepathy",
+                  "telepathy": true,
+                  "channel": "telepathy",
+                  "text": "“小伊……妹妹。你是我的妹妹……”",
+                  "source_file": "Episode-03 二者难兼的希望.md",
+                  "actions": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "单小伊作出满意的回应。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "xiaoyi",
+              "emote": "heart_wave"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "隔壁，拍打墙壁的声音猛烈地响起。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "knock_wall",
+              "facing": "right"
+            },
+            {
+              "op": "fx",
+              "name": "knock_ripple"
+            },
+            {
+              "op": "sfx",
+              "name": "knock"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "浸着迷药的毛巾捂住她的口鼻，单小伊头一歪软倒下去，在那前一刻，她做出了生命中最深的一次呼吸。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "door_open_right"
+            },
+            {
+              "op": "sfx",
+              "name": "door"
+            },
+            {
+              "op": "pose",
+              "actor": "xiaoyi",
+              "pose": "collapsed",
+              "facing": "down"
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep03_s04b_corridor_breakout",
+      "section_anchor": "【1.3.4】",
+      "stage_id": "corridor_ring",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaoyi",
+      "setup_actors": [
+        {
+          "actor": "xiaoyi",
+          "at": "door_52",
+          "pose": "lie_bed",
+          "facing": "right"
+        },
+        {
+          "actor": "nurse",
+          "at": [
+            202,
+            112
+          ],
+          "pose": "idle",
+          "facing": "right"
+        },
+        {
+          "actor": "ye",
+          "at": "corridor_mid",
+          "pose": "idle",
+          "facing": "left"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "毛巾被移走，天花板开始移动，戴着屏蔽心感力场的仪器，年老的医生背着手注视着这一切。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaoyi",
+              "to": [
+                228,
+                136
+              ],
+              "speed": 54
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "什么东西破碎的声音传来，接着是刺耳的警报声。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "shatter"
+            },
+            {
+              "op": "fx",
+              "name": "alarm_flash"
+            },
+            {
+              "op": "sfx",
+              "name": "alarm"
+            },
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C63"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "护士转身，向着哥哥的房间匆匆而去，医生独自把转运床推向甬道。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": "door_51",
+              "speed": 112
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "既然这样，她将执行自己的方案。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "单小伊闪电般从转运床上弹起，这一击，精准地命中在医生的头顶。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaoyi",
+              "pose": "idle",
+              "facing": "right"
+            },
+            {
+              "op": "move",
+              "actor": "xiaoyi",
+              "to": "corridor_mid",
+              "speed": 120
+            },
+            {
+              "op": "sfx",
+              "name": "knock"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "伴随着惊诧与怒吼，单小伊和医生一起翻倒在地，无视了碰撞带来的痛楚，在扭打中，她死死地掐住了医生的喉咙。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "ye",
+              "pose": "collapsed",
+              "facing": "down"
+            },
+            {
+              "op": "emote",
+              "actor": "ye",
+              "emote": "exclaim"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "医生抓住单小伊的手指，一根根地掰开，然后用力一扭，整个手臂几乎被拧了一圈，她疼得眼泪溢出来，身体趔趔趄趄被医生牵制住，然而她的脸上毫无痛苦的神情，相反，是胜利的笑容。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "xiaoyi",
+              "emote": "pain_spark"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "在冰凉的地板上，躺着医生头部佩戴的屏蔽仪器。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C08"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "局势瞬间逆转。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "telepathy_stars"
+            },
+            {
+              "op": "sfx",
+              "name": "tinnitus"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "医生的呼救在下一刻就变成了乱码一样难以辨听的喊声，单小伊的精神力量席卷而来，海量的混乱信息向他的脑海疯狂涌入，脑电波陷入紊乱，这瞬间的失神是致命的，单小伊跪在医生身上，膝盖抵住他的胸口，充满青春活力的双手死死扼住苍老的咽喉，他已无力反击。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "angry",
+          "mode": "telepathy",
+          "telepathy": true,
+          "channel": "telepathy",
+          "text": "“小林！快跑——”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 8,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "与此同时，护士以非人的速度掠向走廊。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": [
+                196,
+                138
+              ],
+              "speed": 138
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "引开所有人的事情，由我来做就好了。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "然而，她却迟迟没有看见病房门口出现人影。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "腿上传来刺痛，单小伊松开即将窒息的医生，拔腿向甬道飞奔。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "xiaoyi",
+              "emote": "pain_spark"
+            },
+            {
+              "op": "move",
+              "actor": "xiaoyi",
+              "to": [
+                316,
+                142
+              ],
+              "speed": 106
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "医生",
+          "portrait": "shock",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“不用管她了，她根本通不过自律安保机关的身份认证。先抢救51号，把他拘束起来。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": "door_51",
+              "speed": 128
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "抢救？",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "单小伊懂了。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "隐瞒了一部分方案的，不止她一个人。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C49"
+            },
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": -6,
+              "bond": 0,
+              "truth": 4
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "为了把护士从第二阶段实验体面前引开，哥哥采用的方案，是以某种方式毁坏更珍贵的第三阶段实验体——他自己。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "泪水在眼眶中打转，下一瞬，目光扫清所有犹豫，单小伊向右方的甬道冲去，复杂的按键令人眼花缭乱，凭着直觉，她用力地拍打着向上的箭头。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "walk_interact",
+          "actor": "xiaoyi",
+          "target": "passage_right",
+          "radius": 20,
+          "on_reach_fx": "alarm_flash",
+          "on_reach_sfx": "door"
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaoyi",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep03_s04c_sunlight_fall",
+      "section_anchor": "【1.3.4】",
+      "stage_id": "exit_sunlight",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaoyi",
+      "setup_actors": [
+        {
+          "actor": "xiaoyi",
+          "at": "tunnel_mouth",
+          "pose": "idle",
+          "facing": "right"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "客观时间上大约流逝了不到一分钟，主观上长得像一生。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "broken",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“啊，啊……啊……”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaoyi",
+              "to": "sunlight_edge",
+              "speed": 56
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "指缝间漏下金黄，那是久违的阳光啊。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C51"
+            },
+            {
+              "op": "emote",
+              "actor": "xiaoyi",
+              "emote": "heart_wave"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "她飞扑出去，却不慎一头栽倒，弄得脸上全是泥土，还有青草的味道。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaoyi",
+              "to": "grass_fall",
+              "speed": 88
+            },
+            {
+              "op": "pose",
+              "actor": "xiaoyi",
+              "pose": "collapsed",
+              "facing": "down"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "不行，不能放松，圣心医院的安保很快就要四处搜捕她这个实验体，必须跑回瀚海城的家，把一切告诉爸爸妈妈，告诉警察！",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "可是身体，无论如何也使不上劲。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "单小伊疑惑地看向她右边的小腿。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "一根麻醉针，静静地插在那里。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "tinnitus"
+            },
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": -6,
+              "bond": 0,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "angry",
+          "mode": "normal",
+          "telepathy": false,
+          "channel": "voice",
+          "text": "“真是……可恶。”",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "她不喜欢这样的游戏，一点意思也没有。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "mode": "monologue",
+          "telepathy": false,
+          "channel": "narration",
+          "text": "单小伊失去了意识。",
+          "source_file": "Episode-03 二者难兼的希望.md",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "lights_off"
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaoyi",
+        "advance_point": {
+          "at": "left_bed"
+        },
+        "hotspots": []
+      }
+    }
+  ]
+}

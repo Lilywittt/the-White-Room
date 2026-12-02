@@ -1,0 +1,3615 @@
+{
+  "episode_id": "ep05",
+  "episode_num": 5,
+  "episode_key": "Episode-05",
+  "chapter_title": "墨色晕染的白纸",
+  "source_file": "Episode-05 墨色晕染的白纸.md",
+  "scenes": [
+    {
+      "scene_id": "ep05_s01_water_tank_ordeal",
+      "section_anchor": "【1.5.1】",
+      "stage_id": "e3_water_tank",
+      "lighting": "clinical_dim",
+      "protagonist": "xiaoyi",
+      "actors": [
+        {
+          "actor": "xiaoyi",
+          "id": "xiaoyi",
+          "at": "water_tank",
+          "anchor": "water_tank",
+          "facing": "right",
+          "pose": "sit_curl"
+        },
+        {
+          "actor": "guard",
+          "id": "guard",
+          "at": "tank_side",
+          "anchor": "tank_side",
+          "facing": "left",
+          "pose": "stand"
+        },
+        {
+          "actor": "ye",
+          "id": "ye",
+          "at": "tank_side",
+          "anchor": "tank_side",
+          "facing": "left",
+          "pose": "hands_back"
+        },
+        {
+          "actor": "kishi",
+          "id": "kishi",
+          "at": "e3_chart_desk",
+          "anchor": "e3_chart_desk",
+          "facing": "left",
+          "pose": "stand"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "angry",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“杀了你，杀了你，杀了你……杀了你！啊呕——”",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "water"
+            },
+            {
+              "op": "fx",
+              "name": "screen_shake"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "佝偻的死老头背着手，悠然踱步。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "kishi",
+          "speaker_label": "岸本",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“叶老师，您来了。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "angry",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“噗哈……杀了你！”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "kishi",
+          "speaker_label": "岸本",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“叶老师，频繁窒息可能会导致阿尔贝区缺氧，对手术不利。我看点到为止？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "angry",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "道貌岸然的伪君子。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "叶老师",
+          "portrait": "mock",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“急什么，她这不还活蹦乱跳的吗？岸本，你要学会耐心。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "kishi",
+          "speaker_label": "岸本",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“是，叶老师。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "angry",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“就算我死了……辉夜也不会放过你！”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "叶老师",
+          "portrait": "mock",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“很遗憾呢，在圣心医院我才是老大。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "单小伊仰头，大口吞咽空气。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "又要来了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "她连忙深吸一口气。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "细发被拽住，仰头的姿势遭遇巨力阻碍，死死地按下去。",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "water"
+            },
+            {
+              "op": "fx",
+              "name": "headache_pulse"
+            },
+            {
+              "op": "fx",
+              "name": "screen_shake"
+            },
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C32"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "腮帮越来越瘪，肺烧起来。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "水灌进鼻腔，像被烧红的铁条，从不知名的通道……捅了进去。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "原来犯罪……是这个样子的。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "从来没有被如此对待。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "意识变慢，不规则的光斑在眼前闪现。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "两脚渐渐蹬不动了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "擦伤的膝盖渗出淡淡的血，在水中稀释。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "隔着透明的水箱，老人望着少女扭曲的剪影，比了个手势。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "空气。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "单小伊被拎出水面。",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "water"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "angry",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“杀了你！！”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "与本能下的呼吸一并奔涌的，是脑中残存的恨意。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "叶老师",
+          "portrait": "mock",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“真遗憾，看来离乖巧尚有一段距离呢。你敢再说一遍？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "胸口剧烈起伏，喉咙仍在痉挛。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "angry",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“我要杀了你！呜啊——”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "无准备的情况下，再次被按进水面。",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "water"
+            },
+            {
+              "op": "fx",
+              "name": "headache_pulse"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "真是的，为什么要这么傻。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "指甲在玻璃壁上刮削。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "这时候应该求饶的，我明明。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "又一次，几乎是在昏过去的前一刻，被拽了出来。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "喉咙早已肿了，呼吸道呛咳出大量的液体。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“你妈死了……”带着哭腔脱口而出。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "然后再次受到惩罚。",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "water"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "我为什么死性不改呢。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "刻在灵魂里的本能，恨我所恨的东西，在分析好坏前，就擅自吐出了谩骂的言语。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "四肢不属于自己，无序地划动、抽搐。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "不过，就算求饶也没什么用吧。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "即便如此，也应该说些无意义的话，拖延时间才对。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "单小伊扒在水箱边缘，猛烈地喘息。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“杀……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "她嘶哑着声带，这一次，终究只发出了一些混乱的音节。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "叶老师眯起眼睛打量她。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "好像比刚刚，停留得久了一些。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "单小伊心里亮了亮。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "可以多呼吸一秒，两秒……",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "嘴唇泛着青紫，眼睑肿得厉害，单小伊不再直视玻璃对面的脸，徒劳地想要把自己缩小，藏起来。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "是不是只要不嘴硬，惩罚就不会继续？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "叶老师",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“人在什么情况下会屈服，什么样的条件下，会丢失一些原本拼上性命也要在心中维护的东西。岸本，你觉得呢。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "kishi",
+          "speaker_label": "岸本",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“这跟棋手计划，第二阶段实验的关系是？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "叶老师",
+          "portrait": "mock",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“哈哈哈哈，”叶老师摆摆手，“当然，没有任何关系，只是我个人的兴味而已。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“啊！”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "单小伊的手指被掰开，丢回水箱里。",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "water"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "一开始就只有绷紧脚尖才能站立，现在因为反复的按头与挣扎抽了筋，只能无助地在水箱里浮沉，耗尽力气。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "为什么？明明我都已经如此示弱，你们究竟要我做什么？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "她在水中仰躺，鼻尖朝向穹顶，抓住大脚趾，往膝盖方向扳。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "叶老师",
+          "portrait": "mock",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "叶老师对岸本说：“哟，你看，求生意志相当顽强，哪像51号，动不动就寻死，还得想办法救回来，像什么话。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "kishi",
+          "speaker_label": "岸本",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "岸本：“金老师那边说，51号的数据比昨天提升很大，是不是可以……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "叶老师",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "叶老师说：“看小代意思吧。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "哥哥还活着。",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "xiaoyi",
+              "emote": "heart"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "哥哥还好好的。",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 5,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "单小伊游到水箱边缘，强壮的安保人员再次摁住她的头，她哭叫着挣扎。",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "water"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“到底要我怎样……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "不被惩罚的方法。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "假装求饶？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“辉夜会判你们死刑……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "脱口而出的却更像是威胁。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "叶老师",
+          "portrait": "mock",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“辉夜会保护的又不是你，你只不过是个实验体。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "叶老师",
+          "portrait": "mock",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "叶老师摆出戏谑的姿态：“喔喔，其实也没非得要你做什么，就这样，就这样就可以。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "果然，无论如何都不会放过我。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "折磨本身即是目的。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "让我死吧……",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "明明有这样的冲动，却还是贪婪地呼吸每一口被允许的空气。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "单小伊爱着曾经度过的世界。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“不要，救救我……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "试着求饶吧。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "虚情假意的话，也算不上背叛自己。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "明明是这样想的。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“够了吧，已经够了……我再也不会逃跑了……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "脱口而出的一瞬间，难以言喻的卑微感却席卷而来。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "更多的哀求，发自内心地就奔涌而出了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“放过我吧对不起，对不起，对不起……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "单小伊无助地啜泣。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "叶老师观赏了一阵，努了努嘴，彪形大汉把单小伊拖出来，撂在廊道一角。",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaoyi",
+              "to": "e3_corridor_corner",
+              "facing": "right",
+              "speed": 72
+            },
+            {
+              "op": "pose",
+              "actor": "xiaoyi",
+              "pose": "sit_curl",
+              "facing": "right"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "她剧烈呛咳着，水从嘴和鼻腔里同时流出来，混着淡粉色的血丝和黏液。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "两人走到廊道另一端，岸本对照几份拟合曲线，平实地就看法作出说明。",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "ye",
+              "to": "e3_chart_desk",
+              "facing": "left",
+              "speed": 62
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "这样就好了吗？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "单小伊把手和腿都缩起来，裹着湿透耷在身上的残损衣物，蜷成一团。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "我的惩罚……结束了吗？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "她缓缓抬起手，握成一个圈，把廊道尽头的两人框在里面。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "她想再说一遍，杀了你……",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“杀……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "可是，说不出口。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "喉咙开始痉挛。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“叶……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "单是发出这个音节，我就……",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "我怕……不要……",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "kishi",
+          "speaker_label": "岸本",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "岸本：“濒死体验使心感力场出现了一定解离，如此一来能用药物抑制阿尔贝区的排异，将实验体的心感力场与玛茵之脑调谐。”",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 5
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "叶老师",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "叶老师指：“但是你看，这组峰峰值和51号的有显著不同，算下来 51号的情况要更加理想。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "kishi",
+          "speaker_label": "岸本",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "岸本：“51号有一个非常神奇的特质，他的自我意识映射到阿尔贝空间，与心感力场是正交的，导致与来自外部源的心感力场调谐难度很低，比其他实验体要少动一个维度，玛茵之脑也包含在内。”",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 8
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "叶老师",
+          "portrait": "mock",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "叶老师说：“假如解离更加深入的话……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "单小伊眼睁睁看着狰狞的嘴脸一步步地，再次逼近。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "叶老师走向她。",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "ye",
+              "to": "tank_side",
+              "facing": "left",
+              "speed": 58
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "安保锁住她的喉。",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "guard",
+              "to": "e3_corridor_corner",
+              "facing": "left",
+              "speed": 76
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“啊——”",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "screen_shake"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "她拼命挣扎，凄厉地尖叫，不要，不要，不要。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“饶了我吧，对不起，对不起……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "可是身体，还是一步步被向水箱拖近。",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaoyi",
+              "to": "tank_side",
+              "facing": "left",
+              "speed": 60
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "单小伊抖得厉害。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "陌生的温度。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "暖流自大腿内侧漫涌，沿脚踝淌落。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "我……完了。",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": -12,
+              "bond": 0,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "kishi",
+          "speaker_label": "岸本",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "岸本无波动地陈述：“叶老师，我不建议这么做。到了现在的程度，这些变量的影响都已退化为二阶小量。我认为，51号的正交特性是个人素质的原因，到底受基因影响还是后天异化，还有待解明。我认为不应再为您的爱好浪费时间，既然条件已经满足，我期盼手术能抓紧进行。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "叶老师生气地咕哝了一句，手底下干活的人都有自己的想法，这让他很不满意。",
+          "actions": []
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaoyi",
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep05_s02_whip_defiance",
+      "section_anchor": "【1.5.2】",
+      "stage_id": "ward_dual",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "actors": [
+        {
+          "actor": "xiaolin",
+          "id": "xiaolin",
+          "at": "left_center",
+          "anchor": "left_center",
+          "facing": "right",
+          "pose": "stand"
+        },
+        {
+          "actor": "liulan",
+          "id": "liulan",
+          "at": "left_center",
+          "anchor": "left_center",
+          "facing": "left",
+          "pose": "akimbo"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "逃脱计划破产后，我再也没在E2区见到单小伊。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "刘岚给我看她睡着的录像。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "这家伙，在心感力场里把自己塑造成含苞待放的美少女，实际上完全是个小豆丁。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“昨晚的手术很成功。实验体52号进入观察期，最危险的就是这段时间，要是能度过，第二阶段就没什么问题。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "单小伊在墙角睡成一团。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "墙面裂开，护士走进来，单小伊动了一下，又把头埋进膝盖里。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "裤腿因重力倒垂，露出腿上的淤青。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "刘岚掐断录像。",
+          "actions": []
+        },
+        {
+          "type": "choice",
+          "choice_id": "ep05_c01_visit_sister",
+          "options": [
+            {
+              "option_id": "opt_insist_visit",
+              "source_file": "Episode-05 墨色晕染的白纸.md",
+              "label_text": "我可以线下看看她吗，到她的房间里。",
+              "stat_delta": {
+                "exp_value": 0,
+                "authority": 5,
+                "sanity": -5,
+                "bond": 25,
+                "truth": 0
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "xiaolin",
+                  "speaker_label": "51号",
+                  "portrait": "sad",
+                  "telepathy": false,
+                  "mode": "normal",
+                  "source_file": "Episode-05 墨色晕染的白纸.md",
+                  "text": "“我可以线下看看她吗，到她的房间里。”",
+                  "actions": []
+                },
+                {
+                  "speaker": "liulan",
+                  "speaker_label": "刘岚",
+                  "portrait": "normal",
+                  "telepathy": false,
+                  "mode": "normal",
+                  "source_file": "Episode-05 墨色晕染的白纸.md",
+                  "text": "刘岚：“当然不可以。行了，磨磨蹭蹭干什么呢，开始今天的训练吧！”",
+                  "actions": []
+                },
+                {
+                  "speaker": "xiaolin",
+                  "speaker_label": "",
+                  "portrait": "normal",
+                  "telepathy": false,
+                  "mode": "monologue",
+                  "source_file": "Episode-05 墨色晕染的白纸.md",
+                  "text": "我想拒绝，但说不出口。",
+                  "actions": []
+                },
+                {
+                  "speaker": "xiaolin",
+                  "speaker_label": "",
+                  "portrait": "normal",
+                  "telepathy": false,
+                  "mode": "monologue",
+                  "source_file": "Episode-05 墨色晕染的白纸.md",
+                  "text": "刘岚把一切准备都进行得有条不紊、理所当然，有一种不配合就是犯罪的感觉。",
+                  "actions": []
+                },
+                {
+                  "speaker": "xiaolin",
+                  "speaker_label": "51号",
+                  "portrait": "cold",
+                  "telepathy": false,
+                  "mode": "normal",
+                  "source_file": "Episode-05 墨色晕染的白纸.md",
+                  "text": "“那我也不行。”",
+                  "actions": []
+                },
+                {
+                  "speaker": "liulan",
+                  "speaker_label": "刘岚",
+                  "portrait": "angry",
+                  "telepathy": false,
+                  "mode": "normal",
+                  "source_file": "Episode-05 墨色晕染的白纸.md",
+                  "text": "“我已经满足了你的一个愿望，还要怎样？”",
+                  "actions": []
+                }
+              ]
+            },
+            {
+              "option_id": "opt_question_abuse",
+              "source_file": "Episode-05 墨色晕染的白纸.md",
+              "label_text": "她被虐待了？",
+              "stat_delta": {
+                "exp_value": 0,
+                "authority": 0,
+                "sanity": 0,
+                "bond": 12,
+                "truth": 5
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "xiaolin",
+                  "speaker_label": "51号",
+                  "portrait": "cold",
+                  "telepathy": false,
+                  "mode": "normal",
+                  "source_file": "Episode-05 墨色晕染的白纸.md",
+                  "text": "“她被虐待了？”我问。",
+                  "actions": []
+                },
+                {
+                  "speaker": "xiaolin",
+                  "speaker_label": "51号",
+                  "portrait": "cold",
+                  "telepathy": false,
+                  "mode": "normal",
+                  "source_file": "Episode-05 墨色晕染的白纸.md",
+                  "text": "刘岚矢口否认，我摇摇头：“这种事情，一眼就可以看出来吧。”",
+                  "actions": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "angry",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "刘岚很生气：“现在是你需要证明自己的价值，在此之前没有谈条件的资格，请搞清楚这一点！”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“很遗憾我没有这方面的需求呢。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "angry",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“你知道违抗命令的后果吗？你会……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "我挥手打断，指了指自己的眉心：“继续折磨52号？还是像对待她一样对待我？随你们开心吧。自醒来那天起，我就从未感到过一件有意义的事。想用痛苦逼我就范的话，这里或许有更直接的方法。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "angry",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "刘岚：“你就这么想死吗？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“还不是因为你们做的好事？我对这个世界没有记忆，亦无爱憎，如果世界没什么意思，现在离开也没什么不可以。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "angry",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“那你为什么还不去死？spp-301的药效已经过去，我没有手段阻止你催动记忆，与阿尔贝区冲突引发的自毁。如果你真的对生命没有留恋，那现在，随时，就应该去死才对。是不是我表现得太好相与？换叶老师来，你还有胆量在这里谈条件吗？既然不想让自己的未来到此为止，又非要故作姿态，那我不得不使用一些原始的方法，帮你摆正自己的位置！”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "刘岚掏出一根类似数据线的鞭子，试探性地朝我身上挥过来，我被电得抽搐，更重的一鞭，又一鞭，抽打我的臀腿，红痕交错，很快肿起来，我无抵抗地瑟缩在墙角，泪水止不住地流。",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "liulan",
+              "pose": "whip",
+              "facing": "left"
+            },
+            {
+              "op": "move",
+              "actor": "xiaolin",
+              "to": "left_corner",
+              "facing": "right",
+              "speed": 84
+            },
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "sit_curl",
+              "facing": "right"
+            },
+            {
+              "op": "sfx",
+              "name": "whip"
+            },
+            {
+              "op": "fx",
+              "name": "screen_shake"
+            },
+            {
+              "op": "fx",
+              "name": "headache_pulse"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "pain",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“打完了吗？”我哑着嗓子问。",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C34"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "angry",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“既然还没有建立起名为害怕的条件反射，那就没有。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“你也有害怕的东西。不过姐姐你放心，就算欺负我，我也没有想把你的计划，说给杨代听。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "angry",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“我顶多丢个工作，而等待着你的可是地狱。醒醒吧，你只不过是个实验体，我可是瀚海城的公民！”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“一无所有的我，也没什么可失去的，成果展示就在明天，急的是你。想操纵我的话，你不觉得这时候应该让我得到一些东西？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "angry",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“给我闭嘴！”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "我像死了一样，任由刘岚殴打着，咬着口腔内壁，流露出细碎的呜咽。",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "whip"
+            },
+            {
+              "op": "fx",
+              "name": "screen_shake"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "tired",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "刘岚越打越焦躁，最终把电击鞭一丢：“行了，行了！我受不了了！哭哭哭就知道哭！论收拾人果然还是叶老师更擅长些。”",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "liulan",
+              "pose": "stand",
+              "facing": "left"
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep05_s03_blue_sea_touch",
+      "section_anchor": "【1.5.2】",
+      "stage_id": "e3_water_tank",
+      "lighting": "clinical_dim",
+      "protagonist": "xiaolin",
+      "actors": [
+        {
+          "actor": "xiaolin",
+          "id": "xiaolin",
+          "at": "e3_room_center",
+          "anchor": "e3_room_center",
+          "facing": "right",
+          "pose": "stand"
+        },
+        {
+          "actor": "xiaoyi",
+          "id": "xiaoyi",
+          "at": "e3_corner",
+          "anchor": "e3_corner",
+          "facing": "left",
+          "pose": "lie_bed"
+        },
+        {
+          "actor": "liulan",
+          "id": "liulan",
+          "at": "e3_clean_pod",
+          "anchor": "e3_clean_pod",
+          "facing": "right",
+          "pose": "stand"
+        },
+        {
+          "actor": "kishi",
+          "id": "kishi",
+          "at": "e3_chart_desk",
+          "anchor": "e3_chart_desk",
+          "facing": "right",
+          "pose": "stand"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "我如愿来到圣心医院E3区。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "kishi",
+          "speaker_label": "岸本",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "刘岚把护士赶走，戴着眼镜的男子温声提醒：“刘岚，这是违规操作，麻烦尽快解决。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“你管我呢，岸本……行个方便OK？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "刘岚转头看我：“听到没有，违规操作，动作快点！”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "pain",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "我一瘸一拐走向单小伊。",
+          "actions": []
+        },
+        {
+          "type": "walk_interact",
+          "actor": "xiaolin",
+          "target": "e3_corner",
+          "radius": 18,
+          "on_reach_fx": "sea_horizon",
+          "on_reach_sfx": "step"
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "sad",
+          "telepathy": true,
+          "mode": "telepathy",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“小伊！小伊！”我在心里呼唤。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "我有好多情报可以交换，如果能联络上她，只要能联络上她。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "小伊环抱双膝侧身躺着，体息温热，脸色苍白如纸，还在昏睡。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "shock",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "猩红的痕迹在脖颈缭绕，我把手搭在她身上，她抖了抖，摸到瘀伤。",
+          "actions": [
+            {
+              "op": "micro",
+              "actor": "xiaoyi",
+              "act": "tremble"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "sad",
+          "telepathy": true,
+          "mode": "telepathy",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“单小伊，听得到吗？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "sleep",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“妈妈……我……回家……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "这是我第一次，在她失去主导的情况下，碰到单小伊的心灵。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "shock",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "一片碧蓝无垠的海平面。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "sea_horizon"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "心感力场接触到表面，向四周扩散，滑开。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "看来能力者的心灵结构自有其防御机制，无关是否清醒。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "海平面下的鱼，轻轻搭上我的触须。",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C30"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "sleep",
+          "telepathy": true,
+          "mode": "telepathy",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“小林？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "太好了，她还认识我。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "与玛茵之脑的调谐手术，没能剥夺单小伊的记忆。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "确认这一点，我已满足了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "sleep",
+          "telepathy": true,
+          "mode": "telepathy",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“小林，我好累……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "看来让她继续休息，才是更好的选择。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "我摸单小伊的脸颊。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "到头来，这次不合时宜的抗争，什么信息都没能传递。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "但我好开心。",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 8,
+              "bond": 10,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "不知暌违千年还是万年的，久违的开心。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "sleep",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“对不起……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "为什么要道歉。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "sleep",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“我不要……再这样下去了。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "留下含混不清的呓语，单小伊歪头，翻了个身，继续昏睡过去。",
+          "actions": []
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep05_s04_midnight_wager",
+      "section_anchor": "【1.5.2】",
+      "stage_id": "ward_dual",
+      "lighting": "clinical_dim",
+      "protagonist": "xiaolin",
+      "actors": [
+        {
+          "actor": "xiaolin",
+          "id": "xiaolin",
+          "at": "left_center",
+          "anchor": "left_center",
+          "facing": "up",
+          "pose": "sit_curl"
+        },
+        {
+          "actor": "liulan",
+          "id": "liulan",
+          "at": "left_door",
+          "anchor": "left_door",
+          "facing": "down",
+          "pose": "stand"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“你这人真是难懂，神人一个，”练习结束后，在回E2区的甬道里，刘岚嘲笑说，“一会儿看着52号被叶老师弄都无动于衷，一会儿又演得和真的一样。喂，tell me the truth，你和她，到底是什么关系？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "我诚实回答：“我不知道。我的笔墨落在纸上，总是一片空白，不论写下多少笔画，都构不成字迹。所以你欺负我，我也不曾记恨你，只要你能在我的故事里，留下有意义的东西。刘岚，你最终想要的是什么？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "angry",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“……对不起。”我听到刘岚挤出来一句，旋即察觉到二人的距离，一把将我推倒，恐慌地扶正自己的屏蔽脑机，“滚开！蛊惑人心的东西。”",
+          "actions": [
+            {
+              "op": "micro",
+              "actor": "xiaolin",
+              "act": "step_back"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "E2区5号病房。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "刘岚离开又折返，将兜里所有的糖哗啦啦往下丢。",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "click"
+            },
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C105"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "我坐在地板上，抬头静静望着她。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "杨代在墙面裂开形成的门口，与她撞了个满怀。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "door_open_left"
+            },
+            {
+              "op": "sfx",
+              "name": "door"
+            },
+            {
+              "op": "spawn",
+              "actor": "yangdai",
+              "at": "left_door",
+              "facing": "down",
+              "pose": "stand"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“啊！Sorry，我没看路！实在抱歉！”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "刘岚蹲下来收拾摔落一地的平板和文件。",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "shatter"
+            },
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C14"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "serious",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“师妹，你和实验体的交流过密，应谨慎些，注意安全。一般的活动，建议交给零号执行。另外，整个E区的屏蔽脑机程序都需要更新，库房里的已经处理完毕，就差我们和岸本身上戴着的了。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "angry",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“什、什么？屏蔽脑机更新？为什么我没听说这样的事？”",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "liulan",
+              "emote": "exclaim"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“临时的决定，我此时此刻正是来通知你，请随我来安全屋。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“难道说，旧版本的程序出问题了吗？我和岸本开发的……”刘岚看我一眼。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“不，没有任何问题，”杨代和声解释，“纯粹是为了安全性的考量，毕竟需要让某些人物安心。”",
+          "actions": [
+            {
+              "op": "remove",
+              "actor": "yangdai"
+            },
+            {
+              "op": "remove",
+              "actor": "liulan"
+            },
+            {
+              "op": "sfx",
+              "name": "door"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "晚上，病房果然又迎来访客。",
+          "actions": [
+            {
+              "op": "lighting",
+              "lighting": "night_dark"
+            },
+            {
+              "op": "move",
+              "actor": "xiaolin",
+              "to": "left_bed",
+              "facing": "right",
+              "speed": 68
+            },
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "lie_bed",
+              "facing": "right"
+            },
+            {
+              "op": "spawn",
+              "actor": "liulan",
+              "at": "left_door",
+              "facing": "down",
+              "pose": "stand"
+            },
+            {
+              "op": "move",
+              "actor": "liulan",
+              "to": "left_center",
+              "facing": "left",
+              "speed": 68
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“这样一来你怎么办，刘岚？对屏蔽脑机动的手脚，还能成立吗？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "angry",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“他妈的……”刘岚咬牙切齿，随后睁大眼睛看向我，“你必须给我得到杨清正的认可，不然就……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“不然就又把我揍一顿？很期待呢。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "悠然枕在床垫上，手指抚过身上青紫的痕迹，愉悦感伴随对方的表情而来，我挪了挪，比了个邀请的手势。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "刘岚犹豫再三，在床垫的空位躺下。",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "liulan",
+              "to": "left_bed",
+              "facing": "up",
+              "speed": 62
+            },
+            {
+              "op": "pose",
+              "actor": "liulan",
+              "pose": "lie_bed",
+              "facing": "up"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“把一切都押在我身上，真是愚不可及的战略，客观规律不可违背，即使全力配合，我的能力几斤几两，在之前的测试中取了多少巧，你应该也心知肚明。建议你解答几个问题，说不定能提高明天的成功率。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“说。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“你所谓的路线到底是干什么的？你想要的和不想要的，到底有什么区别？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“你首先要知道，棋手计划的目标是对选定自然人的心理，或退而求其次，情感倾向进行掌控。叶老师痴迷于玛茵之脑的炼成，想通过量变到质变的方式堆叠可控的解析终端。而我认为，各链路之间应该有清晰的分工，那一坨臃肿的东西就应该好好地当无条件释放心感力场的放大终端，在外部挂载能力者的大脑进行操控，就算要解析意识到心感力场之间的映射，也应该是收集到足够数据之后的事情。叶老师给我一次机会，让我放手做，我必须珍惜。”",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 8
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“如果不珍惜会怎样？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“我会失去很多钱。To be exact，失去得到很多钱的机会。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“得到钱会怎样？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“我会获得自由！”刘岚兴奋地憧憬，“不用加班，随便谈恋爱，想住哪就住哪的自由。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“我的脑波被拿去当训练数据，足够多时你们用来解析心感力场。所以我越努力工作，就让自己越容易被淘汰掉？”",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C39"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“如果你不工作，现在就会被淘汰掉，只剩下玛茵之脑里的一块由阿尔贝区组成的垃圾。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“我有一个办法，既然杨清正那边不好动手脚，不妨根据屏蔽脑机的程序做个逆向工程，给我搞一个让屏蔽无效化的穿透脑机。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "刘岚讥讽：“不管你长得美不美，都别想得太美了。这种东西一旦失控，岂不是要翻了天，整个圣心你说了算。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“那换个可以控制的方法，你想办法在不留痕迹的前提下，将玛茵之脑的心感力场全部收束在杨清正身上，让我能突破屏蔽脑机的限制，汇集一点，登峰造极。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“那常规测验怎么办？从5月28日的结果看，没有玛茵之脑的放大效应，以你的能力强度根本控制不了任何人和物。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“换用合适的操控对象或许可以，你知道该选谁。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "刘岚侧过脸，呼吸着她吐出的空气，草莓味的电子烟气息，喷入我的口鼻。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“可以做到吗？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "双手枕在脑后，我说：“赌一把吧，为了你的钱。刘岚，你能搞定玛茵之脑的事，我就没问题。”",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C06"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "刘岚：“怎么说呢，你给我的感觉，有点像叶老师经常提的某个人。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“什么人？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "tired",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“她在的时候我还小，只有几面之缘，具体也讲不清。怎么说呢，就是给人一种，随时都会消失掉的感觉。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "刘岚站起来，活动腰和肩颈，发出咯嘣咯嘣的声音。",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "liulan",
+              "pose": "stand",
+              "facing": "up"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "tired",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“那么，今晚加班吧。”",
+          "actions": [
+            {
+              "op": "remove",
+              "actor": "liulan"
+            },
+            {
+              "op": "sfx",
+              "name": "door"
+            },
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "stand",
+              "facing": "down"
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": true,
+        "protagonist": "xiaolin",
+        "advance_anchor": "left_pod",
+        "hotspots": [
+          {
+            "id": "hs_ep05_floor_candy",
+            "anchor": "left_center",
+            "radius": 20,
+            "source_file": "Episode-05 墨色晕染的白纸.md",
+            "quote_text": "刘岚离开又折返，将兜里所有的糖哗啦啦往下丢。",
+            "fragment_id": "C105"
+          },
+          {
+            "id": "hs_ep05_dropped_files",
+            "anchor": [
+              140,
+              82
+            ],
+            "radius": 20,
+            "source_file": "Episode-05 墨色晕染的白纸.md",
+            "quote_text": "刘岚蹲下来收拾摔落一地的平板和文件。",
+            "fragment_id": "C14"
+          },
+          {
+            "id": "hs_ep05_bed_wager",
+            "anchor": "left_wall_edge",
+            "radius": 20,
+            "source_file": "Episode-05 墨色晕染的白纸.md",
+            "quote_text": "双手枕在脑后，我说：“赌一把吧，为了你的钱。刘岚，你能搞定玛茵之脑的事，我就没问题。”",
+            "fragment_id": "C06"
+          }
+        ]
+      }
+    },
+    {
+      "scene_id": "ep05_s05_atrium_showcase",
+      "section_anchor": "【1.5.2】",
+      "stage_id": "atrium_center",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "actors": [
+        {
+          "actor": "xiaolin",
+          "id": "xiaolin",
+          "at": "test_desk",
+          "anchor": "test_desk",
+          "facing": "right",
+          "pose": "stand"
+        },
+        {
+          "actor": "rabbit",
+          "id": "rabbit",
+          "at": "glass_cell_center",
+          "anchor": "glass_cell_center",
+          "facing": "left",
+          "pose": "stand"
+        },
+        {
+          "actor": "nurse",
+          "id": "nurse",
+          "at": "glass_wall_left",
+          "anchor": "glass_wall_left",
+          "facing": "left",
+          "pose": "stand"
+        },
+        {
+          "actor": "liulan",
+          "id": "liulan",
+          "at": "test_desk",
+          "anchor": "test_desk",
+          "facing": "up",
+          "pose": "stand"
+        },
+        {
+          "actor": "ye",
+          "id": "ye",
+          "at": "upper_gallery_1",
+          "anchor": "upper_gallery_1",
+          "facing": "down",
+          "pose": "hands_back"
+        },
+        {
+          "actor": "vip_yang",
+          "id": "vip_yang",
+          "at": "upper_gallery_2",
+          "anchor": "upper_gallery_2",
+          "facing": "down",
+          "pose": "stand"
+        },
+        {
+          "actor": "yangdai",
+          "id": "yangdai",
+          "at": "upper_gallery_3",
+          "anchor": "upper_gallery_3",
+          "facing": "down",
+          "pose": "stand"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "5月31日。圣心医院E2区，中厅。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "tired",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "刘岚顶着黑眼圈，拍拍我的肩：“好好干，只要搞定这次，你会有一趟外出的机会。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "像考试一样，我答完了应答的题，比三天前的测验用时还更短些。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "训练好的白兔像提线木偶般跳着神秘的舞，中厅上方的环形走廊围了一圈，有人鼓掌，有人质疑。",
+          "actions": [
+            {
+              "op": "micro",
+              "actor": "rabbit",
+              "act": "jump"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "我是动物园里的猴子，刘岚等人是饲养员。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "观点碰撞，形成共识，大部分人对这种马戏团式的表演并不满意。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“各位稍安勿躁，接下来做最后的展示。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "六面透明的房间里，豢养的不是53号，而是单小伊。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "wall_transparent"
+            },
+            {
+              "op": "remove",
+              "actor": "rabbit"
+            },
+            {
+              "op": "spawn",
+              "actor": "xiaoyi",
+              "at": "glass_cell_center",
+              "facing": "left",
+              "pose": "stand"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "sad",
+          "telepathy": true,
+          "mode": "telepathy",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“小伊，可以相信我吗？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "normal",
+          "telepathy": true,
+          "mode": "telepathy",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "她“嗯”了一声，我说：“那好，接下来我怎么说，你怎么做。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "穿着皮夹克或是白衬衣的人物们写下纸条，护士一张张递过来，单小伊遵从我用心感力场留下的指令，默默表演这场可笑的猴戏。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "这根本谈不上扭曲人的意志，不过是一场串通好的演出。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "真正需要动摇的，是杨清正的态度。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "我在心里推着他。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "telepathy_wave"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "往赞许的方向，轻轻拨动。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "反正是坏人，也没关系的吧。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "操纵坏人的态度，往他期待的方向。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "反正，他自己也这么期待了——棋手计划的条件已经成熟。顺水推舟而已，也不算亵渎人心。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“把左手插进右鼻孔，右手插进左鼻孔，然后挖鼻屎。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "这又是谁即兴写下的指令？不论多么荒唐，都只能做吧。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "我从护士刻板冰冷的手里接过一张张纸条，在心里念着，然后归档到已完成的故纸堆里。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "其中不乏触摸敏感部位的羞耻动作，我念出来，单小伊还是照做了，她神情麻木，把代表情绪的心感力场收敛起来，我无从得知她此时的心情。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "官员们盯着少女情欲四溢的动作，两眼放光。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "也好，这样一来，单小伊真的如我手里的棋子一般，做着平日不可能主动做出的事，我们看上去没有任何交流，即使有，也不像是沟通与说服能抵达的程度。实验体51号，一定已强迫性地接管了，掌管实验体52号行动的思绪。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "杨清正鼓起掌，笑容将脸皱起来。",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "vip_yang",
+              "pose": "clap",
+              "facing": "down"
+            },
+            {
+              "op": "sfx",
+              "name": "click"
+            },
+            {
+              "op": "stat_delta",
+              "exp_value": 15,
+              "authority": 10,
+              "sanity": -8,
+              "bond": 0,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "我松了一口气。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "官僚和企业家围绕环形廊道站成一圈，纷纷鼓掌。",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "click"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "杨代在其间穿插，谈笑风生。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "叶老师和杨清正勾肩搭背，谈笑间，决定了资源的分配。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "刘岚满面春风，对我说了一大堆赞美的话，拉着我的手臂，返回5号病房。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "被夸奖了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "一点点带着酸涩的自豪，不由自主地，在心里油然而生。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "sad",
+          "telepathy": true,
+          "mode": "telepathy",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "“单小伊，单小伊……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "没有回应。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "六面透明的房间里，她箕坐于地，墙面的透明度渐渐消失，变回纯洁无瑕的白。",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaoyi",
+              "pose": "sit_curl",
+              "facing": "left"
+            },
+            {
+              "op": "fx",
+              "name": "wall_opaque"
+            },
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C46"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "shock",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "我顾不了那么多，在距离拉开前，挑着重点将情报一股脑塞过去。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "cold",
+          "telepathy": true,
+          "mode": "telepathy",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "只要心感力场足够强和集中，屏蔽脑机，是可以突破的。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "海面幽暗沉寂，依然没有回音。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-05 墨色晕染的白纸.md",
+          "text": "我还有好多好多话，想说给她听……",
+          "actions": []
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "hotspots": []
+      }
+    }
+  ]
+}

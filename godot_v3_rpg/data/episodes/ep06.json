@@ -1,0 +1,2721 @@
+{
+  "episode_id": "ep06",
+  "episode_num": 6,
+  "episode_key": "Episode-06",
+  "chapter_title": "光与暗的界限",
+  "source_file": "Episode-06 光与暗的界限.md",
+  "scenes": [
+    {
+      "scene_id": "ep06_s01_music_box",
+      "section_anchor": "【1.6.1】",
+      "stage_id": "e3_water_tank",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaoyi",
+      "actors": [
+        {
+          "actor": "xiaoyi",
+          "id": "xiaoyi",
+          "at": "e3_clean_pod",
+          "anchor": "e3_clean_pod",
+          "facing": "down",
+          "pose": "lie_bed"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "泡沫漫涌，褪去，一遍又一遍。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "foam_wash"
+            },
+            {
+              "op": "sfx",
+              "name": "water"
+            },
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C58"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "单小伊躺在清洁舱，怔怔望着天花板晃眼的白。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "喉咙还是肿的，呼吸都痛，每一次吞咽像在咽砂纸，膝盖上的痂有点痒，我不敢挠，挠破了会被看出来，我不想被看出来任何东西。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "不想被看出来，我还在乎身上哪里痛哪里痒，不想被看出来还有感觉，最好他们觉得，我什么感觉都没有了，最好就这样消失掉。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "好讨厌，讨厌这副控制不了的身体。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "又开始，抖起来了。",
+          "actions": [
+            {
+              "op": "micro",
+              "actor": "xiaoyi",
+              "act": "tremble"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "那时，单小伊瘫在水箱边的廊道，把手和腿都缩起来，尽量团成一个球。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "这个姿势让我感觉身体还是完整的，虽然里面的东西已经碎得差不多了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "好不容易结束的惩罚。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "从地狱爬回来的感觉，早这样不就好了吗，要做什么，都顺着他们好了，至少可以少受一点苦。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "反正，我也什么都做不到。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "可是，根本没有什么原因，恶魔的视线又瞥过来了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "被掐着脖子提起来，一步步向水箱靠近。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "从骨头缝往外渗，根本无法停止的颤抖。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "好屈辱啊。永远洗不掉的屈辱。我失禁了。在坏人的面前。冷漠的视线黏在身上，永远赶不走。对不起。能从记忆里删掉就好了。控制不了。身体背叛我。没有想这样的。我才不服。消毒水的味道。没有感觉。不要这种感觉。好累啊。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "headache_pulse"
+            },
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": -5,
+              "bond": 0,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "任由疲惫把自己吞没，陷入断断续续的浅眠。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "空调很凉，衣衫和床单卷成一团。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "遍体鳞伤的冷痛，持续的复合低频。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我不要再撑下去了……",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杂乱的脚步声，在门外响起。",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "step"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "手术吗，还是什么？我又会被……随便吧……",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "手帕捂上她的鼻尖。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "对不起……我不敢了……",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "有时，她醒过来，却依然在梦里。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "有时，好像被谁触摸着。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "不知第几次醒来后，她在一个陌生的房间里。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "感觉被好多双眼睛盯着。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "在墙壁，在天花板之外，也许，它们在另一端是透明的。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "她一动也不敢动。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "单小伊努力把自己藏起来。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "不要，已经够了吧，我不会反抗了，已经，还要怎样……",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "小林",
+          "portrait": "sad",
+          "telepathy": true,
+          "mode": "telepathy",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“小伊，可以相信我吗？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "小林，是你吗，你还好好的啊。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "可是我已经……",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "还有好多好多的人，我感觉到了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "你在为他们做事啊。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "你希望怎么样，我都照着做吧。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "这些奇怪的要求，都是为什么……",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我已经顾不上这些了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "晚上，护士来送饭。",
+          "actions": [
+            {
+              "op": "lighting",
+              "lighting": "clinical_dim"
+            },
+            {
+              "op": "pose",
+              "actor": "xiaoyi",
+              "pose": "stand",
+              "facing": "right"
+            },
+            {
+              "op": "spawn",
+              "actor": "nurse",
+              "at": "e3_room_center",
+              "facing": "left",
+              "pose": "stand"
+            },
+            {
+              "op": "spawn",
+              "actor": "kishi",
+              "at": "e3_chart_desk",
+              "facing": "right",
+              "pose": "stand"
+            },
+            {
+              "op": "spawn",
+              "actor": "liulan",
+              "at": "e3_corner",
+              "facing": "left",
+              "pose": "stand"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "单小伊机械地咽着。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "不要打我。这样就够了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "让我休息吧。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "护士端出一只八音盒。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“感受音乐的旋律，跟着唱出来。”护士命令。",
+          "actions": []
+        },
+        {
+          "type": "walk_interact",
+          "actor": "xiaoyi",
+          "target": "e3_room_center",
+          "radius": 18,
+          "on_reach_fx": "telepathy_wave",
+          "on_reach_sfx": "music_box"
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "kishi",
+          "speaker_label": "岸本",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“很好。”岸本比了个ok的手势，护士切换下一段旋律。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "哼唱戛然而止，单小伊怔住了。",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "xiaoyi",
+              "emote": "exclaim"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "她忽然发现，八音盒里，从未发出任何声音。",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C03"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“继续，不要停。”护士在她头顶戴上贴片电极。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "单小伊",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“1̈ 2̈ | 3̳̈. 4̳̲̈ 3̳̲̈ 2̳̈ 1̳̈ 2̳̈. 3̳̲̈ 2̳̲̈ 1̳̈ 7̳̇ | 1̳̈ 7̳̇ 6̇ 2̳̲̈ 1̳̲̈. 7̳̇ 1̳̈ 2̳̈ | 3̳̈. 4̳̲̈ 3̳̲̈ 2̳̈ 1̳̈ 2̳̈ 1̳̇ 7̳̇ | 3̈ -”",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "music_box"
+            },
+            {
+              "op": "emote",
+              "actor": "xiaoyi",
+              "emote": "music"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "单小伊用沙哑的喉咙歌唱。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "kishi",
+          "speaker_label": "岸本",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“嗯，粗略来看调谐效果不错，手术很成功，吸取了上一次的教训，阿尔贝区的排异得到解决，保险起见，还需要定量服用spp-301，观察其稳定性。详细的测验，安排在1号下午吧，也就是明天了。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "tired",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“岸本，你这个工作狂。真是受不了，这周末又加班了，欠我两天假，今天又熬大夜，明天我要休息，你随便吧。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "kishi",
+          "speaker_label": "岸本",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“明天星期一，要不攒到七月一起休？也快到海神祭了，到时，我们可以回月亮河大区逛一逛。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "angry",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“不行，绝对不行！海神祭是海神祭的假期，一码归一码！”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "kishi",
+          "speaker_label": "岸本",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“52号的第二阶段刚刚收尾，这个关键期没你不行，要是能像51号那样，通过第三阶段，又是一笔绩效。刘岚，叶老师对你的路线很满意，建议表现积极一些，C轮融资的股权分配……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "tired",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“行吧行吧，我知道了……唉，真的是。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "居然都到六月了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "第二阶段手术，这就是我尚未清醒时发生的事么，小林所经历的一切。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "可是小林，我啊，什么都没忘记。",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 5,
+              "truth": 5
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaoyi",
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep06_s02_exhausted_atrium",
+      "section_anchor": "【1.6.1】",
+      "stage_id": "atrium_center",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaoyi",
+      "actors": [
+        {
+          "actor": "xiaoyi",
+          "id": "xiaoyi",
+          "at": "test_desk",
+          "anchor": "test_desk",
+          "facing": "right",
+          "pose": "stand"
+        },
+        {
+          "actor": "no53",
+          "id": "no53",
+          "at": "glass_cell_center",
+          "anchor": "glass_cell_center",
+          "facing": "left",
+          "pose": "crouch"
+        },
+        {
+          "actor": "liulan",
+          "id": "liulan",
+          "at": "upper_gallery_1",
+          "anchor": "upper_gallery_1",
+          "facing": "down",
+          "pose": "stand"
+        },
+        {
+          "actor": "kishi",
+          "id": "kishi",
+          "at": "upper_gallery_2",
+          "anchor": "upper_gallery_2",
+          "facing": "down",
+          "pose": "stand"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "6月1日，短暂返回E2区中厅，在环伺下解那些稀奇古怪的题。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "单小伊没有思考的动力。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "你们要我怎样，我就怎样吧，脑子钝钝的，大不了就装作冥思很久，然后猜一个，反正我是一点儿力气都没有了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "看得刘岚连连皱眉。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "小林说过的，他也做过这样的题。然后接下来，让真空管中的羽毛动起来，真是幽默，怎么可能的事情。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "昨天做那些耻辱的事的时候，也是在这里吧。只不过那时，大厅中央的是小林，他被夸奖着，而她在被观赏的房间里。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "今天她坐在大厅中央，周围的房间渐变透明，我又要对谁，做同样的事吗……喔，是53号。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "wall_transparent"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "果然，从外面的角度，房间的六面一览无余，昨天她也是这样，被小林看着吗？她想起小林说的，好多好多东西。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "玛茵之脑的力量果然强大，她没有靠近，53号的意识就轻飘飘的在眼前了，她听见刘岚“wow”了一声，和岸本说话，原来如此，我的力场数值似乎比小林要高一些，其他指标，嗯……不太懂，那些又是什么呢。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "53号贪婪扑过来，脸和胸口紧贴墙面，似向她索取一些东西。",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "no53",
+              "to": "glass_cell_wall",
+              "facing": "left",
+              "speed": 80
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "你是……嗯，我的朋友。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "对不起啊，单小伊垂落手臂，我现在，什么都做不到。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "单小伊还未来得及做出实质性的反应，53号突然飞也似地躲开了，又试探性看过来，惊惶未定。",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "no53",
+              "to": "glass_cell_center",
+              "facing": "left",
+              "speed": 88
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "你……在害怕什么呢。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "worried",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "是什么类似的经验，让你害怕？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "刘岚让她做的事，终究还是失败了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "操控53号什么的，她做不到，单是碰一下她的心灵，就好累好累，所有力量都被抽走了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "幸而岸本和刘岚的确在数据上发现了某些异常，紧锣密鼓地讨论分析，没有理她，也就没有责罚。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "angry",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“不是你的错，都是叶老师的错。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "刘岚没好气地说，他们之间，似乎出现了某种分歧。",
+          "actions": []
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaoyi",
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep06_s03_e3_party_echo",
+      "section_anchor": "【1.6.1】",
+      "stage_id": "e3_water_tank",
+      "lighting": "clinical_dim",
+      "protagonist": "xiaoyi",
+      "actors": [
+        {
+          "actor": "xiaoyi",
+          "id": "xiaoyi",
+          "at": "e3_room_center",
+          "anchor": "e3_room_center",
+          "facing": "down",
+          "pose": "lie_bed"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "单小伊回到E3区，护士的手在前方拽着，脚步机械地挪动，像跟随某种反射弧的惯性。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "在纯白无暇的房间，仰面朝天，躺得没有时间概念。",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaoyi",
+              "pose": "lie_bed",
+              "facing": "down"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "刘岚丢了一些糖，劈头盖脸，在地板上，她的身上。",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "click"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "外面似乎在开派对，喧闹异常。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaoyi",
+          "speaker_label": "",
+          "portrait": "broken",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "又过去一天了吗？还是仅仅片刻而已……",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaoyi",
+              "pose": "stand",
+              "facing": "down"
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": true,
+        "protagonist": "xiaoyi",
+        "advance_anchor": [
+          272,
+          176
+        ],
+        "hotspots": [
+          {
+            "id": "hs_ep06_clean_pod",
+            "anchor": "e3_clean_pod",
+            "radius": 20,
+            "source_file": "Episode-06 光与暗的界限.md",
+            "quote_text": "泡沫漫涌，褪去，一遍又一遍。",
+            "fragment_id": "C58"
+          },
+          {
+            "id": "hs_ep06_music_box",
+            "anchor": [
+              396,
+              106
+            ],
+            "radius": 20,
+            "source_file": "Episode-06 光与暗的界限.md",
+            "quote_text": "她忽然发现，八音盒里，从未发出任何声音。",
+            "fragment_id": "C03"
+          },
+          {
+            "id": "hs_ep06_scattered_candy",
+            "anchor": "e3_corner",
+            "radius": 20,
+            "source_file": "Episode-06 光与暗的界限.md",
+            "quote_text": "刘岚丢了一些糖，劈头盖脸，在地板上，她的身上。",
+            "fragment_id": ""
+          }
+        ]
+      }
+    },
+    {
+      "scene_id": "ep06_s04_departure_pill",
+      "section_anchor": "【1.6.3】",
+      "stage_id": "ward_dual",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "actors": [
+        {
+          "actor": "xiaolin",
+          "id": "xiaolin",
+          "at": "left_bed",
+          "anchor": "left_bed",
+          "facing": "right",
+          "pose": "stand"
+        },
+        {
+          "actor": "liulan",
+          "id": "liulan",
+          "at": "left_center",
+          "anchor": "left_center",
+          "facing": "left",
+          "pose": "akimbo"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“OK——”刘岚兴奋地闯进房间，把我拽起来，“上一项任务非常完美！Now next stage，想不想出去？到圣心外面去？”",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "liulan",
+              "emote": "star"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“想。”我猛点头。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“那接下来的任务，由这位杨先生全权负责，你归他管。去吧！听话点，别整什么幺蛾子！”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "刘岚把我踹出去，又拉住：“等等，这是你的药，带上。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "她掰开我的手指，把白色小瓶放在掌心。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“这药是干什么的？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“简单地说就是抑制扣带回分泌递质跟阿尔贝区的冲突，如果不想把最近的事也忘光光，就好好吃药！”",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 10,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 8
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "shock",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我感到可怕，难道我的失忆不止一次性？靠服用药物才能保持记住迄今为止的所有事情？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“饭前还是饭后，一天几次，吃几颗？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“觉得难受的时候就吃，一枚两枚三枚都行！”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "这也太随意了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“没想到医嘱居然要患者自己操心呢。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我贫嘴一句，于是又挨了一脚。",
+          "actions": [
+            {
+              "op": "micro",
+              "actor": "xiaolin",
+              "act": "jump"
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep06_s05_sky_tree_outings",
+      "section_anchor": "【1.6.3】",
+      "stage_id": "sky_tree",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "actors": [
+        {
+          "actor": "xiaolin",
+          "id": "xiaolin",
+          "at": "limo_pos",
+          "anchor": "limo_pos",
+          "facing": "right",
+          "pose": "stand"
+        },
+        {
+          "actor": "yangdai",
+          "id": "yangdai",
+          "at": "limo_pos",
+          "anchor": "limo_pos",
+          "facing": "right",
+          "pose": "stand"
+        },
+        {
+          "actor": "nurse",
+          "id": "nurse",
+          "at": "limo_pos",
+          "anchor": "limo_pos",
+          "facing": "right",
+          "pose": "stand"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代在甬道静候，他朝我微笑。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "明明杨代的态度比除护士之外的人都友好，不知为何，我在看到他的时候，心底涌上一股焦虑。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "护士在他的身侧静立。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "两个人并排站在甬道的白光下，背景炫目刺眼。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "shock",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代颀长的手指握住我的手，温暖而干燥，那力量太过顽固，难以动摇，罔谈挣脱。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "甬道出口之外，天光明媚，E3区建筑的阴影下，停着一辆加长款跑车。",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "door"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“我要干什么？”我直接问。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“改变世界。不要着急，让我们先从一些小事做起。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "护士拉开车门，杨代坐上前排，把我的手交到护士手里，我们进入后排。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "serious",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代：“在这之前明晰一下现状吧，实验体51号，你现在依赖我们的药物而得以存在，在我们外出的过程中，52号正好好的待在E3区。而你应该清楚，在暴力上胜过零号的可能性为零，所以你应懂得如何表现。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“明白，我会好好配合。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“可不要再逃跑了，不然又会吃苦的。”护士摸我的脸。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代满意颔首：“好，现在闭上眼睛。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我被蒙上眼睛，两侧的风呼啸而过，护士摘下眼前黑布时，跑车已在一座恢宏建筑的露天平台减速慢行。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "shock",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“这是到哪儿来了？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "护士快速回答：“这里是天空之树，雪梨大区最核心的喷气单轨车集散中心。我们身处的位置是F6停车坪，社会车辆在此……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "serious",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“零号，克制你不相关的表达本能。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“是。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "shock",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我透过跑车天窗，抬头仰望，摩天塔顶高耸入云，无数流光溢彩的通道从天空之树的枝干错落延展而出，伸向目不能及的远方。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“熟悉吗？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我摇摇头。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代说：“这是庞大都市圈的血管，人就像细胞，偶尔有谁零落凋亡，也无人在意，辉夜赐福下的系统永远稳定运行，它完美无瑕，为每位公民的幸福而服务，众生的意志由它允许，但这份意志，能否由人改写？”",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 5
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“你想让我做什么？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“我说过，只是一些小事而已，嗯……做什么好呢。我想想，先去喝杯廉价的咖啡吧，有些平凡人的消费品，偶尔也有被品味的资格呢。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "仿若自天空垂落的巨树四通八达，将雪梨大区的整座岛屿链接为一体。天空之树的规模堪比一座微型的城镇，五脏俱全，奢侈品店，科技体验馆，服装店，化妆品，餐饮……从环绕曲折的立交桥往F5俯望，目览繁华的商业区一角，巨大的广告屏上冒出立体的虚拟歌姬，女孩子们穿着短裙和厚厚的松糕鞋走过街头，人潮涌动，像一首流动的音乐。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“好壮观呀……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "跑车行驶到F5，穿过商业街的中心，正是繁忙时分，过街的人群，直走和拐弯的车流，电单车和悬浮滑板汇集在一起，互相鸣笛，拥堵成乱糟糟的一团。我好奇地趴在窗边，打量外面的一切，好像跑出去，大声尖叫，满街奔跑，跳进白雾缭绕的喷泉里。小伊的话，会陪我玩水吗，还是会不愿意弄湿自己？也许我们会买一桶爆米花，一个人一桶的话，有点吃不完，但两人一桶就得靠抢，我会一下抓一把，在手里慢慢吃，看着拿得很多，但频率比她慢，到底谁占了便宜犹未可知，说不定会因此打起来。",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaolin",
+              "to": "crosswalk",
+              "facing": "right",
+              "speed": 72
+            },
+            {
+              "op": "move",
+              "actor": "yangdai",
+              "to": "crosswalk",
+              "facing": "right",
+              "speed": 72
+            },
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": "limo_pos",
+              "facing": "right",
+              "speed": 72
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "身旁的护士虚握我的手腕，面无表情，我稍微好奇了下如果大声呼救，会发生什么事情，她的腰侧微微鼓起，应是带着枪，实际上她不需要那种东西，以她的速度和力气，随手一挥，便可把我的头打爆吧，虽然我仍不清楚她的底细，但凭经历和想象也能估量了。从身材和面孔来看，她和外面的那些女生，应是一个年龄吧，中央空调的冷风混着香水气息从摇下的车窗吹进来，窗里窗外，仿佛两个世界。",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C99"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代说：“闭上眼睛。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "shock",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我：“……！”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代：“你应已感知到，这辆车的后备箱中载有玛茵之脑的运算集群，虽然远端算力比起在总部直连稍有差距，但你的边缘计算能力可很好地弥补这一点。现在发挥你的能力吧，让交通顺畅起来。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "shock",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "就只是……这样？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "既不是什么伤天害理的事，也不会损耗自己，赶着通勤的司机焦急鸣笛，踩着悬浮滑板的少年见缝插针，大家都在追求对自己有利的结果，却因彼此的贪心算法阻塞在十字路口，造成谁也无法满意的结局，而我只需要将该移动的人往该去的方向推动一瞬，轻轻拨动他们的想法，让适合退让的退让一步，该静候的人在原地犹豫，十字路口的瘤无形消融，跑车缓缓驶过，从远而近，像烧红的铁球坠入冰块，杨代轻轻鼓掌。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "telepathy_wave"
+            },
+            {
+              "op": "pose",
+              "actor": "yangdai",
+              "pose": "clap",
+              "facing": "left"
+            },
+            {
+              "op": "sfx",
+              "name": "click"
+            },
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C106"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“零号，把数据发回E区，给岸本他们做回调分析。”",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "yangdai",
+              "pose": "stand",
+              "facing": "right"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "护士：“好的，我将把……%……&￥#￥%$……请问需要我生成一份完整的分析报告吗？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "serious",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代：“给我闭嘴。51号，你的感觉如何，有没有头晕？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“还好。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“你的表现很不错，请保持住。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "被夸奖了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我有点开心。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "跑车缓缓驶入一家咖啡厅的drive-through通道，我抬头仰望招牌，Zeus咖啡书店，落地窗内侧的静音区不允许聊天，外侧则随意。",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaolin",
+              "to": "cafe_window",
+              "facing": "up",
+              "speed": 72
+            },
+            {
+              "op": "move",
+              "actor": "yangdai",
+              "to": "cafe_window",
+              "facing": "left",
+              "speed": 72
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“想喝什么？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“随便。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "pain",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我给出一如既往的无趣回答，护士点单，窗口处的机器人转动钛白色的手臂关节，将两杯饮品递上。杨代品着咖啡，我抿了一口，立马吐掉，我不明白这么苦的东西怎么有人喝得下去。加了很多很多糖之后，味道变得更怪，最终只能递给护士，她倒掉了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "咖啡书店的非静音区，一对男女在争吵，来回辩了几轮，战火暂歇，一人怒目而视，一人扭头无视。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“他们是情侣吗？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我微讽一笑：“您还有兴趣关注这些鸡毛蒜皮。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代：“统驭人心的前提是了解人心，这一点都做不到的人，称不上好的政治家，既然如此，怎可对普通人的意志视若罔闻。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我说：“很明显吧，不然谁会提这么花哨的包，男生出门，都是只揣一部手机的。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "女人从不主动道歉，不论道理如何，她们总是试图把自己的重要性放上琐事的天平，若对方不无条件低头，则是不在乎自己",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "而男人最厌恶低头，在大庭广众下吵闹，本就已经拂了他的面子，没有什么比那一文不值的面子更重要了。倘若都把对方往坏的方向预设，再向彼此施压寻求证伪，就没完没了了，若往好的方向预设，反而能轻松找到感情的证明。51号，表演一下吧，解开他们心中撞到死胡同的结。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“这种事情，我做不到。没有这个能力。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代：“这又是为何？只是一点小事而已，明明比刚才更加简明，应不费吹灰之力才对。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我解释：“他们争吵的主题是婚嫁问题。女人无休止地从男人身上谋求财产，当细水长流变得难以满足，就是时候为捞一笔大的创造契机，而男方也不是傻瓜，他付出的每一笔金钱在心中暗自有所衡量，对应一笔情绪价值，而遇到彩礼这种巨额溢价，就没有可能了。当拖延的策略遇到贬值的焦虑，矛盾爆发是迟早的事情。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "serious",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代：“原来如此，结构性的矛盾你无法解决。就算玛茵之脑的力量再强大，你也无法扭转个体的意志，只能顺应已有意志的可能分支，推波助澜而已。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我说：“是的。如果说人的选择是生长的植株，我可以催动想要的枝叶快速蔓延，让不想要的分支发育缓慢。但想从没有枝叶的地方长出枝叶，是不可能的。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "serious",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代扶了扶屏蔽脑机，继续问：“我还是不明白，为何你能把人的想法，读得这么详细？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“我还挺擅长观察他人的，有些事情不需要读心也能做到。声波也是波，也有办法解析，所以能力者的听力比你们要好一些。我听到了对话的完整内容，辅以二人对彼此的情绪，综合一下，能猜出很多故事了。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "serious",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代：“哦？这么说我们在圣心的对话也……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "shock",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我自知失言，不禁悔恨于自己的愚蠢。杨代温和的态度把我捧得飘飘然，该说不该说的，都漏出去了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代：“走吧，我们去下一层。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "天空之树F4，有一座巨大的儿童乐园。",
+          "actions": []
+        },
+        {
+          "type": "walk_interact",
+          "actor": "xiaolin",
+          "target": "playground_rail",
+          "radius": 18,
+          "on_reach_fx": "telepathy_wave",
+          "on_reach_sfx": "step"
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "环状道路的外圈依然是消费力蓬勃的商业区，礼品店，桌游馆，奢侈品店，最多的是供游人花一下午时间来回穿梭，逛得无休无止的服装店，带小孩的顾客，往往会将其托管在内圈的庞大乐园。堆满海洋球的充气城堡，结构复杂的立体迷宫滑梯，上下攀爬的网，水上悠波球对对碰……哇，好想玩。",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "xiaolin",
+              "emote": "star"
+            },
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C56"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "虽然我的年龄也许偏大一些，但好像也没有规定，到底是十一岁、十二岁、十三岁，还是多少岁，就会被排除出儿童的范畴，只要交了钱，就算长大也可以玩，只要不把设施压坏，或者欺负别的小朋友，嗯，我是这样想的，所以不能长太胖，不然长大就玩不成了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“很向往吗？你的眼睛里都快冒出星星了。”杨代笑着说。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“嗯。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“好好表现，会有机会的。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "跑车的行驶停顿，前方道路突然窜出一位幼童，还好自动驾驶预判了危机，本就慌张的幼童在刹停的车轮前遭逢惊吓，一屁股坐在柏油路上，开始歇斯底里地哭泣。",
+          "actions": [
+            {
+              "op": "spawn",
+              "actor": "child",
+              "at": "lost_kid_pos",
+              "facing": "left",
+              "pose": "sit_curl"
+            },
+            {
+              "op": "emote",
+              "actor": "child",
+              "emote": "exclaim"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "serious",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代神色不豫：“我最讨厌小孩子哭，让他停下来。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我想象刘岚给我的一颗颗彩色水果糖，在小孩的脑中投影，他瞪大了眼睛，伸手去抓，屡次失败，发现一切如镜花水月之后，挫败感席卷而来，哭得更厉害了。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "telepathy_wave"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我说：“抱歉，我不擅长安抚小孩，如果换她来的话，可能做得更好些。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代：“这就放弃了么，再尝试一下吧，毕竟与各种各样的人打交道，也是你任务中必备的能力。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我判断：“这孩子找不到爸爸妈妈，所以陷入焦躁和恐惧，想要处理情绪，必须解决问题产生的根因。”",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C07"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代：“哦？不从外部世界的现实条件下手，就无法左右他的意志了吗？那你的能力，比起沟通能力和资源稍好一点的人，有什么区别？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我指出：“比起成年人错综复杂的心思，小孩的情绪往往更加简单直接，简单代表着有力，爱就是爱，讨厌就是讨厌，害怕就是害怕，开心就是开心，没法像大人一样，在心理权衡的繁复结构中找到某处机关，轻轻一拨，可能就导向了某个不同的推演结局。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代：“那就按你的意见做吧，带着他寻找双亲。零号，把这位小朋友请到车上来。”",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": "lost_kid_pos",
+              "facing": "right",
+              "speed": 78
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我霍然望向杨代，他笑着摆摆手：“放心，我还没有那么大胆，在辉夜赐福下绑架公民。况且不是所有人都有成为实验体的资质，你是特殊的，请谨记。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "于是加长款跑车的后座，多了个又哭又闹的魔丸，护士尝试安抚，比我有效，可能是她的怀抱在物理上，更温暖柔和一些。短短几日前，在那铁锈晕染的夜，她也曾这样抱过我，可是很快我明白过来，她根本就不懂得喜欢的含义。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "真是讽刺，帮别人寻找走散的父母，可我自己的爸爸妈妈还不知道在哪里，亦无资格关心，事实上我连他们的印象都失却了，本来也无从关心。左侧窗外，兴奋的尖叫不绝于耳，自F5荡漾来虚拟歌姬空灵的嗓音，巨大的充气城堡上，与我身高相仿的少年随歌声节奏弹跳着，我不知不觉，脑袋探了出去。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我不止一次地想过，要是在路人的脑海里投影下求救信息会如何，结队的大学生，便利店店员，西装革履的社会精英，岗亭里的巡警，要是有一位超然的神明，在那一瞬间就能相信我传递给祂的真相，在反应过来前打爆护士和杨代的头，并超越空间的力量解救留在圣心的小伊……迄今为止接触到最为接近的概念，还是杨代和小伊都曾提及的“辉夜”。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "辉夜，我该如何向你祈祷，如何让你听见，我的声音。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我在人山人海中探查焦虑的情绪，寻找某样东西的愿望，过滤出一批目标，再批量把这名小孩的形象，向其脑海里投影，若是无关人士，大概只会认为自己精神恍惚了吧，或是看见了跑得很快，在眼前一闪而过的人，而反应强烈的个体，嗯，就是要找的人。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "telepathy_wave"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代笑：“你的效率比我想象得要高一些，我以为你会从他的记忆里搜索父母的形象，然后逐个比对。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“谁会采用那种笨拙的算法啊，而且，你说的方法要他主动把画面传递给我才行。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代赞许点头，车门打开，我旁观着与妈妈相拥的孩子，嘴角弯起。",
+          "actions": [
+            {
+              "op": "remove",
+              "actor": "child"
+            },
+            {
+              "op": "stat_delta",
+              "exp_value": 10,
+              "authority": 0,
+              "sanity": 5,
+              "bond": 0,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "这样就可以了吗，让人满意了吗？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我在做有用的事吧？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "我有点儿喜欢这份工作了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "杨代说：“嗯，今天就到此为止吧，你可以得到一些奖励，喜欢的食物，或是礼品，仅限这座广场内，让零号去买给你。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "单小林",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-06 光与暗的界限.md",
+          "text": "“好想吃一个汉堡啊。”",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaolin",
+              "to": "lost_kid_pos",
+              "facing": "down",
+              "speed": 70
+            },
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C59"
+            }
+          ]
+        },
+        {
+          "type": "choice",
+          "choice_id": "ep06_c01_sky_tree_heart",
+          "options": [
+            {
+              "option_id": "opt_pray_for_xiaoyi",
+              "source_file": "Episode-06 光与暗的界限.md",
+              "label_text": "辉夜，我该如何向你祈祷，如何让你听见，我的声音。",
+              "stat_delta": {
+                "exp_value": 0,
+                "authority": 0,
+                "sanity": 5,
+                "bond": 15,
+                "truth": 10
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "xiaolin",
+                  "speaker_label": "",
+                  "portrait": "sad",
+                  "telepathy": false,
+                  "mode": "monologue",
+                  "source_file": "Episode-06 光与暗的界限.md",
+                  "text": "辉夜，我该如何向你祈祷，如何让你听见，我的声音。",
+                  "actions": []
+                }
+              ]
+            },
+            {
+              "option_id": "opt_settle_for_cage",
+              "source_file": "Episode-06 光与暗的界限.md",
+              "label_text": "早知道这样，不逃跑也可以吧。",
+              "stat_delta": {
+                "exp_value": 10,
+                "authority": 5,
+                "sanity": -5,
+                "bond": -12,
+                "truth": 0
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "xiaolin",
+                  "speaker_label": "",
+                  "portrait": "normal",
+                  "telepathy": false,
+                  "mode": "monologue",
+                  "source_file": "Episode-06 光与暗的界限.md",
+                  "text": "我如愿以偿。早知道这样，不逃跑也可以吧。是因为我在所有的实验和测验中赢到了最后吗，如果要做的就是这些事，我又何必担惊受怕地活下去。",
+                  "actions": []
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": true,
+        "protagonist": "xiaolin",
+        "advance_anchor": "limo_pos",
+        "hotspots": [
+          {
+            "id": "hs_ep06_limo",
+            "anchor": [
+              158,
+              156
+            ],
+            "radius": 20,
+            "source_file": "Episode-06 光与暗的界限.md",
+            "quote_text": "中央空调的冷风混着香水气息从摇下的车窗吹进来，窗里窗外，仿佛两个世界。",
+            "fragment_id": "C99"
+          },
+          {
+            "id": "hs_ep06_crosswalk",
+            "anchor": "crosswalk",
+            "radius": 20,
+            "source_file": "Episode-06 光与暗的界限.md",
+            "quote_text": "十字路口的瘤无形消融，跑车缓缓驶过，从远而近，像烧红的铁球坠入冰块，杨代轻轻鼓掌。",
+            "fragment_id": "C106"
+          },
+          {
+            "id": "hs_ep06_cafe",
+            "anchor": "cafe_window",
+            "radius": 20,
+            "source_file": "Episode-06 光与暗的界限.md",
+            "quote_text": "我说：“是的。如果说人的选择是生长的植株，我可以催动想要的枝叶快速蔓延，让不想要的分支发育缓慢。但想从没有枝叶的地方长出枝叶，是不可能的。”",
+            "fragment_id": ""
+          },
+          {
+            "id": "hs_ep06_playground",
+            "anchor": "playground_rail",
+            "radius": 20,
+            "source_file": "Episode-06 光与暗的界限.md",
+            "quote_text": "堆满海洋球的充气城堡，结构复杂的立体迷宫滑梯，上下攀爬的网，水上悠波球对对碰……哇，好想玩。",
+            "fragment_id": "C56"
+          }
+        ]
+      }
+    }
+  ]
+}

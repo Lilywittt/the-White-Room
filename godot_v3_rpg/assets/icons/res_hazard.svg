@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="-12 -12 24 24">
+  <g>
+    <polygon points="0,-11.5 11.5,0 0,11.5 -11.5,0" fill="#0F172A" stroke="#0F172A" stroke-width="0.9" stroke-linejoin="round"/>
+    <polygon points="0,-10.3 10.3,0 0,10.3 -10.3,0" fill="#DBE3EA" stroke-linejoin="round"/>
+    <polygon points="0,-9.3 9.3,0 0,9.3 -9.3,0" fill="#7F1D1D" stroke-linejoin="round"/>
+    <polygon points="0,-9.3 9.3,0 5.0,4.3 -5.0,4.3 -9.3,0" fill="#DC2626" stroke-linejoin="round"/>
+    <polygon points="0,-8.6 5.6,-3.0 -5.6,-3.0" fill="#FFFFFF" fill-opacity="0.20"/>
+  </g>
+  <g transform="scale(0.80)">
+    <polygon points="0,-2.2 6.3,-6.3 2.2,0 6.3,6.3 0,2.2 -6.3,6.3 -2.2,0 -6.3,-6.3" fill="#FDE047" stroke="#450A0A" stroke-width="1.15" stroke-linejoin="round"/>
+    <polygon points="0,-7.9 2.9,-3.7 0,-2.3 -2.9,-3.7" fill="#FFFFFF" stroke="#450A0A" stroke-width="1.3" stroke-linejoin="round"/>
+    <polygon points="0,7.9 2.9,3.7 0,2.3 -2.9,3.7" fill="#FFFFFF" stroke="#450A0A" stroke-width="1.3" stroke-linejoin="round"/>
+    <polygon points="-7.9,0 -3.7,-2.9 -2.3,0 -3.7,2.9" fill="#FFFFFF" stroke="#450A0A" stroke-width="1.3" stroke-linejoin="round"/>
+    <polygon points="7.9,0 3.7,-2.9 2.3,0 3.7,2.9" fill="#FFFFFF" stroke="#450A0A" stroke-width="1.3" stroke-linejoin="round"/>
+    <polygon points="0,-2.1 2.1,0 0,2.1 -2.1,0" fill="#FACC15" stroke="#450A0A" stroke-width="0.9" stroke-linejoin="round"/>
+    <circle cx="0" cy="0" r="0.85" fill="#FFFFFF"/>
+  </g>
+</svg>

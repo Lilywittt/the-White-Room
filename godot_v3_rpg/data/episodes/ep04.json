@@ -1,0 +1,3760 @@
+{
+  "episode_id": "ep04",
+  "episode_num": 4,
+  "episode_key": "Episode-04",
+  "chapter_title": "无选择的糖",
+  "source_file": "Episode-04 无选择的糖.md",
+  "scenes": [
+    {
+      "scene_id": "ep04_s01_soft_wall",
+      "section_anchor": "【1.4.1】",
+      "stage_id": "ward_dual",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "actors": [
+        {
+          "actor": "xiaolin",
+          "id": "xiaolin",
+          "at": "left_center",
+          "anchor": "left_center",
+          "facing": "right",
+          "pose": "stand"
+        },
+        {
+          "actor": "xiaoyi",
+          "id": "xiaoyi",
+          "at": "right_door",
+          "anchor": "right_door",
+          "facing": "up",
+          "pose": "stand"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我抚摸纯白无瑕的墙壁。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "五指紧握成拳，渐渐用力。",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "xiaolin",
+              "emote": "dots"
+            }
+          ]
+        },
+        {
+          "type": "walk_interact",
+          "actor": "xiaolin",
+          "target": "left_wall_edge",
+          "radius": 18,
+          "on_reach_fx": "wall_soft_dent",
+          "on_reach_sfx": "knock"
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "shock",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "原本坚硬的材质渐渐凹下去，我用全身力气撞上去，墙面竟变得如此柔软，陷出一个流形的坑将我包裹、承接，然后缓缓弹回。",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "lean_wall",
+              "facing": "right"
+            },
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C101"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "一旦失去受力，又恢复到硬质化的状态。",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "stand",
+              "facing": "right"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "三天前吃饭时，我偷藏过一把餐叉，但毫无悬念地被护士发现。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "床单是一条材质不明、无比舒适的绸状物，床铺乃至整个房间，都没有尖锐的角，亦无可以悬挂的梁。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "不过，即便如此，也有自我伤害的手段。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "如果我死了，单小伊一定会伤心。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "不过，仔细想来，这真的跟我没有太大关系。毕竟我们只是刚认识而已。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "擅自把我当成哥哥，这样的事情。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "护士说，主人很喜欢我。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "失去仅此一份的第三阶段实验体，他一定会很爽吧。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我才不是实验体。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "pain",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我受够这样的日子了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "身为用途不明的工具。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "至少也要取回我失去的、不再记得的一切。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "小伊会不会真的，有概率逃出去？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "无数的理由，好处与坏处。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "到了最后一刻，医生推门而入，单小伊屏息，我才认识到，多余的都只是借口。",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "xiaoyi",
+              "emote": "exclaim"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我就是想看看医生气急败坏的模样。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我十分不爽他。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "pain",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "所以，我将心景幻成之利刃，刺向自己的心灵。",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "clutch_head",
+              "facing": "down"
+            },
+            {
+              "op": "fx",
+              "name": "headache_pulse"
+            },
+            {
+              "op": "fx",
+              "name": "screen_shake"
+            },
+            {
+              "op": "sfx",
+              "name": "tinnitus"
+            },
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C31"
+            },
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": -10,
+              "bond": 0,
+              "truth": 5
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "pain",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "就我空无的一生而言，所谓回忆，又有多大的分量呢。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "心头响起古老的声音。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我不知道，大概，一切都没有意义。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "pain",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "无可比拟的剧痛。不健康的痛。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "headache_pulse"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "只是一瞬间，就意识涣散，昏迷过去。",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "fall",
+              "facing": "down"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "认知内的下一刻，护士拍打我的脸颊，针筒刺入我，将液体推入静脉。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "door_open_left"
+            },
+            {
+              "op": "sfx",
+              "name": "door"
+            },
+            {
+              "op": "spawn",
+              "actor": "nurse",
+              "at": "left_door",
+              "facing": "down",
+              "pose": "stand"
+            },
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": "left_center",
+              "facing": "right",
+              "speed": 84
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“快醒醒，现在不能睡！”",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "nurse",
+              "emote": "exclaim"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "pain",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我不听她的，继续回忆。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "pain",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "比5月23日更早的时候，开始的开始。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "shock",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "天旋地转，高处坠落的感觉。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "pain",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "眼前是斑斓错落的暗红。看不到有意义的画面，耳畔被嗡鸣占据。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "headache_pulse"
+            },
+            {
+              "op": "sfx",
+              "name": "tinnitus"
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep04_s02_water_tank_projection",
+      "section_anchor": "【1.4.1】",
+      "stage_id": "surgery_room",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "actors": [
+        {
+          "actor": "xiaolin",
+          "id": "xiaolin",
+          "at": "op_bed",
+          "anchor": "op_bed",
+          "facing": "down",
+          "pose": "lie_bed"
+        },
+        {
+          "actor": "nurse",
+          "id": "nurse",
+          "at": "op_side",
+          "anchor": "op_side",
+          "facing": "right",
+          "pose": "stand"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我再次昏迷，然后被弄醒，这次已经被转移到一个陌生的房间，我扯掉身上乱七八糟的透明管子，护士严厉地警告：“不要再想了！”",
+          "actions": [
+            {
+              "op": "micro",
+              "actor": "xiaolin",
+              "act": "shake"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "pain",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "醒来之前，到底是什么。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "pain",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "碎裂的状态，东一块，西一块，在天地之间。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "没有称为“我”的感觉。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "尖厉的警报隔着嗡鸣的耳膜响起，透过破碎的视野，我依稀看到神秘仪表上剧烈颤动的线条。",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "alarm"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "护士居高临下盯着我：“你就这么想死吗？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“谁知道呢。”我冷淡回答。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "稀里糊涂醒来，稀里糊涂被软禁。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "看不见尽头的甬道，没有未来的一生。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "pain",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“就差一点了。”我说。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "自我的吉光片羽。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我的过去。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "如果结局注定寂灭，哪怕让我回忆起一点，就当作最后的愿望也好。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "但还是，空空的。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "pain",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "上一刻，再上一刻是什么。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "pain",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "痛。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "headache_pulse"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我再次昏迷，然后醒来。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "pain",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“为什么！都做到这种地步了！我还是什么都想不起来！什么都！”",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "screen_shake"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "shock",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "脸上湿湿的，手一摸，一把血。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "护士拿着湿毛巾，一边擦净我的鼻血，一边给主人报告：“已经给51号打了1.5个单位的spp-301和cal-401，心感力场暂时稳住了，血压也还行，不过再这样下去，他会把自己弄成傻子。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "已戴好头盔的主人背着双手，从玻璃幕墙那边走过来。",
+          "actions": [
+            {
+              "op": "spawn",
+              "actor": "ye",
+              "at": "op_console",
+              "facing": "left",
+              "pose": "hands_back"
+            },
+            {
+              "op": "move",
+              "actor": "ye",
+              "to": "op_side",
+              "facing": "right",
+              "speed": 60
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "主人",
+          "portrait": "mock",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“哟，实验体51号。来看个你最关心的事情。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "顺应着我仰躺的姿势，天花板上出现录像的投影。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "ceiling_projection"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "单小伊被一名彪形大汉粗暴地拽起来，在地上拖行，她浑身瘫软，人事不省。另一人身着制服，缀在身后跟随。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "shock",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "根据自然光线判断，位置是甬道的出口，这座囚笼的尽头。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "视角移动，地表一栋建筑纳入画面，从监控上的标记看，那里名为圣心E3区。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "身形单薄的少女的膝盖与地面摩擦，如布娃娃般没有反应。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "进入建筑之后，单小伊微微苏醒，开始挣扎。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "彪形大汉将单小伊拎起来，丢进一个透明水箱，她扑腾了一阵，踮着脚尖站起来，仰望露出口鼻，恰好能够呼吸。",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "water"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "彪形大汉扯着她的头发，将她按进水里，片刻放开，单小伊疯狂扒拉着水箱的玻璃内壁，像一只小老鼠。",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "water"
+            },
+            {
+              "op": "fx",
+              "name": "screen_shake"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "主人摸我的脸。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "主人",
+          "portrait": "mock",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“实验体51号，你要听我的话，不然下场跟52号一样。”",
+          "actions": []
+        },
+        {
+          "type": "choice",
+          "choice_id": "ep04_c01_water_tank_threat",
+          "options": [
+            {
+              "option_id": "opt_feign_indifference",
+              "source_file": "Episode-04 无选择的糖.md",
+              "label_text": "你觉得我应该在乎？",
+              "stat_delta": {
+                "exp_value": 5,
+                "authority": 0,
+                "sanity": 5,
+                "bond": 5,
+                "truth": 5
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "ye",
+                  "speaker_label": "主人",
+                  "portrait": "mock",
+                  "telepathy": false,
+                  "mode": "normal",
+                  "source_file": "Episode-04 无选择的糖.md",
+                  "text": "“如果你不配合，”干瘪的老头细声细气地说，像一个阉人，“我就弄死她。”",
+                  "actions": []
+                },
+                {
+                  "speaker": "xiaolin",
+                  "speaker_label": "51号",
+                  "portrait": "cold",
+                  "telepathy": false,
+                  "mode": "normal",
+                  "source_file": "Episode-04 无选择的糖.md",
+                  "text": "我歪了歪头：“你觉得我应该在乎？”",
+                  "actions": []
+                },
+                {
+                  "speaker": "ye",
+                  "speaker_label": "主人",
+                  "portrait": "shock",
+                  "telepathy": false,
+                  "mode": "normal",
+                  "source_file": "Episode-04 无选择的糖.md",
+                  "text": "主人疑惑地“嗯？”了一声。",
+                  "actions": []
+                }
+              ]
+            },
+            {
+              "option_id": "opt_despair_reply",
+              "source_file": "Episode-04 无选择的糖.md",
+              "label_text": "随你的便吧。",
+              "stat_delta": {
+                "exp_value": 0,
+                "authority": 0,
+                "sanity": -8,
+                "bond": -5,
+                "truth": 0
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "xiaolin",
+                  "speaker_label": "51号",
+                  "portrait": "pain",
+                  "telepathy": false,
+                  "mode": "normal",
+                  "source_file": "Episode-04 无选择的糖.md",
+                  "text": "“随你的便吧。”我绝望地说。",
+                  "actions": []
+                },
+                {
+                  "speaker": "ye",
+                  "speaker_label": "主人",
+                  "portrait": "mock",
+                  "telepathy": false,
+                  "mode": "normal",
+                  "source_file": "Episode-04 无选择的糖.md",
+                  "text": "“如果你不配合，”干瘪的老头细声细气地说，像一个阉人，“我就弄死她。”",
+                  "actions": []
+                },
+                {
+                  "speaker": "xiaolin",
+                  "speaker_label": "51号",
+                  "portrait": "cold",
+                  "telepathy": false,
+                  "mode": "normal",
+                  "source_file": "Episode-04 无选择的糖.md",
+                  "text": "我歪了歪头：“你觉得我应该在乎？”",
+                  "actions": []
+                },
+                {
+                  "speaker": "ye",
+                  "speaker_label": "主人",
+                  "portrait": "shock",
+                  "telepathy": false,
+                  "mode": "normal",
+                  "source_file": "Episode-04 无选择的糖.md",
+                  "text": "主人疑惑地“嗯？”了一声。",
+                  "actions": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "投影上，少女在水箱中浮沉。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "男人再次揪着缭乱的发丝，按住她的头，下压。",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "water"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "背后身穿制服的体面人始终冷眼旁观。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我闭上眼睛，不再理会。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "主人审视我的脸，随后，切断了画面。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "projection_off"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "shock",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我顿时明白：他不知道我和单小伊已经私下联系。",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 5
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我的全身都被拘束起来，不过这没有意义。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "继续触碰回忆的深渊亦无意义，我什么都做不到。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "见我没有继续自杀式用脑的倾向后，主人将我交给护士和另两位年轻的同僚，或者说下属，自己就要搭乘甬道离去。",
+          "actions": [
+            {
+              "op": "spawn",
+              "actor": "yangdai",
+              "at": "op_door",
+              "facing": "right",
+              "pose": "stand"
+            },
+            {
+              "op": "spawn",
+              "actor": "liulan",
+              "at": "op_door",
+              "facing": "right",
+              "pose": "stand"
+            },
+            {
+              "op": "move",
+              "actor": "yangdai",
+              "to": "op_console",
+              "facing": "left",
+              "speed": 68
+            },
+            {
+              "op": "move",
+              "actor": "liulan",
+              "to": "op_side",
+              "facing": "right",
+              "speed": 72
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我知道他要干什么：在单小伊身上复现第二阶段实验。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我以沉默否认了自己与单小伊之间存在羁绊，那么此时她对主人的价值反而比对我更高，他才舍不得就这样把她折磨致死，52号实验体，终究是要回归原本的用途。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "ye",
+          "speaker_label": "主人",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“我听说自杀未遂的人，很少有勇气再撞南墙。实验体51号，你的前方还有路，你是有价值的，你可千万不要……让我失望。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "主人佝偻的背影消失在甬道入口。人为刀俎，我为鱼肉。",
+          "actions": [
+            {
+              "op": "remove",
+              "actor": "ye"
+            },
+            {
+              "op": "sfx",
+              "name": "door"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我没有再管单小伊。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "接管我的两名人员一男一女，我听他们交谈。护士在旁边垂手而立。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“所以说，关于三期研究基金的追加，你爸终于松口了？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“放心吧，经费的事我来搞定，”温文尔雅的男声，他转过身来，透过镜片打量我，素净白袍的胸口别着非常复古的钢笔，“不过，议员先生的耐心有限，光靠纸面上的玩具是融不到钱的，他希望看到能落地的应用。”",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C10"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“让叶老师头疼去吧。”女子伸懒腰，“真羡慕你啊，杨代，世界真是如此参差。那么，我们开始吧。你是不是该去找金老师了？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "yangdai",
+          "speaker_label": "杨代",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“说了多少遍了，人家不姓金。”男子无奈道，“也不知道是从谁开始的……”",
+          "actions": []
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep04_s03_main_brain",
+      "section_anchor": "【1.4.1】",
+      "stage_id": "atrium_center",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "actors": [
+        {
+          "actor": "xiaolin",
+          "id": "xiaolin",
+          "at": "test_desk",
+          "anchor": "test_desk",
+          "facing": "right",
+          "pose": "stand"
+        },
+        {
+          "actor": "nurse",
+          "id": "nurse",
+          "at": "glass_wall_left",
+          "anchor": "glass_wall_left",
+          "facing": "left",
+          "pose": "stand"
+        },
+        {
+          "actor": "liulan",
+          "id": "liulan",
+          "at": "test_desk",
+          "anchor": "test_desk",
+          "facing": "left",
+          "pose": "stand"
+        },
+        {
+          "actor": "yangdai",
+          "id": "yangdai",
+          "at": "upper_gallery_2",
+          "anchor": "upper_gallery_2",
+          "facing": "down",
+          "pose": "stand"
+        },
+        {
+          "actor": "gold_prof",
+          "id": "gold_prof",
+          "at": "upper_gallery_3",
+          "anchor": "upper_gallery_3",
+          "facing": "left",
+          "pose": "stand"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "护士掌根在正对门的墙壁上一按，墙面虚化透明，另一端赫然是昨天见过的环形中厅。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "wall_transparent"
+            },
+            {
+              "op": "sfx",
+              "name": "door"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "她推着转运床到透明墙边缘，给我扣上一顶牵连着数据线的头盔。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "中厅地板下陷，升起一座直径约两米的大型容器，其中浸泡着奇异的生物组织，有丰富的褶皱，贴满电极，通过一定规律编排在一起。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "brain_vat_rise"
+            },
+            {
+              "op": "sfx",
+              "name": "door"
+            },
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C103"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "被称作杨代的男子身材挺拔，容貌俊朗。他从门口离开房间，不一会儿出现在中厅上方的环形走廊，以俯瞰视角面对容器内的生物组织。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "杨代与环形走廊另一端而来的金发中年人握手，攀谈。我昨天也见过这个金毛。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“热死我了。零号，把温度调低。”女子把白袍一脱，甩在地上，敞开领口，白袍背后，两段分岔的颠倒树状徽记再次翻转，反而正了过来。",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "liulan",
+              "pose": "akimbo",
+              "facing": "right"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "护士说：“抱歉，我不能这么做。因为主人禁止过。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "女子“切”了一声，走过来，面对我：“OK，你现在归我管了。”",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "liulan",
+              "to": "test_desk",
+              "facing": "left",
+              "speed": 68
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我马上反驳：“我不归任何人管。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“你必须归我管，不然你的妹妹就要遭殃了。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“会怎么样？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“会被解剖了，大脑挖出来，丢到那里面，哈哈哈哈……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "女子指大型容器内的生物组织，有的还是粉红色，好像在蠕动，她信口胡说，大笑起来。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“那个女生是我妹妹？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“从基因上讲，这里的所有实验体都可以是你的妹妹，或者弟弟，或者姐姐。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“我不认识她，你最好还是换个东西威胁我。”",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C44"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“Really？可她真的是你的妹妹耶……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“这种事情，我根本记不得。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "女子说话不可靠，我转头问旁边的护士：“护士姐姐，为什么我一回忆，就会头痛？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“你的脑中有一块异常区域，叫做阿尔贝区。本来那里发生了病变，分泌的某种递质对海马体与扣带回的组织造成了破坏，治疗之后，只有一部分功能恢复正常。如果强行激发异常区域，它会反过来跟阿尔贝区冲突，产生剧烈痛觉。”",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 5
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "女子瞪了快速回答的护士一眼，然后对我说：“听到没有，我们在给你治病。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "她接着说：“所以你要定期服用这个spp-301药，不然新的记忆也会忘光光，超能力也会搞丢掉。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“什么超能力？”她表达欲很强，所以我继续装傻充愣。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "nurse",
+          "speaker_label": "护士",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "护士继续抢话：“你的阿尔贝区可以释放异于常人的电磁波，通过对他人的脑电信号产生干涉，从而在他人的脑中投射信息。并且，你还有解析、编码该电磁波的潜力。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "",
+          "portrait": "angry",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“零号，闭嘴！Shut up！”",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "liulan",
+              "emote": "exclaim"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "护士乖乖抿起红唇。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我感到遗憾。护士会主动挑对我有用的信息讲，这女人不一样，需要让她感觉到自己很帅，而我很愚蠢，她才会好好说。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“从实验来看，你和52号都可以用能力往外传递信息，但我要问你，如果想让我脑中推动或阻碍某个想法，比如，我在犹豫晚上吃面还是吃米饭，本来有点想吃面，你让我选择吃米饭，能做到吗？”她拍了拍自己头顶，补充一句，“假如我把这屏蔽脑机摘掉。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我想起单小伊的论断，摇摇头。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“你想想，为什么？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我乖乖地回答不知道，女子继续得意地说：“你的即时算力用来解析和编码完全够用，问题一定在信号强度。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "她侧身让开，展示中厅的容器和诡异内容。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“这个东西叫做玛茵之脑，是我们特化培养的阿尔贝区组织，它舍弃了生物体的多余功能，做且只做一件事：在一定空间中持续散发‘心感力场’。你自己散发出的也叫心感力场，但比它弱几个数量级。它经过了特殊调制，本身包含的信息是空白的，你也完全通过了第二阶段实验，已与玛茵之脑完成调谐，所以它能在信息不变的情况下，放大你的能力。”",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 5
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“你接下来的训练是和一些小动物接触，在玛茵之脑的心感力场覆盖下，将自己的意志投射于其脑中，让它们做出指定动作。这就是你的第三阶段。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“你想得很好，但我不会乖乖听话。”我宣称，“我将强行激发与回忆有关的异常区域，破坏阿尔贝区，让你们的实验全部破产。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“这样一来你将变成傻子，自身的价值将归零，我们会用52号替代你。别傻了，要想得到议价的权利，必须提高自身价值。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我终究还是没忍住问了出来：“52号……她会怎样？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“拥有通过第二阶段的资质是她——包括你——的荣幸。庆祝吧，这是摆脱耗材命运的唯一途径。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我装作方才只是因为好奇，吞咽下问不出口的希冀。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "如果我一直赢下去。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "被称赞、做到期望下的一切。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "就能拯救我想拯救的，收获我想得到的……吗？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "女子叉腰认真看着我：“人生来不平等，有的实验体能进入第三阶段，大部分是丢到E3区的垃圾。假如你证明自己的价值，同样也会证明我的路线完全正确，我们都会收获超预期的议价权，掌握生来没有的资源。届时你可能会得到一些奖励，比如暂时离开E2区，到外界有目的地活动。那么，我们开始吧？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "什么叫“有目的地活动”？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我别无选择，从拘束衣中艰难伸手，握住她温湿的手掌。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“我叫刘岚，喊我什么都无所谓，能听出来就行。实验体51号，合作愉快！”",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 5,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 0
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep04_s04_rabbit_and_no53",
+      "section_anchor": "【1.4.2】",
+      "stage_id": "atrium_center",
+      "lighting": "clinical_bright",
+      "protagonist": "xiaolin",
+      "actors": [
+        {
+          "actor": "xiaolin",
+          "id": "xiaolin",
+          "at": "glass_wall_left",
+          "anchor": "glass_wall_left",
+          "facing": "right",
+          "pose": "stand"
+        },
+        {
+          "actor": "nurse",
+          "id": "nurse",
+          "at": "test_desk",
+          "anchor": "test_desk",
+          "facing": "right",
+          "pose": "stand"
+        },
+        {
+          "actor": "liulan",
+          "id": "liulan",
+          "at": "test_desk",
+          "anchor": "test_desk",
+          "facing": "right",
+          "pose": "stand"
+        },
+        {
+          "actor": "rabbit",
+          "id": "rabbit",
+          "at": "glass_cell_center",
+          "anchor": "glass_cell_center",
+          "facing": "left",
+          "pose": "stand"
+        },
+        {
+          "actor": "yangdai",
+          "id": "yangdai",
+          "at": "upper_gallery_2",
+          "anchor": "upper_gallery_2",
+          "facing": "down",
+          "pose": "stand"
+        },
+        {
+          "actor": "gold_prof",
+          "id": "gold_prof",
+          "at": "upper_gallery_3",
+          "anchor": "upper_gallery_3",
+          "facing": "down",
+          "pose": "stand"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "刘岚将我从拘束衣中解放。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "隔着变为透明的墙面，我与一只白兔面面相觑。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "wall_transparent"
+            },
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C102"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "这么形容并不准确，墙面单向透光，只能由我看到它，它看不见我。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "护士照着清单，依此让我操纵白兔完成各种动作。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我不讨厌这项任务。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "因为白兔很可爱。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“咕咕咕咕咕……”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我呼唤白兔，声音无法传过去，于是改为想象自己唤兔的姿态，寻觅白兔的心灵，连接，投影。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "telepathy_wave"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "白兔一个激灵，撒腿四处跑了两圈，然后亦步亦趋跳到跟前。",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "rabbit",
+              "to": "glass_cell_wall",
+              "facing": "left",
+              "speed": 80
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“兔儿，立！”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "白兔不理解手势，我有一个办法：想象它喜欢吃的一种长条锯齿状野草（似乎叫苦荬菜？），吊在它的头顶。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "shock",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "这又是，何时的记忆呢？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "pain",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我有意溯源，但一片空白，若执意深入，又会重复头痛欲裂的结局，只得放弃。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "白兔提起前爪，后脚着地直立起来，试图去嗅不存在的草叶。",
+          "actions": [
+            {
+              "op": "micro",
+              "actor": "rabbit",
+              "act": "jump"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "另外还有躺卧、按规律跳跃、来回跑、移动到指定位置，我都一一想办法诱导。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "pain",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "随后，兔子增加到三只，我开始有些吃力。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "pain",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "在玛茵之脑的心感力场下沟通，比单纯靠自己，更易让人疲倦。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "如果是单小伊，大概可以得心应手地连接复数个对象吧？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "一只白兔忽然脱离掌握，骑到另一只背上，开始耸动。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "刘岚嬉皮笑脸：“两只都是母的。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "杨代挥了挥手，示意就这样吧。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "刘岚带着平板，小跑向高处的连廊，对实验数据做阐述说明。杨代彬彬有礼地与金发中年人交谈，两人看起来十分满意。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "他们是否清楚，我这算不上真的操纵白兔的意志？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我只是将与兔子打交道的自己投影过去，从本质上将，还是单纯的传递信息，效果看起来好，是因为白兔愿意亲近我而已。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "shock",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "为什么会选白兔当实验对象？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "四天前，5月25日晚，我对护士说过，我喜欢兔子。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "护士听从主人，也就是叶老师的命令。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "但她嘴不严，倘若有心，即便是我，也能问出不少有效信息。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "她把我的养兔经历，告诉了谁？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "刘岚箭步回来，意气风发地说：“好，我们做下一步。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "护士到中厅将白兔捉走，白兔四散逃窜。",
+          "actions": [
+            {
+              "op": "remove",
+              "actor": "rabbit"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我悄悄在幕后指挥，但地形过于空旷，在护士的反应速度下没有作用。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "刘岚瞟了我一眼，笑得灿烂，她说：“别玩了，下一个任务是：让它亲近你。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "护士打开与我侧向毗邻的房间，墙面变得透明。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "wall_transparent"
+            },
+            {
+              "op": "sfx",
+              "name": "door"
+            },
+            {
+              "op": "spawn",
+              "actor": "no53",
+              "at": "glass_cell_center",
+              "facing": "left",
+              "pose": "crouch"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "形容枯槁的女生两手两脚同时撑地，蹲踞在冰凉的地板上，双手放在岔开的两腿之间，和脚面并排。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "shock",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "她是53号。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“喂，你好！五十……那个，你叫什么名字？我有一个任务，可以配合一下吗？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我们昨天倒也见过的，不过那时，53号缩成一团瑟瑟发抖，难以端详面容。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "现在她倒是不抖了，但不论我说什么，都只是警觉地四下张望着，不知又遭了什么对待。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "没有办法交流。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "语言和思维不知所踪，仅凭生物本能在驱动吗？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "她的心灵或已破碎。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我自己的身材也颇为清减，不过是那种相对自然的类型，大概生来就是这副没多少肌肉和脂肪的样子，骨架也不大，看着没什么不协调。而53号与我、与小伊都不同，她有一种形销骨立的感觉，身材与骨形不对称，像困顿的野兽。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "说起来，我还没有亲眼见过，一墙之隔的单小伊长什么样子，所有的印象，都来源于她用心感力场给我传递的形象，总感觉，这家伙一定偷偷美化过。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "或者，我和她，不会有见面的机会了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我把单小伊的样子传给53号。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "telepathy_wave"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "她突然有了反应。",
+          "actions": [
+            {
+              "op": "emote",
+              "actor": "no53",
+              "emote": "exclaim"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "她手脚并用跳过来，温顺地贴在单向透光的墙壁表面。",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "no53",
+              "to": "glass_cell_wall",
+              "facing": "left",
+              "speed": 84
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "看不到墙的另一端，也无从理解一切的含义，衣不蔽体的少女不顾一切地贴近，再贴近，将皮肤与墙面挤压，像逐火的萤。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "杨代身旁，“金老师”缓慢而沉稳地鼓掌。",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "gold_prof",
+              "pose": "clap",
+              "facing": "down"
+            },
+            {
+              "op": "sfx",
+              "name": "click"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "刘岚飞快地运行着程序，分析我的脑电数据。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“来，奖励你吃一颗水果糖，”刘岚说，“你要橘子味还是草莓味？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我拿了橘子味。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "这样就可以了吗？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我得到称赞了吗？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我是有价值的……实验体？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "饱受摧残，本能地畏惧、警觉一切的53号，突然展露出毫无保留的开放姿态。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "他们以为，我驱策了她的心灵。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "其实不过是因为，过去灾难般的几天里，有一个名叫单小伊的，愿意和她分担痛楚的伙伴而已。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "就像用三长一短之类的方式，蒙对了不该对的题。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我假借了单小伊的形象，实现自己的目的。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“比起你们对她做的，这算不上什么坏事吧……毕竟你看，她至少开心了一下对吧。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我沉默抿着水果糖，打量墙那头的女生，思绪复杂。",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C45"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "刘岚指挥我：“OK，那么下一步，让她厌恶你！”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "欺骗53号，欺骗圣心医院。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "这就是我该做的事么，一名优秀的实验体。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我闭上眼睛，背过身去，面对门扉。",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "stand",
+              "facing": "left"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "似乎还挺简单的。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我想象叶老师，佝偻着接近，五指成爪。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "telepathy_wave"
+            },
+            {
+              "op": "sfx",
+              "name": "tinnitus"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "没有什么大不了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "53号从墙边弹起来，尖叫着四脚着地飞速后退，撞到另一头的透明墙，瘫在地上抽搐，双腿之间渗出液体。",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "no53",
+              "to": "glass_cell_center",
+              "facing": "left",
+              "speed": 96
+            },
+            {
+              "op": "pose",
+              "actor": "no53",
+              "pose": "fall",
+              "facing": "left"
+            },
+            {
+              "op": "fx",
+              "name": "screen_shake"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "对不起啊。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "shock",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "没想到会反应这么大。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "该控制一下模糊程度吗？",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“恐惧跟厌恶的曲线，略有些差异呢。”刘岚嘟嘴思考，手撑下颌。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“我会注意。”我诚恳地说，“我能控制得更好。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "关于之前的白兔实验，她也一一向我指出数据偏差。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“简直Amazing！”跟金老师汇报时，刘岚这么说，“损失函数完美收敛，这就是叶老师的杰作！”",
+          "actions": [
+            {
+              "op": "stat_delta",
+              "exp_value": 10,
+              "authority": 0,
+              "sanity": -5,
+              "bond": 0,
+              "truth": 0
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "杨代优雅微笑，金老师笑呵呵点头。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我还挺擅长这个的，撒一个谎，然后构造佐证来圆。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我居然有点开心。",
+          "actions": []
+        }
+      ],
+      "free_roam": {
+        "enabled": false,
+        "protagonist": "xiaolin",
+        "hotspots": []
+      }
+    },
+    {
+      "scene_id": "ep04_s05_candy_deal",
+      "section_anchor": "【1.4.2】",
+      "stage_id": "ward_dual",
+      "lighting": "clinical_dim",
+      "protagonist": "xiaolin",
+      "actors": [
+        {
+          "actor": "xiaolin",
+          "id": "xiaolin",
+          "at": "left_pod",
+          "anchor": "left_pod",
+          "facing": "right",
+          "pose": "stand"
+        }
+      ],
+      "beats": [
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "忙到快傍晚6点，我被送回自己的房间，5号病房。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我再次确认E2区的结构——一个双层嵌套的圆环，外层一圈普通病房，中间一圈特护病房、办公区域，中厅和数据中心等研究设施包裹在内层。",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C38"
+            },
+            {
+              "op": "stat_delta",
+              "exp_value": 0,
+              "authority": 0,
+              "sanity": 0,
+              "bond": 0,
+              "truth": 5
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "护士来送饭。",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "door"
+            },
+            {
+              "op": "spawn",
+              "actor": "nurse",
+              "at": "left_door",
+              "facing": "down",
+              "pose": "stand"
+            },
+            {
+              "op": "move",
+              "actor": "nurse",
+              "to": "left_center",
+              "facing": "down",
+              "speed": 68
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我躺在清洁舱洗澡。",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "lie_bed",
+              "facing": "up"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "无色无味的泡沫在封闭的人形舱室漫涌，倏忽被抽走，浑身清洁如新。",
+          "actions": [
+            {
+              "op": "fx",
+              "name": "foam_wash"
+            },
+            {
+              "op": "sfx",
+              "name": "water"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "护士把餐盒放下，又进来了个人，对护士说：“你为什么还在这？叶老师不是马上做第二阶段实验吗？快去E3区帮忙。去，去，去！”",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "door"
+            },
+            {
+              "op": "spawn",
+              "actor": "liulan",
+              "at": "left_door",
+              "facing": "down",
+              "pose": "stand"
+            },
+            {
+              "op": "move",
+              "actor": "liulan",
+              "to": "left_center",
+              "facing": "left",
+              "speed": 74
+            },
+            {
+              "op": "remove",
+              "actor": "nurse"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "舱室打开，我裸体面对天花板。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "刘岚居高临下朝我挥手：“Hi！”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我叹了口气，慢条斯理地穿衣服。",
+          "actions": [
+            {
+              "op": "pose",
+              "actor": "xiaolin",
+              "pose": "stand",
+              "facing": "right"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "指望自己有隐私，不如指望叶老师明天突然发神经把我放了。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“51号，今天表现非常好，奖励你！”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "刘岚抓了一大把各式水果糖捧给我，我没有完全接住，遗落的蜜桃味和荔枝味在我尚裸露的腿上纷纷洒落。",
+          "actions": [
+            {
+              "op": "sfx",
+              "name": "click"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "她没有穿圣心通用的制服，换了件大码浅白T恤和几乎被宽松下摆遮掩的棉质超短裤，脚踩拖鞋，没穿内衣，姣好的曲线展露无遗。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“所以说，你就是来给我这个的？我可不要这样的奖励。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“不喜欢吗？残念だ。我以为小孩子都蛮爱吃糖的。那你要什么，姐姐给你买？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“我要你们把对52号的手术无限期停止。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“嚯？还以为你真的对她的死活不感兴趣。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“我的职能满足得不够好吗？何必非要搞一个出来和我竞争？你觉得她能超过我？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“这是这，那是那。圣心医院不养闲人。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“多双筷子的事。或者你可以偷偷把她放走。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“你真幽默。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "sad",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“手术失败会怎样？在E3区处理掉吗？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“那是通不过第一阶段的待遇。52号这种等级的，最坏的结果也是充当培育玛茵之脑的素材，安心吧。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“听起来就不是什么让人安心的下场呢。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "刘岚笑：“效率上一定是这样。不过，私下里我可以给叶老师进言，在任何情况留她一命，如果你求我。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“我求你。”既然她说出来，便是有意如此做，那么动动嘴皮子又何妨。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“我还可以悄悄给你看52号的监控画面。规定上不允许，这种事你找零号，没门的。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我直接问：“你想让我做什么？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“5月31日，也就是后天，会有个重要人物来参观。你是被呈现的成果之一，展示内容和这两天的实验，大同小异。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“我要好好表现？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“Nonono，你要让他认可你。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我看不出其间的差别。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "刘岚在房间里踱步一圈。",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "liulan",
+              "to": "left_wall_edge",
+              "facing": "left",
+              "speed": 66
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "",
+          "speaker_label": "",
+          "portrait": "",
+          "telepathy": false,
+          "mode": "narration",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "她拍了拍我的脸。",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "liulan",
+              "to": "left_center",
+              "facing": "left",
+              "speed": 66
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“我将暗中在他的屏蔽脑机程序中植入漏洞，将你的脑波信号录入白名单，特殊放行。你要利用玛茵之脑，神不知鬼不觉，推动他认可你，利用你，能做到吗？”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我管他三七二十一，先答应再说。",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“很好！”刘岚递给我一沓资料，关于“大人物”的信息，“看完之后还给我，说话算数的人就他一个，你必须找准确。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "cold",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“我还有一个条件。”",
+          "actions": []
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "angry",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "“你敢跟我讨价还价？”刘岚变了脸色，“我有很多折磨人的手段，比如说电击，棍棒殴打，睡眠剥夺，或者原始一点，用竹签把她从下面到上面捅个对穿，让鬣狗从肛门开始一点一点把她吃掉，我很确信你的妹妹不愿意挨个体验。”",
+          "actions": []
+        },
+        {
+          "type": "choice",
+          "choice_id": "ep04_c02_secret_deal",
+          "options": [
+            {
+              "option_id": "opt_demand_outing",
+              "source_file": "Episode-04 无选择的糖.md",
+              "label_text": "我要一个外出活动的机会。",
+              "stat_delta": {
+                "exp_value": 0,
+                "authority": 10,
+                "sanity": 0,
+                "bond": 0,
+                "truth": 5
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "xiaolin",
+                  "speaker_label": "51号",
+                  "portrait": "cold",
+                  "telepathy": false,
+                  "mode": "normal",
+                  "source_file": "Episode-04 无选择的糖.md",
+                  "text": "我叹了口气：“别吓唬人了，不论是叶老师还是其他话事人，知道你要把心感力场第一个用在背后的金主身上吗？这件事从一开始就是你的独断专行。我要一个外出活动的机会。我们都知道彼此在打什么算盘。总得给我点希望，不是吗？”",
+                  "actions": []
+                }
+              ]
+            },
+            {
+              "option_id": "opt_protect_sister_first",
+              "source_file": "Episode-04 无选择的糖.md",
+              "label_text": "我要你们把对52号的手术无限期停止。",
+              "stat_delta": {
+                "exp_value": 0,
+                "authority": 5,
+                "sanity": 0,
+                "bond": 10,
+                "truth": 0
+              },
+              "grant_fragment": "",
+              "branch_lines": [
+                {
+                  "speaker": "xiaolin",
+                  "speaker_label": "51号",
+                  "portrait": "cold",
+                  "telepathy": false,
+                  "mode": "normal",
+                  "source_file": "Episode-04 无选择的糖.md",
+                  "text": "“我要你们把对52号的手术无限期停止。”",
+                  "actions": []
+                },
+                {
+                  "speaker": "xiaolin",
+                  "speaker_label": "51号",
+                  "portrait": "cold",
+                  "telepathy": false,
+                  "mode": "normal",
+                  "source_file": "Episode-04 无选择的糖.md",
+                  "text": "我叹了口气：“别吓唬人了，不论是叶老师还是其他话事人，知道你要把心感力场第一个用在背后的金主身上吗？这件事从一开始就是你的独断专行。我要一个外出活动的机会。我们都知道彼此在打什么算盘。总得给我点希望，不是吗？”",
+                  "actions": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "51号",
+          "portrait": "smile",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我们都知道彼此在打什么算盘。总得给我点希望，不是吗？",
+          "actions": [
+            {
+              "op": "grant_fragment",
+              "fragment_id": "C104"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "liulan",
+          "speaker_label": "刘岚",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "normal",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "刘岚哈哈大笑：“好！不错！你明白就好，这件事情不要让其他人知道，录像我自己会动手脚。外出的事我说了不算，所以没法保证。不过根据我的预测，只要把你的任务做好，就大概率能行。到时在外面出了什么事，也不归我管。你可以相信我的判断。”",
+          "actions": [
+            {
+              "op": "remove",
+              "actor": "liulan"
+            },
+            {
+              "op": "sfx",
+              "name": "door"
+            }
+          ]
+        },
+        {
+          "type": "line",
+          "speaker": "xiaolin",
+          "speaker_label": "",
+          "portrait": "normal",
+          "telepathy": false,
+          "mode": "monologue",
+          "source_file": "Episode-04 无选择的糖.md",
+          "text": "我撕开塑料包装，将果糖丢进嘴里。",
+          "actions": [
+            {
+              "op": "move",
+              "actor": "xiaolin",
+              "to": "left_center",
+              "facing": "down",
+              "speed": 68
+            }
+          ]
+        }
+      ],
+      "free_roam": {
+        "enabled": true,
+        "protagonist": "xiaolin",
+        "advance_anchor": [
+          140,
+          80
+        ],
+        "hotspots": [
+          {
+            "id": "hs_ep04_ring_structure",
+            "anchor": "left_wall_edge",
+            "radius": 20,
+            "source_file": "Episode-04 无选择的糖.md",
+            "quote_text": "我再次确认E2区的结构——一个双层嵌套的圆环，外层一圈普通病房，中间一圈特护病房、办公区域，中厅和数据中心等研究设施包裹在内层。",
+            "fragment_id": "C38"
+          },
+          {
+            "id": "hs_ep04_clean_pod",
+            "anchor": "left_pod",
+            "radius": 20,
+            "source_file": "Episode-04 无选择的糖.md",
+            "quote_text": "无色无味的泡沫在封闭的人形舱室漫涌，倏忽被抽走，浑身清洁如新。",
+            "fragment_id": ""
+          },
+          {
+            "id": "hs_ep04_secret_deal",
+            "anchor": "left_bed",
+            "radius": 20,
+            "source_file": "Episode-04 无选择的糖.md",
+            "quote_text": "我们都知道彼此在打什么算盘。总得给我点希望，不是吗？",
+            "fragment_id": "C104"
+          }
+        ]
+      }
+    }
+  ]
+}
