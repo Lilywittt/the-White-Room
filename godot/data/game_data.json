@@ -8411,38 +8411,30 @@
       "pack": "base",
       "memoryQuote": "剃除一切多余的巧合与粉饰，剩下的那个最冷酷的解释，往往就是医院运转的实情。",
       "type": "blue",
-      "cost": 10,
+      "cost": 12,
       "tags": [
         "truth",
         "scheme"
       ],
-      "hasItemTokens": true,
-      "tokenName": "推演",
+      "hasItemTokens": false,
       "requirements": {},
       "immediateEffect": {
-        "drawCards": 1,
-        "addSelfTokens": 1
+        "drawCards": 1
       },
       "passive": {
-        "onPlayTagTriggers": [
-          {
-            "tags": [
-              "truth",
-              "scheme"
-            ],
-            "includeSelf": false,
-            "addSelfTokens": 1,
-            "autoDrawPerTokens": 3
-          }
-        ]
+        "tagDiscounts": {
+          "truth": 2
+        }
       },
-      "vp": {},
+      "vp": {
+        "fixed": 1
+      },
       "uiText": {
         "reqText": "",
-        "immediateText": "摸 1 张牌，在本牌放 1 枚专属标记",
+        "immediateText": "摸 1 张牌",
         "blueActionText": "",
-        "passiveText": "被动：打出其他真相或筹谋牌时在本牌放 1 枚专属标记，含多个对应标志只触发一次，本牌满 3 枚标记时自动移去 3 枚标记并摸 1 张牌",
-        "vpText": "",
+        "passiveText": "被动：打真相牌少花 2 体力",
+        "vpText": "固定 1 点因果力",
         "redeemText": ""
       }
     },
