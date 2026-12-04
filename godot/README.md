@@ -7,6 +7,7 @@
 - **Windows 64 位单文件免解压客户端**：[WhiteRoom.exe](https://github.com/Lilywittt/the-White-Room/releases/latest/download/WhiteRoom.exe) · 备用压缩包：[WhiteRoom_Godot4_Win64.zip](https://github.com/Lilywittt/the-White-Room/releases/latest/download/WhiteRoom_Godot4_Win64.zip)
 - **本地体验入口**：仓库根目录与 `demo/` 目录下双击 `白屋 · 体验入口.exe`
 - **浏览器在线即点即玩版**：[https://lilywittt.github.io/the-White-Room/](https://lilywittt.github.io/the-White-Room/)
+- **完整版本更新日志**：[`../CHANGELOG.md`](../CHANGELOG.md)
 
 ## 工程目录结构
 

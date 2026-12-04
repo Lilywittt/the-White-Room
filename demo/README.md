@@ -10,7 +10,7 @@
 | **浏览器免下载在线版** | 电脑浏览器点开即玩，无需安装任何程序 | **[🌐 立即在线进入《白屋 · 逃离圣心医院》](https://lilywittt.github.io/the-White-Room/)** |
 | **Windows 备用压缩包** | 若浏览器拦截直传 `.exe`，可下载标准 `.zip` 压缩包 | **[📦 下载 WhiteRoom_Godot4_Win64.zip](https://github.com/Lilywittt/the-White-Room/releases/latest/download/WhiteRoom_Godot4_Win64.zip)** |
 | **本地文件夹直接运行** | 本地根目录与当前 `demo/` 目录均已直接放置体验入口程序 | 双击本地 **`白屋 · 体验入口.exe`** |
-| **版本发布页与工程源码** | 查看版本发布记录与 Godot 4 客户端工程源码 | **[GitHub Releases](https://github.com/Lilywittt/the-White-Room/releases/latest)** · **[`../godot/` 工程目录](../godot)** |
+| **版本更新日志与工程源码** | 查看历次版本详细更新记录、发布页与 Godot 4 客户端源码 | **[`../CHANGELOG.md` 更新日志](../CHANGELOG.md)** · **[GitHub Releases](https://github.com/Lilywittt/the-White-Room/releases/latest)** · **[`../godot/` 工程目录](../godot)** |
 
 ### `v2.2.0` 实机运行画面
 
