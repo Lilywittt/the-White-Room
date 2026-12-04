@@ -1,10 +1,10 @@
 extends RefCounted
 
-## 牌桌原位非遮挡圆角交互浮层集合 v2.1.1
-## 1. AutonomyPopover：完整补齐话事人三选一接触方式（1 机会 / 3 信任 / 8 体力交谈）与常驻建交按钮
-## 2. BatchDiscardBar：支持 1~30+ 张手牌批量多选舍弃（含全选、清空、确认与随时取消）
-## 3. ClinicalPromptTray：平实表达 + 超多候选牌自动分页 + 查看牌桌丝滑收折
-## 4. MilestonesAndArchiveDrawer：清晰分离【绿牌与蓝牌 / 红牌 / 弃牌堆】与里程碑敌我归属棋子
+## 牌桌原位非遮挡圆角交互浮层集合 v2.3
+## 1. AutonomyPopover：头栏右侧 4 态微章 + 三颗访问钮精简置灰缺口后缀 + 熟悉环境奖励与牌库已空微签
+## 2. BatchDiscardBar：防撞车原位接管 Rect2(384, 680/476, 980, 40) + 严格事件消费防穿透 + 废纸篓动态倍率
+## 3. ClinicalPromptTray：v2.3 第四章逐字准入精简文案与无副标题呼吸留白布局
+## 4. MilestonesAndArchiveDrawer：里程碑与奖项实时进度因果力标题 + 清晰分离绿蓝牌/红牌/弃牌堆
 
 class AutonomyPopover extends Control:
 	signal visit_requested(panel_id: String, pay_mode: String)
@@ -13,6 +13,7 @@ class AutonomyPopover extends Control:
 
 	var panel_id: String = ""
 	var info: Dictionary = {}
+	var local_player_id: String = "p1"
 	var _box_rect: Rect2 = Rect2()
 	var _btn_rects: Dictionary = {}
 	var _hover_k: String = ""
@@ -23,28 +24,106 @@ class AutonomyPopover extends Control:
 		z_index = 140
 		visible = false
 
+	func set_perspective(local_pid: String = "p1", _two_player: bool = false) -> void:
+		local_player_id = local_pid if not local_pid.is_empty() else "p1"
+		if visible:
+			queue_redraw()
+
 	func open_near(p_id: String, target_rect: Rect2, action_info: Dictionary) -> void:
 		panel_id = p_id
 		info = action_info
 		var is_person := String(info.get("category", "person")) == "person"
-		var bw := 382.0
+		var bw := 396.0
 		var bh := 272.0 if is_person else 226.0
 		var bx := target_rect.end.x + 12.0
-		if bx + bw > 1540.0:
+		if bx + bw > 1904.0:
 			bx = target_rect.position.x - bw - 12.0
-		var by := clampf(target_rect.position.y - 12.0, 78.0, 756.0 - bh)
+		var by := clampf(target_rect.position.y - 8.0, 76.0, 1064.0 - bh)
 		_box_rect = Rect2(bx, by, bw, bh)
 		visible = true
 		queue_redraw()
+
+	func _resolve_local_pid() -> String:
+		var from_info := String(info.get("local_player_id", info.get("player_id", ""))).strip_edges()
+		if not from_info.is_empty():
+			return from_info
+		var par := get_parent()
+		if par != null:
+			if par.has_method("_get_local_player_id"):
+				var lp := String(par.call("_get_local_player_id"))
+				if not lp.is_empty():
+					return lp
+			var vp_raw: Variant = par.get("viewed_player_id")
+			if typeof(vp_raw) == TYPE_STRING and not String(vp_raw).is_empty():
+				return String(vp_raw)
+		return local_player_id if not local_player_id.is_empty() else "p1"
+
+	func _is_self_visitor(visitor_id: String, self_pid: String) -> bool:
+		var low := visitor_id.strip_edges().to_lower()
+		var s_low := self_pid.strip_edges().to_lower()
+		if low.is_empty():
+			return false
+		if low == s_low:
+			return true
+		if s_low == "p1" and (low == "1" or low == "teal" or low == "blue"):
+			return true
+		if s_low == "p2" and (low == "2" or low == "amber" or low == "pink" or low == "orange"):
+			return true
+		return false
+
+	func _resolve_player_resource(res_key: String, self_pid: String) -> int:
+		if res_key == "stamina":
+			if info.has("player_stamina"):
+				return int(info["player_stamina"])
+			if info.has("current_stamina"):
+				return int(info["current_stamina"])
+		if res_key == "trust":
+			if info.has("player_trust"):
+				return int(info["player_trust"])
+			if info.has("current_trust"):
+				return int(info["current_trust"])
+		if info.has("resources") and typeof(info["resources"]) == TYPE_DICTIONARY:
+			var r_dict: Dictionary = info["resources"]
+			if r_dict.has(res_key):
+				return int(r_dict[res_key])
+		var par := get_parent()
+		if par != null:
+			var eng: Variant = par.get("engine")
+			if eng != null and typeof(eng) == TYPE_OBJECT and eng.has_method("get_player"):
+				var p_dict: Variant = eng.call("get_player", self_pid)
+				if typeof(p_dict) == TYPE_DICTIONARY:
+					var pres: Dictionary = (p_dict as Dictionary).get("resources", {})
+					return int(pres.get(res_key, 0))
+		return 0
+
+	func _resolve_deck_plus_discard_count() -> int:
+		if info.has("deck_and_discard_count"):
+			return int(info["deck_and_discard_count"])
+		if info.has("cards_in_piles"):
+			return int(info["cards_in_piles"])
+		if info.has("deck_count") and info.has("discard_count"):
+			return int(info["deck_count"]) + int(info["discard_count"])
+		var par := get_parent()
+		if par != null:
+			var eng: Variant = par.get("engine")
+			if eng != null and typeof(eng) == TYPE_OBJECT:
+				var st_raw: Variant = eng.get("state")
+				if typeof(st_raw) == TYPE_DICTIONARY:
+					var st: Dictionary = st_raw
+					var dp: Array = st.get("drawPile", st.get("deck", []))
+					var dc: Array = st.get("discardPile", [])
+					return dp.size() + dc.size()
+		return -1
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseMotion:
 			var mpos: Vector2 = event.position
 			var hk := ""
 			for k in _btn_rects.keys():
-				if _btn_rects[k].has_point(mpos):
+				if (_btn_rects[k] as Rect2).has_point(mpos):
 					hk = String(k)
 					break
+			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if not hk.is_empty() else Control.CURSOR_ARROW
 			if hk != _hover_k:
 				_hover_k = hk
 				queue_redraw()
@@ -53,9 +132,10 @@ class AutonomyPopover extends Control:
 			if not _box_rect.has_point(mpos):
 				visible = false
 				closed.emit()
+				accept_event()
 				return
 			for k in _btn_rects.keys():
-				if _btn_rects[k].has_point(mpos):
+				if (_btn_rects[k] as Rect2).has_point(mpos):
 					match String(k):
 						"visit_opp":
 							if bool(info.get("can_visit_opp", false)):
@@ -95,7 +175,18 @@ class AutonomyPopover extends Control:
 						"close":
 							visible = false
 							closed.emit()
+					accept_event()
 					return
+			accept_event()
+
+	func _draw_empty_deck_tag(right_x: float, center_y: float) -> float:
+		var lbl := "牌库已空"
+		var tw := GameDB.font_bold.get_string_size(lbl, HORIZONTAL_ALIGNMENT_CENTER, -1, 11).x
+		var pw := tw + 14.0
+		var pr := Rect2(right_x - pw, center_y - 10.0, pw, 20.0)
+		GameDB.draw_pill(self, pr, Color("#E2E8F0"), Color("#94A3B8"), 1, 6)
+		draw_string(GameDB.font_bold, Vector2(pr.position.x, pr.position.y + 14.2), lbl, HORIZONTAL_ALIGNMENT_CENTER, pw, 11, Color("#475569"))
+		return pw + 6.0
 
 	func _draw() -> void:
 		_btn_rects.clear()
@@ -111,33 +202,80 @@ class AutonomyPopover extends Control:
 		head_sb.anti_aliasing = true
 		draw_style_box(head_sb, Rect2(r.position.x, r.position.y, r.size.x, 42))
 
-		var pname := String(info.get("name", panel_id))
-		draw_string(GameDB.font_bold, Vector2(r.position.x + 16, r.position.y + 27), pname, HORIZONTAL_ALIGNMENT_LEFT, 260, 16, Color("#F8FAFC"))
 		var close_r := Rect2(r.end.x - 36, r.position.y + 8, 26, 26)
 		_btn_rects["close"] = close_r
 		GameDB.draw_pill(self, close_r, Color("#28303E") if _hover_k != "close" else Color("#BE344B"), Color(0, 0, 0, 0), 0, 8)
 		draw_string(GameDB.font_bold, Vector2(close_r.position.x, close_r.position.y + 18), "✕", HORIZONTAL_ALIGNMENT_CENTER, 26, 13, Color("#FFFFFF"))
 
+		var self_pid := _resolve_local_pid()
+		var vis_raw: Variant = info.get("visited_today_by", null)
+		var vis_str := "" if vis_raw == null else String(vis_raw).strip_edges()
+		var used_today := int(info.get("autonomy_used_today", 0))
+		var daily_limit := int(info.get("autonomy_daily_limit", 1))
+		var rem_auto := maxi(0, daily_limit - used_today)
+
+		var status_txt := ""
+		var status_bg := Color("#064E3B")
+		var status_bd := Color("#34D399")
+		var status_fg := Color("#D1FAE5")
+		if not vis_str.is_empty() and not _is_self_visitor(vis_str, self_pid):
+			status_txt = "今日对手已访"
+			status_bg = Color("#431407")
+			status_bd = Color("#FB923C")
+			status_fg = Color("#FED7AA")
+		elif not vis_str.is_empty():
+			status_txt = "今日已访问"
+			status_bg = Color("#172554")
+			status_bd = Color("#60A5FA")
+			status_fg = Color("#DBEAFE")
+		elif rem_auto <= 0:
+			status_txt = "自主次数已满"
+			status_bg = Color("#1E293B")
+			status_bd = Color("#94A3B8")
+			status_fg = Color("#E2E8F0")
+		else:
+			status_txt = "剩余自主 %d" % rem_auto
+
+		var badge_w := GameDB.font_bold.get_string_size(status_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 12).x + 18.0
+		var badge_r := Rect2(close_r.position.x - 8.0 - badge_w, r.position.y + 9.0, badge_w, 24.0)
+		GameDB.draw_pill(self, badge_r, status_bg, status_bd, 1, 6)
+		draw_string(GameDB.font_bold, Vector2(badge_r.position.x, badge_r.position.y + 16.8), status_txt, HORIZONTAL_ALIGNMENT_CENTER, badge_w, 12, status_fg)
+
+		var pname := String(info.get("name", panel_id))
+		var max_title_w := maxf(80.0, badge_r.position.x - (r.position.x + 16.0) - 8.0)
+		draw_string(GameDB.font_bold, Vector2(r.position.x + 16, r.position.y + 27), pname, HORIZONTAL_ALIGNMENT_LEFT, max_title_w, 16, Color("#F8FAFC"))
+
 		var y := r.position.y + 52.0
 		var is_person := String(info.get("category", "person")) == "person"
 		var v_reward := String(info.get("visit_reward_text", ""))
-		draw_string(GameDB.font_bold, Vector2(r.position.x + 14, y + 13), ("交谈收获  " if is_person else "前往收获  ") + v_reward, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28, 13, Color("#1E40AF"))
+		var rew_type := String(info.get("track_reward_type", ""))
+		var piles_cnt := _resolve_deck_plus_discard_count()
+		var visit_draws_cards := (rew_type == "draw" or rew_type == "salvage" or v_reward.find("摸") >= 0 or v_reward.find("抽") >= 0)
+		var empty_tag_w := 0.0
+		if piles_cnt == 0 and visit_draws_cards:
+			empty_tag_w = _draw_empty_deck_tag(r.end.x - 14.0, y + 8.0)
+		draw_string(GameDB.font_bold, Vector2(r.position.x + 14, y + 13), ("交谈收获  " if is_person else "前往收获  ") + v_reward, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28.0 - empty_tag_w, 13, Color("#1E40AF"))
 		y += 22.0
 
 		var can_opp := bool(info.get("can_visit_opp", false))
 		var can_sta := bool(info.get("can_visit_stamina", false))
+		var opp_cost := int(info.get("opp_cost", 1))
 		var sta_cost := int(info.get("visit_stamina_cost", 8))
+		var verb := "交谈" if is_person else "前往"
+
+		var opp_lbl := "%d 机会%s" % [opp_cost, verb]
+		var sta_lbl := "%d 体力%s" % [sta_cost, verb]
 		var half_w := (r.size.x - 34.0) * 0.5
 
 		var b_opp := Rect2(r.position.x + 14.0, y, half_w, 40.0)
 		_btn_rects["visit_opp"] = b_opp
 		GameDB.draw_pill(self, b_opp, (Color("#4F46E5") if _hover_k == "visit_opp" else Color("#4338CA")) if can_opp else Color("#DDE4EE"), Color(0, 0, 0, 0), 0, 10)
-		draw_string(GameDB.font_bold, Vector2(b_opp.position.x, b_opp.position.y + 25), "花 1 机会交谈" if is_person else "花 1 机会前往", HORIZONTAL_ALIGNMENT_CENTER, b_opp.size.x, 13, Color("#FFFFFF") if can_opp else Color("#64748B"))
+		draw_string(GameDB.font_bold, Vector2(b_opp.position.x, b_opp.position.y + 25), opp_lbl, HORIZONTAL_ALIGNMENT_CENTER, b_opp.size.x, 13, Color("#FFFFFF") if can_opp else Color("#64748B"))
 
 		var b_sta := Rect2(b_opp.end.x + 6.0, y, half_w, 40.0)
 		_btn_rects["visit_stamina"] = b_sta
 		GameDB.draw_pill(self, b_sta, (Color("#D97706") if _hover_k == "visit_stamina" else Color("#B45309")) if can_sta else Color("#DDE4EE"), Color(0, 0, 0, 0), 0, 10)
-		draw_string(GameDB.font_bold, Vector2(b_sta.position.x, b_sta.position.y + 25), ("花 %d 体力交谈" if is_person else "花 %d 体力前往") % sta_cost, HORIZONTAL_ALIGNMENT_CENTER, b_sta.size.x, 13, Color("#FFFFFF") if can_sta else Color("#64748B"))
+		draw_string(GameDB.font_bold, Vector2(b_sta.position.x, b_sta.position.y + 25), sta_lbl, HORIZONTAL_ALIGNMENT_CENTER, b_sta.size.x, 13, Color("#FFFFFF") if can_sta else Color("#64748B"))
 		y += 46.0
 
 		var has_seat := bool(info.get("has_seat", false))
@@ -147,17 +285,20 @@ class AutonomyPopover extends Control:
 			var b_tr := Rect2(r.position.x + 14.0, y, r.size.x - 28.0, 38.0)
 			_btn_rects["visit_trust"] = b_tr
 			GameDB.draw_pill(self, b_tr, (Color("#0891B2") if _hover_k == "visit_trust" else Color("#0E7490")) if can_tr else Color("#DDE4EE"), Color(0, 0, 0, 0), 0, 10)
-			var tr_lbl := ("花 %d 信任度交谈" % tr_cost) if has_seat else ("打好关系后可花 %d 信任度交谈" % tr_cost)
+			var tr_lbl := "%d 信任度交谈" % tr_cost
 			draw_string(GameDB.font_bold, Vector2(b_tr.position.x, b_tr.position.y + 24), tr_lbl, HORIZONTAL_ALIGNMENT_CENTER, b_tr.size.x, 13, Color("#FFFFFF") if can_tr else Color("#64748B"))
 			y += 48.0
 		else:
 			y += 8.0
 
 		var seat_rw := String(info.get("seat_reward_text", ""))
-		draw_string(GameDB.font_sans, Vector2(r.position.x + 14, y + 12), ("打好关系奖励  " if is_person else "购买地图奖励  ") + seat_rw, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28, 12, GameDB.COL_TEXT)
+		var seat_empty_w := 0.0
+		if piles_cnt == 0 and not visit_draws_cards and (seat_rw.find("摸") >= 0 or seat_rw.find("抽") >= 0):
+			seat_empty_w = _draw_empty_deck_tag(r.end.x - 14.0, y + 7.0)
+		draw_string(GameDB.font_sans, Vector2(r.position.x + 14, y + 12), ("打好关系奖励  " if is_person else "熟悉环境奖励  ") + seat_rw, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28.0 - seat_empty_w, 12, GameDB.COL_TEXT)
 		y += 20.0
 
-		var max_s := int(info.get("max_seats", 2))
+		var max_s := int(info.get("max_seats", 3))
 		var cur_s := (info.get("seats", []) as Array).size()
 		if has_seat or cur_s >= max_s:
 			var status_lbl := ("已打好关系" if is_person else "已熟悉环境") if has_seat else "位置已满"
@@ -167,8 +308,13 @@ class AutonomyPopover extends Control:
 		else:
 			var can_prim := bool(info.get("can_build_seat_primary", false))
 			var can_s_sta := bool(info.get("can_build_seat_stamina", false))
-			var prim_lbl := String(info.get("seat_button_label", "打好关系"))
-			var s_sta_lbl := String(info.get("seat_stamina_button_label", "花 14 体力"))
+			var seat_cost_num := int(info.get("seat_cost", 4))
+			var seat_sta_num := int(info.get("seat_stamina_cost", 14))
+			var seat_verb := "打好关系" if is_person else "熟悉环境"
+			var seat_res_lbl := "信任度" if is_person else "线索"
+
+			var prim_lbl := "%d %s%s" % [seat_cost_num, seat_res_lbl, seat_verb]
+			var s_sta_lbl := "%d 体力%s" % [seat_sta_num, seat_verb]
 
 			var b_seat1 := Rect2(r.position.x + 14.0, y, half_w, 42.0)
 			var b_seat2 := Rect2(b_seat1.end.x + 6.0, y, half_w, 42.0)
@@ -191,6 +337,7 @@ class BatchDiscardBar extends Control:
 	var selected_count: int = 0
 	var total_hand_count: int = 0
 	var stamina_per_card: int = 1
+	var _drawer_expanded: bool = false
 	var _btn_rects: Dictionary = {}
 	var _hover_k: String = ""
 
@@ -198,79 +345,139 @@ class BatchDiscardBar extends Control:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		z_index = 154
 		visible = false
+		_sync_bar_rect()
+
+	func _sync_bar_rect() -> void:
+		position = Vector2(404.0, 702.0)
+		size = Vector2(1310.0, 40.0)
+
+	func set_drawer_expanded(expanded: bool) -> void:
+		if _drawer_expanded == expanded:
+			return
+		_drawer_expanded = expanded
+		_sync_bar_rect()
+		queue_redraw()
+
+	func is_drawer_expanded() -> bool:
+		return _drawer_expanded
+
+	func _resolve_live_stamina_per_card(passed_sta: int) -> int:
+		if passed_sta >= 2:
+			return passed_sta
+		var par := get_parent()
+		if par != null:
+			var eng: Variant = par.get("engine")
+			if eng != null and typeof(eng) == TYPE_OBJECT and eng.has_method("get_player_discard_stamina_gain") and eng.has_method("get_active_player_id"):
+				var act_pid := String(eng.call("get_active_player_id"))
+				var dyn_sta := int(eng.call("get_player_discard_stamina_gain", act_pid))
+				if dyn_sta > passed_sta:
+					return dyn_sta
+		return maxi(1, passed_sta)
 
 	func open_bar(sel_cnt: int, hand_cnt: int, sta_per: int = 1) -> void:
 		selected_count = sel_cnt
 		total_hand_count = hand_cnt
-		stamina_per_card = sta_per
-		var bw := 760.0
-		position = Vector2((1920.0 - bw) * 0.5, 682.0)
-		size = Vector2(bw, 48.0)
+		stamina_per_card = _resolve_live_stamina_per_card(sta_per)
+		_sync_bar_rect()
 		visible = true
 		queue_redraw()
+
+	func _consume_input() -> void:
+		accept_event()
+		var vp := get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseMotion:
 			var mpos: Vector2 = event.position
 			var hk := ""
 			for k in _btn_rects.keys():
-				if _btn_rects[k].has_point(mpos):
+				if (_btn_rects[k] as Rect2).has_point(mpos):
 					hk = String(k)
 					break
+			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if not hk.is_empty() else Control.CURSOR_ARROW
 			if hk != _hover_k:
 				_hover_k = hk
 				queue_redraw()
-		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-			var mpos: Vector2 = event.position
-			for k in _btn_rects.keys():
-				if _btn_rects[k].has_point(mpos):
-					match String(k):
-						"all":
-							Sfx.play_button()
-							select_all_requested.emit()
-						"clear":
-							Sfx.play_button()
-							clear_all_requested.emit()
-						"confirm":
-							if selected_count > 0:
-								Sfx.play_stamp()
-								confirm_batch_discard.emit()
-							else:
-								Sfx.play_error()
-						"cancel":
-							Sfx.play_button()
-							cancel_batch_discard.emit()
-					return
+			_consume_input()
+		elif event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+				var mpos: Vector2 = mb.position
+				for k in _btn_rects.keys():
+					if (_btn_rects[k] as Rect2).has_point(mpos):
+						match String(k):
+							"all":
+								Sfx.play_button()
+								select_all_requested.emit()
+							"clear":
+								Sfx.play_button()
+								clear_all_requested.emit()
+							"confirm":
+								if selected_count > 0:
+									Sfx.play_stamp()
+									confirm_batch_discard.emit()
+								else:
+									Sfx.play_error()
+							"cancel":
+								Sfx.play_button()
+								cancel_batch_discard.emit()
+						break
+			_consume_input()
 
 	func _draw() -> void:
 		_btn_rects.clear()
 		var r := Rect2(Vector2.ZERO, size)
-		GameDB.draw_panel_pod(self, r, Color("#181C24", 0.97), Color("#F59E0B"), 16, 18, 0.42, 2)
+		GameDB.draw_panel_pod(self, r, Color("#181C24", 0.98), Color("#F59E0B"), 12, 16, 0.42, 2)
 
 		var gain_sta := selected_count * stamina_per_card
-		draw_string(GameDB.font_bold, Vector2(20, 30), "标准行动 · 舍弃  ·  已选 %d / %d 张  ➔  +%d 体力" % [selected_count, total_hand_count, gain_sta], HORIZONTAL_ALIGNMENT_LEFT, 350, 15, Color("#FDE047") if selected_count > 0 else Color("#F8FAFC"))
+		var left_txt := "舍弃 · %d 张" % selected_count
+		var l_tw := GameDB.font_bold.get_string_size(left_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		draw_string(
+			GameDB.font_bold,
+			Vector2(16.0, 26.0),
+			left_txt,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			l_tw + 8.0,
+			14,
+			Color("#F8FAFC")
+		)
+		var sta_chip_x := 28.0 + l_tw
+		var sta_ic := GameDB.get_res_icon("stamina")
+		if sta_ic != null:
+			draw_texture_rect(sta_ic, Rect2(sta_chip_x, 11.0, 18.0, 18.0), false)
+		draw_string(
+			GameDB.font_num,
+			Vector2(sta_chip_x + 21.0, 26.5),
+			"+%d" % gain_sta,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			80.0,
+			15,
+			Color("#FDE047") if selected_count > 0 else Color("#94A3B8")
+		)
 
-		var all_r := Rect2(size.x - 418, 7, 82, 34)
-		var clr_r := Rect2(size.x - 328, 7, 82, 34)
-		var cfm_r := Rect2(size.x - 236, 6, 148, 36)
-		var can_r := Rect2(size.x - 80, 6, 66, 36)
+		var can_r := Rect2(size.x - 8.0 - 62.0, 4.0, 62.0, 32.0)
+		var cfm_r := Rect2(can_r.position.x - 6.0 - 88.0, 4.0, 88.0, 32.0)
+		var clr_r := Rect2(cfm_r.position.x - 6.0 - 66.0, 5.0, 66.0, 30.0)
+		var all_r := Rect2(clr_r.position.x - 6.0 - 66.0, 5.0, 66.0, 30.0)
 		_btn_rects["all"] = all_r
 		_btn_rects["clear"] = clr_r
 		_btn_rects["confirm"] = cfm_r
 		_btn_rects["cancel"] = can_r
 
-		GameDB.draw_pill(self, all_r, Color("#286684") if _hover_k == "all" else Color("#252D3D"), Color("#60A5FA"), 1, 9)
-		draw_string(GameDB.font_bold, Vector2(all_r.position.x, all_r.position.y + 22), "全选", HORIZONTAL_ALIGNMENT_CENTER, all_r.size.x, 13, Color("#FFFFFF"))
+		GameDB.draw_pill(self, all_r, Color("#286684") if _hover_k == "all" else Color("#252D3D"), Color("#60A5FA"), 1, 8)
+		draw_string(GameDB.font_bold, Vector2(all_r.position.x, all_r.position.y + 20.5), "全选", HORIZONTAL_ALIGNMENT_CENTER, all_r.size.x, 13, Color("#FFFFFF"))
 
-		GameDB.draw_pill(self, clr_r, Color("#3B4559") if _hover_k == "clear" else Color("#252D3D"), Color("#64748B"), 1, 9)
-		draw_string(GameDB.font_bold, Vector2(clr_r.position.x, clr_r.position.y + 22), "清空", HORIZONTAL_ALIGNMENT_CENTER, clr_r.size.x, 13, Color("#E2E8F0"))
+		GameDB.draw_pill(self, clr_r, Color("#3B4559") if _hover_k == "clear" else Color("#252D3D"), Color("#64748B"), 1, 8)
+		draw_string(GameDB.font_bold, Vector2(clr_r.position.x, clr_r.position.y + 20.5), "清空", HORIZONTAL_ALIGNMENT_CENTER, clr_r.size.x, 13, Color("#E2E8F0"))
 
 		var ok := selected_count > 0
-		GameDB.draw_pill(self, cfm_r, (Color("#D97706") if _hover_k == "confirm" else Color("#B45309")) if ok else Color("#374151"), Color("#FDE68A") if ok else Color(0, 0, 0, 0), 1, 10)
-		draw_string(GameDB.font_bold, Vector2(cfm_r.position.x, cfm_r.position.y + 23), ("舍弃 +%d 体力" % gain_sta) if ok else "点选手牌", HORIZONTAL_ALIGNMENT_CENTER, cfm_r.size.x, 14, Color("#FFFFFF") if ok else Color("#9CA3AF"))
+		GameDB.draw_pill(self, cfm_r, (Color("#D97706") if _hover_k == "confirm" else Color("#B45309")) if ok else Color("#374151"), Color("#FDE68A") if ok else Color(0, 0, 0, 0), 1, 9)
+		draw_string(GameDB.font_bold, Vector2(cfm_r.position.x, cfm_r.position.y + 21.5), "确认", HORIZONTAL_ALIGNMENT_CENTER, cfm_r.size.x, 13, Color("#FFFFFF") if ok else Color("#9CA3AF"))
 
-		GameDB.draw_pill(self, can_r, Color("#BE344B") if _hover_k == "cancel" else Color("#2B3344"), Color("#64748B"), 1, 10)
-		draw_string(GameDB.font_bold, Vector2(can_r.position.x, can_r.position.y + 23), "取消", HORIZONTAL_ALIGNMENT_CENTER, can_r.size.x, 13, Color("#F1F5F9"))
+		GameDB.draw_pill(self, can_r, Color("#BE344B") if _hover_k == "cancel" else Color("#2B3344"), Color("#64748B"), 1, 9)
+		draw_string(GameDB.font_bold, Vector2(can_r.position.x, can_r.position.y + 21.5), "取消", HORIZONTAL_ALIGNMENT_CENTER, can_r.size.x, 13, Color("#F1F5F9"))
 
 
 class FloatingPaymentBar extends Control:
@@ -319,9 +526,9 @@ class FloatingPaymentBar extends Control:
 		var has_offsets := max_psy > 0 or max_trust > 0
 		var row_cnt := (1 if max_psy > 0 else 0) + (1 if max_trust > 0 else 0)
 		var preset_h := 34.0 if has_offsets else 0.0
-		var notice_h := 28.0 if (int(cur_plan.get("overpaid", 0)) > 0 or bool(cur_plan.get("underpaid", false))) else 0.0
+		var notice_h := 28.0 if int(cur_plan.get("overpaid", 0)) > 0 else 0.0
 		var bar_h := 102.0 + preset_h + float(row_cnt) * 38.0 + notice_h
-		position = Vector2(18.0, minf(712.0, 1068.0 - bar_h))
+		position = Vector2(16.0, minf(712.0, 1068.0 - bar_h))
 		size = Vector2(344.0, bar_h)
 
 	func _gui_input(event: InputEvent) -> void:
@@ -329,7 +536,7 @@ class FloatingPaymentBar extends Control:
 			var mpos: Vector2 = event.position
 			var hk := ""
 			for k in _btn_rects.keys():
-				if _btn_rects[k].has_point(mpos):
+				if (_btn_rects[k] as Rect2).has_point(mpos):
 					hk = String(k)
 					break
 			if hk != _hover_k:
@@ -338,7 +545,7 @@ class FloatingPaymentBar extends Control:
 		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			var mpos: Vector2 = event.position
 			for k in _btn_rects.keys():
-				if _btn_rects[k].has_point(mpos):
+				if (_btn_rects[k] as Rect2).has_point(mpos):
 					var p_dict: Dictionary = cur_plan.get("plan", cur_plan)
 					var p_u := int(p_dict.get("psy", cur_plan.get("psy", 0)))
 					var t_u := int(p_dict.get("trust", cur_plan.get("trust", 0)))
@@ -388,7 +595,9 @@ class FloatingPaymentBar extends Control:
 							Sfx.play_button()
 							visible = false
 							cancel_play.emit()
+					accept_event()
 					return
+			accept_event()
 
 	func _draw() -> void:
 		_btn_rects.clear()
@@ -436,12 +645,7 @@ class FloatingPaymentBar extends Control:
 		if overpaid > 0:
 			var ov_r := Rect2(14.0, row_y, size.x - 28.0, 22.0)
 			GameDB.draw_pill(self, ov_r, Color("#422006"), Color("#F59E0B"), 1, 7)
-			draw_string(GameDB.font_bold, Vector2(ov_r.position.x, ov_r.position.y + 15.5), "抵扣溢出 %d 点不找零" % overpaid, HORIZONTAL_ALIGNMENT_CENTER, ov_r.size.x, 11, Color("#FDE68A"))
-			row_y += 28.0
-		elif underpaid:
-			var un_r := Rect2(14.0, row_y, size.x - 28.0, 22.0)
-			GameDB.draw_pill(self, un_r, Color("#4C0519"), Color("#FB7185"), 1, 7)
-			draw_string(GameDB.font_bold, Vector2(un_r.position.x, un_r.position.y + 15.5), "体力不足，请增加抵扣", HORIZONTAL_ALIGNMENT_CENTER, un_r.size.x, 11, Color("#FECDD3"))
+			draw_string(GameDB.font_bold, Vector2(ov_r.position.x, ov_r.position.y + 15.5), "溢出 %d" % overpaid, HORIZONTAL_ALIGNMENT_CENTER, ov_r.size.x, 11, Color("#FDE68A"))
 			row_y += 28.0
 
 		var btn_y := size.y - 46.0
@@ -457,11 +661,22 @@ class FloatingPaymentBar extends Control:
 		draw_string(GameDB.font_sans, Vector2(cancel_r.position.x, cancel_r.position.y + 22), "取消", HORIZONTAL_ALIGNMENT_CENTER, cancel_r.size.x, 13, Color("#CBD5E1"))
 
 	func _draw_stepper_row(ry: float, prefix: String, rate_v: int, val: int, can_plus: bool) -> void:
-		GameDB.draw_octagon_badge(self, Rect2(16, ry + 4, 24, 24), Color("#291F0E"), Color("#F59E0B"), 1.3)
+		var left_chip := Rect2(16.0, ry + 3.0, 44.0, 26.0)
+		GameDB.draw_pill(self, left_chip, Color("#291F0E"), Color("#F59E0B"), 1, 7)
 		var ic := GameDB.get_res_icon(prefix)
 		if ic != null:
-			draw_texture_rect(ic, Rect2(18, ry + 6, 20, 20), false)
-		draw_string(GameDB.font_bold, Vector2(46, ry + 21), "%s抵扣  1=%d" % [GameDB.res_label(prefix), rate_v], HORIZONTAL_ALIGNMENT_LEFT, 142, 13, Color("#FDE68A"))
+			draw_texture_rect(ic, Rect2(left_chip.position.x + 5.0, ry + 7.0, 18.0, 18.0), false)
+		draw_string(GameDB.font_num, Vector2(left_chip.position.x + 26.0, ry + 21.5), "1", HORIZONTAL_ALIGNMENT_LEFT, 16.0, 14, Color("#FDE68A"))
+
+		draw_string(GameDB.font_bold, Vector2(64.0, ry + 21.0), "=", HORIZONTAL_ALIGNMENT_CENTER, 16.0, 14, Color("#94A3B8"))
+
+		var right_chip := Rect2(84.0, ry + 3.0, 48.0, 26.0)
+		GameDB.draw_pill(self, right_chip, Color("#242B38"), Color("#64748B"), 1, 7)
+		var sta_ic := GameDB.get_res_icon("stamina")
+		if sta_ic != null:
+			draw_texture_rect(sta_ic, Rect2(right_chip.position.x + 5.0, ry + 7.0, 18.0, 18.0), false)
+		draw_string(GameDB.font_num, Vector2(right_chip.position.x + 25.0, ry + 21.5), str(rate_v), HORIZONTAL_ALIGNMENT_LEFT, 22.0, 14, Color("#FDE68A"))
+
 		var m_r := Rect2(size.x - 118, ry + 2, 30, 28)
 		var p_r := Rect2(size.x - 44, ry + 2, 30, 28)
 		_btn_rects[prefix + "_minus"] = m_r
@@ -509,12 +724,31 @@ class ClinicalPromptTray extends Control:
 		z_index = 135
 		visible = false
 
-	func open_morning_draft(player_name: String, pack_cards: Array) -> void:
+	func _is_hotseat_pvp() -> bool:
+		var par := get_parent()
+		if par == null:
+			return false
+		var eng: Variant = par.get("engine")
+		var net: Variant = par.get("net_mgr")
+		var online := false
+		if net != null and typeof(net) == TYPE_OBJECT and net.has_method("is_online"):
+			online = bool(net.call("is_online"))
+		if online:
+			return false
+		if eng != null and typeof(eng) == TYPE_OBJECT:
+			var st_raw: Variant = eng.get("state")
+			if typeof(st_raw) == TYPE_DICTIONARY:
+				return String((st_raw as Dictionary).get("mode", "solo")) == "pvp"
+		return false
+
+	func open_morning_draft(player_name: String, pack_cards: Array, is_hotseat: bool = false) -> void:
 		mode = "morning_draft"
+		prompt_kind = ""
 		_minimized = false
 		tray_page = 0
-		title_text = "晨间阶段 · 轮抽手牌 · %s" % player_name
-		subtitle_text = "留下 1 张卡牌，其余传给对手"
+		var show_name := is_hotseat or _is_hotseat_pvp()
+		title_text = ("晨间轮抽 · %s" % player_name) if (show_name and not player_name.is_empty()) else "晨间轮抽"
+		subtitle_text = ""
 		candidate_cards = pack_cards
 		options_list.clear()
 		multi_select = false
@@ -524,12 +758,13 @@ class ClinicalPromptTray extends Control:
 		selected_ids = [String(pack_cards[0]["id"])] if not pack_cards.is_empty() else []
 		_layout_tray()
 
-	func open_morning_buy(player_name: String, drawn_cards: Array, cur_stamina: int, buy_cost: int) -> void:
+	func open_morning_buy(_player_name: String, drawn_cards: Array, cur_stamina: int, buy_cost: int) -> void:
 		mode = "morning_buy"
+		prompt_kind = ""
 		_minimized = false
 		tray_page = 0
-		title_text = "晨间阶段 · 购买手牌 · %s" % player_name
-		subtitle_text = "每买 1 张耗 %d 体力  ·  当前体力 %d  ·  未买卡牌进入弃牌堆" % [buy_cost, cur_stamina]
+		title_text = "晨间留牌"
+		subtitle_text = ""
 		candidate_cards = drawn_cards
 		options_list.clear()
 		multi_select = true
@@ -554,24 +789,24 @@ class ClinicalPromptTray extends Control:
 		match prompt_kind:
 			"choose_effect":
 				mode = "choose_effect"
-				title_text = "%s · 选择一项执行" % src
-				subtitle_text = "点击任一选项立即生效"
+				title_text = src
+				subtitle_text = ""
 				options_list = prompt.get("options", [])
 			"discard_hand":
 				mode = "card_pick"
 				var cnt := int(prompt.get("count", 1))
-				title_text = "%s · 舍弃 %d 张手牌" % [src, cnt]
-				subtitle_text = "点击勾选 %d 张手牌后确认" % cnt
+				title_text = "%s · 舍弃 %d" % [src, cnt]
 				for cid in cur_player.get("hand", []):
 					if GameDB.cards_by_id.has(String(cid)):
 						candidate_cards.append(GameDB.cards_by_id[String(cid)])
 				multi_select = cnt > 1
 				required_count = mini(cnt, candidate_cards.size())
 				allow_zero = false
+				subtitle_text = ("%d / %d" % [selected_ids.size(), required_count]) if multi_select else ""
 			"salvage_discard", "peek_two_pick_one":
 				mode = "card_pick"
-				title_text = "%s · 挑选 1 张收入手牌" % src
-				subtitle_text = "其余未选卡牌进入弃牌堆"
+				title_text = src
+				subtitle_text = ""
 				for cid in prompt.get("candidateCardIds", []):
 					if GameDB.cards_by_id.has(String(cid)):
 						candidate_cards.append(GameDB.cards_by_id[String(cid)])
@@ -583,8 +818,8 @@ class ClinicalPromptTray extends Control:
 			"peek_buy_top":
 				mode = "card_pick"
 				var bcost := int(GameDB.balance.get("cardBuyCost", 3))
-				title_text = "%s · 查看抽牌堆顶卡牌" % src
-				subtitle_text = "可花 %d 体力购买上手，或不买放入弃牌堆" % bcost
+				title_text = src
+				subtitle_text = ""
 				var top_id := String(prompt.get("cardId", ""))
 				var top_ids: Array = prompt.get("candidateCardIds", [top_id] if not top_id.is_empty() else [])
 				for cid in top_ids:
@@ -596,8 +831,8 @@ class ClinicalPromptTray extends Control:
 				cost_per_card = bcost
 			"place_item_token":
 				mode = "card_pick"
-				title_text = "%s · 选择一张物品牌放置标记" % src
-				subtitle_text = "点击目标物品牌后确认"
+				title_text = src
+				subtitle_text = ""
 				for cid in prompt.get("candidateCardIds", []):
 					if GameDB.cards_by_id.has(String(cid)):
 						candidate_cards.append(GameDB.cards_by_id[String(cid)])
@@ -608,8 +843,8 @@ class ClinicalPromptTray extends Control:
 					selected_ids = [String(candidate_cards[0]["id"])]
 			"free_relation":
 				mode = "choose_effect"
-				title_text = "%s · 选择打好关系或熟悉环境" % src
-				subtitle_text = "放置标记并立即领取收获"
+				title_text = src
+				subtitle_text = ""
 				for pid in prompt.get("candidatePanelIds", prompt.get("valid_panel_ids", [])):
 					var pdef: Dictionary = GameDB.panels_by_id.get(String(pid), {})
 					options_list.append({"id": String(pid), "label": String(pdef.get("name", pid))})
@@ -621,12 +856,12 @@ class ClinicalPromptTray extends Control:
 				var sta_per := int(prompt.get("stamina_per_unit", 2))
 				var bonus_at := int(prompt.get("bonus_draw_at_least", 0))
 				var r_lbl := GameDB.res_label(b_res)
-				title_text = "%s · 选择消耗%s数量" % [src, r_lbl]
-				subtitle_text = "每消耗 1 点%s立即换取 %d 点体力" % [r_lbl, sta_per]
+				title_text = src
+				subtitle_text = ""
 				for amt in range(b_min, b_max + 1):
-					var desc := "消耗 %d 点%s  ➔  换取 %d 点体力" % [amt, r_lbl, amt * sta_per]
+					var desc := "%s -%d  ➔  体力 +%d" % [r_lbl, amt, amt * sta_per]
 					if bonus_at > 0 and amt >= bonus_at:
-						desc += "  ·  额外摸 1 张牌"
+						desc += "  ·  牌 +1"
 					options_list.append({"id": str(amt), "label": desc})
 
 		_layout_tray()
@@ -641,8 +876,11 @@ class ClinicalPromptTray extends Control:
 		_clear_cards()
 		_prev_page_rect = Rect2()
 		_next_page_rect = Rect2()
-		position = Vector2(370, 236 if not _minimized else 666)
-		size = Vector2(1180, 476 if not _minimized else 52)
+		if mode == "card_pick" and prompt_kind == "discard_hand":
+			subtitle_text = ("%d / %d" % [selected_ids.size(), required_count]) if multi_select else ""
+
+		position = Vector2(510, 226 if not _minimized else 1012)
+		size = Vector2(1260, 486 if not _minimized else 52)
 		visible = true
 
 		if not _minimized and mode != "choose_effect" and not candidate_cards.is_empty():
@@ -655,14 +893,18 @@ class ClinicalPromptTray extends Control:
 
 			var base_w := 188.0
 			var base_h := 268.0
+			var has_sub := not subtitle_text.is_empty()
+			var max_sc := 1.0 if has_sub else 1.06
 			var nav_pad := 96.0 if total_pages > 1 else 44.0
-			var sc := minf(1.0, (size.x - nav_pad - 14.0 * float(maxi(0, cnt - 1))) / (base_w * float(cnt)))
-			sc = clampf(sc, 0.84, 1.0)
+			var sc := minf(max_sc, (size.x - nav_pad - 14.0 * float(maxi(0, cnt - 1))) / (base_w * float(cnt)))
+			sc = clampf(sc, 0.84, max_sc)
 			var cw := base_w * sc
 			var gap := 14.0 * sc
 			var total_w := cw * float(cnt) + gap * float(maxi(0, cnt - 1))
 			var sx := (size.x - total_w) * 0.5
-			var sy := 98.0 + (282.0 - base_h * sc) * 0.5
+			var stage_top := 98.0 if has_sub else 66.0
+			var stage_h := 282.0 if has_sub else 318.0
+			var sy := stage_top + (stage_h - base_h * sc) * 0.5
 
 			for i in range(cnt):
 				var cdef: Dictionary = candidate_cards[start_idx + i]
@@ -690,7 +932,7 @@ class ClinicalPromptTray extends Control:
 					Sfx.play_card_hover(0.05)
 					pcard.z_index = 40
 					var tw := pcard.create_tween()
-					tw.tween_property(pcard, "scale", Vector2(minf(1.10, cap_sc * 1.12), minf(1.10, cap_sc * 1.12)), 0.10)
+					tw.tween_property(pcard, "scale", Vector2(minf(1.12, cap_sc * 1.12), minf(1.12, cap_sc * 1.12)), 0.10)
 				)
 				pcard.mouse_exited.connect(func():
 					pcard.z_index = 0
@@ -744,7 +986,7 @@ class ClinicalPromptTray extends Control:
 				h = "next_p"
 			else:
 				for k in _opt_rects.keys():
-					if _opt_rects[k].has_point(mpos):
+					if (_opt_rects[k] as Rect2).has_point(mpos):
 						h = "o:" + k
 			if h != _hover_id:
 				_hover_id = h
@@ -789,7 +1031,7 @@ class ClinicalPromptTray extends Control:
 				return
 
 			for k in _opt_rects.keys():
-				if _opt_rects[k].has_point(mpos):
+				if (_opt_rects[k] as Rect2).has_point(mpos):
 					Sfx.play_button()
 					_clear_cards()
 					visible = false
@@ -834,20 +1076,22 @@ class ClinicalPromptTray extends Control:
 		GameDB.draw_panel_pod(self, Rect2(0, 0, w, h), Color("#161A22", 0.96), Color("#60A5FA"), 16, 24, 0.48, 2)
 
 		draw_string(GameDB.font_bold, Vector2(22, 32), title_text, HORIZONTAL_ALIGNMENT_LEFT, w - 220, 17, Color("#F8FAFC"))
-		_collapse_rect = Rect2(w - 146, 10, 128, 32)
+		_collapse_rect = Rect2(w - 114, 10, 96, 32)
 		var col_bg := Color("#1F7A5C") if _minimized else (Color("#286684") if _hover_id == "collapse" else Color("#242B38"))
 		var col_bd := Color("#6EE7B7") if _minimized else Color("#60A5FA")
 		GameDB.draw_pill(self, _collapse_rect, col_bg, col_bd, 1, 10)
-		draw_string(GameDB.font_bold, Vector2(_collapse_rect.position.x, _collapse_rect.position.y + 21), "返回选牌 ▲" if _minimized else "查看牌桌 ▼", HORIZONTAL_ALIGNMENT_CENTER, 128, 12, Color("#FFFFFF"))
+		draw_string(GameDB.font_bold, Vector2(_collapse_rect.position.x, _collapse_rect.position.y + 21), "展开 ▲" if _minimized else "牌桌 ▼", HORIZONTAL_ALIGNMENT_CENTER, 96, 12, Color("#FFFFFF"))
 
 		if _minimized:
 			return
 
 		draw_line(Vector2(20, 48), Vector2(w - 20, 48), Color("#2E3748"), 1.0)
-		draw_string(GameDB.font_sans, Vector2(22, 74), subtitle_text, HORIZONTAL_ALIGNMENT_LEFT, w - 44, 13, Color("#93C5FD"))
+		var has_sub := not subtitle_text.is_empty()
+		if has_sub:
+			draw_string(GameDB.font_sans, Vector2(22, 74), subtitle_text, HORIZONTAL_ALIGNMENT_LEFT, w - 44, 13, Color("#93C5FD"))
 
 		if mode == "choose_effect":
-			var oy := 98.0
+			var oy := 98.0 if has_sub else 70.0
 			for opt in options_list:
 				var oid := String(opt.get("id", ""))
 				var olbl := String(opt.get("label", opt.get("text", oid)))
@@ -867,27 +1111,34 @@ class ClinicalPromptTray extends Control:
 			draw_string(GameDB.font_bold, Vector2(_prev_page_rect.position.x, _prev_page_rect.position.y + 42), "‹", HORIZONTAL_ALIGNMENT_CENTER, 34, 22, Color("#FFFFFF"))
 			GameDB.draw_pill(self, _next_page_rect, Color("#286684") if _hover_id == "next_p" else Color("#242B38"), Color("#60A5FA"), 1, 8)
 			draw_string(GameDB.font_bold, Vector2(_next_page_rect.position.x, _next_page_rect.position.y + 42), "›", HORIZONTAL_ALIGNMENT_CENTER, 34, 22, Color("#FFFFFF"))
-			draw_string(GameDB.font_num, Vector2(w - 130, 74), "%d / %d 页" % [tray_page + 1, total_pages], HORIZONTAL_ALIGNMENT_RIGHT, 108, 13, Color("#CBD5E1"))
+			draw_string(GameDB.font_num, Vector2(w - 130, 74 if has_sub else 32), "%d / %d 页" % [tray_page + 1, total_pages], HORIZONTAL_ALIGNMENT_RIGHT, 108, 13, Color("#CBD5E1"))
 
 		var ok := _can_submit()
-		_submit_rect = Rect2((w - 310.0) * 0.5, h - 58.0, 310.0, 44.0)
-		var btn_txt := "确认"
-		if mode == "morning_buy":
-			btn_txt = ("花 %d 体力购买 %d 张" % [selected_ids.size() * cost_per_card, selected_ids.size()]) if not selected_ids.is_empty() else "不购买 · 进入日间"
-		elif prompt_kind == "peek_buy_top":
-			btn_txt = ("花 %d 体力购买" % cost_per_card) if not selected_ids.is_empty() else "放入弃牌堆"
-		elif prompt_kind == "discard_hand":
-			btn_txt = "确认舍弃 %d/%d" % [selected_ids.size(), required_count]
-
+		_submit_rect = Rect2((w - 220.0) * 0.5, h - 58.0, 220.0, 44.0)
 		GameDB.draw_pill(self, _submit_rect, (Color("#1F7A5C") if _hover_id == "submit" else Color("#23785E")) if ok else Color("#334155"), Color("#6EE7B7") if ok else Color(0, 0, 0, 0), 1, 12)
-		draw_string(GameDB.font_bold, Vector2(_submit_rect.position.x, _submit_rect.position.y + 28), btn_txt, HORIZONTAL_ALIGNMENT_CENTER, 310, 15, Color("#FFFFFF"))
+		if (mode == "morning_buy" or prompt_kind == "peek_buy_top") and not selected_ids.is_empty():
+			var pay_sta := selected_ids.size() * cost_per_card if mode == "morning_buy" else cost_per_card
+			var b_lbl := "购买"
+			var b_tw := GameDB.font_bold.get_string_size(b_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			var c_str := "-%d" % pay_sta
+			var c_tw := GameDB.font_num.get_string_size(c_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			var tot_bw := b_tw + 8.0 + 18.0 + 4.0 + c_tw
+			var bsx := _submit_rect.position.x + (_submit_rect.size.x - tot_bw) * 0.5
+			draw_string(GameDB.font_bold, Vector2(bsx, _submit_rect.position.y + 28.0), b_lbl, HORIZONTAL_ALIGNMENT_LEFT, b_tw + 4.0, 15, Color("#FFFFFF"))
+			var sta_ic_b := GameDB.get_res_icon("stamina")
+			if sta_ic_b != null:
+				draw_texture_rect(sta_ic_b, Rect2(bsx + b_tw + 8.0, _submit_rect.position.y + 13.0, 18.0, 18.0), false)
+			draw_string(GameDB.font_num, Vector2(bsx + b_tw + 30.0, _submit_rect.position.y + 28.5), c_str, HORIZONTAL_ALIGNMENT_LEFT, c_tw + 6.0, 15, Color("#FDE047"))
+		else:
+			var btn_txt := "跳过" if (mode == "morning_buy" or prompt_kind == "peek_buy_top") else "确认"
+			draw_string(GameDB.font_bold, Vector2(_submit_rect.position.x, _submit_rect.position.y + 28.0), btn_txt, HORIZONTAL_ALIGNMENT_CENTER, _submit_rect.size.x, 15, Color("#FFFFFF"))
 
 
 class MilestonesAndArchiveDrawer extends Control:
 	signal milestone_claim_requested(milestone_id: String)
 	signal award_fund_requested(award_id: String)
 
-	var tab: String = "milestones" # "milestones" | "played" | "played_red" | "discard" | "logs"
+	var tab: String = "milestones"
 	var milestones_data: Array = []
 	var awards_data: Array = []
 	var played_cards: Array = []
@@ -1048,13 +1299,13 @@ class MilestonesAndArchiveDrawer extends Control:
 				hk = "close"
 			else:
 				for k in _tab_rects.keys():
-					if _tab_rects[k].has_point(mpos):
+					if (_tab_rects[k] as Rect2).has_point(mpos):
 						hk = "t:" + k
 				for k in _action_rects.keys():
-					if _action_rects[k].has_point(mpos):
+					if (_action_rects[k] as Rect2).has_point(mpos):
 						hk = "a:" + k
 				for k in _page_rects.keys():
-					if _page_rects[k].has_point(mpos):
+					if (_page_rects[k] as Rect2).has_point(mpos):
 						hk = "p:" + k
 			if hk != _hover_k:
 				_hover_k = hk
@@ -1069,7 +1320,7 @@ class MilestonesAndArchiveDrawer extends Control:
 				visible = false
 				return
 			for k in _tab_rects.keys():
-				if _tab_rects[k].has_point(mpos):
+				if (_tab_rects[k] as Rect2).has_point(mpos):
 					Sfx.play_button()
 					tab = String(k)
 					card_page = 0
@@ -1077,14 +1328,14 @@ class MilestonesAndArchiveDrawer extends Control:
 					queue_redraw()
 					return
 			for pk in _page_rects.keys():
-				if _page_rects[pk].has_point(mpos):
+				if (_page_rects[pk] as Rect2).has_point(mpos):
 					Sfx.play_button()
 					card_page += (-1 if String(pk) == "prev" else 1)
 					_rebuild_archive_cards()
 					queue_redraw()
 					return
 			for k in _action_rects.keys():
-				if _action_rects[k].has_point(mpos):
+				if (_action_rects[k] as Rect2).has_point(mpos):
 					var parts := String(k).split(":")
 					_clear_cards()
 					visible = false
@@ -1159,9 +1410,31 @@ class MilestonesAndArchiveDrawer extends Control:
 		"item_outside_tags": "物品与外界标志"
 	}
 
+	func _draw_karma_plus4_badge(x: float, cy: float) -> void:
+		var br := Rect2(x, cy - 11.5, 54.0, 23.0)
+		GameDB.draw_pill(self, br, Color("#341B08"), Color("#F59E0B"), 1, 11)
+		var km_ic := GameDB.get_res_icon("karma")
+		if km_ic == null:
+			km_ic = GameDB.get_icon("tree_emblem")
+		if km_ic != null:
+			draw_texture_rect(km_ic, Rect2(br.position.x + 6.5, cy - 7.5, 15.0, 15.0), false)
+		draw_string(GameDB.font_num, Vector2(br.position.x + 23.5, cy + 5.0), "+4", HORIZONTAL_ALIGNMENT_LEFT, 26.0, 13, Color("#FEF08A"))
+
 	func _draw_ms_and_awards(box: Rect2) -> void:
+		var claimed_cnt := 0
+		for m_chk in milestones_data:
+			if not String((m_chk as Dictionary).get("claimed_by", "")).is_empty():
+				claimed_cnt += 1
+		var funded_cnt := 0
+		for a_chk in awards_data:
+			if not String((a_chk as Dictionary).get("funded_by", "")).is_empty():
+				funded_cnt += 1
+
 		var y := box.position.y + 84.0
-		draw_string(GameDB.font_bold, Vector2(box.position.x + 32, y + 16), "里程碑  ·  限宣告 3 项，耗 8 体力，+4 分", HORIZONTAL_ALIGNMENT_LEFT, 740, 16, GameDB.COL_INK)
+		var ms_hdr_txt := "里程碑 · %d/3" % claimed_cnt
+		var ms_hdr_w := GameDB.font_bold.get_string_size(ms_hdr_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		draw_string(GameDB.font_bold, Vector2(box.position.x + 32.0, y + 16.0), ms_hdr_txt, HORIZONTAL_ALIGNMENT_LEFT, ms_hdr_w + 10.0, 16, GameDB.COL_INK)
+		_draw_karma_plus4_badge(box.position.x + 42.0 + ms_hdr_w, y + 10.0)
 		y += 32.0
 		var cols := 3
 		var cw := (box.size.x - 64.0 - 16.0 * 2.0) / 3.0
@@ -1198,7 +1471,10 @@ class MilestonesAndArchiveDrawer extends Control:
 				draw_string(GameDB.font_bold, Vector2(brect.position.x, brect.position.y + 22), "8体力宣告", HORIZONTAL_ALIGNMENT_CENTER, 108, 13, Color("#FFFFFF"))
 
 		y += ceil(float(maxi(1, milestones_data.size())) / 3.0) * 118.0 + 28.0
-		draw_string(GameDB.font_bold, Vector2(box.position.x + 32, y + 16), "奖项  ·  限开启 3 项，费用 6 / 12 / 18 体力，第一名 +4 分", HORIZONTAL_ALIGNMENT_LEFT, 780, 16, GameDB.COL_INK)
+		var aw_hdr_txt := "奖项 · %d/3" % funded_cnt
+		var aw_hdr_w := GameDB.font_bold.get_string_size(aw_hdr_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		draw_string(GameDB.font_bold, Vector2(box.position.x + 32.0, y + 16.0), aw_hdr_txt, HORIZONTAL_ALIGNMENT_LEFT, aw_hdr_w + 10.0, 16, GameDB.COL_INK)
+		_draw_karma_plus4_badge(box.position.x + 42.0 + aw_hdr_w, y + 10.0)
 		y += 32.0
 		for i in range(awards_data.size()):
 			var a: Dictionary = awards_data[i]

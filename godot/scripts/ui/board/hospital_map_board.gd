@@ -399,12 +399,13 @@ func _draw() -> void:
 	var center := _get_disc_center()
 	var active_frontier := _selectable_set if not _selectable_set.is_empty() else (_frontier_set if not _frontier_set.is_empty() else _compute_fallback_frontier())
 
-	# 1. 去墨绿微暖建筑图纸底板与细测绘网格
-	_draw_rrect_filled(Rect2(1.5, 4.0, w, h), 14.0, Color(0.05, 0.07, 0.11, 0.11))
-	_draw_rrect_filled(Rect2(0.0, 0.0, w, h), 14.0, Color("#F4F6F9"))
+	# 1. 微暖硫酸建筑图纸实体板与克制测绘细线（镶嵌于深石板沙盘槽内）
+	_draw_rrect_filled(Rect2(1.5, 5.0, w, h), 14.0, Color(0.04, 0.07, 0.12, 0.22))
+	_draw_rrect_filled(Rect2(0.0, 3.0, w, h), 14.0, Color("#8693A5"))
+	_draw_rrect_filled(Rect2(0.0, 0.0, w, h), 14.0, Color("#ECEAE4"))
 
-	var grid_step := maxf(18.0, 26.0 * k)
-	var grid_col := Color("#64748B", 0.055)
+	var grid_step := maxf(20.0, 28.0 * k)
+	var grid_col := Color("#526071", 0.05)
 	var gx := grid_step
 	while gx < w - 4.0:
 		draw_line(Vector2(gx, 4.0), Vector2(gx, h - 4.0), grid_col, 1.0)
@@ -414,8 +415,8 @@ func _draw() -> void:
 		draw_line(Vector2(4.0, gy), Vector2(w - 4.0, gy), grid_col, 1.0)
 		gy += grid_step
 
-	draw_line(Vector2(12.0, 1.2), Vector2(w - 12.0, 1.2), Color(1, 1, 1, 0.94), 1.2)
-	_draw_rrect_stroke(Rect2(0.5, 0.5, w - 1.0, h - 1.0), 14.0, Color("#C4CDD8"), 1.4)
+	draw_line(Vector2(12.0, 1.2), Vector2(w - 12.0, 1.2), Color(1, 1, 1, 0.90), 1.3)
+	_draw_rrect_stroke(Rect2(0.5, 0.5, w - 1.0, h - 1.0), 14.0, Color("#8290A2"), 1.6)
 	_draw_blueprint_corners(w, h)
 
 	# 2. 中央三环建筑圆盘（未达权限的中环/中枢叠加门禁雾化层，解锁后通透亮起）
@@ -777,8 +778,8 @@ func _role_short_label(rid: String) -> String:
 		return parts[parts.size() - 1].strip_edges()
 	return full
 
-func _draw_faction_legend(k: float) -> void:
-	if _db().font_bold == null or _db().font_num == null:
+func _draw_faction_legend(_k: float) -> void:
+	if _db().font_num == null:
 		return
 	var self_cnt := 0
 	var opp_cnt := 0
@@ -789,41 +790,27 @@ func _draw_faction_legend(k: float) -> void:
 		elif np != "":
 			opp_cnt += 1
 
-	var self_rid := _p1_role_id if _local_pid == "p1" else _p2_role_id
-	var opp_rid := _p2_role_id if _local_pid == "p1" else _p1_role_id
-	var leg_r := Rect2(12.0, 12.0, 134.0 * maxf(0.92, minf(1.12, k)), 50.0 * maxf(0.92, minf(1.12, k)))
-	_draw_rrect_filled(leg_r, 9.0, Color("#FFFFFF", 0.92))
-	_draw_rrect_stroke(leg_r, 9.0, Color("#CBD5E1"), 1.2)
+	var leg_r := Rect2(12.0, 12.0, 106.0, 32.0)
+	_draw_rrect_filled(leg_r, 16.0, Color("#141923", 0.90))
+	_draw_rrect_stroke(leg_r, 16.0, Color("#475569"), 1.2)
 
-	var row1_y := leg_r.position.y + leg_r.size.y * 0.30
-	var row2_y := leg_r.position.y + leg_r.size.y * 0.73
-	var cx := leg_r.position.x + 13.0
-	var fsz := maxi(10, int(round(10.5 * minf(1.1, k))))
+	var mid_y := leg_r.get_center().y
+	draw_circle(Vector2(25.0, mid_y), 5.6, COL_SELF_MAIN)
+	draw_arc(Vector2(25.0, mid_y), 5.6, 0.0, TAU, 16, Color("#FFFFFF"), 1.3, true)
+	draw_string(_db().font_num, Vector2(34.0, mid_y + 5.5), str(self_cnt), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#93C5FD"))
 
-	draw_circle(Vector2(cx, row1_y), 5.2, COL_SELF_MAIN)
-	draw_arc(Vector2(cx, row1_y), 5.2, 0.0, TAU, 16, Color("#FFFFFF"), 1.3, true)
-	var p1_tex := _db().get_role_portrait(self_rid)
-	if p1_tex != null:
-		draw_texture_rect(p1_tex, Rect2(cx + 8.0, row1_y - 8.0, 16.0, 16.0), false)
-	draw_string(_db().font_bold, Vector2(cx + 27.0, row1_y + 4.0), _role_short_label(self_rid), HORIZONTAL_ALIGNMENT_LEFT, 68.0, fsz, COL_SELF_DARK)
-	draw_string(_db().font_num, Vector2(leg_r.end.x - 28.0, row1_y + 4.2), str(self_cnt), HORIZONTAL_ALIGNMENT_RIGHT, 20.0, fsz + 1, COL_SELF_MAIN)
-
-	_draw_diamond_poly(Vector2(cx, row2_y), 6.0, COL_OPP_MAIN, Color("#FFFFFF"), 1.3)
-	var p2_tex := _db().get_role_portrait(opp_rid)
-	if p2_tex != null:
-		draw_texture_rect(p2_tex, Rect2(cx + 8.0, row2_y - 8.0, 16.0, 16.0), false)
-	draw_string(_db().font_bold, Vector2(cx + 27.0, row2_y + 4.0), _role_short_label(opp_rid), HORIZONTAL_ALIGNMENT_LEFT, 68.0, fsz, COL_OPP_DARK)
-	draw_string(_db().font_num, Vector2(leg_r.end.x - 28.0, row2_y + 4.2), str(opp_cnt), HORIZONTAL_ALIGNMENT_RIGHT, 20.0, fsz + 1, COL_OPP_MAIN)
+	_draw_diamond_poly(Vector2(70.0, mid_y), 6.2, COL_OPP_MAIN, Color("#FFFFFF"), 1.3)
+	draw_string(_db().font_num, Vector2(80.0, mid_y + 5.5), str(opp_cnt), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#FDBA74"))
 
 func _draw_vp_badge(pos: Vector2, rad: float, vp_val: int, k: float, alpha: float) -> void:
 	if vp_val <= 0:
 		return
 	var vp_c := pos + Vector2(rad * 0.74, -rad * 0.74)
-	var vp_r := 7.2 * k
+	var vp_r := 8.2 * k
 	draw_circle(vp_c, vp_r, Color(0.09, 0.11, 0.15, alpha))
-	draw_arc(vp_c, vp_r, 0.0, TAU, 20, Color(0.98, 0.75, 0.14, alpha), 1.1 * k, true)
+	draw_arc(vp_c, vp_r, 0.0, TAU, 20, Color(0.98, 0.75, 0.14, alpha), 1.2 * k, true)
 	if _db().font_num != null:
-		var vfsz := maxi(8, int(round(9.0 * k)))
+		var vfsz := maxi(10, int(round(10.5 * k)))
 		var v_str := str(vp_val)
 		var vsz := _db().font_num.get_string_size(v_str, HORIZONTAL_ALIGNMENT_CENTER, -1, vfsz)
 		draw_string(_db().font_num, Vector2(vp_c.x - vsz.x * 0.5, vp_c.y + vfsz * 0.36), v_str, HORIZONTAL_ALIGNMENT_LEFT, -1, vfsz, Color(0.99, 0.88, 0.28, alpha))
@@ -854,11 +841,11 @@ func _draw_node_reward_icons(center: Vector2, rw: Dictionary, k: float, alpha: f
 		return
 	var mod := Color(1.0, 1.0, 1.0, alpha) if not on_dark else Color(1.0, 1.0, 1.0, alpha)
 	if icons_to_draw.size() == 1:
-		var isz := 15.5 * k
+		var isz := 18.0 * k
 		draw_texture_rect(icons_to_draw[0], Rect2(center - Vector2(isz * 0.5, isz * 0.5), Vector2(isz, isz)), false, mod)
 	else:
-		var isz2 := 12.2 * k
-		var dx := 5.4 * k
+		var isz2 := 13.8 * k
+		var dx := 6.0 * k
 		draw_texture_rect(icons_to_draw[0], Rect2(center + Vector2(-dx - isz2 * 0.5, -isz2 * 0.5), Vector2(isz2, isz2)), false, mod)
 		draw_texture_rect(icons_to_draw[1], Rect2(center + Vector2(dx - isz2 * 0.5, -isz2 * 0.5), Vector2(isz2, isz2)), false, mod)
 
@@ -866,9 +853,9 @@ func _draw_ring_sector_marks(center: Vector2, r_outer: float, r_mid: float, r_co
 	var fnt: Font = _db().font_bold
 	if fnt == null:
 		return
-	var fsz := maxi(8, int(round(8.8 * k)))
+	var fsz := maxi(10, int(round(10.0 * k)))
 	var marks := [
-		{"lbl": "外环", "pt": center + Vector2(cos(deg_to_rad(-111.0)), sin(deg_to_rad(-111.0))) * r_outer, "fg": Color("#475569"), "bd": Color("#94A3B8")},
+		{"lbl": "外环", "pt": center + Vector2(cos(deg_to_rad(-111.0)), sin(deg_to_rad(-111.0))) * r_outer, "fg": Color("#334155"), "bd": Color("#94A3B8")},
 		{"lbl": "中环", "pt": center + Vector2(cos(deg_to_rad(-118.0)), sin(deg_to_rad(-118.0))) * r_mid, "fg": Color("#065F46") if mid_open else Color("#1D4ED8"), "bd": Color("#10B981") if mid_open else Color("#60A5FA")},
 		{"lbl": "中枢", "pt": center + Vector2(cos(deg_to_rad(180.0)), sin(deg_to_rad(180.0))) * (r_core + 6.0 * k), "fg": Color("#065F46") if core_open else Color("#9F1239"), "bd": Color("#10B981") if core_open else Color("#FDA4AF")}
 	]
@@ -876,21 +863,24 @@ func _draw_ring_sector_marks(center: Vector2, r_outer: float, r_mid: float, r_co
 		var lbl := String(mk["lbl"])
 		var pt: Vector2 = mk["pt"]
 		var tw := fnt.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
-		var pw := tw + 7.0 * k
-		var ph := float(fsz) + 3.6 * k
+		var pw := tw + 8.0 * k
+		var ph := float(fsz) + 4.0 * k
 		var rr := Rect2(pt.x - pw * 0.5, pt.y - ph * 0.5, pw, ph)
-		_draw_rrect_filled(rr, ph * 0.48, Color("#F8FAFC", 0.90))
+		_draw_rrect_filled(rr, ph * 0.48, Color("#F8FAFC", 0.92))
 		_draw_rrect_stroke(rr, ph * 0.48, mk["bd"] as Color, 1.0)
-		draw_string(fnt, Vector2(rr.position.x, rr.position.y + float(fsz) + 0.6 * k), lbl, HORIZONTAL_ALIGNMENT_CENTER, pw, fsz, mk["fg"] as Color)
+		draw_string(fnt, Vector2(rr.position.x, rr.position.y + float(fsz) + 0.8 * k), lbl, HORIZONTAL_ALIGNMENT_CENTER, pw, fsz, mk["fg"] as Color)
 
 func _draw_room_name_tag(node_pos: Vector2, radius: float, room_name: String, nid: String, k: float, state_kind: String, hovered: bool, is_opp_claimed: bool = false) -> void:
-	var fnt: Font = _db().font_bold if (state_kind != "fog" or hovered) else _db().font_sans
+	# 渐进呈现：未探索迷雾房间仅在悬停时显示名称胶囊，主视野聚焦于已点亮与可探路前线房间
+	if state_kind == "fog" and not hovered:
+		return
+	var fnt: Font = _db().font_bold
 	if fnt == null:
 		return
-	var fsz := maxi(8, int(round((8.9 if (nid == "c_n" or nid == "c_s") else 9.5) * k)))
+	var fsz := maxi(11, int(round((10.5 if (nid == "c_n" or nid == "c_s") else 11.2) * k)))
 	var tw := fnt.get_string_size(room_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
-	var pw := tw + 8.0 * k
-	var ph := float(fsz) + 4.2 * k
+	var pw := tw + 10.0 * k
+	var ph := float(fsz) + 5.0 * k
 
 	var pill_rect := Rect2(node_pos.x - pw * 0.5, node_pos.y + radius + 2.5 * k, pw, ph)
 	if nid == "o_n":

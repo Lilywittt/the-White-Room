@@ -216,9 +216,7 @@ func record_cards_discarded_for_stamina(engine: WhiteRoomEngine, player_id: Stri
 	})
 
 
-func record_pass_with_hand_diagnosis(engine: WhiteRoomEngine, player_id: String, pre_pass_hand: Array, pre_pass_res: Dictionary) -> void:
-	if _active_record.is_empty() or not _is_recording_allowed():
-		return
+func capture_hand_diagnosis(engine: WhiteRoomEngine, player_id: String, pre_pass_hand: Array) -> Array:
 	var stuck_cards: Array = []
 	for raw_cid in pre_pass_hand:
 		var cid := String(raw_cid)
@@ -232,6 +230,13 @@ func record_pass_with_hand_diagnosis(engine: WhiteRoomEngine, player_id: String,
 			"req_met": bool(chk.get("req_met", true)),
 			"reason": String(chk.get("reason", ""))
 		})
+	return stuck_cards
+
+
+func record_pass_with_hand_diagnosis(engine: WhiteRoomEngine, player_id: String, pre_pass_hand: Array, pre_pass_res: Dictionary, pre_captured_diagnosis: Array = []) -> void:
+	if _active_record.is_empty() or not _is_recording_allowed():
+		return
+	var stuck_cards: Array = pre_captured_diagnosis.duplicate(true) if not pre_captured_diagnosis.is_empty() else capture_hand_diagnosis(engine, player_id, pre_pass_hand)
 	if player_id == "p1":
 		_current_day_ledger["end_day_unspent_resources"] = pre_pass_res.duplicate()
 		_current_day_ledger["end_day_hand_diagnosis"] = stuck_cards.duplicate(true)

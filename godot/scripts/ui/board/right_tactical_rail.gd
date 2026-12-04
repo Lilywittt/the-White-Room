@@ -1,10 +1,10 @@
 class_name RightTacticalRail
 extends Control
 
-## 右侧病房日常行动与记忆牌叠面板 v2.1（344 × 724）
+## 右侧病房日常行动与记忆牌叠面板（344 × 724）
 ## 1. 去墨绿纯石墨头栏与暖骨瓷底衬
-## 2. 弃牌堆使用无红叉纯叠牌图标，且绝不混入已打出的红牌
-## 3. 【平复思绪】支持点击进入 1~20+ 张手牌批量多选舍弃模式（随时可取消），也支持单张拖入
+## 2. 标准行动支持寻源联动双环柔和脉冲描边
+## 3. 底部【舍弃】实时响应在场废纸篓（+1 / +2 体力动态显示与暖金微光）
 
 signal standard_action_clicked(action_key: String)
 signal open_milestones_drawer()
@@ -17,6 +17,7 @@ var std_actions: Array = []
 var deck_count: int = 0
 var discard_count: int = 0
 var event_count: int = 0
+var discard_stamina_gain: int = 1
 var can_pass: bool = true
 var actions_taken_in_turn: int = 0
 var unused_opp_count: int = 0
@@ -25,6 +26,7 @@ var shred_hovered: bool = false
 var batch_discard_active: bool = false
 var _local_player_id: String = "p1"
 var _is_two_player: bool = false
+var _highlighted_actions: Dictionary = {}
 
 var _std_rects: Dictionary = {}
 var _shred_rect: Rect2 = Rect2()
@@ -41,6 +43,47 @@ func _ready() -> void:
 	clip_contents = false
 	custom_minimum_size = Vector2(344, 724)
 
+static func _normalize_action_key(raw_key: String) -> String:
+	var k := raw_key.strip_edges()
+	match k:
+		"cooperate", "cooperate_exp": return "cooperate_exp"
+		"scout", "scout_route": return "scout_route"
+		"cute", "act_cute": return "act_cute"
+		"discard", "discard_card", "discard_cards": return "discard_card"
+	return k
+
+func _resolve_discard_stamina_gain(data: Dictionary) -> int:
+	var sa_cfg: Dictionary = GameDB.balance.get("standardActions", {})
+	var base_gain := maxi(1, int(sa_cfg.get("discardCardStaminaGain", GameDB.balance.get("discardCardStaminaGain", 1))))
+
+	for item in std_actions:
+		if typeof(item) == TYPE_DICTIONARY:
+			var d: Dictionary = item
+			var ak := _normalize_action_key(String(d.get("key", d.get("action_key", ""))))
+			if ak == "discard_card":
+				var g := int(d.get("staminaGain", d.get("stamina_gain", d.get("gain_per_card", 0))))
+				if g > 0:
+					return g
+
+	if data.has("std_status") and typeof(data["std_status"]) == TYPE_DICTIONARY:
+		var st_dict: Dictionary = data["std_status"]
+		var dc_raw: Variant = st_dict.get("discard_cards", st_dict.get("discard_card", null))
+		if typeof(dc_raw) == TYPE_DICTIONARY:
+			var dc: Dictionary = dc_raw
+			var g2 := int(dc.get("staminaGain", dc.get("stamina_gain", dc.get("gain_per_card", 0))))
+			if g2 > 0:
+				return g2
+
+	var direct_g := int(data.get("discard_stamina_gain", data.get("stamina_per_card", 0)))
+	if direct_g > 0:
+		return direct_g
+
+	var bonus := int(data.get("discardStaminaBonus", data.get("discard_stamina_bonus", 0)))
+	if bonus > 0:
+		return base_gain + bonus
+
+	return base_gain
+
 func sync_rail(data: Dictionary) -> void:
 	milestones_summary = data.get("milestones", [])
 	awards_summary = data.get("awards", [])
@@ -53,10 +96,30 @@ func sync_rail(data: Dictionary) -> void:
 	unused_opp_count = int(data.get("unused_opp", 0))
 	madness_active = bool(data.get("madness", false))
 	batch_discard_active = bool(data.get("batch_discard_active", false))
+	discard_stamina_gain = _resolve_discard_stamina_gain(data)
 	if data.has("local_player_id"):
 		_local_player_id = String(data["local_player_id"])
 	if data.has("two_player"):
 		_is_two_player = bool(data["two_player"])
+	if data.has("highlighted_actions") and typeof(data["highlighted_actions"]) == TYPE_ARRAY:
+		set_highlighted_actions(data["highlighted_actions"])
+	queue_redraw()
+
+func set_highlighted_actions(action_ids: Array) -> void:
+	var next_map: Dictionary = {}
+	for raw_id in action_ids:
+		var norm := _normalize_action_key(String(raw_id))
+		if not norm.is_empty():
+			next_map[norm] = true
+	if _highlighted_actions.size() == next_map.size():
+		var same := true
+		for k in next_map.keys():
+			if not _highlighted_actions.has(k):
+				same = false
+				break
+		if same:
+			return
+	_highlighted_actions = next_map
 	queue_redraw()
 
 func set_perspective(local_pid: String = "p1", two_player: bool = false) -> void:
@@ -118,7 +181,14 @@ func get_shred_global_rect() -> Rect2:
 
 func _process(delta: float) -> void:
 	_pulse_t += delta
-	if madness_active or shred_hovered or batch_discard_active or actions_taken_in_turn >= 1:
+	if (
+		madness_active
+		or shred_hovered
+		or batch_discard_active
+		or actions_taken_in_turn >= 1
+		or discard_stamina_gain >= 2
+		or not _highlighted_actions.is_empty()
+	):
 		queue_redraw()
 
 func _gui_input(event: InputEvent) -> void:
@@ -136,9 +206,10 @@ func _gui_input(event: InputEvent) -> void:
 			hk = "shred"
 		else:
 			for ak in _std_rects.keys():
-				if _std_rects[ak].has_point(mpos):
+				if (_std_rects[ak] as Rect2).has_point(mpos):
 					hk = "std:" + String(ak)
 					break
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if not hk.is_empty() else Control.CURSOR_ARROW
 		if hk != _hover_key:
 			_hover_key = hk
 			queue_redraw()
@@ -166,7 +237,7 @@ func _gui_input(event: InputEvent) -> void:
 			return
 		for item in std_actions:
 			var ak := String(item.get("key", ""))
-			if _std_rects.has(ak) and _std_rects[ak].has_point(mpos):
+			if _std_rects.has(ak) and (_std_rects[ak] as Rect2).has_point(mpos):
 				if bool(item.get("ok", false)):
 					Sfx.play_button()
 					standard_action_clicked.emit(ak)
@@ -177,27 +248,40 @@ func _gui_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_MOUSE_EXIT:
 		_hover_key = ""
+		mouse_default_cursor_shape = Control.CURSOR_ARROW
 		queue_redraw()
 
 func _std_gain_badge(ak: String) -> Dictionary:
-	match ak:
-		"act_cute", "cute":
-			return {"icon": "opp", "text": "自由+1", "col": Color("#4F46E5")}
+	match _normalize_action_key(ak):
+		"act_cute":
+			return {"icon": "opp", "text": "自由+1", "col": Color("#4F46E5"), "hi_col": Color("#6366F1")}
 		"meditate":
-			var med_gain := int((GameDB.balance.get("standardActions", {}) as Dictionary).get("meditateSanityGain", 12))
-			return {"icon": "sanity", "text": "+%d" % med_gain, "col": Color("#0D9488")}
-		"cooperate_exp", "cooperate":
-			return {"icon": "authority", "text": "+1", "col": Color("#2563EB")}
-		"scout_route", "scout":
-			return {"icon": "route", "text": "+1", "col": Color("#059669")}
+			var med_gain := int((GameDB.balance.get("standardActions", {}) as Dictionary).get("meditateSanityGain", 15))
+			return {"icon": "sanity", "text": "+%d" % med_gain, "col": Color("#0D9488"), "hi_col": Color("#14B8A6")}
+		"cooperate_exp":
+			return {"icon": "authority", "text": "+1", "col": Color("#2563EB"), "hi_col": Color("#3B82F6")}
+		"scout_route":
+			return {"icon": "route", "text": "+1", "col": Color("#059669"), "hi_col": Color("#10B981")}
 		"sabotage":
-			return {"icon": "chaos", "text": "+1", "col": Color("#E11D48")}
-	return {"icon": "stamina", "text": "+1", "col": GameDB.COL_TEAL_PRIMARY}
+			return {"icon": "chaos", "text": "+1", "col": Color("#E11D48"), "hi_col": Color("#F43F5E")}
+	return {"icon": "stamina", "text": "+1", "col": GameDB.COL_TEAL_PRIMARY, "hi_col": Color("#F59E0B")}
+
+func _draw_dual_ring_highlight(rect: Rect2, col: Color, radius: int, breath: float) -> void:
+	var outer_r := Rect2(rect.position - Vector2(4.0, 4.0), rect.size + Vector2(8.0, 8.0))
+	GameDB.draw_pill(self, outer_r, Color(col.r, col.g, col.b, 0.08 + 0.10 * breath), Color(col.r, col.g, col.b, lerpf(0.28, 0.62, breath)), 1, radius + 4)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0)
+	sb.border_color = Color(col.r, col.g, col.b, lerpf(0.74, 1.0, breath))
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(radius)
+	sb.anti_aliasing = true
+	draw_style_box(sb, rect)
 
 func _draw() -> void:
 	var w := size.x
 	var h := size.y
 	_std_rects.clear()
+	var breath := 0.5 + 0.5 * sin(_pulse_t * 4.5)
 
 	GameDB.draw_panel_pod(self, Rect2(0, 0, w, h), GameDB.COL_PORCELAIN, Color("#C4CDD8"), 16, 14, 0.22, 1)
 
@@ -267,7 +351,8 @@ func _draw() -> void:
 	var hovered_std_item: Dictionary = {}
 	for item in std_actions:
 		var ak := String(item.get("key", ""))
-		if ak == "discard_card":
+		var norm_ak := _normalize_action_key(ak)
+		if norm_ak == "discard_card":
 			continue
 		var srect := Rect2(12, y, w - 24, std_h - 8.0)
 		_std_rects[ak] = srect
@@ -279,17 +364,25 @@ func _draw() -> void:
 		var cost_v := int(item.get("cost", 10))
 		var base_cost_v := int(item.get("base_cost", cost_v))
 		var disc := cost_v < base_cost_v
+		var gain := _std_gain_badge(norm_ak)
+		var gcol: Color = gain["col"]
+		var hi_col: Color = gain["hi_col"]
+		var is_filter_hi := _highlighted_actions.has(norm_ak)
 
 		var bg := Color("#FFFFFF")
-		if not ok:
+		if is_filter_hi:
+			bg = hi_col.lerp(Color("#FFFFFF"), 0.90 if ok else 0.93)
+		elif not ok:
 			bg = Color("#EAEEF3")
 		elif hov:
 			bg = Color("#EEF6FB")
-		elif madness_active and ak == "meditate":
+		elif madness_active and norm_ak == "meditate":
 			bg = Color("#ECFDF5")
 
-		var bc := Color("#286684") if (hov or (madness_active and ak == "meditate" and ok)) else (Color("#C4CDD8") if ok else Color("#DCE3EC"))
-		GameDB.draw_pill(self, srect, bg, bc, 2 if hov else 1, 12)
+		var bc := hi_col if is_filter_hi else (Color("#286684") if (hov or (madness_active and norm_ak == "meditate" and ok)) else (Color("#C4CDD8") if ok else Color("#DCE3EC")))
+		GameDB.draw_pill(self, srect, bg, bc, 2 if (hov or is_filter_hi) else 1, 12)
+		if is_filter_hi:
+			_draw_dual_ring_highlight(srect, hi_col, 12, breath)
 
 		var plate := GameDB.get_icon("plate_stamina_mint" if disc else ("plate_stamina_gold" if ok else "plate_stamina_muted"))
 		if plate != null:
@@ -298,8 +391,6 @@ func _draw() -> void:
 
 		draw_string(GameDB.font_bold, Vector2(srect.position.x + 56, srect.position.y + 34), String(item.get("name", ak)), HORIZONTAL_ALIGNMENT_LEFT, 132, 18, GameDB.COL_INK if ok else GameDB.COL_MUTED)
 
-		var gain := _std_gain_badge(ak)
-		var gcol: Color = gain["col"]
 		var gpill := Rect2(srect.end.x - 104, srect.position.y + 10, 92, 34)
 		GameDB.draw_pill(self, gpill, Color(gcol.r, gcol.g, gcol.b, 0.12 if ok else 0.05), Color(gcol.r, gcol.g, gcol.b, 0.45 if ok else 0.15), 1, 17)
 		var gic := GameDB.get_res_icon(String(gain["icon"]))
@@ -311,7 +402,7 @@ func _draw() -> void:
 
 	y += 10.0
 
-	# 3. 牌库 · 遗忘（纯公共弃牌堆，无红叉，绝不混入事件红牌） · 平复思绪（支持批量多选弃牌）
+	# 3. 抽牌堆 · 弃牌堆 · 舍弃（实时反映废纸篓 +2 体力与暖金微光）
 	var stack_h := 132.0
 	var col_w := (w - 36.0) / 3.0
 	_deck_rect = Rect2(12, y, col_w, stack_h)
@@ -338,22 +429,51 @@ func _draw() -> void:
 	draw_string(GameDB.font_num, Vector2(_discard_rect.position.x, _discard_rect.end.y - 16), str(discard_count), HORIZONTAL_ALIGNMENT_CENTER, col_w, 20, Color("#286684"))
 
 	var sh_active := shred_hovered or batch_discard_active or _hover_key == "shred"
+	var sh_boosted := discard_stamina_gain >= 2
+	var sh_filter_hi := _highlighted_actions.has("discard_card")
 	var s_box := Rect2(_shred_rect.position + Vector2(4, 6), Vector2(col_w - 8, stack_h - 12))
-	GameDB.draw_pill(self, s_box, Color("#FEF3C7") if sh_active else Color("#FBF8F1"), Color("#D97706") if sh_active else Color("#D6CBB8"), 2 if sh_active else 1, 10)
+	if sh_boosted and not sh_filter_hi:
+		GameDB.draw_pill(self, Rect2(s_box.position - Vector2(3.0, 3.0), s_box.size + Vector2(6.0, 6.0)), Color("#F59E0B", lerpf(0.14, 0.28, breath)), Color(0, 0, 0, 0), 0, 13)
+	var s_bg := Color("#FEF3C7") if sh_active else (Color("#FFFBEB") if sh_boosted else Color("#FBF8F1"))
+	var s_bd := Color("#D97706") if sh_active else (Color("#F59E0B") if sh_boosted else Color("#D6CBB8"))
+	GameDB.draw_pill(self, s_box, s_bg, s_bd, 2 if (sh_active or sh_boosted or sh_filter_hi) else 1, 10)
+	if sh_filter_hi:
+		_draw_dual_ring_highlight(s_box, Color("#F59E0B"), 10, breath)
+
 	var sta_ic := GameDB.get_res_icon("stamina")
 	if sta_ic != null:
-		draw_texture_rect(sta_ic, Rect2(_shred_rect.get_center().x - 15, _shred_rect.position.y + 18, 30, 30), false)
-	draw_string(GameDB.font_bold, Vector2(_shred_rect.position.x, _shred_rect.end.y - 42), "选牌中" if batch_discard_active else "舍弃", HORIZONTAL_ALIGNMENT_CENTER, col_w, 15, Color("#92400E") if sh_active else GameDB.COL_INK)
+		draw_texture_rect(sta_ic, Rect2(_shred_rect.get_center().x - 15, _shred_rect.position.y + 16, 30, 30), false)
+	draw_string(GameDB.font_bold, Vector2(_shred_rect.position.x, _shred_rect.end.y - 44), "选牌中" if batch_discard_active else "舍弃", HORIZONTAL_ALIGNMENT_CENTER, col_w, 15, Color("#92400E") if (sh_active or sh_boosted) else GameDB.COL_INK)
+
 	var card_ic_sh := GameDB.get_res_icon("card")
-	var eq_x := _shred_rect.get_center().x - 32.0
-	var eq_y := _shred_rect.end.y - 30.0
-	var disc_gain := int(GameDB.balance.get("standardActions", {}).get("discardCardStaminaGain", GameDB.balance.get("discardCardStaminaGain", 1)))
+	var eq_y := _shred_rect.end.y - 31.0
+	var card_chip := Rect2(_shred_rect.position.x + 8.0, eq_y - 2.0, 22.0, 20.0)
+	GameDB.draw_pill(self, card_chip, Color("#EEF2F7"), Color("#94A3B8"), 1, 6)
 	if card_ic_sh != null:
-		draw_texture_rect(card_ic_sh, Rect2(eq_x, eq_y, 16, 16), false)
-	draw_string(GameDB.font_bold, Vector2(eq_x + 17.0, eq_y + 13.0), "➔", HORIZONTAL_ALIGNMENT_LEFT, 16, 12, Color("#92400E"))
+		draw_texture_rect(card_ic_sh, Rect2(card_chip.position.x + 3.0, card_chip.position.y + 2.0, 16.0, 16.0), false)
+	draw_string(GameDB.font_bold, Vector2(card_chip.end.x + 2.0, eq_y + 13.0), "➔", HORIZONTAL_ALIGNMENT_CENTER, 14.0, 12, Color("#92400E"))
+	var sta_chip_x := card_chip.end.x + 17.0
+	var sta_chip_w := maxf(40.0, _shred_rect.end.x - 8.0 - sta_chip_x)
+	var sta_chip := Rect2(sta_chip_x, eq_y - 2.0, sta_chip_w, 20.0)
+	GameDB.draw_pill(
+		self,
+		sta_chip,
+		Color("#78350F") if sh_boosted else Color("#FEF3C7"),
+		Color("#FBBF24") if sh_boosted else Color("#F59E0B", 0.72),
+		1,
+		6
+	)
 	if sta_ic != null:
-		draw_texture_rect(sta_ic, Rect2(eq_x + 31.0, eq_y, 16, 16), false)
-	draw_string(GameDB.font_num, Vector2(eq_x + 48.0, eq_y + 13.5), "+%d" % disc_gain, HORIZONTAL_ALIGNMENT_LEFT, 24, 13, Color("#B45309"))
+		draw_texture_rect(sta_ic, Rect2(sta_chip.position.x + 3.0, sta_chip.position.y + 2.0, 16.0, 16.0), false)
+	draw_string(
+		GameDB.font_num,
+		Vector2(sta_chip.position.x + 19.0, eq_y + 13.5),
+		"+%d" % discard_stamina_gain,
+		HORIZONTAL_ALIGNMENT_CENTER,
+		sta_chip.size.x - 20.0,
+		13,
+		Color("#FEF08A") if sh_boosted else Color("#B45309")
+	)
 
 	# 4. 底部结束今日行动开关
 	_pass_rect = Rect2(12, h - 84, w - 24, 70)

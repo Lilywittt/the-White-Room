@@ -504,15 +504,42 @@ func _draw() -> void:
 
 	draw_string(GameDB.font_bold, Vector2(box.position.x + 28, box.position.y + 44), "图鉴  %d" % _filtered_items.size(), HORIZONTAL_ALIGNMENT_LEFT, 210, 22, Color("#F8FAFC"))
 
+	var total_c := GameDB.cards_list.size()
+	var base_c := 0
+	var s1_c := 0
+	var exp_c := 0
+	var green_c := 0
+	var blue_c := 0
+	var red_c := 0
+	for raw_card in GameDB.cards_list:
+		var cd: Dictionary = raw_card
+		var pk := String(cd.get("pack", ""))
+		var ep := String(cd.get("storyEpisode", ""))
+		var ct := String(cd.get("type", ""))
+		if pk == "base":
+			base_c += 1
+		elif pk == "memory":
+			if ep.begins_with("Episode"):
+				s1_c += 1
+			else:
+				exp_c += 1
+		if ct == "green":
+			green_c += 1
+		elif ct == "blue":
+			blue_c += 1
+		elif ct == "red":
+			red_c += 1
+	var rt_c := GameDB.roles_list.size() + GameDB.talents_list.size()
+
 	var filters := [
-		{"k": "all", "l": "全部 148"},
-		{"k": "base", "l": "基础牌 60"},
-		{"k": "s1", "l": "第一卷 48"},
-		{"k": "exp", "l": "番外与旧稿 40"},
-		{"k": "green", "l": "绿牌"},
-		{"k": "blue", "l": "蓝牌"},
-		{"k": "red", "l": "红牌"},
-		{"k": "roles", "l": "角色与天赋 22"}
+		{"k": "all", "l": "全部 %d" % total_c},
+		{"k": "base", "l": "基础牌 %d" % base_c},
+		{"k": "s1", "l": "第一卷 %d" % s1_c},
+		{"k": "exp", "l": "扩充与记忆 %d" % exp_c},
+		{"k": "green", "l": "绿牌 %d" % green_c},
+		{"k": "blue", "l": "蓝牌 %d" % blue_c},
+		{"k": "red", "l": "红牌 %d" % red_c},
+		{"k": "roles", "l": "角色与天赋 %d" % rt_c}
 	]
 	var fx := box.position.x + 228.0
 	for f in filters:
@@ -571,7 +598,7 @@ func _draw() -> void:
 	GameDB.draw_pill(self, _next_rect, Color("#286684") if (_hover_id == "next" and page_index < max_p) else Color("#1D2330"), Color("#475569"), 1, 8)
 	draw_string(GameDB.font_bold, Vector2(_next_rect.position.x, _next_rect.position.y + 25), "下一页 ▸", HORIZONTAL_ALIGNMENT_CENTER, 108, 13, Color("#FFFFFF") if page_index < max_p else Color("#64748B"))
 
-	draw_string(GameDB.font_sans, Vector2(box.end.x - 280.0, nav_y + 25.0), "点击任意卡牌欣赏原画与故事", HORIZONTAL_ALIGNMENT_RIGHT, 252.0, 13, Color("#94A3B8"))
+	draw_string(GameDB.font_sans, Vector2(box.end.x - 280.0, nav_y + 25.0), "点击卡牌查看原画与台词", HORIZONTAL_ALIGNMENT_RIGHT, 252.0, 13, Color("#94A3B8"))
 
 
 func _draw_showcase_layer() -> void:
@@ -670,15 +697,17 @@ func _draw_showcase_layer() -> void:
 	# 规则效果平实摘要
 	var ui_t: Dictionary = d.get("uiText", {})
 	var rule_lines: Array[String] = []
-	for k_txt in ["reqText", "effectText", "passiveText", "actionText", "vpText"]:
+	for k_txt in ["reqText", "immediateText", "effectText", "passiveText", "blueActionText", "actionText", "redeemText", "vpText"]:
 		var s_val := String(ui_t.get(k_txt, "")).strip_edges()
+		if k_txt == "vpText" and s_val.begins_with("固定"):
+			continue
 		if not s_val.is_empty():
 			rule_lines.append(s_val)
 	if not rule_lines.is_empty():
 		var r_tp := TextParagraph.new()
 		r_tp.width = rw - 32.0
 		r_tp.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
-		r_tp.add_string("\n".join(rule_lines), GameDB.font_sans, 16)
+		r_tp.add_string(PhysicalCardScript.bind_cjk_punctuation_static("\n".join(rule_lines)), GameDB.font_sans, 16)
 		var rbox := Rect2(rx, ry, rw, r_tp.get_size().y + 28.0)
 		GameDB.draw_pill(_showcase_layer, rbox, Color("#19202E"), Color("#334155"), 1, 12)
 		r_tp.draw(_showcase_layer.get_canvas_item(), Vector2(rx + 16.0, ry + 14.0), Color("#E2E8F0"))
@@ -690,7 +719,7 @@ func _draw_showcase_layer() -> void:
 		var q_tp := TextParagraph.new()
 		q_tp.width = rw - 44.0
 		q_tp.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
-		q_tp.add_string("「" + quote_s + "」", GameDB.font_sans, 17)
+		q_tp.add_string(PhysicalCardScript.bind_cjk_punctuation_static("「" + quote_s + "」"), GameDB.font_sans, 17)
 		var qbox := Rect2(rx, ry, rw, maxf(96.0, q_tp.get_size().y + 38.0))
 		GameDB.draw_panel_pod(_showcase_layer, qbox, Color("#1D1918"), Color("#D97706", 0.72), 14, 10, 0.25, 1)
 		GameDB.draw_pill(_showcase_layer, Rect2(qbox.position.x + 2.0, qbox.position.y + 10.0, 4.0, qbox.size.y - 20.0), Color("#FBBF24"), Color(0, 0, 0, 0), 0, 2)

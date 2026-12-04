@@ -1,11 +1,10 @@
 class_name HandFan
 extends Control
 
-## 《白屋 · 逃离圣心医院》扇形手牌与平铺整理容器 v2.1.1
-## 对标《殖民火星》CardSortButtons + SortableCards：
-## 1. 扇面顶部内嵌快捷整理条（默认 / 可出 / 牌标 / 费用▲▼ / 类型 / 因果力▼▲），切换时手牌弹簧丝滑重排，牌标模式下同组浮现牌标簇头徽记
-## 2. 一键【展开平铺】（按钮或 Tab 键）：升起零重叠多行实体卡牌矩阵（保留左右面板视野，自带 12 牌标快筛，支持直接选牌打出与批量多选舍弃）
-## 3. 完整保留 1~35+ 张自适应圆弧几何、56px 邻牌分流避让、滚轮横向平移与双模拖拽状态机
+## 《白屋 · 硬核模式》v2.2.0 无框双模式物理手牌系统
+## 1. 形态 A（table_spread）：直接平铺在白瓷长桌面第二区（7 列 × N 排，1.00x 原尺寸），随手牌增多向下自然无限延伸，零黑框
+## 2. 形态 B（fan）：底部无框经典弧形悬浮握牌，任意张数均保持开放弧线与邻牌推让，支持 Tab 或右上按钮随时自由切换
+## 3. 原位零弹窗摸弃牌（inline_discard）：新摸牌冷青银微光标记，直接在原位手牌点选或拖入弃牌堆完成弃置
 
 signal card_targeting_started(card_id: String, anchor_global_pos: Vector2, target_mode: String)
 signal card_targeting_updated(card_id: String, pointer_global_pos: Vector2)
@@ -16,18 +15,54 @@ signal card_clicked(card_id: String, card_global_pos: Vector2)
 signal card_hovered_changed(card_id: String)
 signal card_interaction_cancelled(card_id: String)
 signal card_drag_state_changed(card_id: String, dragging: bool, pointer_global_pos: Vector2, in_play_zone: bool, in_shred_zone: bool)
+signal drawer_expanded_changed(expanded: bool)
+signal view_mode_changed(new_mode: String)
+signal layout_height_changed(new_height: float)
+signal target_filter_cleared()
+signal inline_discard_confirmed(selected_ids: Array, card_positions: Dictionary)
+signal inline_discard_selection_changed(selected_ids: Array)
 
 const PhysicalCardScript := preload("res://scripts/ui/cards/physical_card.gd")
 const GameDBType := preload("res://scripts/core/game_db.gd")
 const SfxType := preload("res://scripts/fx/procedural_audio.gd")
 
-const SPRING_STIFFNESS := 265.0
-const SPRING_DAMPING := 25.0
-const HOVER_LIFT_PX := 52.0
-const HOVER_SCALE := 1.24
-const NEIGHBOR_PUSH_PX := 56.0
-const DRAG_OUT_LOCAL_Y := 42.0
-const CLICK_DRAG_THRESHOLD := 8.0
+const TABLETOP_LEFT_GLOBAL := 376.0
+const CONTENT_PAD_X := 28.0
+const CONTENT_WIDTH := 1472.0
+const CORRIDOR_LEFT := 404.0
+const CORRIDOR_RIGHT := 1876.0
+const CORRIDOR_CENTER_X := 1140.0
+
+const TABLE_COLS := 7
+const CARD_W := 188.0
+const CARD_H := 268.0
+const TABLE_GAP_X := 26.0
+const TABLE_GAP_Y := 22.0
+const TABLE_HEADER_H := 38.0
+const TABLE_CARDS_TOP := 48.0
+
+const FAN_WIDGET_HEIGHT := 332.0
+const FAN_HEADER_H := 36.0
+const FAN_PLAY_LINE_GLOBAL_Y := 752.0
+
+const SPRING_STIFFNESS := 270.0
+const SPRING_DAMPING := 25.5
+const CLICK_DRAG_THRESHOLD := 8.5
+
+const ATTR_BY_TARGET := {
+	"stamina": "physique",
+	"physique": "physique",
+	"psy": "compute",
+	"compute": "compute",
+	"trust": "charm",
+	"charm": "charm",
+	"opp": "freedom",
+	"freedom": "freedom",
+	"clue": "perception",
+	"perception": "perception",
+	"hazard": "scheme",
+	"scheme": "scheme"
+}
 
 class CardSlotEntry:
 	var card_id: String = ""
@@ -35,6 +70,7 @@ class CardSlotEntry:
 	var card_data: Dictionary = {}
 	var state_info: Dictionary = {}
 	var original_seq: int = 0
+	var target_match_score: int = 0
 	var cur_center: Vector2 = Vector2.ZERO
 	var vel_center: Vector2 = Vector2.ZERO
 	var cur_rot: float = 0.0
@@ -44,8 +80,11 @@ class CardSlotEntry:
 	var deal_wait: float = 0.0
 	var deal_order: int = 0
 	var flipped_on_deal: bool = true
+	var flip_protect_timer: float = 0.0
 
 var _entries: Array[CardSlotEntry] = []
+var _visible_entry_indices: Array[int] = []
+var _entry_to_vis_slot: PackedInt32Array = PackedInt32Array()
 var _next_seq_counter: int = 0
 var _cached_db: GameDBType
 var _cached_sfx: SfxType
@@ -66,39 +105,47 @@ func _sfx() -> SfxType:
 		_cached_sfx = (ml as SceneTree).root.get_node_or_null("Sfx") as SfxType
 	return _cached_sfx
 
+var hand_view_mode: String = "table_spread" # "table_spread" | "fan"
+var use_external_hover_overlay: bool = true
+
 var _hover_idx: int = -1
 var _selected_card_id: String = ""
 var _highlighted_tag_key: String = ""
+var _target_filter: String = ""
+var _target_match_count: int = 0
+
 var _batch_select_mode: bool = false
 var _batch_selected_map: Dictionary = {}
-var _pan_offset_x: float = 0.0
+
+var _newly_drawn_map: Dictionary = {}
+var _inline_discard_mode: bool = false
+var _inline_discard_required: int = 1
+var _inline_discard_source: String = ""
+var _inline_discard_selected: Array[String] = []
+
+var _modal_input_blocked: bool = false
 var input_enabled: bool = true
 
-var sort_key: String = "default" # "default" | "playable" | "tag" | "cost" | "type" | "vp"
+var sort_key: String = "default"
 var sort_reversed: bool = false
-var _grid_expanded: bool = false
-var _grid_tag_filter: String = ""
-var _grid_page: int = 0
+var _playable_only_collapsed: bool = false
+var _playable_zero_flash: float = 0.0
 
-var _chrome_overlay: Control = null
-var _sort_btn_rects: Dictionary = {}
-var _expand_btn_rect: Rect2 = Rect2()
-var _hover_bar_key: String = ""
+var _pan_offset_x: float = 0.0
 var _pulse_time: float = 0.0
 
-var _grid_overlay: Control = null
-var _grid_card_holder: Control = null
-var _grid_cards: Array[PhysicalCardScript] = []
-var _grid_sort_rects: Dictionary = {}
-var _grid_tag_rects: Dictionary = {}
-var _grid_close_rect: Rect2 = Rect2()
-var _grid_prev_rect: Rect2 = Rect2()
-var _grid_next_rect: Rect2 = Rect2()
-var _grid_hover_key: String = ""
-var _grid_tween: Tween = null
+var _fan_scrim_layer: Control = null
+var _chrome_bar: Control = null
+var _cards_layer: Control = null
+var _cluster_overlay: Control = null
+
+var _bar_hit_rects: Dictionary = {}
+var _hover_bar_key: String = ""
 
 var _shred_rect: Rect2 = Rect2()
 var _has_shred_rect: bool = false
+var _discard_pile_rect: Rect2 = Rect2()
+var _has_discard_pile_rect: bool = false
 
 var _pressed_idx: int = -1
 var _pressed_card_id: String = ""
@@ -111,113 +158,515 @@ var _targeting_anchor_local: Vector2 = Vector2.ZERO
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(820.0, 250.0)
-	size = Vector2(960.0, 260.0)
+	custom_minimum_size = Vector2(CONTENT_WIDTH, FAN_WIDGET_HEIGHT)
+	size = Vector2(CONTENT_WIDTH, FAN_WIDGET_HEIGHT)
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	clip_contents = false
+	_ensure_sub_layers()
 
 
 func _ready() -> void:
 	set_process(true)
 	set_process_input(true)
+	_ensure_sub_layers()
+	_recompute_container_metrics()
+	_request_all_redraws()
 
-	_chrome_overlay = Control.new()
-	_chrome_overlay.name = "HandSortChrome"
-	_chrome_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_chrome_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_chrome_overlay.z_index = 60
-	_chrome_overlay.draw.connect(_draw_sort_chrome)
-	add_child(_chrome_overlay)
 
-	_grid_overlay = Control.new()
-	_grid_overlay.name = "ExpandedHandGrid"
-	_grid_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_grid_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_grid_overlay.z_index = 108
-	_grid_overlay.visible = false
-	_grid_overlay.draw.connect(_draw_grid_overlay)
-	add_child(_grid_overlay)
+func _ensure_sub_layers() -> void:
+	if _fan_scrim_layer == null:
+		_fan_scrim_layer = Control.new()
+		_fan_scrim_layer.name = "FanScrimLayer"
+		_fan_scrim_layer.position = Vector2.ZERO
+		_fan_scrim_layer.size = size
+		_fan_scrim_layer.clip_contents = false
+		_fan_scrim_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_fan_scrim_layer.z_index = 2
+		_fan_scrim_layer.draw.connect(_draw_fan_scrim_layer)
+		add_child(_fan_scrim_layer)
+		move_child(_fan_scrim_layer, 0)
 
-	_grid_card_holder = Control.new()
-	_grid_card_holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_grid_card_holder.mouse_filter = Control.MOUSE_FILTER_PASS
-	_grid_overlay.add_child(_grid_card_holder)
+	if _cards_layer == null:
+		_cards_layer = Control.new()
+		_cards_layer.name = "HandCardsLayer"
+		_cards_layer.position = Vector2.ZERO
+		_cards_layer.size = size
+		_cards_layer.clip_contents = false
+		_cards_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_cards_layer.z_index = 20
+		add_child(_cards_layer)
 
-	queue_redraw()
+	if _chrome_bar == null:
+		_chrome_bar = Control.new()
+		_chrome_bar.name = "HandHeaderBar"
+		_chrome_bar.clip_contents = false
+		_chrome_bar.mouse_filter = Control.MOUSE_FILTER_PASS
+		_chrome_bar.z_index = 62
+		_chrome_bar.draw.connect(_draw_chrome_bar)
+		_chrome_bar.gui_input.connect(_on_chrome_bar_gui_input)
+		_chrome_bar.mouse_exited.connect(_on_chrome_bar_mouse_exited)
+		add_child(_chrome_bar)
+
+	if _cluster_overlay == null:
+		_cluster_overlay = Control.new()
+		_cluster_overlay.name = "HandClusterOverlay"
+		_cluster_overlay.position = Vector2.ZERO
+		_cluster_overlay.size = size
+		_cluster_overlay.clip_contents = false
+		_cluster_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_cluster_overlay.z_index = 66
+		_cluster_overlay.draw.connect(_draw_cluster_badges)
+		add_child(_cluster_overlay)
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_RESIZED:
-		_clamp_pan_offset()
-		queue_redraw()
-		if _chrome_overlay != null:
-			_chrome_overlay.queue_redraw()
+	if what == NOTIFICATION_RESIZED or what == NOTIFICATION_TRANSFORM_CHANGED:
+		if _fan_scrim_layer != null:
+			_fan_scrim_layer.size = size
+		if _cards_layer != null:
+			_cards_layer.size = size
+		if _cluster_overlay != null:
+			_cluster_overlay.size = size
+		_sync_header_rect()
+		_request_all_redraws()
 	elif what == NOTIFICATION_MOUSE_EXIT:
 		if _pressed_idx < 0:
 			_set_hover_index(-1)
 
 
-# ==================== 公共手牌与排序/平铺接口 ====================
+func _is_input_active() -> bool:
+	return input_enabled and not _modal_input_blocked
+
+
+func _request_all_redraws() -> void:
+	queue_redraw()
+	if _fan_scrim_layer != null:
+		_fan_scrim_layer.queue_redraw()
+	if _chrome_bar != null:
+		_chrome_bar.queue_redraw()
+	if _cluster_overlay != null:
+		_cluster_overlay.queue_redraw()
+
+
+# ==================== 双形态切换（桌面物理平铺 ⇄ 底部无框扇形） ====================
+
+func is_table_spread_mode() -> bool:
+	return hand_view_mode == "table_spread"
+
+
+func get_hand_view_mode() -> String:
+	return hand_view_mode
+
+
+func set_hand_view_mode(mode_str: String, emit_sig: bool = true) -> void:
+	var norm := "fan" if mode_str == "fan" else "table_spread"
+	if hand_view_mode == norm:
+		_recompute_container_metrics()
+		return
+	hand_view_mode = norm
+	_pan_offset_x = 0.0
+	if not _is_dragging:
+		cancel_interaction()
+	_set_hover_index(-1)
+	_recompute_container_metrics()
+	if DisplayServer.get_name() == "headless":
+		_snap_all_slots_to_rest()
+	_request_all_redraws()
+	if emit_sig:
+		view_mode_changed.emit(hand_view_mode)
+		drawer_expanded_changed.emit(hand_view_mode == "table_spread")
+
+
+func toggle_hand_view_mode() -> void:
+	set_hand_view_mode("fan" if hand_view_mode == "table_spread" else "table_spread", true)
+
+
+func set_use_external_hover_overlay(enabled: bool) -> void:
+	use_external_hover_overlay = enabled
+	for e in _entries:
+		if e.node != null and is_instance_valid(e.node) and ("use_external_hover_overlay" in e.node):
+			e.node.set("use_external_hover_overlay", enabled)
+
+
+# 兼容旧接口名称
+func is_drawer_expanded() -> bool:
+	return hand_view_mode == "table_spread"
+
+func set_drawer_expanded(v: bool) -> void:
+	set_hand_view_mode("table_spread" if v else "fan", true)
 
 func is_grid_expanded() -> bool:
-	return _grid_expanded
-
-
-func close_grid_view() -> void:
-	set_grid_expanded(false)
-
+	return hand_view_mode == "table_spread"
 
 func set_grid_expanded(expanded: bool) -> void:
-	if _grid_expanded == expanded:
+	set_hand_view_mode("table_spread" if expanded else "fan", true)
+
+func close_grid_view() -> void:
+	pass
+
+func set_manual_multirow(_v: bool) -> void:
+	pass
+
+func is_manual_multirow() -> bool:
+	return hand_view_mode == "table_spread"
+
+func get_scroll_row() -> int:
+	return 0
+
+func set_scroll_row(_row: int, _animate: bool = true) -> void:
+	pass
+
+func get_total_rows() -> int:
+	var vis_cnt := _visible_entry_indices.size()
+	if vis_cnt <= 0:
+		return 0
+	if is_table_spread_mode():
+		return maxi(1, int(ceil(float(vis_cnt) / float(TABLE_COLS))))
+	return 1
+
+
+func _recompute_container_metrics() -> void:
+	var prev_h := size.y
+	if is_table_spread_mode():
+		var vis_cnt := _visible_entry_indices.size()
+		var target_h := 42.0
+		if vis_cnt > 0:
+			var rows := maxi(1, int(ceil(float(vis_cnt) / float(TABLE_COLS))))
+			target_h = TABLE_CARDS_TOP + float(rows) * CARD_H + float(maxi(0, rows - 1)) * TABLE_GAP_Y + 16.0
+		custom_minimum_size = Vector2(CONTENT_WIDTH, target_h)
+		size = Vector2(CONTENT_WIDTH, target_h)
+	else:
+		custom_minimum_size = Vector2(1528.0, FAN_WIDGET_HEIGHT)
+		size = Vector2(1528.0, FAN_WIDGET_HEIGHT)
+
+	_sync_header_rect()
+	if absf(size.y - prev_h) > 0.5:
+		layout_height_changed.emit(size.y)
+
+
+func _sync_header_rect() -> void:
+	if _chrome_bar == null:
 		return
-	_grid_expanded = expanded
-	for e in _entries:
-		if e.node != null and is_instance_valid(e.node):
-			e.node.visible = not _grid_expanded
-	if _chrome_overlay != null:
-		_chrome_overlay.visible = not _grid_expanded
-	if _grid_expanded:
+	var active_in := _is_input_active()
+	var show_bar := not _is_dragging
+	if is_table_spread_mode():
+		_chrome_bar.position = Vector2(0.0, 0.0)
+		_chrome_bar.size = Vector2(size.x, 38.0)
+	else:
+		_chrome_bar.position = Vector2(0.0, size.y - 38.0)
+		_chrome_bar.size = Vector2(size.x, 36.0)
+	_chrome_bar.visible = show_bar
+	_chrome_bar.mouse_filter = Control.MOUSE_FILTER_PASS if (show_bar and active_in) else Control.MOUSE_FILTER_IGNORE
+	_rebuild_bar_hit_rects()
+
+
+func get_sort_bar_global_rect() -> Rect2:
+	if _chrome_bar != null:
+		return Rect2(_local_to_global_pt(_chrome_bar.position), _chrome_bar.size)
+	return Rect2(CORRIDOR_LEFT, global_position.y, CONTENT_WIDTH, TABLE_HEADER_H)
+
+
+func get_viewport_global_rect() -> Rect2:
+	return Rect2(global_position, size)
+
+
+func _global_to_local_pt(gpt: Vector2) -> Vector2:
+	if is_inside_tree():
+		return get_global_transform().affine_inverse() * gpt
+	return gpt - position
+
+
+func _local_to_global_pt(lpt: Vector2) -> Vector2:
+	if is_inside_tree():
+		return get_global_transform() * lpt
+	return position + lpt
+
+
+# ==================== 原位零弹窗摸弃牌与新摸牌微光接口 ====================
+
+func set_newly_drawn_cards(card_ids: Array) -> void:
+	_newly_drawn_map.clear()
+	for raw_id in card_ids:
+		var cid := String(raw_id)
+		if not cid.is_empty():
+			_newly_drawn_map[cid] = true
+	_sync_card_selection_flags()
+	_request_all_redraws()
+
+
+func clear_newly_drawn_cards() -> void:
+	if _newly_drawn_map.is_empty():
+		return
+	_newly_drawn_map.clear()
+	_sync_card_selection_flags()
+	_request_all_redraws()
+
+
+func is_newly_drawn(card_id: String) -> bool:
+	return _newly_drawn_map.has(card_id)
+
+
+func begin_inline_discard_prompt(required_count: int, source_label: String = "", newly_drawn_ids: Array = []) -> void:
+	_inline_discard_mode = true
+	_inline_discard_required = maxi(1, required_count)
+	_inline_discard_source = source_label.strip_edges()
+	_inline_discard_selected.clear()
+	if not newly_drawn_ids.is_empty():
+		for raw_id in newly_drawn_ids:
+			var cid := String(raw_id)
+			if not cid.is_empty():
+				_newly_drawn_map[cid] = true
+	if _playable_only_collapsed:
+		_playable_only_collapsed = false
+		if sort_key == "playable":
+			sort_key = "default"
+		_rebuild_visible_entries()
+	cancel_interaction()
+	_sync_card_selection_flags()
+	_recompute_container_metrics()
+	if DisplayServer.get_name() == "headless":
+		_snap_all_slots_to_rest()
+	_request_all_redraws()
+
+
+func end_inline_discard_prompt() -> void:
+	if not _inline_discard_mode and _inline_discard_selected.is_empty():
+		return
+	_inline_discard_mode = false
+	_inline_discard_required = 1
+	_inline_discard_source = ""
+	_inline_discard_selected.clear()
+	_sync_card_selection_flags()
+	_sync_header_rect()
+	if DisplayServer.get_name() == "headless":
+		_snap_all_slots_to_rest()
+	_request_all_redraws()
+
+
+func is_inline_discard_active() -> bool:
+	return _inline_discard_mode
+
+
+func get_inline_discard_selected_ids() -> Array[String]:
+	return _inline_discard_selected.duplicate()
+
+
+func confirm_inline_discard_if_ready() -> bool:
+	if not _inline_discard_mode:
+		return false
+	var need := mini(_inline_discard_required, _entries.size())
+	if _inline_discard_selected.size() != need:
+		return false
+	var chosen := _inline_discard_selected.duplicate()
+	var pos_map: Dictionary = {}
+	for cid in chosen:
+		pos_map[cid] = get_card_global_pos(cid)
+		_newly_drawn_map.erase(cid)
+	inline_discard_confirmed.emit(chosen, pos_map)
+	return true
+
+
+func _handle_inline_discard_card_click(cid: String) -> void:
+	if cid.is_empty():
+		return
+	var need := mini(_inline_discard_required, _entries.size())
+	if need <= 1:
+		if _inline_discard_selected.size() == 1 and _inline_discard_selected[0] == cid:
+			if _sfx() != null:
+				_sfx().play_stamp()
+			confirm_inline_discard_if_ready()
+			return
+		_inline_discard_selected.clear()
+		_inline_discard_selected.append(cid)
+		if _sfx() != null:
+			_sfx().play_card_hover(0.06)
+	else:
+		if _inline_discard_selected.has(cid):
+			_inline_discard_selected.erase(cid)
+			if _sfx() != null:
+				_sfx().play_card_hover(-0.04)
+		else:
+			if _inline_discard_selected.size() >= need:
+				_inline_discard_selected.pop_front()
+			_inline_discard_selected.append(cid)
+			if _sfx() != null:
+				_sfx().play_card_hover(0.06)
+	_sync_card_selection_flags()
+	_rebuild_bar_hit_rects()
+	_request_all_redraws()
+	inline_discard_selection_changed.emit(_inline_discard_selected.duplicate())
+
+
+# ==================== 批量舍弃、遮挡锁与寻源筛选接口 ====================
+
+func set_modal_input_blocked(blocked: bool) -> void:
+	if _modal_input_blocked == blocked:
+		return
+	_modal_input_blocked = blocked
+	if _modal_input_blocked:
 		cancel_interaction()
 		_set_hover_index(-1)
-		_grid_page = 0
-		if _grid_overlay != null:
-			_grid_overlay.visible = true
-			if _grid_tween != null and _grid_tween.is_valid():
-				_grid_tween.kill()
-			if DisplayServer.get_name() == "headless":
-				_grid_overlay.modulate = Color.WHITE
-			else:
-				_grid_overlay.modulate = Color(1, 1, 1, 0.0)
-				_grid_tween = create_tween()
-				_grid_tween.tween_property(_grid_overlay, "modulate:a", 1.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		_rebuild_grid_cards()
+		_hover_bar_key = ""
+	_sync_header_rect()
+	_request_all_redraws()
+
+
+func is_modal_input_blocked() -> bool:
+	return _modal_input_blocked
+
+
+func set_batch_discard_mode(active: bool) -> void:
+	if _batch_select_mode == active:
+		return
+	_batch_select_mode = active
+	if not active:
+		_batch_selected_map.clear()
 	else:
-		_clear_grid_cards()
-		card_hovered_changed.emit("")
-		if _grid_overlay != null:
-			if _grid_tween != null and _grid_tween.is_valid():
-				_grid_tween.kill()
-			_grid_overlay.visible = false
-	queue_redraw()
-	if _chrome_overlay != null:
-		_chrome_overlay.queue_redraw()
-	if _grid_overlay != null:
-		_grid_overlay.queue_redraw()
+		cancel_interaction()
+	_rebuild_visible_entries()
+	_sync_card_selection_flags()
+	_recompute_container_metrics()
+	if DisplayServer.get_name() == "headless":
+		_snap_all_slots_to_rest()
+	_request_all_redraws()
+
+
+func set_batch_select_mode(enabled: bool, selected_ids: Array = []) -> void:
+	_batch_select_mode = enabled
+	_batch_selected_map.clear()
+	for raw_id in selected_ids:
+		_batch_selected_map[String(raw_id)] = true
+	if _batch_select_mode:
+		cancel_interaction()
+	_rebuild_visible_entries()
+	_sync_card_selection_flags()
+	_recompute_container_metrics()
+	if DisplayServer.get_name() == "headless":
+		_snap_all_slots_to_rest()
+	_request_all_redraws()
+
+
+func set_shred_rect(global_rect: Rect2) -> void:
+	_shred_rect = global_rect
+	_has_shred_rect = global_rect.size.x > 1.0 and global_rect.size.y > 1.0
+
+
+func clear_shred_rect() -> void:
+	_shred_rect = Rect2()
+	_has_shred_rect = false
+
+
+func set_discard_pile_rect(global_rect: Rect2) -> void:
+	_discard_pile_rect = global_rect
+	_has_discard_pile_rect = global_rect.size.x > 1.0 and global_rect.size.y > 1.0
+
+
+func clear_discard_pile_rect() -> void:
+	_discard_pile_rect = Rect2()
+	_has_discard_pile_rect = false
+
+
+func set_target_filter(target_key: String) -> int:
+	var clean_key := target_key.strip_edges()
+	_target_filter = clean_key
+	if _target_filter != "" and _playable_only_collapsed:
+		_playable_only_collapsed = false
+		if sort_key == "playable":
+			sort_key = "default"
+	_refresh_target_scores()
+	_apply_current_sort()
+	_rebuild_visible_entries()
+	_sync_card_selection_flags()
+	_recompute_container_metrics()
+	if DisplayServer.get_name() == "headless":
+		_snap_all_slots_to_rest()
+	_request_all_redraws()
+	return _target_match_count
+
+
+func get_target_filter() -> String:
+	return _target_filter
+
+
+func _clear_target_filter_from_ui() -> void:
+	if _target_filter == "":
+		return
+	set_target_filter("")
+	target_filter_cleared.emit()
+
+
+func _refresh_target_scores() -> void:
+	_target_match_count = 0
+	for e in _entries:
+		var sc := _score_entry_for_target(e, _target_filter)
+		e.target_match_score = sc
+		if sc > 0:
+			_target_match_count += 1
+
+
+func _score_entry_for_target(entry: CardSlotEntry, tk: String) -> int:
+	if tk == "" or entry == null or entry.card_data.is_empty():
+		return 0
+	var cdef: Dictionary = entry.card_data
+	if tk == "route":
+		if GameDBType.card_grants_target(cdef, "route"):
+			return 2
+		if GameDBType.card_grants_target(cdef, "clue"):
+			return 1
+		return 0
+	if not GameDBType.card_grants_target(cdef, tk):
+		return 0
+	if tk.begins_with("tag:"):
+		var raw_tag := tk.substr(4)
+		if entry.node != null and is_instance_valid(entry.node) and entry.node.get_primary_tag() == raw_tag:
+			return 2
+		return 1
+	if ATTR_BY_TARGET.has(tk):
+		var attr_k := String(ATTR_BY_TARGET[tk])
+		var imm: Dictionary = cdef.get("immediateEffect", cdef.get("effect", {}))
+		var attrs: Dictionary = imm.get("attributes", {})
+		var pas: Dictionary = cdef.get("passive", {})
+		var act: Dictionary = cdef.get("blueAction", {})
+		if int(attrs.get(attr_k, 0)) > 0 or not pas.is_empty() or not act.is_empty():
+			return 2
+		return 1
+	var imm_d: Dictionary = cdef.get("immediateEffect", cdef.get("effect", {}))
+	if GameDBType._effect_grants_target(imm_d, tk):
+		return 2
+	var act_d: Dictionary = cdef.get("blueAction", {})
+	if GameDBType._effect_grants_target(act_d, tk):
+		return 2
+	return 1
 
 
 func set_sort_mode(key: String, reversed_flag: bool = false) -> void:
-	sort_key = key
-	sort_reversed = reversed_flag
+	if key == "playable":
+		var p_cnt := _count_playable_cards()
+		if p_cnt <= 0:
+			_playable_zero_flash = 0.65
+			_playable_only_collapsed = false
+			if sort_key == "playable":
+				sort_key = "default"
+			_rebuild_visible_entries()
+			_recompute_container_metrics()
+			_request_all_redraws()
+			return
+		sort_key = "playable"
+		sort_reversed = false
+		_playable_only_collapsed = true
+	else:
+		sort_key = key
+		sort_reversed = reversed_flag
+		_playable_only_collapsed = false
+
 	_pan_offset_x = 0.0
 	_apply_current_sort()
-	if _grid_expanded:
-		_grid_page = 0
-		_rebuild_grid_cards()
-	queue_redraw()
-	if _chrome_overlay != null:
-		_chrome_overlay.queue_redraw()
-	if _grid_overlay != null:
-		_grid_overlay.queue_redraw()
+	_rebuild_visible_entries()
+	_sync_card_selection_flags()
+	_recompute_container_metrics()
+	if DisplayServer.get_name() == "headless":
+		_snap_all_slots_to_rest()
+	_request_all_redraws()
 
 
 func get_sort_mode() -> String:
@@ -225,32 +674,50 @@ func get_sort_mode() -> String:
 
 
 func _on_sort_pill_clicked(clicked_key: String) -> void:
+	if clicked_key == "playable":
+		if _playable_only_collapsed and sort_key == "playable":
+			if _sfx() != null:
+				_sfx().play_card_hover(0.06)
+			set_sort_mode("default", false)
+			return
+		var p_cnt := _count_playable_cards()
+		if p_cnt <= 0:
+			_playable_zero_flash = 0.65
+			if _sfx() != null:
+				_sfx().play_error()
+			_request_all_redraws()
+			return
+		if _sfx() != null:
+			_sfx().play_card_hover(0.08)
+		set_sort_mode("playable", false)
+		return
+
 	if clicked_key == "default":
 		sort_key = "default"
 		sort_reversed = false
+		_playable_only_collapsed = false
 	elif sort_key == clicked_key:
 		if clicked_key in ["cost", "vp", "type", "tag"]:
 			sort_reversed = not sort_reversed
 		else:
 			sort_key = "default"
 			sort_reversed = false
+			_playable_only_collapsed = false
 	else:
 		sort_key = clicked_key
-		# 因果力默认把高分大哥排最前（降序），费用默认从低到高（升序）
 		sort_reversed = false
+		_playable_only_collapsed = false
 
 	if _sfx() != null:
 		_sfx().play_card_hover(0.08)
 	_pan_offset_x = 0.0
 	_apply_current_sort()
-	if _grid_expanded:
-		_grid_page = 0
-		_rebuild_grid_cards()
-	queue_redraw()
-	if _chrome_overlay != null:
-		_chrome_overlay.queue_redraw()
-	if _grid_overlay != null:
-		_grid_overlay.queue_redraw()
+	_rebuild_visible_entries()
+	_sync_card_selection_flags()
+	_recompute_container_metrics()
+	if DisplayServer.get_name() == "headless":
+		_snap_all_slots_to_rest()
+	_request_all_redraws()
 
 
 func _tag_order_index(t_key: String) -> int:
@@ -269,122 +736,154 @@ func _type_order_index(c_type: String) -> int:
 	return 3
 
 
+func _compare_entries_by_sort_key(a: CardSlotEntry, b: CardSlotEntry) -> bool:
+	var na := a.node
+	var nb := b.node
+	if na == null or nb == null:
+		return a.original_seq < b.original_seq
+	match sort_key:
+		"playable":
+			var pa := 1 if na.is_playable() else 0
+			var pb := 1 if nb.is_playable() else 0
+			if pa != pb:
+				return pa > pb
+			var ca := na.get_effective_cost()
+			var cb := nb.get_effective_cost()
+			if ca != cb:
+				return ca < cb
+			return a.original_seq < b.original_seq
+		"tag":
+			var ta := _tag_order_index(na.get_primary_tag())
+			var tb := _tag_order_index(nb.get_primary_tag())
+			if ta != tb:
+				return (ta > tb) if sort_reversed else (ta < tb)
+			var vpa := na.get_vp_sort_weight()
+			var vpb := nb.get_vp_sort_weight()
+			if vpa != vpb:
+				return vpa > vpb
+			var ct_a := na.get_effective_cost()
+			var ct_b := nb.get_effective_cost()
+			if ct_a != ct_b:
+				return ct_a < ct_b
+			return a.original_seq < b.original_seq
+		"cost":
+			var ca2 := na.get_effective_cost()
+			var cb2 := nb.get_effective_cost()
+			if ca2 != cb2:
+				return (ca2 > cb2) if sort_reversed else (ca2 < cb2)
+			return a.original_seq < b.original_seq
+		"type":
+			var tya := _type_order_index(na.get_card_type())
+			var tyb := _type_order_index(nb.get_card_type())
+			if tya != tyb:
+				return (tya > tyb) if sort_reversed else (tya < tyb)
+			var ct2_a := na.get_effective_cost()
+			var ct2_b := nb.get_effective_cost()
+			if ct2_a != ct2_b:
+				return ct2_a < ct2_b
+			return a.original_seq < b.original_seq
+		"vp":
+			var va := na.get_vp_sort_weight()
+			var vb := nb.get_vp_sort_weight()
+			if va != vb:
+				return (va < vb) if sort_reversed else (va > vb)
+			var ca3 := na.get_effective_cost()
+			var cb3 := nb.get_effective_cost()
+			if ca3 != cb3:
+				return ca3 > cb3
+			return a.original_seq < b.original_seq
+	return a.original_seq < b.original_seq
+
+
 func _apply_current_sort() -> void:
 	if _entries.size() <= 1:
 		return
-	if sort_key == "default":
-		_entries.sort_custom(func(a: CardSlotEntry, b: CardSlotEntry) -> bool:
-			return a.original_seq < b.original_seq
-		)
-		return
-
 	_entries.sort_custom(func(a: CardSlotEntry, b: CardSlotEntry) -> bool:
-		var na := a.node
-		var nb := b.node
-		if na == null or nb == null:
-			return a.original_seq < b.original_seq
-		match sort_key:
-			"playable":
-				var pa := 1 if na.is_playable() else 0
-				var pb := 1 if nb.is_playable() else 0
+		if _target_filter != "":
+			if a.target_match_score != b.target_match_score:
+				return a.target_match_score > b.target_match_score
+			if a.target_match_score > 0 and a.node != null and b.node != null:
+				var pa := 1 if a.node.is_playable() else 0
+				var pb := 1 if b.node.is_playable() else 0
 				if pa != pb:
 					return pa > pb
-				var ca := na.get_effective_cost()
-				var cb := nb.get_effective_cost()
-				if ca != cb:
-					return ca < cb
-				return a.original_seq < b.original_seq
-			"tag":
-				var ta := _tag_order_index(na.get_primary_tag())
-				var tb := _tag_order_index(nb.get_primary_tag())
-				if ta != tb:
-					return (ta > tb) if sort_reversed else (ta < tb)
-				var vpa := na.get_vp_sort_weight()
-				var vpb := nb.get_vp_sort_weight()
-				if vpa != vpb:
-					return vpa > vpb
-				return na.get_effective_cost() < nb.get_effective_cost()
-			"cost":
-				var ca2 := na.get_effective_cost()
-				var cb2 := nb.get_effective_cost()
-				if ca2 != cb2:
-					return (ca2 > cb2) if sort_reversed else (ca2 < cb2)
-				return a.original_seq < b.original_seq
-			"type":
-				var tya := _type_order_index(na.get_card_type())
-				var tyb := _type_order_index(nb.get_card_type())
-				if tya != tyb:
-					return (tya > tyb) if sort_reversed else (tya < tyb)
-				return na.get_effective_cost() < nb.get_effective_cost()
-			"vp":
-				var va := na.get_vp_sort_weight()
-				var vb := nb.get_vp_sort_weight()
-				if va != vb:
-					return (va < vb) if sort_reversed else (va > vb)
-				var ca3 := na.get_effective_cost()
-				var cb3 := nb.get_effective_cost()
-				if ca3 != cb3:
-					return ca3 > cb3
-				return a.original_seq < b.original_seq
-		return a.original_seq < b.original_seq
+		if sort_key == "default":
+			return a.original_seq < b.original_seq
+		return _compare_entries_by_sort_key(a, b)
 	)
 
 
-func set_shred_rect(global_rect: Rect2) -> void:
-	_shred_rect = global_rect
-	_has_shred_rect = global_rect.size.x > 1.0 and global_rect.size.y > 1.0
+func _rebuild_visible_entries() -> void:
+	_visible_entry_indices.clear()
+	_entry_to_vis_slot.resize(_entries.size())
+	var collapse_unplayable := _playable_only_collapsed and not _batch_select_mode and not _inline_discard_mode and _target_filter == ""
+	if collapse_unplayable and _count_playable_cards() <= 0:
+		collapse_unplayable = false
+		_playable_only_collapsed = false
+		if sort_key == "playable":
+			sort_key = "default"
 
-
-func clear_shred_rect() -> void:
-	_shred_rect = Rect2()
-	_has_shred_rect = false
-
-
-func set_batch_select_mode(enabled: bool, selected_ids: Array = []) -> void:
-	var mode_changed := (_batch_select_mode != enabled)
-	_batch_select_mode = enabled
-	_batch_selected_map.clear()
-	for raw_id in selected_ids:
-		_batch_selected_map[String(raw_id)] = true
-	if _batch_select_mode:
-		cancel_interaction()
-	_sync_card_selection_flags()
-	if _grid_expanded:
-		if mode_changed:
-			_rebuild_grid_cards()
+	for i in range(_entries.size()):
+		var e := _entries[i]
+		var keep := true
+		if collapse_unplayable and e.node != null and is_instance_valid(e.node):
+			keep = e.node.is_playable()
+		if keep:
+			_entry_to_vis_slot[i] = _visible_entry_indices.size()
+			_visible_entry_indices.append(i)
+			if e.node != null and is_instance_valid(e.node):
+				e.node.visible = true
 		else:
-			_sync_grid_selection_flags()
-		if _grid_overlay != null:
-			_grid_overlay.queue_redraw()
-	queue_redraw()
-	if _chrome_overlay != null:
-		_chrome_overlay.queue_redraw()
+			_entry_to_vis_slot[i] = -1
+			if e.node != null and is_instance_valid(e.node):
+				e.node.visible = false
+				e.node.set_hovered_visual(false)
+			if _hover_idx == i:
+				_set_hover_index(-1)
 
 
 func _sync_card_selection_flags() -> void:
-	for e in _entries:
-		if e.node != null and is_instance_valid(e.node):
-			if _batch_select_mode:
-				e.node.set_selected(_batch_selected_map.has(e.card_id))
-			else:
-				e.node.set_selected(e.card_id != "" and e.card_id == _selected_card_id)
-			e.node.set_highlighted_tag(_highlighted_tag_key)
-			if _pressed_idx < 0 or _entries[_pressed_idx] != e:
-				if _highlighted_tag_key != "" and not e.node.has_tag(_highlighted_tag_key):
-					e.node.modulate = Color(0.72, 0.76, 0.82, 0.82)
-				else:
-					e.node.modulate = Color.WHITE
+	var t_col := _db().target_color(_target_filter) if (_target_filter != "" and _db() != null) else Color.WHITE
+	for i in range(_entries.size()):
+		var e := _entries[i]
+		if e.node == null or not is_instance_valid(e.node):
+			continue
+		if _inline_discard_mode:
+			var sel_in := _inline_discard_selected.has(e.card_id)
+			e.node.set_selected(sel_in)
+			if e.node.has_method("set_discard_mark"):
+				e.node.call("set_discard_mark", sel_in, "effect")
+		elif _batch_select_mode:
+			var sel_b := _batch_selected_map.has(e.card_id)
+			e.node.set_selected(sel_b)
+			if e.node.has_method("set_discard_mark"):
+				e.node.call("set_discard_mark", sel_b, "shred")
+		else:
+			if e.node.has_method("set_discard_mark"):
+				e.node.call("set_discard_mark", false, "effect")
+			e.node.set_selected(e.card_id != "" and e.card_id == _selected_card_id)
 
+		if e.node.has_method("set_newly_drawn"):
+			e.node.call("set_newly_drawn", _newly_drawn_map.has(e.card_id))
+		if "use_external_hover_overlay" in e.node:
+			e.node.set("use_external_hover_overlay", use_external_hover_overlay)
 
-func _sync_grid_selection_flags() -> void:
-	for gc in _grid_cards:
-		if gc != null and is_instance_valid(gc):
-			var cid := gc.get_card_id()
-			if _batch_select_mode:
-				gc.set_selected(_batch_selected_map.has(cid))
+		var eff_tag := _highlighted_tag_key
+		if eff_tag == "" and _target_filter.begins_with("tag:"):
+			eff_tag = _target_filter.substr(4)
+		e.node.set_highlighted_tag(eff_tag)
+
+		var is_t_match := (_target_filter != "" and e.target_match_score > 0)
+		if e.node.has_method("set_filter_highlight"):
+			e.node.call("set_filter_highlight", is_t_match, t_col)
+
+		if _pressed_idx != i:
+			if _target_filter != "":
+				e.node.modulate = Color.WHITE if is_t_match else Color(0.78, 0.82, 0.88, 0.44)
+			elif _highlighted_tag_key != "" and not e.node.has_tag(_highlighted_tag_key):
+				e.node.modulate = Color(0.78, 0.82, 0.88, 0.44)
 			else:
-				gc.set_selected(cid != "" and cid == _selected_card_id)
-			gc.set_highlighted_tag(_highlighted_tag_key)
+				e.node.modulate = Color.WHITE
 
 
 func set_highlighted_tag(tag_key: String) -> void:
@@ -392,11 +891,7 @@ func set_highlighted_tag(tag_key: String) -> void:
 		return
 	_highlighted_tag_key = tag_key
 	_sync_card_selection_flags()
-	if _grid_expanded:
-		_sync_grid_selection_flags()
-	queue_redraw()
-	if _chrome_overlay != null:
-		_chrome_overlay.queue_redraw()
+	_request_all_redraws()
 
 
 func count_matching_tag_cards(tag_key: String) -> int:
@@ -409,6 +904,8 @@ func count_matching_tag_cards(tag_key: String) -> int:
 	return cnt
 
 
+# ==================== 手牌同步、发牌与诊断接口 ====================
+
 func set_hand(card_models: Array) -> void:
 	var old_map: Dictionary = {}
 	for entry in _entries:
@@ -416,13 +913,17 @@ func set_hand(card_models: Array) -> void:
 			old_map[entry.card_id] = entry
 
 	var next_entries: Array[CardSlotEntry] = []
-	var spawn_origin := Vector2(size.x * 0.5, size.y + 80.0)
+	var new_slots: Array[CardSlotEntry] = []
+	var default_spawn := Vector2(CONTENT_WIDTH * 0.5, 156.0)
 
 	for i in range(card_models.size()):
 		var parsed := _parse_model(card_models[i])
 		var cid := String(parsed["id"])
 		var cdata: Dictionary = parsed["card"]
 		var sinfo: Dictionary = parsed["state"]
+		if _inline_discard_mode or _batch_select_mode:
+			sinfo = sinfo.duplicate(false)
+			sinfo["playable"] = true
 
 		var slot: CardSlotEntry
 		if old_map.has(cid):
@@ -433,39 +934,50 @@ func set_hand(card_models: Array) -> void:
 			slot.original_seq = i
 			slot.node.setup_card(cdata, sinfo)
 		else:
-			slot = _create_slot_entry(cid, cdata, sinfo, spawn_origin, i)
+			slot = _create_slot_entry(cid, cdata, sinfo, default_spawn, i)
+			new_slots.append(slot)
 		next_entries.append(slot)
 
 	for leftover_key in old_map.keys():
+		_newly_drawn_map.erase(String(leftover_key))
 		var dead_slot: CardSlotEntry = old_map[leftover_key]
 		if dead_slot.node != null and is_instance_valid(dead_slot.node):
 			dead_slot.node.queue_free()
 
 	_entries = next_entries
 	_next_seq_counter = _entries.size()
-	if sort_key != "default":
+
+	var valid_sel: Array[String] = []
+	for sel_cid in _inline_discard_selected:
+		for e_chk in _entries:
+			if e_chk.card_id == sel_cid:
+				valid_sel.append(sel_cid)
+				break
+	_inline_discard_selected = valid_sel
+
+	_refresh_target_scores()
+	if sort_key != "default" or _target_filter != "":
 		_apply_current_sort()
-	_clamp_pan_offset()
+	_rebuild_visible_entries()
+	_recompute_container_metrics()
 	_sync_card_selection_flags()
-	if _entries.is_empty() and _grid_expanded:
-		set_grid_expanded(false)
-	elif _grid_expanded:
-		_rebuild_grid_cards()
-	if _pressed_idx >= _entries.size():
+
+	if _pressed_idx >= _entries.size() or (_pressed_idx >= 0 and _entries[_pressed_idx].card_id != _pressed_card_id):
 		cancel_interaction()
+
+	if DisplayServer.get_name() == "headless":
+		_snap_all_slots_to_rest()
+	elif not new_slots.is_empty():
+		_place_new_slots_at_rest(new_slots)
+
 	_refresh_hover_from_pointer()
-	queue_redraw()
-	if _chrome_overlay != null:
-		_chrome_overlay.queue_redraw()
-	if _grid_overlay != null and _grid_expanded:
-		_grid_overlay.queue_redraw()
+	_request_all_redraws()
 
 
 func deal_cards_from(deck_global_pos: Vector2, card_models: Array, stagger_sec: float = 0.07) -> void:
 	if card_models.is_empty():
 		return
-
-	var deck_local := get_global_transform().affine_inverse() * deck_global_pos
+	var deck_local := _global_to_local_pt(deck_global_pos)
 	var existing_ids: Dictionary = {}
 	for e in _entries:
 		existing_ids[e.card_id] = true
@@ -501,6 +1013,7 @@ func deal_cards_from(deck_global_pos: Vector2, card_models: Array, stagger_sec: 
 				rebuilt.append(created)
 			seq_i += 1
 		for rem_id in old_map.keys():
+			_newly_drawn_map.erase(String(rem_id))
 			var rem_slot: CardSlotEntry = old_map[rem_id]
 			if rem_slot.node != null and is_instance_valid(rem_slot.node):
 				rem_slot.node.queue_free()
@@ -511,74 +1024,85 @@ func deal_cards_from(deck_global_pos: Vector2, card_models: Array, stagger_sec: 
 		for m in card_models:
 			var p := _parse_model(m)
 			var cid := String(p["id"])
-			var created := _create_dealt_slot(cid, p["card"], p["state"], deck_local, deal_seq2, stagger_sec, _next_seq_counter)
+			var created2 := _create_dealt_slot(cid, p["card"], p["state"], deck_local, deal_seq2, stagger_sec, _next_seq_counter)
 			_next_seq_counter += 1
 			deal_seq2 += 1
-			_entries.append(created)
+			_entries.append(created2)
 
-	if sort_key != "default":
+	_refresh_target_scores()
+	if sort_key != "default" or _target_filter != "":
 		_apply_current_sort()
-	_clamp_pan_offset()
+	_rebuild_visible_entries()
+	_recompute_container_metrics()
 	_sync_card_selection_flags()
-	if _grid_expanded:
-		_rebuild_grid_cards()
-	queue_redraw()
-	if _chrome_overlay != null:
-		_chrome_overlay.queue_redraw()
+	if DisplayServer.get_name() == "headless":
+		_snap_all_slots_to_rest()
+	_request_all_redraws()
 
 
 func clear_hand() -> void:
 	cancel_interaction()
-	set_grid_expanded(false)
+	_newly_drawn_map.clear()
+	_inline_discard_mode = false
+	_inline_discard_selected.clear()
 	for e in _entries:
 		if e.node != null and is_instance_valid(e.node):
 			e.node.queue_free()
 	_entries.clear()
+	_visible_entry_indices.clear()
+	_entry_to_vis_slot.clear()
 	_hover_idx = -1
 	_pan_offset_x = 0.0
-	queue_redraw()
-	if _chrome_overlay != null:
-		_chrome_overlay.queue_redraw()
+	_recompute_container_metrics()
+	_request_all_redraws()
 
 
 func remove_card(card_id: String) -> void:
+	_newly_drawn_map.erase(card_id)
+	_inline_discard_selected.erase(card_id)
 	for i in range(_entries.size()):
 		if _entries[i].card_id == card_id:
 			if _pressed_idx == i:
 				cancel_interaction()
+			elif _pressed_idx > i:
+				_pressed_idx -= 1
+			if _hover_idx == i:
+				_hover_idx = -1
+			elif _hover_idx > i:
+				_hover_idx -= 1
 			var victim := _entries[i]
 			_entries.remove_at(i)
 			if victim.node != null and is_instance_valid(victim.node):
 				victim.node.queue_free()
 			break
-	_clamp_pan_offset()
-	if _grid_expanded:
-		_rebuild_grid_cards()
+	_refresh_target_scores()
+	_rebuild_visible_entries()
+	_recompute_container_metrics()
 	_refresh_hover_from_pointer()
-	queue_redraw()
-	if _chrome_overlay != null:
-		_chrome_overlay.queue_redraw()
+	_request_all_redraws()
 
 
 func set_selected_card(card_id: String) -> void:
 	_selected_card_id = card_id
 	_sync_card_selection_flags()
-	if _grid_expanded:
-		_sync_grid_selection_flags()
+	_request_all_redraws()
 
 
 func cancel_interaction() -> void:
 	if _pressed_idx >= 0 and _pressed_idx < _entries.size():
 		var e := _entries[_pressed_idx]
-		if e.node != null:
+		if e.node != null and is_instance_valid(e.node):
 			e.node.set_elevated(false)
-			e.node.modulate = Color.WHITE
+			if e.node.has_method("set_elevation_amount"):
+				e.node.call("set_elevation_amount", 0.22 if is_table_spread_mode() else 0.62)
 	_pressed_idx = -1
 	_pressed_card_id = ""
 	_is_dragging = false
 	_is_targeting = false
 	_pointer_velocity = Vector2.ZERO
-	queue_redraw()
+	_sync_card_selection_flags()
+	_sync_header_rect()
+	_request_all_redraws()
 
 
 func get_card_count() -> int:
@@ -595,8 +1119,8 @@ func get_card_node(card_id: String) -> PhysicalCardScript:
 func get_card_global_pos(card_id: String) -> Vector2:
 	for e in _entries:
 		if e.card_id == card_id and e.node != null:
-			return get_global_transform() * e.cur_center
-	return global_position + size * 0.5
+			return _local_to_global_pt(e.cur_center)
+	return Vector2(CORRIDOR_CENTER_X, 904.0)
 
 
 func get_hovered_index() -> int:
@@ -614,28 +1138,43 @@ func set_hovered_card_by_id(card_id: String) -> void:
 	_set_hover_index(-1)
 
 
-# ==================== 内部构造与横向平移 ====================
-
-func _get_max_pan_x() -> float:
-	var total := _entries.size()
-	if total <= 12:
-		return 0.0
-	var natural_span := float(total - 1) * 62.0
-	var avail_w := maxf(320.0, size.x - 160.0)
-	return maxf(0.0, (natural_span - avail_w) * 0.5)
+func set_simulated_hover_index(idx: int) -> void:
+	_set_hover_index(idx)
 
 
-func _clamp_pan_offset() -> void:
-	var max_p := _get_max_pan_x()
-	_pan_offset_x = clampf(_pan_offset_x, -max_p, max_p)
+func get_visible_card_global_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for vis_i in range(_visible_entry_indices.size()):
+		var entry_i := _visible_entry_indices[vis_i]
+		if entry_i < 0 or entry_i >= _entries.size():
+			continue
+		var slot := _entries[entry_i]
+		if slot.node == null or not is_instance_valid(slot.node) or not slot.node.visible:
+			continue
+		out.append(_compute_slot_global_aabb(slot))
+	return out
 
+
+func _compute_slot_global_aabb(slot: CardSlotEntry) -> Rect2:
+	var g_center := _local_to_global_pt(slot.cur_center)
+	var sz := slot.node.size if (slot.node != null and is_instance_valid(slot.node)) else Vector2(CARD_W, CARD_H)
+	var sc := slot.cur_scale
+	var rot := slot.cur_rot
+	var ca := absf(cos(rot))
+	var sa := absf(sin(rot))
+	var hw := (sz.x * absf(sc.x) * 0.5) * ca + (sz.y * absf(sc.y) * 0.5) * sa
+	var hh := (sz.x * absf(sc.x) * 0.5) * sa + (sz.y * absf(sc.y) * 0.5) * ca
+	return Rect2(g_center - Vector2(hw, hh), Vector2(hw * 2.0, hh * 2.0))
+
+
+# ==================== 内部构造与状态解析 ====================
 
 func _parse_model(raw_item: Variant) -> Dictionary:
+	var db := _db()
 	if typeof(raw_item) == TYPE_STRING:
 		var sid := String(raw_item)
-		var cdict: Dictionary = _db().cards_by_id.get(sid, {"id": sid, "name": sid, "type": "green", "cost": 0, "tags": []})
+		var cdict: Dictionary = db.cards_by_id.get(sid, {"id": sid, "name": sid, "type": "green", "cost": 0, "tags": []}) if db != null else {"id": sid, "name": sid, "type": "green", "cost": 0, "tags": []}
 		return {"id": sid, "card": cdict, "state": {}}
-
 	if typeof(raw_item) == TYPE_DICTIONARY:
 		var d: Dictionary = raw_item
 		if d.has("card") and typeof(d["card"]) == TYPE_DICTIONARY:
@@ -644,32 +1183,31 @@ func _parse_model(raw_item: Variant) -> Dictionary:
 			return {"id": String(inner_c.get("id", "")), "card": inner_c, "state": inner_s}
 		if d.has("card") and typeof(d["card"]) == TYPE_STRING:
 			var cid_s := String(d["card"])
-			var db_c: Dictionary = _db().cards_by_id.get(cid_s, {"id": cid_s})
+			var db_c: Dictionary = db.cards_by_id.get(cid_s, {"id": cid_s}) if db != null else {"id": cid_s}
 			var inner_s2: Dictionary = d.get("state", d.get("state_info", {}))
 			return {"id": cid_s, "card": db_c, "state": inner_s2}
-
 		var cid := String(d.get("id", ""))
 		var base_c: Dictionary = d
-		if not d.has("name") and cid != "" and _db().cards_by_id.has(cid):
-			base_c = _db().cards_by_id[cid]
+		if not d.has("name") and cid != "" and db != null and db.cards_by_id.has(cid):
+			base_c = db.cards_by_id[cid]
 		var state_d: Dictionary = {}
-		for sk in ["playable", "disabled", "req_met", "effective_cost", "pay_plan", "reason", "tokens", "blue_ready", "blue_used", "selected", "show_quote", "action_label", "target_mode"]:
+		for sk in ["playable", "disabled", "req_met", "effective_cost", "pay_plan", "reason", "tokens", "blue_ready", "blue_used", "selected", "show_quote", "action_label", "target_mode", "player_context"]:
 			if d.has(sk):
 				state_d[sk] = d[sk]
 		return {"id": cid, "card": base_c, "state": state_d}
-
 	return {"id": "", "card": {}, "state": {}}
 
 
 func _create_slot_entry(cid: String, cdata: Dictionary, sinfo: Dictionary, start_local: Vector2, seq_idx: int) -> CardSlotEntry:
 	var card: PhysicalCardScript = PhysicalCardScript.new()
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if "use_external_hover_overlay" in card:
+		card.set("use_external_hover_overlay", use_external_hover_overlay)
 	card.setup_card(cdata, sinfo)
-	add_child(card)
-	if _chrome_overlay != null:
-		move_child(_chrome_overlay, get_child_count() - 1)
-	if _grid_overlay != null:
-		move_child(_grid_overlay, get_child_count() - 1)
+	if card.has_method("set_elevation_amount"):
+		card.call("set_elevation_amount", 0.22 if is_table_spread_mode() else 0.62)
+	var parent_target: Control = _cards_layer if _cards_layer != null else self
+	parent_target.add_child(card)
 
 	var slot := CardSlotEntry.new()
 	slot.card_id = cid
@@ -679,7 +1217,7 @@ func _create_slot_entry(cid: String, cdata: Dictionary, sinfo: Dictionary, start
 	slot.original_seq = seq_idx
 	slot.cur_center = start_local
 	slot.cur_rot = 0.0
-	slot.cur_scale = Vector2(0.86, 0.86)
+	slot.cur_scale = Vector2.ONE
 	slot.flipped_on_deal = true
 	_apply_slot_transform(slot, 1)
 	return slot
@@ -687,92 +1225,177 @@ func _create_slot_entry(cid: String, cdata: Dictionary, sinfo: Dictionary, start
 
 func _create_dealt_slot(cid: String, cdata: Dictionary, sinfo: Dictionary, deck_local: Vector2, order_idx: int, stagger_sec: float, seq_idx: int) -> CardSlotEntry:
 	var slot := _create_slot_entry(cid, cdata, sinfo, deck_local, seq_idx)
-	slot.cur_scale = Vector2(0.56, 0.56)
-	slot.cur_rot = -0.24
+	slot.cur_scale = Vector2(0.62, 0.62)
+	slot.cur_rot = -0.16
 	slot.deal_order = order_idx
 	slot.deal_wait = float(order_idx) * stagger_sec
 	slot.flipped_on_deal = false
 	slot.node.set_face_down(true)
 	if slot.deal_wait <= 0.0001:
 		slot.flipped_on_deal = true
+		slot.flip_protect_timer = 0.32
 		slot.node.flip_reveal(0.0)
-		_sfx().play_card_draw(order_idx)
+		if _sfx() != null:
+			_sfx().play_card_draw(order_idx)
 	_apply_slot_transform(slot, 30 + order_idx)
 	return slot
 
 
-# ==================== 圆弧几何与 20+ 手牌红海分流避让 ====================
+# ==================== 双形态几何求解（桌面 7 列无框平铺 + 开放宽幅扇形） ====================
 
-func compute_slot_rest_pose(index: int, total: int, hover_index: int) -> Dictionary:
-	var fan_cx := size.x * 0.5 + _pan_offset_x
-	var base_cy := maxf(92.0, size.y - 168.0)
+func _compute_table_spread_pose(vis_idx: int, hover_vis: int, entry: CardSlotEntry) -> Dictionary:
+	var col := vis_idx % TABLE_COLS
+	var row := vis_idx / TABLE_COLS
+	var cx := float(col) * (CARD_W + TABLE_GAP_X) + CARD_W * 0.5
+	var cy := TABLE_CARDS_TOP + float(row) * (CARD_H + TABLE_GAP_Y) + CARD_H * 0.5
+	var scl := Vector2.ONE
+	var rot := 0.0
+	var z_val := vis_idx + 2
 
-	var u := 0.0
-	var angle_deg := 0.0
-	var arc_x := fan_cx
-	var arc_y := base_cy
+	var is_sel_discard := _inline_discard_mode and _inline_discard_selected.has(entry.card_id)
+	var is_sel_batch := _batch_select_mode and _batch_selected_map.has(entry.card_id)
+	if is_sel_discard or is_sel_batch:
+		cy -= 14.0
+		scl = Vector2(1.03, 1.03)
+		z_val = 42 + col
+	elif _newly_drawn_map.has(entry.card_id):
+		cy -= 4.0
 
-	if total >= 2:
-		u = (float(index) / float(total - 1)) * 2.0 - 1.0
-		var max_half_deg := minf(15.0, float(total - 1) * 2.2)
-		if total > 14:
-			max_half_deg = minf(9.0, max_half_deg)
-		angle_deg = u * max_half_deg
-
-		var avail_w := maxf(300.0, size.x - 160.0)
-		var step_x := clampf(avail_w / float(total - 1), 46.0 if total <= 16 else 56.0, 114.0)
-		if total <= 16:
-			step_x = clampf(avail_w / float(total - 1), 42.0, 114.0)
-		else:
-			step_x = 62.0
-		var span := step_x * float(total - 1)
-		arc_x = fan_cx - span * 0.5 + step_x * float(index)
-		arc_y = base_cy + (u * u) * minf(11.0, 3.0 + float(total) * 0.9)
-
-	var target_pos := Vector2(arc_x, arc_y)
-	var target_rot := deg_to_rad(angle_deg)
-	var target_scl := Vector2.ONE
-	var target_z := index + 1
-
-	# 批量弃牌模式下被勾选的手牌自动抬升并摆正，清晰标识待舍弃状态
-	if _batch_select_mode and index >= 0 and index < _entries.size():
-		if _batch_selected_map.has(_entries[index].card_id):
-			target_pos.y -= 28.0
-			target_rot = 0.0
-			target_scl = Vector2(1.05, 1.05)
-	elif _highlighted_tag_key != "" and index >= 0 and index < _entries.size():
-		var h_node := _entries[index].node
-		if h_node != null and is_instance_valid(h_node) and h_node.has_tag(_highlighted_tag_key):
-			target_pos.y -= 24.0
-			target_rot *= 0.35
-			target_scl = Vector2(1.06, 1.06)
-			target_z = 42 + index
-
-	if hover_index >= 0 and hover_index < total:
-		var dist := absi(index - hover_index)
-		if index == hover_index:
-			target_pos = Vector2(arc_x, base_cy - HOVER_LIFT_PX)
-			target_rot = 0.0
-			target_scl = Vector2(HOVER_SCALE, HOVER_SCALE)
-			target_z = 68
-		else:
-			var push := NEIGHBOR_PUSH_PX
-			if dist == 2:
-				push = NEIGHBOR_PUSH_PX * 0.65
-			elif dist >= 3:
-				push = NEIGHBOR_PUSH_PX * 0.42
-			if index < hover_index:
-				target_pos.x -= push
-			else:
-				target_pos.x += push
+	if vis_idx == hover_vis:
+		cy -= 10.0
+		scl = Vector2(1.06, 1.06)
+		z_val = 78
 
 	return {
-		"center": target_pos,
-		"rot": target_rot,
-		"scale": target_scl,
-		"z_index": target_z
+		"center": Vector2(cx, cy),
+		"rot": rot,
+		"scale": scl,
+		"z_index": z_val
 	}
 
+
+func _compute_fan_pose(vis_idx: int, total_vis: int, hover_vis: int, entry: CardSlotEntry) -> Dictionary:
+	var base_cy := 156.0
+	var fan_cx := size.x * 0.5 + _pan_offset_x
+	var u := 0.0
+	var angle_deg := 0.0
+	var lx := fan_cx
+	var ly := base_cy
+
+	if total_vis >= 2:
+		u = (float(vis_idx) / float(total_vis - 1)) * 2.0 - 1.0
+		var max_half_deg := minf(10.5, float(total_vis - 1) * (1.05 if total_vis <= 8 else 0.72))
+		angle_deg = u * max_half_deg
+
+		var step_x := 64.0
+		if total_vis <= 8:
+			var step_table: Array[float] = [0.0, 0.0, 186.0, 182.0, 178.0, 174.0, 168.0, 162.0, 156.0]
+			step_x = step_table[total_vis]
+		elif total_vis <= 20:
+			step_x = clampf((CONTENT_WIDTH - 220.0) / float(total_vis - 1), 62.0, 152.0)
+		else:
+			step_x = 58.0
+		var span := step_x * float(total_vis - 1)
+		lx = fan_cx - span * 0.5 + step_x * float(vis_idx)
+		ly = base_cy + (u * u) * minf(10.0, 2.0 + float(total_vis) * 0.65)
+
+	var scl := Vector2.ONE
+	var rot := deg_to_rad(angle_deg)
+	var z_val := vis_idx + 2
+
+	var is_sel_discard := _inline_discard_mode and _inline_discard_selected.has(entry.card_id)
+	var is_sel_batch := _batch_select_mode and _batch_selected_map.has(entry.card_id)
+	if is_sel_discard or is_sel_batch:
+		ly -= 22.0
+		rot = 0.0
+		scl = Vector2(1.04, 1.04)
+		z_val = 40 + vis_idx
+	elif _newly_drawn_map.has(entry.card_id):
+		ly -= 8.0
+	elif _target_filter != "" and entry.target_match_score > 0:
+		ly -= 12.0
+		rot *= 0.35
+		scl = Vector2(1.03, 1.03)
+		z_val = 26 + vis_idx
+	elif _highlighted_tag_key != "" and entry.node != null and entry.node.has_tag(_highlighted_tag_key):
+		ly -= 12.0
+		rot *= 0.35
+		scl = Vector2(1.03, 1.03)
+		z_val = 26 + vis_idx
+
+	if hover_vis >= 0 and hover_vis < total_vis:
+		var dist := absi(vis_idx - hover_vis)
+		if vis_idx == hover_vis:
+			ly = 102.0
+			rot = 0.0
+			scl = Vector2(1.18, 1.18)
+			z_val = 80
+		else:
+			var push := 56.0 if dist == 1 else (34.0 if dist == 2 else 20.0)
+			lx += (-push if vis_idx < hover_vis else push)
+
+	var hw := CARD_W * scl.x * 0.5
+	lx = clampf(lx, CONTENT_PAD_X + hw, size.x - CONTENT_PAD_X - hw)
+	return {
+		"center": Vector2(lx, ly),
+		"rot": rot,
+		"scale": scl,
+		"z_index": z_val
+	}
+
+
+func compute_slot_rest_pose(index: int, total: int, hover_index: int) -> Dictionary:
+	var dummy := _entries[index] if (index >= 0 and index < _entries.size()) else CardSlotEntry.new()
+	if is_table_spread_mode():
+		return _compute_table_spread_pose(index, hover_index, dummy)
+	return _compute_fan_pose(index, total, hover_index, dummy)
+
+
+func _place_new_slots_at_rest(new_slots: Array[CardSlotEntry]) -> void:
+	var new_map: Dictionary = {}
+	for ns in new_slots:
+		new_map[ns] = true
+	var in_spread := is_table_spread_mode()
+	var total_vis := _visible_entry_indices.size()
+	for vis_i in range(total_vis):
+		var entry_i := _visible_entry_indices[vis_i]
+		var slot := _entries[entry_i]
+		if not new_map.has(slot):
+			continue
+		var pose := _compute_table_spread_pose(vis_i, -1, slot) if in_spread else _compute_fan_pose(vis_i, total_vis, -1, slot)
+		slot.cur_center = pose["center"]
+		slot.vel_center = Vector2.ZERO
+		slot.cur_rot = float(pose["rot"])
+		slot.vel_rot = 0.0
+		slot.cur_scale = pose["scale"]
+		slot.vel_scale = Vector2.ZERO
+		_apply_slot_transform(slot, int(pose["z_index"]))
+
+
+func _snap_all_slots_to_rest() -> void:
+	_recompute_container_metrics()
+	var in_spread := is_table_spread_mode()
+	var total_vis := _visible_entry_indices.size()
+	var hover_vis := -1
+	if _hover_idx >= 0 and _hover_idx < _entry_to_vis_slot.size():
+		hover_vis = _entry_to_vis_slot[_hover_idx]
+	for vis_i in range(total_vis):
+		var entry_i := _visible_entry_indices[vis_i]
+		var slot := _entries[entry_i]
+		if slot.node == null or not is_instance_valid(slot.node):
+			continue
+		var pose := _compute_table_spread_pose(vis_i, hover_vis, slot) if in_spread else _compute_fan_pose(vis_i, total_vis, hover_vis, slot)
+		slot.cur_center = pose["center"]
+		slot.vel_center = Vector2.ZERO
+		slot.cur_rot = float(pose["rot"])
+		slot.vel_rot = 0.0
+		slot.cur_scale = pose["scale"]
+		slot.vel_scale = Vector2.ZERO
+		slot.node.visible = true
+		_apply_slot_transform(slot, int(pose["z_index"]))
+
+
+# ==================== 逐帧物理推进 ====================
 
 func _process(delta: float) -> void:
 	var dt := minf(delta, 0.05)
@@ -780,41 +1403,56 @@ func _process(delta: float) -> void:
 		return
 
 	_pulse_time += dt
-	if _entries.size() >= 9 and _chrome_overlay != null and is_visible_in_tree():
-		_chrome_overlay.queue_redraw()
+	if _playable_zero_flash > 0.0:
+		_playable_zero_flash = maxf(0.0, _playable_zero_flash - dt)
+		if _chrome_bar != null:
+			_chrome_bar.queue_redraw()
 
 	_pointer_velocity = _pointer_velocity.lerp(Vector2.ZERO, minf(1.0, dt * 14.0))
-	if not input_enabled:
+
+	var active_in := _is_input_active()
+	if not active_in:
 		if _pressed_idx >= 0:
 			cancel_interaction()
 		if _hover_idx >= 0:
 			_set_hover_index(-1)
-		if _grid_expanded:
-			set_grid_expanded(false)
-	elif _pressed_idx < 0 and is_visible_in_tree() and not _grid_expanded:
+	elif _pressed_idx < 0 and is_visible_in_tree():
 		_refresh_hover_from_pointer()
 
-	var total := _entries.size()
-	var effective_hover := (_hover_idx if not _grid_expanded else -1) if _pressed_idx < 0 else -1
-	if effective_hover < 0 and _pressed_idx < 0 and not _batch_select_mode and not _grid_expanded and not _selected_card_id.is_empty():
-		for si in range(total):
-			if _entries[si].card_id == _selected_card_id:
-				effective_hover = si
+	var in_spread := is_table_spread_mode()
+	var total_vis := _visible_entry_indices.size()
+	var effective_hover_entry := _hover_idx if _pressed_idx < 0 else -1
+	if effective_hover_entry < 0 and _pressed_idx < 0 and not _batch_select_mode and not _inline_discard_mode and not in_spread and not _selected_card_id.is_empty():
+		for vi in range(total_vis):
+			var ei := _visible_entry_indices[vi]
+			if _entries[ei].card_id == _selected_card_id:
+				effective_hover_entry = ei
 				break
 
-	for i in range(total):
-		var slot := _entries[i]
+	var hover_vis := -1
+	if effective_hover_entry >= 0 and effective_hover_entry < _entry_to_vis_slot.size():
+		hover_vis = _entry_to_vis_slot[effective_hover_entry]
+
+	for vis_i in range(total_vis):
+		var entry_i := _visible_entry_indices[vis_i]
+		var slot := _entries[entry_i]
 		if slot.node == null or not is_instance_valid(slot.node):
 			continue
+
+		if slot.flip_protect_timer > 0.0:
+			slot.flip_protect_timer = maxf(0.0, slot.flip_protect_timer - dt)
 
 		if not slot.flipped_on_deal:
 			slot.deal_wait -= delta
 			if slot.deal_wait <= 0.0:
 				slot.flipped_on_deal = true
+				slot.flip_protect_timer = 0.32
 				slot.node.flip_reveal(0.0)
-				_sfx().play_card_draw(slot.deal_order)
+				if _sfx() != null:
+					_sfx().play_card_draw(slot.deal_order)
 			else:
-				_apply_slot_transform(slot, 30 + i)
+				slot.node.visible = true
+				_apply_slot_transform(slot, 30 + vis_i)
 				continue
 
 		var target_center: Vector2
@@ -822,40 +1460,79 @@ func _process(delta: float) -> void:
 		var target_scl: Vector2
 		var target_z: int
 
-		if i == _pressed_idx and _is_dragging and not _batch_select_mode:
+		if entry_i == _pressed_idx and _is_dragging and not _batch_select_mode:
 			var local_mouse := get_local_mouse_position()
 			var global_mouse := get_global_mouse_position()
 			if _is_targeting:
 				target_center = _targeting_anchor_local
 				target_rot = 0.0
-				target_scl = Vector2(1.12, 1.12)
-				target_z = 75
+				target_scl = Vector2(1.10, 1.10)
+				target_z = 88
 				slot.node.modulate = Color.WHITE
 			else:
 				target_center = local_mouse
-				target_rot = clampf(_pointer_velocity.x * 0.00034, -0.22, 0.22)
-				if _has_shred_rect and _shred_rect.has_point(global_mouse):
-					target_scl = Vector2(0.94, 0.94)
-					slot.node.modulate = Color(1.0, 0.88, 0.90, 0.96)
+				target_rot = clampf(_pointer_velocity.x * 0.00032, -0.20, 0.20)
+				var over_drop := (_has_shred_rect and _shred_rect.has_point(global_mouse)) or (_inline_discard_mode and _has_discard_pile_rect and _discard_pile_rect.has_point(global_mouse))
+				if over_drop:
+					target_scl = Vector2(0.92, 0.92)
+					slot.node.modulate = Color(0.92, 0.98, 1.0, 0.96) if _inline_discard_mode else Color(1.0, 0.88, 0.90, 0.96)
 				else:
-					target_scl = Vector2(1.14, 1.14)
+					target_scl = Vector2(1.12, 1.12)
 					slot.node.modulate = Color.WHITE
-				target_z = 80
+				target_z = 92
 			slot.node.set_elevated(true)
+			if slot.node.has_method("set_elevation_amount"):
+				slot.node.call("set_elevation_amount", 1.0)
+			if slot.node.has_method("set_pointer_uv"):
+				slot.node.call("set_pointer_uv", Vector2(0.5, 0.5))
+			elif "_pointer_uv" in slot.node:
+				slot.node.set("_pointer_uv", Vector2(0.5, 0.5))
 			slot.node.set_hovered_visual(false)
 			slot.node.set_spine_occluded(false)
 		else:
-			var pose := compute_slot_rest_pose(i, total, effective_hover)
+			var pose := _compute_table_spread_pose(vis_i, hover_vis, slot) if in_spread else _compute_fan_pose(vis_i, total_vis, hover_vis, slot)
 			target_center = pose["center"]
 			target_rot = float(pose["rot"])
 			target_scl = pose["scale"]
 			target_z = int(pose["z_index"])
-			var is_hov := (i == effective_hover)
+
+			var is_hov := (vis_i == hover_vis)
+			var is_sel_any := (_inline_discard_mode and _inline_discard_selected.has(slot.card_id)) or (_batch_select_mode and _batch_selected_map.has(slot.card_id))
 			slot.node.set_hovered_visual(is_hov)
-			slot.node.set_elevated(is_hov or (_batch_select_mode and _batch_selected_map.has(slot.card_id)))
-			slot.node.set_spine_occluded(total >= 7 and i < total - 1 and not is_hov and (effective_hover < 0 or i != effective_hover - 1))
-			if _highlighted_tag_key != "" and not slot.node.has_tag(_highlighted_tag_key) and not is_hov:
-				slot.node.modulate = Color(0.72, 0.76, 0.82, 0.82)
+			slot.node.set_elevated(is_hov or is_sel_any)
+			if slot.node.has_method("set_elevation_amount"):
+				var rest_elev := 0.22 if in_spread else 0.62
+				var hov_elev := 0.92 if in_spread else 1.0
+				var sel_elev := 0.58 if in_spread else 0.78
+				var elev := hov_elev if is_hov else (sel_elev if is_sel_any else rest_elev)
+				slot.node.call("set_elevation_amount", elev)
+			if slot.node.has_method("set_pointer_uv"):
+				if is_hov and is_inside_tree() and DisplayServer.get_name() != "headless":
+					var card_lp := slot.node.get_local_mouse_position()
+					var csz := slot.node.size
+					var uv := Vector2(clampf(card_lp.x / maxf(1.0, csz.x), 0.0, 1.0), clampf(card_lp.y / maxf(1.0, csz.y), 0.0, 1.0))
+					slot.node.call("set_pointer_uv", uv)
+				else:
+					slot.node.call("set_pointer_uv", Vector2(0.5, 0.5))
+			elif "_pointer_uv" in slot.node:
+				var target_uv := Vector2(0.5, 0.5)
+				if is_hov and is_inside_tree() and DisplayServer.get_name() != "headless":
+					var card_lp2 := slot.node.get_local_mouse_position()
+					var csz2 := slot.node.size
+					target_uv = Vector2(clampf(card_lp2.x / maxf(1.0, csz2.x), 0.0, 1.0), clampf(card_lp2.y / maxf(1.0, csz2.y), 0.0, 1.0))
+				var prev_uv: Variant = slot.node.get("_pointer_uv")
+				if typeof(prev_uv) == TYPE_VECTOR2:
+					var puv := prev_uv as Vector2
+					var next_uv := target_uv if is_hov else puv.lerp(target_uv, minf(1.0, dt * 10.0))
+					if puv.distance_to(next_uv) > 0.004:
+						slot.node.set("_pointer_uv", next_uv)
+						slot.node.queue_redraw()
+			slot.node.set_spine_occluded(false)
+
+			if _target_filter != "":
+				slot.node.modulate = Color.WHITE if slot.target_match_score > 0 else Color(0.78, 0.82, 0.88, 0.44)
+			elif _highlighted_tag_key != "" and not slot.node.has_tag(_highlighted_tag_key) and not is_hov:
+				slot.node.modulate = Color(0.78, 0.82, 0.88, 0.44)
 			else:
 				slot.node.modulate = Color.WHITE
 
@@ -872,141 +1549,28 @@ func _process(delta: float) -> void:
 		slot.vel_scale += force_s * dt
 		slot.cur_scale += slot.vel_scale * dt
 
+		slot.node.visible = true
 		_apply_slot_transform(slot, target_z)
 
-	if _is_dragging or sort_key == "tag":
-		queue_redraw()
-		if _chrome_overlay != null:
-			_chrome_overlay.queue_redraw()
+	if _is_dragging or sort_key == "tag" or _target_filter != "" or _inline_discard_mode:
+		_request_all_redraws()
 
 
 func _apply_slot_transform(slot: CardSlotEntry, z_val: int) -> void:
 	var c := slot.node
+	if c == null or not is_instance_valid(c):
+		return
 	c.pivot_offset = c.size * 0.5
 	c.position = slot.cur_center - c.size * 0.5
 	c.rotation = slot.cur_rot
-	if c.is_face_down() or c.scale.x < 0.82:
+	if c.is_face_down() or (slot.flip_protect_timer > 0.0 and c.scale.x < 0.82):
 		c.scale = Vector2(c.scale.x, slot.cur_scale.y)
 	else:
 		c.scale = slot.cur_scale
 	c.z_index = z_val
 
 
-# ==================== 展开平铺零重叠手牌矩阵 ====================
-
-func _get_grid_box_local() -> Rect2:
-	var g_box := Rect2(376.0, 82.0, 1168.0, 592.0) if _batch_select_mode else Rect2(376.0, 96.0, 1168.0, 956.0)
-	var inv := get_global_transform().affine_inverse()
-	return Rect2(inv * g_box.position, g_box.size)
-
-
-func _get_filtered_grid_entries() -> Array[CardSlotEntry]:
-	var out: Array[CardSlotEntry] = []
-	for e in _entries:
-		if e.node == null or not is_instance_valid(e.node):
-			continue
-		if _grid_tag_filter != "" and not e.node.has_tag(_grid_tag_filter):
-			continue
-		out.append(e)
-	return out
-
-
-func _clear_grid_cards() -> void:
-	for gc in _grid_cards:
-		if gc != null and is_instance_valid(gc):
-			gc.queue_free()
-	_grid_cards.clear()
-
-
-func _rebuild_grid_cards() -> void:
-	_clear_grid_cards()
-	if not _grid_expanded or _grid_card_holder == null:
-		return
-
-	var list := _get_filtered_grid_entries()
-	if list.is_empty():
-		return
-
-	var box := _get_grid_box_local()
-	var cols := 6
-	var rows := 2 if _batch_select_mode else 3
-	var per_page := cols * rows
-	var total_pages := maxi(1, int(ceil(float(list.size()) / float(per_page))))
-	_grid_page = clampi(_grid_page, 0, total_pages - 1)
-	var start_i := _grid_page * per_page
-	var end_i := mini(list.size(), start_i + per_page)
-
-	var sc := 0.82 if _batch_select_mode else 0.90
-	var cw := 188.0 * sc
-	var ch := 268.0 * sc
-	var gx := 18.0
-	var gy := 16.0 if _batch_select_mode else 18.0
-	var tot_w := float(cols) * cw + float(cols - 1) * gx
-	var sx := box.position.x + (box.size.x - tot_w) * 0.5
-	var sy := box.position.y + 104.0
-
-	for idx in range(start_i, end_i):
-		var local_i := idx - start_i
-		var entry := list[idx]
-		var pc := PhysicalCardScript.new()
-		_grid_card_holder.add_child(pc)
-		var st_copy := entry.state_info.duplicate(false)
-		st_copy["show_quote"] = false
-		if _batch_select_mode:
-			st_copy["selected"] = _batch_selected_map.has(entry.card_id)
-		else:
-			st_copy["selected"] = (entry.card_id == _selected_card_id)
-		pc.setup_card(entry.card_data, st_copy)
-		pc.set_highlighted_tag(_highlighted_tag_key)
-		pc.pivot_offset = Vector2.ZERO
-		pc.scale = Vector2(sc, sc)
-		var rest_pos := Vector2(sx + float(local_i % cols) * (cw + gx), sy + float(local_i / cols) * (ch + gy))
-		pc.position = rest_pos
-
-		var cap_cid := entry.card_id
-		var cap_sc := sc
-		var cap_pos := rest_pos
-		pc.card_pressed.connect(func(_id: String):
-			var fan_gp := get_card_global_pos(cap_cid)
-			if _batch_select_mode:
-				card_clicked.emit(cap_cid, fan_gp)
-			else:
-				set_grid_expanded(false)
-				card_clicked.emit(cap_cid, fan_gp)
-		)
-		pc.mouse_entered.connect(func():
-			if not is_instance_valid(pc):
-				return
-			pc.z_index = 60
-			card_hovered_changed.emit(cap_cid)
-			var h_st := entry.state_info.duplicate(false)
-			h_st["show_quote"] = true
-			h_st["selected"] = _batch_selected_map.has(cap_cid) if _batch_select_mode else (cap_cid == _selected_card_id)
-			pc.set_state_info(h_st)
-			var zoom := minf(1.12, cap_sc * 1.18)
-			var center_pt := cap_pos + Vector2(188.0, 268.0) * (cap_sc * 0.5)
-			var z_sz := Vector2(188.0, 268.0) * zoom
-			var tw := pc.create_tween()
-			tw.tween_property(pc, "scale", Vector2(zoom, zoom), 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			tw.parallel().tween_property(pc, "position", center_pt - z_sz * 0.5, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		)
-		pc.mouse_exited.connect(func():
-			if not is_instance_valid(pc):
-				return
-			pc.z_index = 0
-			card_hovered_changed.emit("")
-			var u_st := entry.state_info.duplicate(false)
-			u_st["show_quote"] = false
-			u_st["selected"] = _batch_selected_map.has(cap_cid) if _batch_select_mode else (cap_cid == _selected_card_id)
-			pc.set_state_info(u_st)
-			var tw2 := pc.create_tween()
-			tw2.tween_property(pc, "scale", Vector2(cap_sc, cap_sc), 0.11)
-			tw2.parallel().tween_property(pc, "position", cap_pos, 0.11)
-		)
-		_grid_cards.append(pc)
-
-
-# ==================== 指针命中与双模拖拽交互 ====================
+# ==================== 顶层遮挡检测与输入事件 ====================
 
 func _event_canvas_pos(ev: InputEventMouse) -> Vector2:
 	if DisplayServer.get_name() == "headless":
@@ -1014,37 +1578,143 @@ func _event_canvas_pos(ev: InputEventMouse) -> Vector2:
 	return get_global_mouse_position()
 
 
+func _is_point_occluded_by_higher_control(gpos: Vector2) -> bool:
+	if not is_inside_tree():
+		return false
+	var my_eff_z := _compute_effective_z(self)
+	var root_vp := get_viewport()
+	if root_vp == null:
+		return false
+	for top_ch in root_vp.get_children():
+		if top_ch is Control:
+			if _check_control_tree_occludes(top_ch as Control, gpos, my_eff_z):
+				return true
+	return false
+
+
+func _compute_effective_z(ctrl: Control) -> int:
+	var total := 0
+	var cur: Node = ctrl
+	while cur != null and cur is CanvasItem:
+		var ci := cur as CanvasItem
+		total += ci.z_index
+		if not ci.z_as_relative:
+			break
+		cur = cur.get_parent()
+	return total
+
+
+func _check_control_tree_occludes(ctrl: Control, gpos: Vector2, my_z: int) -> bool:
+	if not ctrl.visible or ctrl == self or is_ancestor_of(ctrl):
+		return false
+	if ctrl.is_ancestor_of(self):
+		for sub_a in ctrl.get_children():
+			if sub_a is Control and _check_control_tree_occludes(sub_a as Control, gpos, my_z):
+				return true
+		return false
+	var eff_z := _compute_effective_z(ctrl)
+	if eff_z > my_z and ctrl.mouse_filter == Control.MOUSE_FILTER_STOP:
+		if ctrl.get_global_rect().has_point(gpos):
+			return true
+	for sub in ctrl.get_children():
+		if sub is Control:
+			if _check_control_tree_occludes(sub as Control, gpos, my_z):
+				return true
+	return false
+
+
+func _on_chrome_bar_mouse_exited() -> void:
+	if _hover_bar_key != "":
+		_hover_bar_key = ""
+		if _chrome_bar != null:
+			_chrome_bar.queue_redraw()
+
+
+func _on_chrome_bar_gui_input(event: InputEvent) -> void:
+	if not _is_input_active() or _chrome_bar == null:
+		return
+	if event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		var hk := _hit_test_bar_local(mm.position)
+		_chrome_bar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if hk != "" else Control.CURSOR_ARROW
+		if hk != _hover_bar_key:
+			_hover_bar_key = hk
+			_chrome_bar.queue_redraw()
+		if hk != "":
+			_set_hover_index(-1)
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			var hk := _hit_test_bar_local(mb.position)
+			if hk != "":
+				_activate_bar_action(hk)
+				_chrome_bar.accept_event()
+
+
+func _hit_test_bar_local(bar_pt: Vector2) -> String:
+	for k in _bar_hit_rects.keys():
+		if (_bar_hit_rects[k] as Rect2).has_point(bar_pt):
+			return String(k)
+	return ""
+
+
+func _activate_bar_action(hk: String) -> void:
+	if hk == "toggle_mode":
+		if _sfx() != null:
+			_sfx().play_button()
+		toggle_hand_view_mode()
+	elif hk == "confirm_inline_discard":
+		if confirm_inline_discard_if_ready():
+			if _sfx() != null:
+				_sfx().play_stamp()
+		else:
+			if _sfx() != null:
+				_sfx().play_error()
+	elif hk == "clear_target":
+		if _sfx() != null:
+			_sfx().play_button()
+		_clear_target_filter_from_ui()
+	elif hk.begins_with("sort:"):
+		_on_sort_pill_clicked(hk.substr(5))
+
+
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or not input_enabled:
+	if not is_visible_in_tree() or not _is_input_active():
 		return
 
 	if event is InputEventKey:
 		var kev := event as InputEventKey
 		if kev.pressed and not kev.echo:
-			if kev.keycode == KEY_TAB and _entries.size() > 0:
-				var foc := get_viewport().gui_get_focus_owner()
-				if foc == null or not (foc is LineEdit):
-					if _sfx() != null:
-						_sfx().play_button()
-					set_grid_expanded(not _grid_expanded)
+			var foc := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+			if foc != null and foc is LineEdit:
+				return
+			if kev.keycode == KEY_TAB:
+				if _sfx() != null:
+					_sfx().play_button()
+				toggle_hand_view_mode()
+				if is_inside_tree():
 					get_viewport().set_input_as_handled()
-					return
+				return
+			elif (kev.keycode == KEY_ENTER or kev.keycode == KEY_KP_ENTER) and _inline_discard_mode:
+				if confirm_inline_discard_if_ready():
+					if _sfx() != null:
+						_sfx().play_stamp()
+					if is_inside_tree():
+						get_viewport().set_input_as_handled()
+				return
 			elif kev.keycode == KEY_ESCAPE:
-				if _grid_expanded:
+				if _pressed_idx >= 0:
+					_abort_active_drag()
+					if is_inside_tree():
+						get_viewport().set_input_as_handled()
+					return
+				if _target_filter != "":
 					if _sfx() != null:
 						_sfx().play_button()
-					set_grid_expanded(false)
-					get_viewport().set_input_as_handled()
+					_clear_target_filter_from_ui()
+					if is_inside_tree():
+						get_viewport().set_input_as_handled()
 					return
-				elif _pressed_idx >= 0:
-					_abort_active_drag()
-					get_viewport().set_input_as_handled()
-					return
-		return
-
-	# 若展开平铺面板打开，优先处理平铺面板顶栏、筛选胶囊、滚轮翻页与外部点击收起
-	if _grid_expanded:
-		_handle_grid_input(event)
 		return
 
 	if event is InputEventMouseMotion:
@@ -1053,195 +1723,78 @@ func _input(event: InputEvent) -> void:
 		_pointer_velocity = mm.velocity
 		_last_pointer_global = gpos
 
-		if _pressed_idx >= 0 and _pressed_idx < _entries.size() and not _batch_select_mode:
-			_handle_drag_motion(gpos)
-		else:
-			var local_m := get_global_transform().affine_inverse() * gpos
-			var bar_hit := _hit_test_sort_bar(local_m)
-			if bar_hit != _hover_bar_key:
-				_hover_bar_key = bar_hit
-				if _chrome_overlay != null:
-					_chrome_overlay.queue_redraw()
-			if bar_hit != "":
+		if _pressed_idx >= 0 and _pressed_idx < _entries.size():
+			if not _batch_select_mode:
+				_handle_drag_motion(gpos)
+			return
+
+		if _is_point_occluded_by_higher_control(gpos):
+			_set_hover_index(-1)
+			return
+
+		if _chrome_bar != null and _chrome_bar.visible:
+			var bar_g := get_sort_bar_global_rect()
+			if bar_g.has_point(gpos) and _hit_test_bar_local(gpos - bar_g.position) != "":
 				_set_hover_index(-1)
-			else:
-				_refresh_hover_at_global(gpos)
+				return
 
-	elif event is InputEventMouseButton:
-		var mb := event as InputEventMouseButton
-		var bpos := _event_canvas_pos(mb)
-		var local_b := get_global_transform().affine_inverse() * bpos
-
-		# 超多手牌 (>12张) 支持鼠标滚轮丝滑横向平移
-		if mb.pressed and (mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN):
-			if _get_max_pan_x() > 1.0:
-				if Rect2(Vector2(-40, -60), size + Vector2(80, 90)).has_point(local_b):
-					var dir := 1.0 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
-					_pan_offset_x += dir * 92.0
-					_clamp_pan_offset()
-					_refresh_hover_at_global(bpos)
-					queue_redraw()
-					get_viewport().set_input_as_handled()
-					return
-
-		if mb.button_index == MOUSE_BUTTON_LEFT:
-			if mb.pressed:
-				if _pressed_idx < 0 and _entries.size() >= 2:
-					var bar_click := _hit_test_sort_bar(local_b)
-					if bar_click == "expand":
-						if _sfx() != null:
-							_sfx().play_button()
-						set_grid_expanded(true)
-						get_viewport().set_input_as_handled()
-						return
-					elif bar_click.begins_with("sort:"):
-						_on_sort_pill_clicked(bar_click.substr(5))
-						get_viewport().set_input_as_handled()
-						return
-
-				var hit := _hit_test_card(bpos)
-				if hit >= 0:
-					if _batch_select_mode:
-						var hit_cid := _entries[hit].card_id
-						var cgp := get_global_transform() * _entries[hit].cur_center
-						card_clicked.emit(hit_cid, cgp)
-						get_viewport().set_input_as_handled()
-						return
-					_begin_press(hit, bpos)
-					get_viewport().set_input_as_handled()
-			else:
-				if _pressed_idx >= 0:
-					_finish_release(bpos)
-					get_viewport().set_input_as_handled()
-		elif mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed and _pressed_idx >= 0:
-			_abort_active_drag()
-			get_viewport().set_input_as_handled()
-
-
-func _hit_test_sort_bar(local_pt: Vector2) -> String:
-	if _entries.size() < 2 or _is_dragging:
-		return ""
-	if _expand_btn_rect.size.x > 0.0 and _expand_btn_rect.has_point(local_pt):
-		return "expand"
-	for sk in _sort_btn_rects.keys():
-		if (_sort_btn_rects[sk] as Rect2).has_point(local_pt):
-			return "sort:" + String(sk)
-	return ""
-
-
-func _handle_grid_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
-		var gpos := _event_canvas_pos(event as InputEventMouse)
-		var lpos := get_global_transform().affine_inverse() * gpos
-		var hk := ""
-		if _grid_close_rect.has_point(lpos):
-			hk = "close"
-		elif _grid_prev_rect.size.x > 0.0 and _grid_prev_rect.has_point(lpos):
-			hk = "prev"
-		elif _grid_next_rect.size.x > 0.0 and _grid_next_rect.has_point(lpos):
-			hk = "next"
-		else:
-			for sk in _grid_sort_rects.keys():
-				if (_grid_sort_rects[sk] as Rect2).has_point(lpos):
-					hk = "s:" + String(sk)
-					break
-			if hk == "":
-				for tk in _grid_tag_rects.keys():
-					if (_grid_tag_rects[tk] as Rect2).has_point(lpos):
-						hk = "t:" + String(tk)
-						break
-		if hk != _grid_hover_key:
-			_grid_hover_key = hk
-			if _grid_overlay != null:
-				_grid_overlay.queue_redraw()
+		_refresh_hover_at_global(gpos)
 		return
 
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		var bpos := _event_canvas_pos(mb)
+
 		if not mb.pressed:
-			return
-		var gpos := _event_canvas_pos(mb)
-		var lpos := get_global_transform().affine_inverse() * gpos
-		var box := _get_grid_box_local()
-
-		if mb.button_index == MOUSE_BUTTON_RIGHT:
-			if _sfx() != null:
-				_sfx().play_button()
-			set_grid_expanded(false)
-			get_viewport().set_input_as_handled()
+			if mb.button_index == MOUSE_BUTTON_LEFT and _pressed_idx >= 0:
+				_finish_release(bpos)
+				if is_inside_tree():
+					get_viewport().set_input_as_handled()
 			return
 
-		var per_page := 12 if _batch_select_mode else 18
-		var filtered := _get_filtered_grid_entries()
-		var max_p := maxi(0, (filtered.size() - 1) / per_page)
-		if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and box.has_point(lpos):
-			if _grid_page < max_p:
-				_grid_page += 1
-				_rebuild_grid_cards()
-				_grid_overlay.queue_redraw()
-			get_viewport().set_input_as_handled()
+		if mb.button_index == MOUSE_BUTTON_RIGHT and _pressed_idx >= 0:
+			_abort_active_drag()
+			if is_inside_tree():
+				get_viewport().set_input_as_handled()
 			return
-		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP and box.has_point(lpos):
-			if _grid_page > 0:
-				_grid_page -= 1
-				_rebuild_grid_cards()
-				_grid_overlay.queue_redraw()
-			get_viewport().set_input_as_handled()
+
+		if _is_point_occluded_by_higher_control(bpos):
 			return
+
+		# 悬浮扇形且牌数较多时，允许滚轮在扇形上左右平移浏览，桌面平铺模式绝不拦截滚轮，交由外层长桌面自由滚动
+		if not is_table_spread_mode() and _visible_entry_indices.size() > 16 and get_global_rect().has_point(bpos):
+			if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_LEFT:
+				var max_pan := maxf(0.0, float(_visible_entry_indices.size() - 16) * 32.0)
+				_pan_offset_x = clampf(_pan_offset_x + 72.0, -max_pan, max_pan)
+				if is_inside_tree():
+					get_viewport().set_input_as_handled()
+				return
+			elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN or mb.button_index == MOUSE_BUTTON_WHEEL_RIGHT:
+				var max_pan2 := maxf(0.0, float(_visible_entry_indices.size() - 16) * 32.0)
+				_pan_offset_x = clampf(_pan_offset_x - 72.0, -max_pan2, max_pan2)
+				if is_inside_tree():
+					get_viewport().set_input_as_handled()
+				return
 
 		if mb.button_index != MOUSE_BUTTON_LEFT:
 			return
 
-		# 若在批量舍弃模式下，允许点击下方 BatchDiscardBar 按钮而不误关平铺舱
-		if not box.has_point(lpos):
-			if _batch_select_mode and gpos.y >= 676.0 and gpos.y <= 738.0:
+		var bar_g := get_sort_bar_global_rect()
+		if _chrome_bar != null and _chrome_bar.visible and bar_g.has_point(bpos):
+			var bar_local := bpos - bar_g.position
+			var hk := _hit_test_bar_local(bar_local)
+			if hk != "":
+				if DisplayServer.get_name() == "headless":
+					_activate_bar_action(hk)
+					if is_inside_tree():
+						get_viewport().set_input_as_handled()
 				return
-			if _sfx() != null:
-				_sfx().play_button()
-			set_grid_expanded(false)
-			get_viewport().set_input_as_handled()
-			return
 
-		if _grid_close_rect.has_point(lpos):
-			if _sfx() != null:
-				_sfx().play_button()
-			set_grid_expanded(false)
-			get_viewport().set_input_as_handled()
-			return
-		if _grid_prev_rect.size.x > 0.0 and _grid_prev_rect.has_point(lpos) and _grid_page > 0:
-			if _sfx() != null:
-				_sfx().play_button()
-			_grid_page -= 1
-			_rebuild_grid_cards()
-			_grid_overlay.queue_redraw()
-			get_viewport().set_input_as_handled()
-			return
-		if _grid_next_rect.size.x > 0.0 and _grid_next_rect.has_point(lpos) and _grid_page < max_p:
-			if _sfx() != null:
-				_sfx().play_button()
-			_grid_page += 1
-			_rebuild_grid_cards()
-			_grid_overlay.queue_redraw()
-			get_viewport().set_input_as_handled()
-			return
-
-		for sk in _grid_sort_rects.keys():
-			if (_grid_sort_rects[sk] as Rect2).has_point(lpos):
-				_on_sort_pill_clicked(String(sk))
+		var hit := _hit_test_card(bpos)
+		if hit >= 0:
+			_begin_press(hit, bpos)
+			if is_inside_tree():
 				get_viewport().set_input_as_handled()
-				return
-
-		for tk in _grid_tag_rects.keys():
-			if (_grid_tag_rects[tk] as Rect2).has_point(lpos):
-				if _sfx() != null:
-					_sfx().play_chip_clink(1)
-				var chosen := String(tk)
-				_grid_tag_filter = "" if (chosen == "all" or _grid_tag_filter == chosen) else chosen
-				_grid_page = 0
-				_rebuild_grid_cards()
-				_grid_overlay.queue_redraw()
-				get_viewport().set_input_as_handled()
-				return
 
 
 func _abort_active_drag() -> void:
@@ -1264,29 +1817,45 @@ func _begin_press(idx: int, gpos: Vector2) -> void:
 	_is_targeting = false
 
 
+func _is_drag_in_play_zone(gpos: Vector2) -> bool:
+	if _inline_discard_mode:
+		return false
+	if is_table_spread_mode():
+		var local_pos := _global_to_local_pt(gpos)
+		if (_press_start_global.y - gpos.y) >= 92.0 and gpos.x >= TABLETOP_LEFT_GLOBAL:
+			return true
+		if local_pos.y < -12.0 and gpos.x >= TABLETOP_LEFT_GLOBAL:
+			return true
+		return false
+	return gpos.y < FAN_PLAY_LINE_GLOBAL_Y and gpos.x >= TABLETOP_LEFT_GLOBAL
+
+
 func _handle_drag_motion(gpos: Vector2) -> void:
 	if _pressed_idx < 0 or _pressed_idx >= _entries.size():
 		return
-
 	if not _is_dragging and gpos.distance_to(_press_start_global) > CLICK_DRAG_THRESHOLD:
 		_is_dragging = true
-
+		_sync_header_rect()
 	if not _is_dragging:
 		return
 
 	var slot := _entries[_pressed_idx]
-	var local_pos := get_global_transform().affine_inverse() * gpos
+	if _inline_discard_mode:
+		var in_disc_pile := _has_discard_pile_rect and _discard_pile_rect.grow(10.0).has_point(gpos)
+		card_drag_state_changed.emit(slot.card_id, true, gpos, false, in_disc_pile)
+		return
+
 	var t_mode := slot.node.get_target_mode()
 	var in_shred := _has_shred_rect and _shred_rect.has_point(gpos)
-	var in_play := (not in_shred) and local_pos.y < DRAG_OUT_LOCAL_Y
+	var in_play := (not in_shred) and _is_drag_in_play_zone(gpos)
 	card_drag_state_changed.emit(slot.card_id, true, gpos, in_play, in_shred)
 
 	if t_mode != "none":
-		if not _is_targeting and local_pos.y < DRAG_OUT_LOCAL_Y and not in_shred:
+		if not _is_targeting and in_play and not in_shred:
 			_is_targeting = true
-			var clamped_x := clampf(slot.cur_center.x, 120.0, maxf(120.0, size.x - 120.0))
-			_targeting_anchor_local = Vector2(clamped_x, -26.0)
-			var anchor_global := get_global_transform() * _targeting_anchor_local
+			var anchor_gx := clampf(_local_to_global_pt(slot.cur_center).x, CORRIDOR_LEFT + 110.0, CORRIDOR_RIGHT - 110.0)
+			var anchor_global := Vector2(anchor_gx, 720.0)
+			_targeting_anchor_local = _global_to_local_pt(anchor_global)
 			card_targeting_started.emit(slot.card_id, anchor_global, t_mode)
 			card_targeting_updated.emit(slot.card_id, gpos)
 		elif _is_targeting:
@@ -1298,10 +1867,11 @@ func _finish_release(gpos: Vector2) -> void:
 	var cid := _pressed_card_id
 	var was_dragging := _is_dragging
 	var was_targeting := _is_targeting
+	var in_play_release := _is_drag_in_play_zone(gpos)
 
 	var card_center_global := gpos
 	if idx >= 0 and idx < _entries.size():
-		card_center_global = get_global_transform() * _entries[idx].cur_center
+		card_center_global = _local_to_global_pt(_entries[idx].cur_center)
 
 	cancel_interaction()
 	card_drag_state_changed.emit(cid, false, gpos, false, false)
@@ -1309,7 +1879,34 @@ func _finish_release(gpos: Vector2) -> void:
 	if cid == "":
 		return
 
-	if not was_dragging:
+	if _inline_discard_mode:
+		if was_dragging and ((_has_discard_pile_rect and _discard_pile_rect.grow(14.0).has_point(gpos)) or (_has_shred_rect and _shred_rect.grow(10.0).has_point(gpos))):
+			var need := mini(_inline_discard_required, _entries.size())
+			if need <= 1:
+				_inline_discard_selected.clear()
+				_inline_discard_selected.append(cid)
+				if _sfx() != null:
+					_sfx().play_stamp()
+				confirm_inline_discard_if_ready()
+				return
+			elif not _inline_discard_selected.has(cid):
+				if _inline_discard_selected.size() >= need:
+					_inline_discard_selected.pop_front()
+				_inline_discard_selected.append(cid)
+				_sync_card_selection_flags()
+				_rebuild_bar_hit_rects()
+				_request_all_redraws()
+				inline_discard_selection_changed.emit(_inline_discard_selected.duplicate())
+				if _inline_discard_selected.size() == need:
+					if _sfx() != null:
+						_sfx().play_stamp()
+					confirm_inline_discard_if_ready()
+				return
+		if not was_dragging:
+			_handle_inline_discard_card_click(cid)
+		return
+
+	if _batch_select_mode or not was_dragging:
 		card_clicked.emit(cid, card_center_global)
 		return
 
@@ -1321,18 +1918,29 @@ func _finish_release(gpos: Vector2) -> void:
 		card_dropped_to_discard.emit(cid)
 		return
 
-	var local_release := get_global_transform().affine_inverse() * gpos
-	if local_release.y < DRAG_OUT_LOCAL_Y:
+	if in_play_release:
 		card_dropped_to_play.emit(cid, gpos)
 
 
 func _refresh_hover_from_pointer() -> void:
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
 		return
-	_refresh_hover_at_global(get_global_mouse_position())
+	var gpos := get_global_mouse_position()
+	if _is_point_occluded_by_higher_control(gpos):
+		_set_hover_index(-1)
+		return
+	if _chrome_bar != null and _chrome_bar.visible:
+		var bar_g := get_sort_bar_global_rect()
+		if bar_g.has_point(gpos) and _hit_test_bar_local(gpos - bar_g.position) != "":
+			_set_hover_index(-1)
+			return
+	_refresh_hover_at_global(gpos)
 
 
 func _refresh_hover_at_global(gpos: Vector2) -> void:
+	if gpos.x < TABLETOP_LEFT_GLOBAL or gpos.y < 68.0:
+		_set_hover_index(-1)
+		return
 	var hit := _hit_test_card(gpos)
 	_set_hover_index(hit)
 
@@ -1342,43 +1950,42 @@ func _set_hover_index(new_idx: int) -> void:
 		return
 	_hover_idx = new_idx
 	if _hover_idx >= 0 and _hover_idx < _entries.size():
-		_sfx().play_card_hover(randf_range(-0.035, 0.035))
+		if _sfx() != null:
+			_sfx().play_card_hover(randf_range(-0.035, 0.035))
 		card_hovered_changed.emit(_entries[_hover_idx].card_id)
 	else:
 		card_hovered_changed.emit("")
 
 
 func _hit_test_card(gpos: Vector2) -> int:
-	if _entries.is_empty():
+	if _visible_entry_indices.is_empty():
+		return -1
+	if gpos.x < TABLETOP_LEFT_GLOBAL or gpos.y < 68.0:
 		return -1
 
-	if _hover_idx >= 0 and _hover_idx < _entries.size():
+	if _hover_idx >= 0 and _hover_idx < _entries.size() and _entry_to_vis_slot[_hover_idx] >= 0:
 		var h_node := _entries[_hover_idx].node
-		if h_node != null and is_instance_valid(h_node):
+		if h_node != null and is_instance_valid(h_node) and h_node.visible:
 			var h_local := h_node.get_global_transform().affine_inverse() * gpos
-			var pad_rect := Rect2(Vector2(-6.0, -6.0), h_node.size + Vector2(12.0, 12.0))
-			if pad_rect.has_point(h_local):
+			if Rect2(Vector2(-5.0, -5.0), h_node.size + Vector2(10.0, 10.0)).has_point(h_local):
 				return _hover_idx
 
 	var best_idx := -1
 	var best_z := -9999
-	for i in range(_entries.size()):
-		var c := _entries[i].node
-		if c == null or not is_instance_valid(c):
+	for vis_i in range(_visible_entry_indices.size()):
+		var entry_i := _visible_entry_indices[vis_i]
+		var c := _entries[entry_i].node
+		if c == null or not is_instance_valid(c) or not c.visible:
 			continue
 		var lp := c.get_global_transform().affine_inverse() * gpos
 		if Rect2(Vector2.ZERO, c.size).has_point(lp):
 			if c.z_index >= best_z:
 				best_z = c.z_index
-				best_idx = i
+				best_idx = entry_i
 	return best_idx
 
 
-func set_simulated_hover_index(idx: int) -> void:
-	_set_hover_index(idx)
-
-
-# ==================== 扇形底座、顶部整理条与平铺矩阵绘制 ====================
+# ==================== 无框白瓷整理题头与原位弃牌条绘制 ====================
 
 func _count_playable_cards() -> int:
 	var c := 0
@@ -1398,226 +2005,303 @@ func _sort_option_label(key: String, base_lbl: String) -> String:
 	return base_lbl
 
 
-func _draw_sort_chrome() -> void:
-	_sort_btn_rects.clear()
-	_expand_btn_rect = Rect2()
-	if _chrome_overlay == null or _db() == null or _db().font_bold == null:
+func _get_target_icon(tk: String) -> Texture2D:
+	var db := _db()
+	if db == null or tk == "":
+		return null
+	if tk.begins_with("tag:"):
+		return db.get_tag_icon(tk.substr(4))
+	match tk:
+		"physique": return db.get_res_icon("stamina")
+		"compute": return db.get_res_icon("psy")
+		"charm": return db.get_res_icon("trust")
+		"freedom": return db.get_res_icon("opp")
+		"perception": return db.get_res_icon("clue")
+		"scheme": return db.get_res_icon("hazard")
+		"bond_spend": return db.get_res_icon("bond")
+		"draw", "card": return db.get_res_icon("card")
+	return db.get_res_icon(tk)
+
+
+func _rebuild_bar_hit_rects() -> void:
+	_bar_hit_rects.clear()
+	if _chrome_bar == null or _is_dragging:
 		return
-	if _entries.size() < 2 or _is_dragging or _grid_expanded:
+	var db := _db()
+	var fnt: Font = db.font_bold if db != null else null
+	var bw := _chrome_bar.size.x
+	var bh := _chrome_bar.size.y
+	var in_spread := is_table_spread_mode()
+	var pill_h := 28.0 if in_spread else 30.0
+	var pill_y := 4.0 if in_spread else (bh - 30.0) * 0.5
+
+	var mode_w := 78.0
+	var mode_x := (bw - mode_w) if in_spread else (bw - 16.0 - mode_w)
+	_bar_hit_rects["toggle_mode"] = Rect2(mode_x, pill_y, mode_w, pill_h)
+
+	if _inline_discard_mode:
+		var disc_x := (bw - 320.0) * 0.5
+		_bar_hit_rects["confirm_inline_discard"] = Rect2(disc_x + 320.0 - 70.0, 5.0, 66.0, 26.0)
 		return
 
-	var base_cy := maxf(92.0, size.y - 168.0)
-	var bar_y := maxf(-36.0, base_cy - 172.0)
-	var bar_w := minf(size.x - 32.0, 816.0)
-	var bar_h := 28.0
-	var bar_x := (size.x - bar_w) * 0.5
-	var bar_r := Rect2(bar_x, bar_y, bar_w, bar_h)
+	if _batch_select_mode:
+		return
 
-	# 轻盈克制的磨砂骨瓷窄条，与桌面冷灰蓝底板优雅分离
-	_db().draw_panel_pod(_chrome_overlay, bar_r, Color("#F4F6FA", 0.90), Color("#B8C5D6", 0.88), 14, 8, 0.14, 1)
+	var cursor_x := 108.0 if in_spread else 82.0
+	var item_fsize := 12 if in_spread else 11
+	var item_h := 26.0 if in_spread else 24.0
+	var item_y := 5.0 if in_spread else (pill_y + 3.0)
+	var item_gap := 5.0 if in_spread else 3.0
 
-	var play_cnt := _count_playable_cards()
-	var cnt_txt := "手牌 %d · 可出 %d" % [_entries.size(), play_cnt]
-	_chrome_overlay.draw_string(_db().font_bold, Vector2(bar_x + 14.0, bar_y + 18.8), cnt_txt, HORIZONTAL_ALIGNMENT_LEFT, 132.0, 11, Color("#334155"))
-	_chrome_overlay.draw_line(Vector2(bar_x + 144.0, bar_y + 6.5), Vector2(bar_x + 144.0, bar_y + 21.5), Color("#CBD5E1"), 1.0)
+	if _target_filter != "":
+		var t_lbl := db.target_label(_target_filter) if db != null else _target_filter
+		var cap_txt := "%s · %d ✕" % [t_lbl, _target_match_count]
+		var t_ic := _get_target_icon(_target_filter)
+		var ic_pad := 20.0 if t_ic != null else 0.0
+		var txt_w := fnt.get_string_size(cap_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, item_fsize).x if fnt != null else float(cap_txt.length()) * 10.5
+		var cap_w := ic_pad + txt_w + 18.0
+		_bar_hit_rects["clear_target"] = Rect2(cursor_x, item_y, cap_w, item_h)
+		cursor_x += cap_w + item_gap
 
-	var opts := [
-		{"k": "default", "l": "默认"},
-		{"k": "playable", "l": "可出"},
-		{"k": "tag", "l": "牌标"},
-		{"k": "cost", "l": "费用"},
-		{"k": "type", "l": "类型"},
-		{"k": "vp", "l": "因果力"}
-	]
-	var px := bar_x + 153.0
-	for opt in opts:
-		var ok_k := String(opt["k"])
-		var olbl := _sort_option_label(ok_k, String(opt["l"]))
-		var ow := _db().font_bold.get_string_size(olbl, HORIZONTAL_ALIGNMENT_CENTER, -1, 11).x + 18.0
-		var orect := Rect2(px, bar_y + 3.0, ow, 22.0)
-		_sort_btn_rects[ok_k] = orect
-		var sel := (sort_key == ok_k)
-		var hov := (_hover_bar_key == ("sort:" + ok_k))
-		var bg := (Color("#92400E") if ok_k == "vp" else Color("#1E293B")) if sel else (Color("#E2E8F0") if hov else Color(1.0, 1.0, 1.0, 0.68))
-		var bd := (Color("#F59E0B") if ok_k == "vp" else Color("#3B82B6")) if sel else Color("#CBD5E1", 0.85)
-		_db().draw_pill(_chrome_overlay, orect, bg, bd, 1, 11)
-		_chrome_overlay.draw_string(_db().font_bold, Vector2(orect.position.x, orect.position.y + 15.2), olbl, HORIZONTAL_ALIGNMENT_CENTER, ow, 11, Color("#FFFFFF") if sel else Color("#334155"))
-		px += ow + 5.5
+	if _entries.size() >= 1:
+		var playable_cnt := _count_playable_cards()
+		var opts := [
+			{"k": "default", "l": "默认"},
+			{"k": "playable", "l": "可出 %d" % playable_cnt},
+			{"k": "tag", "l": "牌标"},
+			{"k": "cost", "l": "费用"},
+			{"k": "type", "l": "类型"},
+			{"k": "vp", "l": "因果力"}
+		]
+		for opt in opts:
+			var ok_k := String(opt["k"])
+			var is_play_pill := (ok_k == "playable")
+			var olbl := String(opt["l"]) if is_play_pill else _sort_option_label(ok_k, String(opt["l"]))
+			var dot_pad := (12.0 if in_spread else 10.0) if is_play_pill else 0.0
+			var h_pad := 15.0 if in_spread else 11.0
+			var tw := fnt.get_string_size(olbl, HORIZONTAL_ALIGNMENT_LEFT, -1, item_fsize).x if fnt != null else float(olbl.length()) * float(item_fsize)
+			var ow := dot_pad + tw + h_pad
+			_bar_hit_rects["sort:" + ok_k] = Rect2(cursor_x, item_y, ow, item_h)
+			cursor_x += ow + item_gap
 
-	# 右侧【⊞ 展开平铺】按钮（手牌较多时柔和呼吸描边提示）
-	var exp_w := 104.0
-	_expand_btn_rect = Rect2(bar_r.end.x - exp_w - 5.0, bar_y + 3.0, exp_w, 22.0)
-	var exp_hov := (_hover_bar_key == "expand")
-	var crowded := (_entries.size() >= 9)
-	var pulse := 0.5 + 0.5 * sin(_pulse_time * 3.6)
-	var exp_bg := Color("#1F7A5C") if exp_hov else (Color("#1B5E52").lerp(Color("#23785E"), pulse * 0.45) if crowded else Color("#286684"))
-	var exp_bd := Color("#A7F3D0") if (exp_hov or crowded) else Color("#7DD3FC", 0.75)
-	_db().draw_pill(_chrome_overlay, _expand_btn_rect, exp_bg, exp_bd, 1, 11)
-	_chrome_overlay.draw_string(_db().font_bold, Vector2(_expand_btn_rect.position.x, _expand_btn_rect.position.y + 15.2), "⊞ 展开平铺", HORIZONTAL_ALIGNMENT_CENTER, exp_w, 11, Color("#FFFFFF"))
 
-	# 按【牌标】归类排序时，在每簇手牌上方仅浮现纯图形珐琅圆章（零文字堆砌）
-	if sort_key == "tag" and _hover_idx < 0:
+func _draw_chrome_bar() -> void:
+	_rebuild_bar_hit_rects()
+	var db := _db()
+	if _chrome_bar == null or db == null or db.font_bold == null or _is_dragging:
+		return
+	var bw := _chrome_bar.size.x
+	var bh := _chrome_bar.size.y
+	var fnt := db.font_bold
+	var in_spread := is_table_spread_mode()
+	var breath := 0.5 + 0.5 * sin(_pulse_time * 4.8)
+
+	if in_spread:
+		_chrome_bar.draw_line(Vector2(0.0, bh - 2.5), Vector2(bw, bh - 2.5), Color("#94A3B8", 0.48), 1.0)
+		_chrome_bar.draw_line(Vector2(0.0, bh - 1.2), Vector2(bw, bh - 1.2), Color("#FFFFFF", 0.76), 1.0)
+		var acc_col := Color("#0891B2") if _inline_discard_mode else Color("#286684")
+		_chrome_bar.draw_line(Vector2(0.0, bh - 2.5), Vector2(102.0, bh - 2.5), Color(acc_col.r, acc_col.g, acc_col.b, 0.88), 1.5)
+
+		var badge_r := Rect2(0.0, 4.0, 100.0, 28.0)
+		db.draw_pill(_chrome_bar, badge_r, Color("#152432", 0.94), Color("#386786"), 1, 8)
+		var bar_stripe := Color("#22D3EE") if _inline_discard_mode else Color("#38BDF8")
+		db.draw_pill(_chrome_bar, Rect2(4.0, 9.0, 3.5, 18.0), bar_stripe, Color(0, 0, 0, 0), 0, 2)
+		_chrome_bar.draw_string(fnt, Vector2(13.0, 23.0), "手牌 · %d" % _entries.size(), HORIZONTAL_ALIGNMENT_LEFT, 82.0, 13, Color("#F1F5F9"))
+	else:
+		var pill_y := (bh - 30.0) * 0.5
+		var dock_right := 88.0
+		if not _inline_discard_mode and not _batch_select_mode:
+			for rk in _bar_hit_rects.keys():
+				var rk_s := String(rk)
+				if rk_s == "clear_target" or rk_s.begins_with("sort:"):
+					var rr: Rect2 = _bar_hit_rects[rk]
+					dock_right = maxf(dock_right, rr.end.x + 6.0)
+		var dock_r := Rect2(16.0, pill_y, dock_right - 16.0, 30.0)
+		db.draw_pill(_chrome_bar, dock_r, Color("#141923", 0.92), Color("#475569"), 1, 15)
+		_chrome_bar.draw_string(fnt, Vector2(26.0, pill_y + 20.0), "手牌 %d" % _entries.size(), HORIZONTAL_ALIGNMENT_LEFT, 52.0, 12, Color("#E2E8F0"))
+		if dock_right > 96.0:
+			_chrome_bar.draw_line(Vector2(78.0, pill_y + 7.0), Vector2(78.0, pill_y + 23.0), Color("#334155"), 1.0)
+
+	if _bar_hit_rects.has("toggle_mode"):
+		var mr: Rect2 = _bar_hit_rects["toggle_mode"]
+		var m_hov := (_hover_bar_key == "toggle_mode")
+		var m_lbl := "扇形" if in_spread else "平铺"
+		if in_spread:
+			db.draw_pill(_chrome_bar, Rect2(mr.position.x, mr.position.y + 1.5, mr.size.x, mr.size.y), Color("#0F172A", 0.28), Color(0, 0, 0, 0), 0, 9)
+			var m_bg := Color("#286684") if m_hov else Color("#1E293B", 0.94)
+			var m_bd := Color("#7DD3FC") if m_hov else Color("#64748B")
+			var m_fg := Color("#FFFFFF") if m_hov else Color("#E2E8F0")
+			db.draw_pill(_chrome_bar, mr, m_bg, m_bd, 1, 9)
+			_chrome_bar.draw_line(Vector2(mr.position.x + 8.0, mr.position.y + 1.5), Vector2(mr.end.x - 8.0, mr.position.y + 1.5), Color(1.0, 1.0, 1.0, 0.16), 1.0)
+			_chrome_bar.draw_string(fnt, Vector2(mr.position.x, mr.position.y + 19.0), m_lbl, HORIZONTAL_ALIGNMENT_CENTER, mr.size.x, 13, m_fg)
+		else:
+			var f_bg := Color("#286684", 0.96) if m_hov else Color("#141923", 0.92)
+			var f_bd := Color("#7DD3FC") if m_hov else Color("#475569")
+			var f_fg := Color("#FFFFFF") if m_hov else Color("#F1F5F9")
+			db.draw_pill(_chrome_bar, mr, f_bg, f_bd, 1, 15)
+			_chrome_bar.draw_string(fnt, Vector2(mr.position.x, mr.position.y + 20.0), m_lbl, HORIZONTAL_ALIGNMENT_CENTER, mr.size.x, 13, f_fg)
+
+	if _inline_discard_mode:
+		var need := mini(_inline_discard_required, _entries.size())
+		var sel_cnt := _inline_discard_selected.size()
+		var ready := (sel_cnt == need)
+		var disc_lbl := ("%s · 弃牌 %d/%d" % [_inline_discard_source, sel_cnt, need]) if not _inline_discard_source.is_empty() else ("弃牌 %d/%d" % [sel_cnt, need])
+
+		var disc_r := Rect2((bw - 320.0) * 0.5, 2.0, 320.0, 32.0)
+		var disc_bd := Color("#0891B2").lerp(Color("#38BDF8"), breath)
+		db.draw_pill(_chrome_bar, disc_r, Color("#0F2430", 0.95), disc_bd, 1, 16)
+		_chrome_bar.draw_string(fnt, Vector2(disc_r.position.x + 14.0, disc_r.position.y + 21.0), disc_lbl, HORIZONTAL_ALIGNMENT_LEFT, disc_r.size.x - 90.0, 13, Color("#E0F2FE"))
+
+		var cfm_r: Rect2 = _bar_hit_rects.get("confirm_inline_discard", Rect2(disc_r.end.x - 70.0, 5.0, 66.0, 26.0))
+		var cfm_hov := (_hover_bar_key == "confirm_inline_discard")
+		var cfm_bg := (Color("#0F766E") if cfm_hov else Color("#0D9488")) if ready else Color("#1E293B")
+		var cfm_bd := Color("#5EEAD4") if ready else Color("#475569")
+		var cfm_fg := Color("#FFFFFF") if ready else Color("#94A3B8")
+		db.draw_pill(_chrome_bar, cfm_r, cfm_bg, cfm_bd, 1, 13)
+		_chrome_bar.draw_string(fnt, Vector2(cfm_r.position.x, cfm_r.position.y + 18.0), "确认", HORIZONTAL_ALIGNMENT_CENTER, cfm_r.size.x, 12, cfm_fg)
+		return
+
+	if _batch_select_mode:
+		return
+
+	var item_fsize := 12 if in_spread else 11
+	var text_off_y := 17.6 if in_spread else 16.4
+
+	if _target_filter != "" and _bar_hit_rects.has("clear_target"):
+		var cap_r: Rect2 = _bar_hit_rects["clear_target"]
+		var t_col := db.target_color(_target_filter)
+		var t_lbl := db.target_label(_target_filter)
+		var cap_txt := "%s · %d ✕" % [t_lbl, _target_match_count]
+		var t_ic := _get_target_icon(_target_filter)
+		var cap_hov := (_hover_bar_key == "clear_target")
+		db.draw_pill(_chrome_bar, cap_r, Color("#1E293B") if cap_hov else Color("#0F172A", 0.92), t_col.lightened(0.14 if cap_hov else 0.0), 1, 12)
+		var text_x := cap_r.position.x + 9.0
+		if t_ic != null:
+			_chrome_bar.draw_texture_rect(t_ic, Rect2(cap_r.position.x + 6.0, cap_r.position.y + (cap_r.size.y - 16.0) * 0.5, 16.0, 16.0), false)
+			text_x = cap_r.position.x + 25.0
+		_chrome_bar.draw_string(fnt, Vector2(text_x, cap_r.position.y + text_off_y), cap_txt, HORIZONTAL_ALIGNMENT_LEFT, cap_r.size.x - (text_x - cap_r.position.x) - 5.0, item_fsize, Color("#F8FAFC"))
+
+	if _entries.size() >= 1:
+		var playable_cnt := _count_playable_cards()
+		var opts := [
+			{"k": "default", "l": "默认"},
+			{"k": "playable", "l": "可出 %d" % playable_cnt},
+			{"k": "tag", "l": "牌标"},
+			{"k": "cost", "l": "费用"},
+			{"k": "type", "l": "类型"},
+			{"k": "vp", "l": "因果力"}
+		]
+		for opt in opts:
+			var ok_k := String(opt["k"])
+			var rkey := "sort:" + ok_k
+			if not _bar_hit_rects.has(rkey):
+				continue
+			var orect: Rect2 = _bar_hit_rects[rkey]
+			var is_play_pill := (ok_k == "playable")
+			var olbl := String(opt["l"]) if is_play_pill else _sort_option_label(ok_k, String(opt["l"]))
+			var sel := (_playable_only_collapsed if is_play_pill else (sort_key == ok_k))
+			var hov := (_hover_bar_key == rkey)
+
+			var draw_pill_bg := in_spread or sel or hov or (is_play_pill and _playable_zero_flash > 0.0)
+			var bg := Color("#1B2432", 0.90) if in_spread else Color(0, 0, 0, 0)
+			var bd := Color("#475569") if in_spread else Color(0, 0, 0, 0)
+			var fg := Color("#CBD5E1")
+			if is_play_pill and _playable_zero_flash > 0.0:
+				bg = Color("#881337", 0.94)
+				bd = Color("#FB7185")
+				fg = Color("#FFE4E6")
+			elif sel:
+				fg = Color("#FFFFFF")
+				if is_play_pill:
+					bg = Color("#059669")
+					bd = Color("#34D399")
+				elif ok_k == "vp":
+					bg = Color("#B45309")
+					bd = Color("#FBBF24")
+				else:
+					bg = Color("#2563EB")
+					bd = Color("#60A5FA")
+			elif hov:
+				bg = Color("#283548", 0.95)
+				bd = Color("#7DD3FC")
+				fg = Color("#F8FAFC")
+
+			if draw_pill_bg:
+				db.draw_pill(_chrome_bar, orect, bg, bd, 1, 12)
+			if is_play_pill:
+				var dot_col := Color("#A7F3D0") if sel else (Color("#10B981") if playable_cnt > 0 else Color("#64748B"))
+				var dot_x := orect.position.x + (9.5 if in_spread else 8.0)
+				var txt_start_x := orect.position.x + (17.0 if in_spread else 14.5)
+				_chrome_bar.draw_circle(Vector2(dot_x, orect.position.y + orect.size.y * 0.5), 3.2, dot_col)
+				_chrome_bar.draw_string(fnt, Vector2(txt_start_x, orect.position.y + text_off_y), olbl, HORIZONTAL_ALIGNMENT_LEFT, orect.size.x - (txt_start_x - orect.position.x) - 3.0, item_fsize, fg)
+			else:
+				_chrome_bar.draw_string(fnt, Vector2(orect.position.x, orect.position.y + text_off_y), olbl, HORIZONTAL_ALIGNMENT_CENTER, orect.size.x, item_fsize, fg)
+
+
+func _draw_cluster_badges() -> void:
+	var db := _db()
+	if _cluster_overlay == null or db == null:
+		return
+	if not is_table_spread_mode() and sort_key == "tag" and _hover_idx < 0:
 		var last_tag := ""
-		for i in range(_entries.size()):
-			var sl := _entries[i]
+		for vis_i in range(_visible_entry_indices.size()):
+			var sl := _entries[_visible_entry_indices[vis_i]]
 			if sl.node == null or not is_instance_valid(sl.node):
 				continue
 			var ptag := sl.node.get_primary_tag()
 			if ptag != last_tag and ptag != "none":
 				last_tag = ptag
-				var mc := Vector2(sl.cur_center.x - 52.0, sl.cur_center.y - 138.0)
-				if mc.x >= -12.0 and mc.x <= size.x + 12.0:
-					var tc := PhysicalCardScript.high_contrast_tag_color(ptag)
-					_chrome_overlay.draw_circle(mc + Vector2(0.0, 1.5), 13.0, Color(0.04, 0.07, 0.12, 0.22))
-					_chrome_overlay.draw_circle(mc, 12.6, Color("#F8FAFC", 0.96))
-					_chrome_overlay.draw_circle(mc, 11.2, tc)
-					var tic := _db().get_tag_icon(ptag)
-					if tic != null:
-						_chrome_overlay.draw_texture_rect(tic, Rect2(mc.x - 11.0, mc.y - 11.0, 22.0, 22.0), false)
+				var mc := sl.cur_center + Vector2(-46.0, -138.0)
+				var tc := PhysicalCardScript.high_contrast_tag_color(ptag)
+				_cluster_overlay.draw_circle(mc + Vector2(0.0, 1.5), 13.0, Color(0.04, 0.07, 0.12, 0.20))
+				_cluster_overlay.draw_circle(mc, 12.6, Color("#F8FAFC", 0.96))
+				_cluster_overlay.draw_circle(mc, 11.2, tc)
+				var tic := db.get_tag_icon(ptag)
+				if tic != null:
+					_cluster_overlay.draw_texture_rect(tic, Rect2(mc.x - 11.0, mc.y - 11.0, 22.0, 22.0), false)
 
 
-func _draw_grid_overlay() -> void:
-	_grid_sort_rects.clear()
-	_grid_tag_rects.clear()
-	_grid_prev_rect = Rect2()
-	_grid_next_rect = Rect2()
-	if not _grid_expanded or _grid_overlay == null or _db() == null:
+func _draw_fan_scrim_layer() -> void:
+	if _fan_scrim_layer == null:
+		return
+	if is_table_spread_mode() or _entries.is_empty():
 		return
 
-	var box := _get_grid_box_local()
-	_db().draw_panel_pod(_grid_overlay, box, Color("#F3F6FA", 0.97), Color("#3B82B6"), 18, 28, 0.48, 2)
+	var w := size.x
+	var y_start := 36.0
+	var y_end := maxf(332.0, size.y)
+	var band_count := 24
+	for i in range(band_count):
+		var u := float(i) / float(band_count - 1)
+		var y0 := y_start + (y_end - y_start) * (float(i) / float(band_count))
+		var y1 := y_start + (y_end - y_start) * (float(i + 1) / float(band_count))
+		var alpha := pow(u, 2.0) * 0.50
+		if alpha > 0.0005:
+			_fan_scrim_layer.draw_rect(Rect2(0.0, y0, w, y1 - y0), Color(0.05, 0.08, 0.13, alpha), true)
 
-	# 顶部深石板整理头栏
-	var head_sb := StyleBoxFlat.new()
-	head_sb.bg_color = GameDBType.COL_SLATE_DARK
-	head_sb.corner_radius_top_left = 18
-	head_sb.corner_radius_top_right = 18
-	head_sb.border_width_bottom = 2
-	head_sb.border_color = Color("#3B82B6")
-	head_sb.anti_aliasing = true
-	_grid_overlay.draw_style_box(head_sb, Rect2(box.position.x, box.position.y, box.size.x, 52.0))
+	var lip_shadow_pts := PackedVector2Array()
+	var arc_pts := PackedVector2Array()
+	var glint_pts := PackedVector2Array()
+	var steps := 40
+	var cx := w * 0.5
+	for i in range(steps + 1):
+		var ua := (float(i) / float(steps)) * 2.0 - 1.0
+		var rx := cx + ua * 610.0
+		var ry := 315.5 + (ua * ua) * 13.5
+		arc_pts.append(Vector2(rx, ry))
+		glint_pts.append(Vector2(rx, ry - 1.4))
+		lip_shadow_pts.append(Vector2(rx, ry + 2.2))
 
-	var title_s := ("选择要舍弃的手牌  ·  共 %d 张" % _entries.size()) if _batch_select_mode else ("手牌平铺  ·  共 %d 张（可出 %d 张）" % [_entries.size(), _count_playable_cards()])
-	_grid_overlay.draw_string(_db().font_bold, Vector2(box.position.x + 22.0, box.position.y + 33.0), title_s, HORIZONTAL_ALIGNMENT_LEFT, 320.0, 17, Color("#F8FAFC"))
-
-	var opts := [
-		{"k": "default", "l": "默认"},
-		{"k": "playable", "l": "可出"},
-		{"k": "tag", "l": "牌标"},
-		{"k": "cost", "l": "费用"},
-		{"k": "type", "l": "类型"},
-		{"k": "vp", "l": "因果力"}
-	]
-	var sx := box.position.x + 344.0
-	for opt in opts:
-		var ok_k := String(opt["k"])
-		var olbl := _sort_option_label(ok_k, String(opt["l"]))
-		var ow := _db().font_bold.get_string_size(olbl, HORIZONTAL_ALIGNMENT_CENTER, -1, 13).x + 24.0
-		var orect := Rect2(sx, box.position.y + 10.0, ow, 32.0)
-		_grid_sort_rects[ok_k] = orect
-		var sel := (sort_key == ok_k)
-		var hov := (_grid_hover_key == ("s:" + ok_k))
-		var bg := (Color("#B45309") if ok_k == "vp" else Color("#286684")) if sel else (Color("#273349") if hov else Color("#1B212E"))
-		var bd := (Color("#FDE047") if ok_k == "vp" else Color("#93C5FD")) if sel else Color("#3E4A5E")
-		_db().draw_pill(_grid_overlay, orect, bg, bd, 1, 10)
-		_grid_overlay.draw_string(_db().font_bold, Vector2(orect.position.x, orect.position.y + 21.5), olbl, HORIZONTAL_ALIGNMENT_CENTER, ow, 13, Color("#FFFFFF") if sel else Color("#CBD5E1"))
-		sx += ow + 7.0
-
-	_grid_close_rect = Rect2(box.end.x - 118.0, box.position.y + 10.0, 98.0, 32.0)
-	var chov := (_grid_hover_key == "close")
-	_db().draw_pill(_grid_overlay, _grid_close_rect, Color("#BE344B") if chov else Color("#263040"), Color("#FDA4AF") if chov else Color("#60A5FA"), 1, 10)
-	_grid_overlay.draw_string(_db().font_bold, Vector2(_grid_close_rect.position.x, _grid_close_rect.position.y + 21.5), "收起 Tab", HORIZONTAL_ALIGNMENT_CENTER, 98.0, 12, Color("#FFFFFF"))
-
-	# 第二栏：纯图标 + 纯数量快筛胶囊（悬停浮现标志名称提示，零文字拥挤）
-	var strip_y := box.position.y + 58.0
-	var all_r := Rect2(box.position.x + 22.0, strip_y, 78.0, 30.0)
-	_grid_tag_rects["all"] = all_r
-	var all_sel := (_grid_tag_filter == "")
-	_db().draw_pill(_grid_overlay, all_r, Color("#1E293B") if all_sel else Color("#FFFFFF"), Color("#60A5FA") if all_sel else Color("#CBD5E1"), 1, 15)
-	_grid_overlay.draw_string(_db().font_bold, Vector2(all_r.position.x, all_r.position.y + 20.0), "全部 %d" % _entries.size(), HORIZONTAL_ALIGNMENT_CENTER, 78.0, 12, Color("#FFFFFF") if all_sel else GameDBType.COL_INK)
-
-	var tx := all_r.end.x + 10.0
-	var hovered_filter_tag := ""
-	var hovered_filter_rect := Rect2()
-	for tk in _db().TAG_ORDER:
-		var cnt := count_matching_tag_cards(tk)
-		if cnt <= 0:
-			continue
-		var cnt_s := str(cnt)
-		var tw := maxf(52.0, 28.0 + _db().font_num.get_string_size(cnt_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 12.0)
-		if tx + tw > box.end.x - 20.0:
-			break
-		var tr := Rect2(tx, strip_y, tw, 30.0)
-		_grid_tag_rects[tk] = tr
-		var tsel := (_grid_tag_filter == tk)
-		var thov := (_grid_hover_key == ("t:" + tk))
-		if thov:
-			hovered_filter_tag = tk
-			hovered_filter_rect = tr
-		var tcol := PhysicalCardScript.high_contrast_tag_color(tk)
-		var tbg := tcol if tsel else (tcol.lerp(Color("#FFFFFF"), 0.86) if thov else Color("#FFFFFF"))
-		_db().draw_pill(_grid_overlay, tr, tbg, tcol if (tsel or thov) else Color("#CBD5E1"), 2 if tsel else 1, 15)
-		var ic_c := Vector2(tx + 15.0, strip_y + 15.0)
-		_grid_overlay.draw_circle(ic_c, 10.6, Color("#F8FAFC", 0.95))
-		_grid_overlay.draw_circle(ic_c, 9.6, tcol)
-		var tic := _db().get_tag_icon(tk)
-		if tic != null:
-			_grid_overlay.draw_texture_rect(tic, Rect2(ic_c.x - 9.5, ic_c.y - 9.5, 19.0, 19.0), false)
-		_grid_overlay.draw_string(_db().font_num, Vector2(tx + 28.0, strip_y + 20.5), cnt_s, HORIZONTAL_ALIGNMENT_CENTER, tw - 32.0, 13, Color("#FFFFFF") if tsel else GameDBType.COL_INK)
-		tx += tw + 7.0
-
-	if hovered_filter_tag != "":
-		var tip_lbl := "%s标志 · %d 张" % [_db().tag_label(hovered_filter_tag), count_matching_tag_cards(hovered_filter_tag)]
-		var tip_w := _db().font_bold.get_string_size(tip_lbl, HORIZONTAL_ALIGNMENT_CENTER, -1, 12).x + 22.0
-		var tip_r := Rect2(hovered_filter_rect.get_center().x - tip_w * 0.5, hovered_filter_rect.position.y - 28.0, tip_w, 24.0)
-		_db().draw_pill(_grid_overlay, tip_r, Color("#12161F", 0.96), PhysicalCardScript.high_contrast_tag_color(hovered_filter_tag).lightened(0.20), 1, 8)
-		_grid_overlay.draw_string(_db().font_bold, Vector2(tip_r.position.x, tip_r.position.y + 16.5), tip_lbl, HORIZONTAL_ALIGNMENT_CENTER, tip_w, 12, Color("#F8FAFC"))
-
-	var filtered := _get_filtered_grid_entries()
-	var per_page := 12 if _batch_select_mode else 18
-	var total_pages := maxi(1, int(ceil(float(filtered.size()) / float(per_page))))
-	if total_pages > 1:
-		var ny := box.end.y - 40.0
-		_grid_prev_rect = Rect2(box.get_center().x - 136.0, ny, 86.0, 30.0)
-		_grid_next_rect = Rect2(box.get_center().x + 50.0, ny, 86.0, 30.0)
-		_db().draw_pill(_grid_overlay, _grid_prev_rect, GameDBType.COL_SLATE_MID if _grid_page > 0 else Color("#CBD5E1"), Color(0, 0, 0, 0), 0, 8)
-		_grid_overlay.draw_string(_db().font_bold, Vector2(_grid_prev_rect.position.x, _grid_prev_rect.position.y + 20.0), "◂ 上一页", HORIZONTAL_ALIGNMENT_CENTER, 86.0, 12, Color("#FFFFFF"))
-		_grid_overlay.draw_string(_db().font_num, Vector2(box.get_center().x - 44.0, ny + 20.5), "%d / %d" % [_grid_page + 1, total_pages], HORIZONTAL_ALIGNMENT_CENTER, 88.0, 14, GameDBType.COL_INK)
-		_db().draw_pill(_grid_overlay, _grid_next_rect, GameDBType.COL_SLATE_MID if _grid_page < total_pages - 1 else Color("#CBD5E1"), Color(0, 0, 0, 0), 0, 8)
-		_grid_overlay.draw_string(_db().font_bold, Vector2(_grid_next_rect.position.x, _grid_next_rect.position.y + 20.0), "下一页 ▸", HORIZONTAL_ALIGNMENT_CENTER, 86.0, 12, Color("#FFFFFF"))
+	var rail_col := Color("#0891B2", 0.72) if _inline_discard_mode else (Color("#D97706", 0.72) if _batch_select_mode else Color("#64748B", 0.76))
+	_fan_scrim_layer.draw_polyline(lip_shadow_pts, Color(0.02, 0.04, 0.08, 0.42), 3.0, true)
+	_fan_scrim_layer.draw_polyline(arc_pts, rail_col, 2.0, true)
+	_fan_scrim_layer.draw_polyline(glint_pts, Color("#CBD5E1", 0.24), 1.0, true)
 
 
 func _draw() -> void:
-	var w := size.x
-	var h := size.y
-	if w < 40.0 or h < 40.0:
-		return
-
-	var arc_pts := PackedVector2Array()
-	var steps := 36
-	for i in range(steps + 1):
-		var u := (float(i) / float(steps)) * 2.0 - 1.0
-		var px := w * 0.5 + u * minf(w * 0.45, 440.0)
-		var py := h - 18.0 + (u * u) * 14.0
-		arc_pts.append(Vector2(px, py))
-	var rail_col := Color("#D97706", 0.55) if _batch_select_mode else Color("#94A3B8", 0.35)
-	draw_polyline(arc_pts, rail_col, 2.0, true)
-
-	# 当手牌超过 12 张可滚轮平移时，在两侧显示轻巧导轨箭头提示
-	var max_p := _get_max_pan_x()
-	if max_p > 1.0 and not _grid_expanded and _db() != null and _db().font_bold != null:
-		if _pan_offset_x < max_p - 4.0:
-			_db().draw_pill(self, Rect2(-28.0, h * 0.42, 34.0, 46.0), Color("#181C24", 0.86), Color("#60A5FA"), 1, 10)
-			draw_string(_db().font_bold, Vector2(-28.0, h * 0.42 + 31.0), "‹", HORIZONTAL_ALIGNMENT_CENTER, 34.0, 24, Color("#FFFFFF"))
-		if _pan_offset_x > -max_p + 4.0:
-			_db().draw_pill(self, Rect2(w - 6.0, h * 0.42, 34.0, 46.0), Color("#181C24", 0.86), Color("#60A5FA"), 1, 10)
-			draw_string(_db().font_bold, Vector2(w - 6.0, h * 0.42 + 31.0), "›", HORIZONTAL_ALIGNMENT_CENTER, 34.0, 24, Color("#FFFFFF"))
-
-	if _is_dragging and not _is_targeting:
-		var dash_y := DRAG_OUT_LOCAL_Y
-		var x0 := w * 0.15
-		var x1 := w * 0.85
-		var cur_x := x0
-		while cur_x < x1:
-			draw_line(Vector2(cur_x, dash_y), Vector2(minf(cur_x + 10.0, x1), dash_y), Color("#286684", 0.42), 1.5)
+	if _is_dragging and not _is_targeting and not _inline_discard_mode and not is_table_spread_mode():
+		var line_y := _global_to_local_pt(Vector2(CORRIDOR_LEFT, FAN_PLAY_LINE_GLOBAL_Y)).y
+		var cur_x := CONTENT_PAD_X + 60.0
+		while cur_x < size.x - CONTENT_PAD_X - 60.0:
+			draw_line(Vector2(cur_x, line_y), Vector2(minf(cur_x + 10.0, size.x - CONTENT_PAD_X - 60.0), line_y), Color("#38BDF8", 0.45), 1.5)
 			cur_x += 18.0

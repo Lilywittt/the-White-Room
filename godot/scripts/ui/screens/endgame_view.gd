@@ -1,7 +1,7 @@
 class_name EndgameView
 extends Control
 
-## 《白屋 · 逃离圣心医院》v2.1.1 终局结算与策略复盘台（1920 × 1080）
+## 《白屋 · 逃离圣心医院》v2.2.0 终局结算与策略复盘台（1920 × 1080）
 ## 对标《殖民火星》GameEnd 核心复盘体验：
 ## 1. 平实直白的胜负标题与下一级挑战目标，零口号、零凑四字废话
 ## 2. 总览页：横向对齐总分对比表 + 三轨推进贡献表 + 高分单卡与奖项真实结算明细 + 纯粹量纲双折线生长图
@@ -203,6 +203,8 @@ func _estimate_single_card_vp(p_dict: Dictionary, cdef: Dictionary) -> int:
 	if not cdef.has("vp") or typeof(cdef["vp"]) != TYPE_DICTIONARY:
 		return 0
 	var vp_d: Dictionary = cdef["vp"]
+	if vp_d.is_empty():
+		return 0
 	var score := int(vp_d.get("fixed", 0))
 	var mult := int(vp_d.get("multiplier", 1))
 	if vp_d.has("perSelfToken") and int(vp_d["perSelfToken"]) > 0:
@@ -212,7 +214,28 @@ func _estimate_single_card_vp(p_dict: Dictionary, cdef: Dictionary) -> int:
 	if vp_d.has("perBond") and int(vp_d["perBond"]) > 0:
 		var b_val := int(p_dict.get("bond", 0))
 		score += int(b_val / maxi(1, int(vp_d["perBond"]))) * mult
-	if vp_d.has("perTag"):
+	if vp_d.has("perSanity") and int(vp_d["perSanity"]) > 0:
+		var s_val := int(p_dict.get("sanity", 0))
+		score += int(s_val / maxi(1, int(vp_d["perSanity"]))) * mult
+	if vp_d.has("perSettledEvent") and int(vp_d["perSettledEvent"]) > 0:
+		var ev_cnt := (p_dict.get("settledEvents", []) as Array).size()
+		score += int(ev_cnt / maxi(1, int(vp_d["perSettledEvent"]))) * mult
+	if vp_d.has("perAllAutonomySeats") and int(vp_d["perAllAutonomySeats"]) > 0:
+		var all_seats := 0
+		var pans_all: Dictionary = full_engine_state.get("autonomyPanels", {})
+		for pk in pans_all.keys():
+			all_seats += ((pans_all[pk] as Dictionary).get("seats", []) as Array).size()
+		score += int(all_seats / maxi(1, int(vp_d["perAllAutonomySeats"]))) * mult
+	if vp_d.has("perOwnAutonomySeats") and int(vp_d["perOwnAutonomySeats"]) > 0:
+		var own_seats := 0
+		var pid_s := String(p_dict.get("id", ""))
+		var pans_own: Dictionary = full_engine_state.get("autonomyPanels", {})
+		for pk2 in pans_own.keys():
+			for s_owner in (pans_own[pk2] as Dictionary).get("seats", []):
+				if String(s_owner) == pid_s:
+					own_seats += 1
+		score += int(own_seats / maxi(1, int(vp_d["perOwnAutonomySeats"]))) * mult
+	if vp_d.has("perTag") and typeof(vp_d["perTag"]) == TYPE_DICTIONARY:
 		var pt: Dictionary = vp_d["perTag"]
 		var per_n := maxi(1, int(pt.get("per", 1)))
 		var t_cnt := int(_count_p_tags(p_dict).get(String(pt.get("tag", "")), 0))
@@ -562,10 +585,10 @@ func _draw_deck_card_badges() -> void:
 		var badge_r := Rect2(cpos.x + (cw - 74.0) * 0.5, cpos.y - 23.0, 74.0, 20.0)
 		if vp_v > 0:
 			GameDB.draw_pill(_badge_overlay, badge_r, Color("#D97706"), Color("#FEF08A"), 1, 10)
-			_badge_overlay.draw_string(GameDB.font_bold, Vector2(badge_r.position.x, badge_r.position.y + 14.5), "+%d 分" % vp_v, HORIZONTAL_ALIGNMENT_CENTER, 74.0, 11, Color("#FFFFFF"))
+			_badge_overlay.draw_string(GameDB.font_bold, Vector2(badge_r.position.x, badge_r.position.y + 14.5), "因果力 +%d" % vp_v, HORIZONTAL_ALIGNMENT_CENTER, 74.0, 11, Color("#FFFFFF"))
 		else:
 			GameDB.draw_pill(_badge_overlay, badge_r, Color("#BE123C"), Color("#FDA4AF"), 1, 10)
-			_badge_overlay.draw_string(GameDB.font_bold, Vector2(badge_r.position.x, badge_r.position.y + 14.5), "%d 分" % vp_v, HORIZONTAL_ALIGNMENT_CENTER, 74.0, 11, Color("#FFFFFF"))
+			_badge_overlay.draw_string(GameDB.font_bold, Vector2(badge_r.position.x, badge_r.position.y + 14.5), "因果力 %d" % vp_v, HORIZONTAL_ALIGNMENT_CENTER, 74.0, 11, Color("#FFFFFF"))
 
 
 # ==================== 交互事件 ====================
@@ -803,8 +826,10 @@ func _draw() -> void:
 		var ga := lerpf(0.02, 0.72, pow(u0, 0.75))
 		draw_rect(Rect2(0.0, y0, w, yh), Color(0.04, 0.06, 0.10, ga), true)
 
-	var p1_sc := _get_score_for_pid("p1")
-	var p1_roles: Array = p1_sc.get("role_ids", [match_state.get("primary_role_id", "R01")])
+	var hero_sc := _get_score_for_pid("p1")
+	if mode != "solo" and win_id != "tie" and not _enriched_scores.is_empty():
+		hero_sc = _enriched_scores[0]
+	var p1_roles: Array = hero_sc.get("role_ids", [match_state.get("primary_role_id", "R01")])
 	var p1_role := String(p1_roles[0]) if not p1_roles.is_empty() else "R01"
 	var liv := GameDB.get_role_livery(p1_role)
 	var role_prim: Color = liv["primary"]
@@ -912,23 +937,27 @@ func _build_hero_subtitle(mode: String, escaped: bool) -> String:
 	var r_v := int(trks.get("route", 0))
 	var a_v := int(trks.get("authority", 0))
 	var c_v := int(trks.get("chaos", 0))
+	var r_max := int(GameDB.balance.get("routeMax", 12))
+	var a_max := int(GameDB.balance.get("authorityMax", 8))
+	var c_max := int(GameDB.balance.get("chaosMax", 14))
+	var solo_days := int(GameDB.balance.get("soloMaxDays", 10))
 
 	if mode != "solo":
 		var s0 := int(_enriched_scores[0].get("total_vp", 0)) if _enriched_scores.size() >= 1 else 0
 		var s1 := int(_enriched_scores[1].get("total_vp", 0)) if _enriched_scores.size() >= 2 else 0
-		return "第 %d 天  ·  比分 %d : %d  ·  路线 %d/12  权限 %d/7  混乱 %d/9" % [day_n, s0, s1, r_v, a_v, c_v]
+		return "第 %d 天  ·  比分 %d : %d  ·  路线 %d/%d  权限 %d/%d  混乱 %d/%d" % [day_n, s0, s1, r_v, r_max, a_v, a_max, c_v, c_max]
 
 	var total_pts := int(_enriched_scores[0].get("total_vp", 0)) if not _enriched_scores.is_empty() else 0
 	if not escaped:
 		var lacking: Array[String] = []
-		if r_v < 12:
-			lacking.append("路线 %d/12" % r_v)
-		if a_v < 7:
-			lacking.append("权限 %d/7" % a_v)
-		if c_v < 9:
-			lacking.append("混乱 %d/9" % c_v)
+		if r_v < r_max:
+			lacking.append("路线 %d/%d" % [r_v, r_max])
+		if a_v < a_max:
+			lacking.append("权限 %d/%d" % [a_v, a_max])
+		if c_v < c_max:
+			lacking.append("混乱 %d/%d" % [c_v, c_max])
 		var lack_txt := "  ".join(lacking) if not lacking.is_empty() else "时限已到"
-		return "第 %d/10 天  ·  %d 分  ·  未满进度：%s" % [day_n, total_pts, lack_txt]
+		return "第 %d/%d 天  ·  %d 分  ·  未满进度：%s" % [day_n, solo_days, total_pts, lack_txt]
 
 	var th := _get_solo_thresholds()
 	var next_goal := ""
@@ -942,11 +971,11 @@ func _build_hero_subtitle(mode: String, escaped: bool) -> String:
 		next_goal = "冲击 %d 分新纪录" % (total_pts + 8)
 	if day_n > 5:
 		next_goal = ("第 %d 天前逃出 或 " % (day_n - 1)) + next_goal
-	return "第 %d/10 天  ·  总分 %d 分  ·  挑战目标：%s" % [day_n, total_pts, next_goal]
+	return "第 %d/%d 天  ·  总分 %d 分  ·  挑战目标：%s" % [day_n, solo_days, total_pts, next_goal]
 
 
 func _get_solo_thresholds() -> Dictionary:
-	var out := {"B": 75, "A": 86, "S": 96}
+	var out := {"B": 84, "A": 98, "S": 112}
 	var raw_th = GameDB.balance.get("soloRankThresholds", [])
 	if typeof(raw_th) == TYPE_ARRAY:
 		for item in raw_th:
@@ -998,8 +1027,8 @@ func _draw_overview_tab(box: Rect2, mode: String, escaped: bool) -> void:
 	var left_w := 872.0
 	var row_cnt := mini(2, maxi(1, _enriched_scores.size()))
 
-	# 1. 左上：横向对齐总分对比表
-	draw_string(GameDB.font_bold, Vector2(left_x, top_y + 18.0), "总分", HORIZONTAL_ALIGNMENT_LEFT, 200.0, 18, Color("#F8FAFC"))
+	# 1. 左上：横向对齐因果力对比表
+	draw_string(GameDB.font_bold, Vector2(left_x, top_y + 18.0), "因果力总览", HORIZONTAL_ALIGNMENT_LEFT, 200.0, 18, Color("#F8FAFC"))
 	var tbl1_y := top_y + 28.0
 	var has_rank_ruler := (mode == "solo")
 	var tbl1_h := 36.0 + float(row_cnt) * 44.0 + (36.0 if has_rank_ruler else 8.0)
@@ -1013,7 +1042,7 @@ func _draw_overview_tab(box: Rect2, mode: String, escaped: bool) -> void:
 		{"k": "milestone_vp", "l": "里程碑", "w": 82.0, "ic": "karma"},
 		{"k": "award_vp", "l": "奖项", "w": 76.0, "ic": "trust"},
 		{"k": "card_vp", "l": "卡牌", "w": 76.0, "ic": "card"},
-		{"k": "total_vp", "l": "总分", "w": 92.0, "ic": "", "hi": true},
+		{"k": "total_vp", "l": "因果力", "w": 92.0, "ic": "", "hi": true},
 		{"k": "stamina_tiebreaker", "l": "体力", "w": 68.0, "ic": "stamina"},
 		{"k": "actions", "l": "行动", "w": 68.0, "ic": ""}
 	]
@@ -1073,7 +1102,7 @@ func _draw_overview_tab(box: Rect2, mode: String, escaped: bool) -> void:
 		draw_string(GameDB.font_bold, Vector2(left_x + 18.0, ruler_y + 15.0), "评级刻度", HORIZONTAL_ALIGNMENT_LEFT, 72.0, 12, GameDB.COL_MUTED)
 		var bar_x := left_x + 92.0
 		var bar_w := left_w - 230.0
-		var max_sc := float(maxi(110, maxi(int(th["S"]) + 12, cur_pts + 6)))
+		var max_sc := float(maxi(124, maxi(int(th["S"]) + 12, cur_pts + 6)))
 		var bar_r := Rect2(bar_x, ruler_y + 6.0, bar_w, 8.0)
 		GameDB.draw_pill(self, bar_r, Color("#DCE4EE"), Color.TRANSPARENT, 0, 4)
 		var fill_w := clampf(float(cur_pts) / max_sc, 0.0, 1.0) * bar_w
@@ -1136,7 +1165,7 @@ func _draw_overview_tab(box: Rect2, mode: String, escaped: bool) -> void:
 	var det_y := sec3_y + 24.0
 	var det_h := maxf(130.0, box.end.y - 18.0 - det_y)
 	_detail_box_rect = Rect2(left_x, det_y, left_w, det_h)
-	draw_string(GameDB.font_bold, Vector2(left_x, sec3_y + 16.0), "得分明细", HORIZONTAL_ALIGNMENT_LEFT, 240.0, 18, Color("#F8FAFC"))
+	draw_string(GameDB.font_bold, Vector2(left_x, sec3_y + 16.0), "因果力明细", HORIZONTAL_ALIGNMENT_LEFT, 240.0, 18, Color("#F8FAFC"))
 	GameDB.draw_panel_pod(self, _detail_box_rect, Color("#F6F5F0", 0.96), Color("#CBD5E1"), 14, 8, 0.18, 1)
 
 	_draw_vp_details_columns(_detail_box_rect, mode)
@@ -1146,7 +1175,7 @@ func _draw_overview_tab(box: Rect2, mode: String, escaped: bool) -> void:
 	var right_w := box.end.x - right_x - 28.0
 	var half_chart_h := (box.size.y - 84.0) * 0.5
 
-	draw_string(GameDB.font_bold, Vector2(right_x, top_y + 18.0), "得分走势", HORIZONTAL_ALIGNMENT_LEFT, 220.0, 18, Color("#F8FAFC"))
+	draw_string(GameDB.font_bold, Vector2(right_x, top_y + 18.0), "因果力走势", HORIZONTAL_ALIGNMENT_LEFT, 220.0, 18, Color("#F8FAFC"))
 	var c1_box := Rect2(right_x, top_y + 28.0, right_w, half_chart_h)
 	GameDB.draw_panel_pod(self, c1_box, Color("#111621", 0.95), Color("#475569"), 14, 10, 0.28, 1)
 	_vp_chart_rect = Rect2(c1_box.position.x + 48.0, c1_box.position.y + 38.0, c1_box.size.x - 68.0, c1_box.size.y - 66.0)
@@ -1329,6 +1358,9 @@ func _extract_timeline_series() -> Dictionary:
 		a_vals.append(ea)
 		c_vals.append(ec)
 
+	if x_labels.size() >= 2 and x_labels[0] == x_labels[1]:
+		x_labels[0] = "开局"
+
 	return {
 		"labels": x_labels,
 		"p1_vp": p1_vp,
@@ -1466,23 +1498,28 @@ func _draw_tracks_progress_chart(card_box: Rect2, plot_r: Rect2) -> void:
 		draw_line(Vector2(plot_r.position.x, gy), Vector2(plot_r.end.x, gy), Color("#334155", 0.50), 1.0)
 		draw_string(GameDB.font_num, Vector2(plot_r.position.x - 44.0, gy + 4.0), "%d%%" % int(ratio * 100.0), HORIZONTAL_ALIGNMENT_RIGHT, 38.0, 11, Color("#94A3B8"))
 
+	var r_max_i := int(GameDB.balance.get("routeMax", 12))
+	var a_max_i := int(GameDB.balance.get("authorityMax", 8))
+	var c_max_i := int(GameDB.balance.get("chaosMax", 14))
 	var specs := [
-		{"arr": r_arr, "max": 12.0, "col": Color("#10B981"), "lbl": "路线"},
-		{"arr": a_arr, "max": 7.0, "col": Color("#3B82F6"), "lbl": "权限"},
-		{"arr": c_arr, "max": 9.0, "col": Color("#F43F5E"), "lbl": "混乱"}
+		{"arr": r_arr, "max": float(maxi(1, r_max_i)), "col": Color("#10B981"), "lbl": "路线", "y_off": -2.6, "w": 3.2},
+		{"arr": a_arr, "max": float(maxi(1, a_max_i)), "col": Color("#3B82F6"), "lbl": "权限", "y_off": 0.0, "w": 2.6},
+		{"arr": c_arr, "max": float(maxi(1, c_max_i)), "col": Color("#F43F5E"), "lbl": "混乱", "y_off": 2.6, "w": 2.2}
 	]
 	for si in range(specs.size()):
 		var sp: Dictionary = specs[si]
 		var vals: Array = sp["arr"]
 		var max_d := float(sp["max"])
 		var scol: Color = sp["col"]
+		var y_off := float(sp["y_off"])
+		var lw := float(sp["w"])
 		var pts := PackedVector2Array()
 		for i in range(cnt):
 			var u := float(i) / float(maxi(1, cnt - 1))
 			var px := plot_r.position.x + u * plot_r.size.x
-			var py := plot_r.end.y - clampf(float(vals[i]) / max_d, 0.0, 1.0) * plot_r.size.y
-			pts.append(Vector2(px, py))
-		_draw_progressive_polyline(pts, scol, 2.5, prog)
+			var py := plot_r.end.y - clampf(float(vals[i]) / max_d, 0.0, 1.0) * plot_r.size.y + y_off
+			pts.append(Vector2(px, clampf(py, plot_r.position.y - 3.0, plot_r.end.y + 3.0)))
+		_draw_progressive_polyline(pts, scol, lw, prog)
 
 		var lx := card_box.end.x - 236.0 + float(si) * 76.0
 		var ly := card_box.position.y + 18.0
@@ -1495,7 +1532,7 @@ func _draw_tracks_progress_chart(card_box: Rect2, plot_r: Rect2) -> void:
 		var h_idx := clampi(int(round(((_hover_mouse.x - plot_r.position.x) / plot_r.size.x) * float(cnt - 1))), 0, cnt - 1)
 		var hx := plot_r.position.x + (float(h_idx) / float(maxi(1, cnt - 1))) * plot_r.size.x
 		draw_line(Vector2(hx, plot_r.position.y), Vector2(hx, plot_r.end.y), Color("#93C5FD", 0.45), 1.2)
-		var tip := "%s · 路线 %d/12 · 权限 %d/7 · 混乱 %d/9" % [String(x_labels[h_idx]), int(r_arr[h_idx]), int(a_arr[h_idx]), int(c_arr[h_idx])]
+		var tip := "%s · 路线 %d/%d · 权限 %d/%d · 混乱 %d/%d" % [String(x_labels[h_idx]), int(r_arr[h_idx]), r_max_i, int(a_arr[h_idx]), a_max_i, int(c_arr[h_idx]), c_max_i]
 		_draw_chart_hover_pill(card_box, hx, plot_r.position.y + 6.0, tip)
 
 
@@ -1553,7 +1590,7 @@ func _draw_deck_showcase_tab(box: Rect2, mode: String, role_prim: Color) -> void
 		{"k": "blue", "l": "蓝牌 %d" % int(c_map["blue"])},
 		{"k": "green", "l": "绿牌 %d" % int(c_map["green"])},
 		{"k": "red", "l": "红牌 %d" % int(c_map["red"])},
-		{"k": "vp_only", "l": "得分牌 %d" % int(c_map["vp"])}
+		{"k": "vp_only", "l": "因果力牌 %d" % int(c_map["vp"])}
 	]
 	for f in filters:
 		var fk := String(f["k"])
@@ -1570,7 +1607,7 @@ func _draw_deck_showcase_tab(box: Rect2, mode: String, role_prim: Color) -> void
 
 	var sorts := [
 		{"k": "order", "l": "顺序"},
-		{"k": "vp", "l": "得分"},
+		{"k": "vp", "l": "因果力"},
 		{"k": "cost", "l": "费用"}
 	]
 	var sx_r := box.end.x - 32.0

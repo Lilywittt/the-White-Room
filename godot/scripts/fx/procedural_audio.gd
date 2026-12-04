@@ -11,7 +11,7 @@ var muted: bool = false
 var master_volume_db: float = -5.0
 
 func _ready() -> void:
-	for i in range(10):
+	for i in range(14):
 		var p := AudioStreamPlayer.new()
 		p.bus = "Master"
 		add_child(p)
@@ -59,6 +59,25 @@ func play_map_unlock(ring: int = 1) -> void:
 func play_alarm_pulse() -> void:
 	_play_stream(_cache.get("alarm"), 1.0, -2.0)
 
+func play_chaos_alarm() -> void:
+	play_alarm_pulse()
+
+func play_fan_spread(card_count: int = 8) -> void:
+	var key := "fan_spread_short" if card_count <= 4 else "fan_spread"
+	var clamped_cnt := clampi(card_count, 1, 14)
+	var pitch := clampf(1.07 - float(clamped_cnt) * 0.011, 0.88, 1.10)
+	_play_stream(_cache.get(key), pitch, -3.5)
+
+func play_fan_gather() -> void:
+	_play_stream(_cache.get("fan_gather"), randf_range(0.98, 1.03), -3.0)
+
+func play_card_discard_slide(idx: int = 0) -> void:
+	var pitch := clampf(1.03 - minf(float(maxi(0, idx)) * 0.035, 0.24), 0.76, 1.12)
+	_play_stream(_cache.get("discard_slide"), pitch, -3.2)
+
+func play_discard_settle() -> void:
+	_play_stream(_cache.get("discard_settle"), randf_range(0.97, 1.03), -2.5)
+
 func play_lights_out() -> void:
 	_play_stream(_cache.get("lights_out"), 1.0, -1.0)
 
@@ -74,9 +93,20 @@ func play_error() -> void:
 func play_button() -> void:
 	_play_stream(_cache.get("btn"), randf_range(0.98, 1.03), -6.5)
 
+func play_undo() -> void:
+	_play_stream(_cache.get("undo", _cache.get("btn")), 1.0, -3.0)
+
 func _build_sound_bank() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2027051
+
+	# 0. 时光倒流撤回声（轻快抽回摩擦 + 880Hz 落回 587.33Hz 五度下行清音）
+	_cache["undo"] = _synth(0.14, func(t: float) -> float:
+		var slip := rng.randf_range(-1.0, 1.0) * exp(-t * 48.0) * 0.30
+		var f_u := 880.0 if t < 0.048 else 587.33
+		var chime_u := sin(TAU * f_u * t) * exp(-t * 15.0) * 0.32
+		return slip + chime_u
+	)
 
 	# 1. 轻盈纸牌摩挲（带滤波白噪 + 高频短促泛音）
 	_cache["hover"] = _synth(0.055, func(t: float) -> float:
@@ -184,6 +214,74 @@ func _build_sound_bank() -> void:
 	# 14. 临床按键微响
 	_cache["btn"] = _synth(0.035, func(t: float) -> float:
 		return sin(TAU * 1020.0 * t) * exp(-t * 95.0) * 0.38
+	)
+
+	# 15. 多脉冲纸张铺展音（少牌紧凑四连脉冲与标准七连扇展脉冲）
+	var spread_short_times: Array[float] = [0.0, 0.034, 0.070, 0.108]
+	_cache["fan_spread_short"] = _synth(0.175, func(t: float) -> float:
+		var acc: float = 0.0
+		for pi in range(spread_short_times.size()):
+			var dt: float = t - spread_short_times[pi]
+			if dt >= 0.0 and dt < 0.062:
+				var env: float = sin(minf(dt * 260.0, PI * 0.5)) * exp(-dt * 88.0)
+				var gain: float = 0.26 + float(pi) * 0.03
+				var n: float = rng.randf_range(-1.0, 1.0) * 0.44
+				var tone: float = sin(TAU * (960.0 + float(pi) * 165.0 + dt * 1200.0) * dt) * 0.24
+				acc += (n + tone) * env * gain
+		return acc
+	)
+
+	var spread_times: Array[float] = [0.0, 0.029, 0.060, 0.093, 0.128, 0.165, 0.204]
+	_cache["fan_spread"] = _synth(0.265, func(t: float) -> float:
+		var acc: float = 0.0
+		for pi in range(spread_times.size()):
+			var dt: float = t - spread_times[pi]
+			if dt >= 0.0 and dt < 0.060:
+				var env: float = sin(minf(dt * 270.0, PI * 0.5)) * exp(-dt * 92.0)
+				var gain: float = 0.22 + float(pi) * 0.022
+				var n: float = rng.randf_range(-1.0, 1.0) * 0.44
+				var tone: float = sin(TAU * (890.0 + float(pi) * 135.0 + dt * 1150.0) * dt) * 0.23
+				acc += (n + tone) * env * gain
+		return acc
+	)
+
+	# 16. 拢牌轻磕音（纸牌收拢擦声接卡叠齐边轻磕）
+	_cache["fan_gather"] = _synth(0.165, func(t: float) -> float:
+		var brush: float = 0.0
+		if t < 0.062:
+			var b_env: float = sin(PI * clampf(t / 0.062, 0.0, 1.0))
+			brush = (rng.randf_range(-1.0, 1.0) * 0.30 + sin(TAU * (1180.0 - t * 4200.0) * t) * 0.16) * b_env
+		var tap: float = 0.0
+		if t >= 0.050:
+			var dt: float = t - 0.050
+			var thock: float = sin(TAU * (230.0 * exp(-dt * 36.0) + 92.0) * dt) * exp(-dt * 42.0) * 0.62
+			var edge_click: float = (sin(TAU * 1380.0 * dt) * 0.22 + rng.randf_range(-1.0, 1.0) * 0.24) * exp(-dt * 115.0)
+			tap = thock + edge_click
+		return brush + tap
+	)
+
+	# 17. 弃牌滑出声（下行滤波纸张摩擦扫频）
+	var lp_state: Array[float] = [0.0]
+	_cache["discard_slide"] = _synth(0.14, func(t: float) -> float:
+		var u: float = clampf(t / 0.14, 0.0, 1.0)
+		var env: float = sin(PI * u) * exp(-t * 10.5)
+		var raw_n: float = rng.randf_range(-1.0, 1.0)
+		var cutoff_alpha: float = lerpf(0.56, 0.08, u)
+		lp_state[0] = lp_state[0] + cutoff_alpha * (raw_n - lp_state[0])
+		var phase_sweep: float = TAU * (1320.0 * t - 3100.0 * t * t)
+		var body: float = sin(phase_sweep) * 0.24
+		return (lp_state[0] * 0.56 + body) * env
+	)
+
+	# 18. 厚纸落叠软拍音（弃牌归入牌堆时的低频空气缓冲与纸叠轻拍）
+	var settle_lp: Array[float] = [0.0]
+	_cache["discard_settle"] = _synth(0.145, func(t: float) -> float:
+		var raw_n: float = rng.randf_range(-1.0, 1.0)
+		settle_lp[0] = settle_lp[0] + 0.24 * (raw_n - settle_lp[0])
+		var air_puff: float = settle_lp[0] * exp(-t * 68.0) * 0.42
+		var soft_thud: float = sin(TAU * (126.0 * exp(-t * 26.0) + 56.0) * t) * exp(-t * 32.0) * 0.64
+		var paper_body: float = sin(TAU * 395.0 * t) * exp(-t * 50.0) * 0.17
+		return air_puff + soft_thud + paper_body
 	)
 
 func _synth(duration: float, fn: Callable) -> AudioStreamWAV:

@@ -1,10 +1,10 @@
 class_name OpponentOverviewHud
 extends RefCounted
 
-## 《白屋 · 逃离圣心医院》v2.1.1 双人模式对手态势感知与行动流组件集
-## 1. OpponentOverviewPod（左下 344×358）：朱红橙阵营色条 + 实时三围与 3×2 资源产能 + 手牌卡背叠 + 底部三叠微缩实体牌（悬停微抬发光，零说明字直觉点按展开）
-## 2. OpponentTableauDrawer（中央偏上 1158×604）：不遮挡左侧敌我面板与底部我方手牌，真实 PhysicalCard 陈列对手角色、天赋与打出的牌
-## 3. ActionFeedPod（右下 344×254）：钴蓝圆章 vs 朱红橙菱形章敌我行动记录流，支持滚轮翻阅
+## 《白屋 · 逃离圣心医院》双人模式精简对手胶囊、对手牌面抽屉与瞬态播报条
+## 1. OpponentOverviewPod（左下 344×116）：L1 仅展示头像、因果力总值、体力、手牌数与三叠已出牌，悬停弹出 L2 完整属性详情，点击展开 L3 牌面抽屉
+## 2. OpponentTableauDrawer（中央偏上 1180×624）：大尺寸陈列对手角色、天赋与打出的牌
+## 3. ActionFeedPod（轻量化瞬态单行播报条）：彻底释放右下角桌面留白，仅在对手新行动发生时短暂浮现 2.4 秒后自动隐去
 
 
 class OpponentOverviewPod extends Control:
@@ -26,17 +26,23 @@ class OpponentOverviewPod extends Control:
 	var _tableau_dock_rect: Rect2 = Rect2()
 	var _slot_pop: Dictionary = {}
 	var _pulse_t: float = 0.0
-	var _stack_hovered: bool = false
-	var _stack_hover_amt: float = 0.0
-	var _hover_res_key: String = ""
+	var _hovered: bool = false
+	var _hover_amt: float = 0.0
+	var _detail_overlay: Control = null
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(344.0, 358.0)
-		size = Vector2(344.0, 358.0)
+		custom_minimum_size = Vector2(344.0, 116.0)
+		size = Vector2(344.0, 116.0)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		clip_contents = false
 
 	func _ready() -> void:
+		_detail_overlay = Control.new()
+		_detail_overlay.name = "OpponentHoverDetail"
+		_detail_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_detail_overlay.z_index = 240
+		_detail_overlay.draw.connect(_draw_hover_detail)
+		add_child(_detail_overlay)
 		set_process(true)
 		queue_redraw()
 
@@ -60,7 +66,11 @@ class OpponentOverviewPod extends Control:
 			is_opp_turn = p_is_opp_turn
 			is_first_player = p_is_first_player if p_is_first_player else bool(p_opp_data.get("isFirstPlayer", false))
 			action_hints = p_hints
+		custom_minimum_size = Vector2(344.0, 116.0)
+		size = Vector2(344.0, 116.0)
 		queue_redraw()
+		if _detail_overlay != null:
+			_detail_overlay.queue_redraw()
 
 	func sync_opponent(
 		p_opp_data: Dictionary,
@@ -79,22 +89,22 @@ class OpponentOverviewPod extends Control:
 		if _res_rects.has(res_key):
 			var r: Rect2 = _res_rects[res_key]
 			return global_position + r.get_center()
-		return global_position + Vector2(size.x * 0.5, 174.0)
+		return global_position + Vector2(68.0, 86.0)
 
 	func get_vital_slot_global_pos(vital_key: String) -> Vector2:
 		if _vital_rects.has(vital_key):
 			var r: Rect2 = _vital_rects[vital_key]
 			return global_position + r.get_center()
-		return global_position + Vector2(size.x * 0.5, 88.0)
+		return global_position + Vector2(size.x - 52.0, 30.0)
 
 	func _process(delta: float) -> void:
 		if not is_visible_in_tree():
 			return
 		_pulse_t += delta
 		var dirty := is_opp_turn
-		var target_h := 1.0 if _stack_hovered else 0.0
-		if absf(_stack_hover_amt - target_h) > 0.005:
-			_stack_hover_amt = lerpf(_stack_hover_amt, target_h, minf(1.0, delta * 14.0))
+		var target_h := 1.0 if _hovered else 0.0
+		if absf(_hover_amt - target_h) > 0.005:
+			_hover_amt = lerpf(_hover_amt, target_h, minf(1.0, delta * 14.0))
 			dirty = true
 		for k in _slot_pop.keys():
 			var nv := float(_slot_pop[k]) - delta * 4.2
@@ -105,41 +115,38 @@ class OpponentOverviewPod extends Control:
 			dirty = true
 		if dirty:
 			queue_redraw()
+			if _detail_overlay != null:
+				_detail_overlay.queue_redraw()
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_MOUSE_EXIT:
-			_stack_hovered = false
-			_hover_res_key = ""
+			_hovered = false
 			mouse_default_cursor_shape = Control.CURSOR_ARROW
 			queue_redraw()
+			if _detail_overlay != null:
+				_detail_overlay.queue_redraw()
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseMotion:
-			var mpos: Vector2 = event.position
-			var on_dock := _tableau_dock_rect.has_point(mpos)
-			if on_dock != _stack_hovered:
-				_stack_hovered = on_dock
-				if on_dock:
-					Sfx.play_card_hover(0.05)
-				mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if on_dock else Control.CURSOR_ARROW
+			var inside := Rect2(Vector2.ZERO, size).has_point(event.position)
+			if inside != _hovered:
+				_hovered = inside
+				if inside:
+					Sfx.play_card_hover(0.04)
+				mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if inside else Control.CURSOR_ARROW
 				queue_redraw()
-			var nr := ""
-			for rk in _res_rects.keys():
-				if (_res_rects[rk] as Rect2).has_point(mpos):
-					nr = String(rk)
-					break
-			if nr != _hover_res_key:
-				_hover_res_key = nr
-				queue_redraw()
+				if _detail_overlay != null:
+					_detail_overlay.queue_redraw()
 		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-			if _tableau_dock_rect.has_point(event.position):
-				Sfx.play_button()
-				inspect_tableau_requested.emit()
-				accept_event()
+			Sfx.play_button()
+			inspect_tableau_requested.emit()
+			accept_event()
 
 	func _compute_opp_tags() -> Array[Dictionary]:
 		var counts: Dictionary = {}
-		if opp_data.has("tagCounts") and typeof(opp_data["tagCounts"]) == TYPE_DICTIONARY:
+		if action_hints.has("tag_counts") and typeof(action_hints["tag_counts"]) == TYPE_DICTIONARY:
+			counts = action_hints["tag_counts"]
+		elif opp_data.has("tagCounts") and typeof(opp_data["tagCounts"]) == TYPE_DICTIONARY:
 			counts = opp_data["tagCounts"]
 		else:
 			for rid in opp_data.get("roleIds", []):
@@ -175,8 +182,7 @@ class OpponentOverviewPod extends Control:
 			center + Vector2(-rad, 0.0)
 		])
 		draw_colored_polygon(pts, fill)
-		var closed_pts := PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]])
-		draw_polyline(closed_pts, stroke, sw, true)
+		draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), stroke, sw, true)
 
 	func _draw() -> void:
 		var w := size.x
@@ -191,256 +197,190 @@ class OpponentOverviewPod extends Control:
 		var active_now := is_opp_turn and not passed
 		var pulse := 0.5 + 0.5 * sin(_pulse_t * 4.8)
 
-		# 外围呼吸光晕（对手正在思考/行动时醒目提示）
-		if active_now:
-			GameDB.draw_pill(
-				self,
-				Rect2(-3.0, -3.0, w + 6.0, h + 6.0),
-				Color(COL_OPP_BRIGHT.r, COL_OPP_BRIGHT.g, COL_OPP_BRIGHT.b, 0.16 + 0.16 * pulse),
-				Color(0, 0, 0, 0),
-				0,
-				18
-			)
+		if active_now or _hover_amt > 0.05:
+			var glow_c := COL_OPP_BRIGHT if active_now else COL_GOLD_GLOW
+			var glow_a := (0.18 + 0.16 * pulse) if active_now else (0.20 * _hover_amt)
+			GameDB.draw_pill(self, Rect2(-3.0, -3.0, w + 6.0, h + 6.0), Color(glow_c.r, glow_c.g, glow_c.b, glow_a), Color(0, 0, 0, 0), 0, 18)
 
-		var pod_bg := Color("#F4EFEA") if not passed else Color("#E6E9EE")
-		var pod_bd := COL_OPP_BRIGHT if active_now else (Color("#94A3B8") if passed else COL_OPP_MAIN.lerp(Color("#94A3B8"), 0.35))
-		GameDB.draw_panel_pod(self, Rect2(0, 0, w, h), pod_bg, pod_bd, 16, 14, 0.24, 2 if active_now else 1)
+		var pod_bg := Color("#191D26") if not passed else Color("#161A22")
+		var pod_bd := COL_OPP_BRIGHT if active_now else (COL_GOLD_GLOW if _hover_amt > 0.2 else (Color("#475569") if passed else COL_OPP_MAIN))
+		GameDB.draw_panel_pod(self, Rect2(0, 0, w, h), pod_bg, pod_bd, 16, 14, 0.28, 2 if (active_now or _hover_amt > 0.2) else 1)
 
-		# 1. 顶部深暖石板头栏（高 62px）
-		var head_h := 62.0
-		var head_sb := StyleBoxFlat.new()
-		head_sb.bg_color = Color("#1F191C") if not passed else Color("#1E232B")
-		head_sb.corner_radius_top_left = 16
-		head_sb.corner_radius_top_right = 16
-		head_sb.border_width_bottom = 2
-		head_sb.border_color = COL_OPP_MAIN if not passed else Color("#475569")
-		head_sb.anti_aliasing = true
-		draw_style_box(head_sb, Rect2(0, 0, w, head_h))
-
-		# 左侧 5px 朱红橙阵营锚定条（对标《殖民火星》PlayersOverview 玩家色块）
+		# 左侧 5px 朱红橙阵营色条
 		var bar_col := COL_OPP_BRIGHT.lerp(COL_OPP_MAIN, 0.4 + 0.4 * pulse) if active_now else (Color("#64748B") if passed else COL_OPP_MAIN)
-		GameDB.draw_pill(self, Rect2(1.0, 8.0, 5.5, h - 16.0), bar_col, Color(0, 0, 0, 0), 0, 3)
+		GameDB.draw_pill(self, Rect2(1.5, 9.0, 5.5, h - 18.0), bar_col, Color(0, 0, 0, 0), 0, 3)
 
-		GameDB.draw_role_crest(self, Vector2(w - 44.0, 31.0), 22.0, prim_rid, 0.12)
-
-		var port_r := Rect2(13.0, 8.0, 46.0, 46.0)
-		GameDB.draw_pill(self, port_r, Color("#12151C"), COL_OPP_BRIGHT if active_now else COL_OPP_MAIN, 2, 10)
+		# 1. 上半行（0..60px）：大头像 + 名字 + 因果力大数字胶囊
+		var port_r := Rect2(14.0, 9.0, 46.0, 46.0)
+		GameDB.draw_pill(self, port_r, Color("#10131A"), COL_OPP_BRIGHT if active_now else COL_OPP_MAIN, 2, 10)
 		var port_tex := GameDB.get_role_portrait(prim_rid)
 		if port_tex != null:
-			var mod_p := Color(0.75, 0.78, 0.82, 0.85) if passed else Color(1, 1, 1, 1)
-			draw_texture_rect(port_tex, Rect2(port_r.position + Vector2(2, 2), Vector2(42, 42)), false, mod_p)
-
-		# 头像右下角镶嵌朱红橙菱形阵营徽记
+			draw_texture_rect(port_tex, Rect2(port_r.position + Vector2(2, 2), Vector2(42, 42)), false, Color(0.75, 0.78, 0.82, 0.85) if passed else Color.WHITE)
 		_draw_diamond_badge(port_r.end - Vector2(4.0, 4.0), 7.5, COL_OPP_MAIN, Color("#FFFFFF"), 1.8)
 
 		var p_name := String(opp_data.get("name", "对手"))
-		var rdef_main: Dictionary = GameDB.roles_by_id.get(prim_rid, {})
-		var r_short := String(rdef_main.get("name", prim_rid))
-		if r_short.contains("·"):
-			var sp := r_short.split("·")
-			r_short = sp[sp.size() - 1].strip_edges()
+		var opp_liv := GameDB.get_role_livery(prim_rid)
+		var r_short := String(opp_liv.get("title", "病患"))
 
 		var name_x := 68.0
 		if is_first_player:
 			var fp_ic := GameDB.get_res_icon("firstPlayer")
 			if fp_ic != null:
-				draw_texture_rect(fp_ic, Rect2(name_x, 10.0, 18.0, 18.0), false)
+				draw_texture_rect(fp_ic, Rect2(name_x, 11.0, 18.0, 18.0), false)
 				name_x += 21.0
-		draw_string(GameDB.font_bold, Vector2(name_x, 26.0), p_name, HORIZONTAL_ALIGNMENT_LEFT, 152.0, 16, Color("#FFFFFF") if not passed else Color("#CBD5E1"))
-		draw_string(GameDB.font_bold, Vector2(68.0, 47.0), r_short, HORIZONTAL_ALIGNMENT_LEFT, 120.0, 12, COL_OPP_BRIGHT if not passed else Color("#94A3B8"))
+		draw_string(GameDB.font_bold, Vector2(name_x, 28.0), p_name, HORIZONTAL_ALIGNMENT_LEFT, 102.0, 17, Color("#FFFFFF") if not passed else Color("#CBD5E1"))
+		var status_sub := (r_short + " · 休息") if passed else (r_short + (" · 行动中" if active_now else ""))
+		draw_string(GameDB.font_bold, Vector2(68.0, 49.0), status_sub, HORIZONTAL_ALIGNMENT_LEFT, 114.0, 12, COL_OPP_BRIGHT if not passed else Color("#94A3B8"))
 
-		# 行动中动态脉冲点 / 已结束休息暗标 + 自主余量点
-		var auto_used := int(opp_data.get("autonomyUsedToday", 0))
-		var auto_lim := maxi(1, int(action_hints.get("autonomy_limit", 1 + int(opp_data.get("extraAutonomyLimit", 0)))))
-		var auto_rem := maxi(0, auto_lim - auto_used)
-		for ai in range(mini(auto_lim, 3)):
-			var apt := Vector2(182.0 + float(ai) * 12.0, 42.5)
-			if ai < auto_rem and not passed:
-				draw_circle(apt, 4.0, COL_OPP_BRIGHT)
-			else:
-				draw_arc(apt, 3.6, 0.0, TAU, 16, Color("#64748B"), 1.3, true)
+		# 理智与羁绊紧凑对偶展示（方便直接对比里程碑与奖项）
+		var san_opp := int(opp_data.get("sanity", 60))
+		var bond_opp := int(opp_data.get("bond", 25))
+		var san_ic_o := GameDB.get_res_icon("sanity")
+		if san_ic_o != null:
+			draw_texture_rect(san_ic_o, Rect2(182.0, 11.0, 16.0, 16.0), false)
+		draw_string(GameDB.font_num, Vector2(200.0, 24.5), str(san_opp), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#5EEAD4"))
+		var bond_ic_o := GameDB.get_res_icon("bond")
+		if bond_ic_o != null:
+			draw_texture_rect(bond_ic_o, Rect2(182.0, 33.0, 16.0, 16.0), false)
+		draw_string(GameDB.font_num, Vector2(200.0, 46.5), str(bond_opp), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#F9A8D4"))
 
-		# 右上实时总分胶囊（纯图标 + 分值）
 		var total_vp := int(score_info.get("total_vp", score_info.get("totalVp", opp_data.get("expValue", 20))))
-		var vp_pill := Rect2(w - 94.0, 11.0, 82.0, 38.0)
-		GameDB.draw_pill(self, vp_pill, Color("#2A1D17") if active_now else Color("#141821"), COL_GOLD_GLOW if active_now else Color("#475569"), 1, 11)
+		var vp_pill := Rect2(w - 98.0, 11.0, 86.0, 40.0)
+		_vital_rects["expValue"] = vp_pill
+		_vital_rects["sanity"] = vp_pill
+		_vital_rects["bond"] = vp_pill
+		GameDB.draw_pill(self, vp_pill, Color("#2A1D17") if active_now else Color("#11151E"), COL_GOLD_GLOW if (active_now or _hover_amt > 0.2) else Color("#475569"), 1, 11)
 		var karma_ic := GameDB.get_res_icon("karma")
 		if karma_ic != null:
-			draw_texture_rect(karma_ic, Rect2(vp_pill.position.x + 8.0, vp_pill.position.y + 9.0, 20.0, 20.0), false)
-		draw_string(GameDB.font_num, Vector2(vp_pill.position.x + 30.0, vp_pill.position.y + 26.5), str(total_vp), HORIZONTAL_ALIGNMENT_CENTER, 46.0, 19, Color("#FDE047"))
+			draw_texture_rect(karma_ic, Rect2(vp_pill.position.x + 8.0, vp_pill.position.y + 9.0, 22.0, 22.0), false)
+		var vp_s := str(total_vp)
+		var vp_fs := 17 if total_vp >= 100 else 20
+		var vp_sw := GameDB.font_num.get_string_size(vp_s, HORIZONTAL_ALIGNMENT_LEFT, -1, vp_fs).x
+		var vp_left := vp_pill.position.x + 31.0
+		var vp_avail := maxf(vp_sw, vp_pill.end.x - 4.0 - vp_left)
+		draw_string(GameDB.font_num, Vector2(vp_left + (vp_avail - vp_sw) * 0.5, vp_pill.position.y + (26.8 if total_vp >= 100 else 28.0)), vp_s, HORIZONTAL_ALIGNMENT_LEFT, -1, vp_fs, Color("#FDE047"))
 
-		var y := head_h + 5.0
+		draw_line(Vector2(14.0, 61.0), Vector2(w - 14.0, 61.0), Color("#2B3445"), 1.0)
 
-		# 2. 三项核心体征条（实验价值 / 理智 / 羁绊，纯图标 + 数值 + 微缩进度条）
-		var exp_v := int(opp_data.get("expValue", 20))
-		var san_v := int(opp_data.get("sanity", 70))
-		var bond_v := int(opp_data.get("bond", 25))
-		var v_box := Rect2(11.0, y, w - 20.0, 40.0)
-		GameDB.draw_pill(self, v_box, Color("#181C24"), Color("#364052"), 1, 10)
+		# 2. 下半行（64..110px）：L1 关键三要素（体力 · 手牌数 · 绿/蓝/红三牌叠）
+		var res_map: Dictionary = opp_data.get("resources", {})
+		var sta_val := int(res_map.get("stamina", 0))
+		var hand_cnt := int(opp_data.get("handCount", (opp_data.get("hand", []) as Array).size()))
 
-		var vw := (v_box.size.x - 16.0) / 3.0
-		var vitals_cfg := [
-			{"k": "expValue", "val": exp_v, "max": 0, "col": Color("#FDE047")},
-			{"k": "sanity", "val": san_v, "max": 100, "col": Color("#FB7185") if san_v <= 0 else Color("#2DD4BF")},
-			{"k": "bond", "val": bond_v, "max": 100, "col": Color("#F472B6")}
+		var sta_r := Rect2(14.0, 67.0, 78.0, 40.0)
+		_res_rects["stamina"] = sta_r
+		GameDB.draw_pill(self, sta_r, Color("#12161F"), Color("#D97706", 0.65), 1, 9)
+		var sta_ic := GameDB.get_res_icon("stamina")
+		if sta_ic != null:
+			draw_texture_rect(sta_ic, Rect2(sta_r.position.x + 7.0, sta_r.position.y + 9.0, 22.0, 22.0), false)
+		var sta_s := str(sta_val)
+		var sta_fs := 15 if sta_val >= 100 else 19
+		var sta_sw := GameDB.font_num.get_string_size(sta_s, HORIZONTAL_ALIGNMENT_LEFT, -1, sta_fs).x
+		var sta_left := sta_r.position.x + 30.0
+		var sta_avail := maxf(sta_sw, sta_r.end.x - 4.0 - sta_left)
+		draw_string(GameDB.font_num, Vector2(sta_left + (sta_avail - sta_sw) * 0.5, sta_r.position.y + (26.2 if sta_val >= 100 else 27.5)), sta_s, HORIZONTAL_ALIGNMENT_LEFT, -1, sta_fs, Color("#FDE68A"))
+
+		var hand_r := Rect2(98.0, 67.0, 68.0, 40.0)
+		GameDB.draw_pill(self, hand_r, Color("#12161F"), Color("#475569"), 1, 9)
+		var card_ic := GameDB.get_res_icon("card")
+		if card_ic != null:
+			draw_texture_rect(card_ic, Rect2(hand_r.position.x + 7.0, hand_r.position.y + 9.0, 22.0, 22.0), false)
+		var hc_s := str(hand_cnt)
+		var hc_fs := 16 if hand_cnt >= 10 else 19
+		var hc_sw := GameDB.font_num.get_string_size(hc_s, HORIZONTAL_ALIGNMENT_LEFT, -1, hc_fs).x
+		var hc_left := hand_r.position.x + 29.5
+		var hc_avail := maxf(hc_sw, hand_r.end.x - 4.0 - hc_left)
+		draw_string(GameDB.font_num, Vector2(hc_left + (hc_avail - hc_sw) * 0.5, hand_r.position.y + (26.5 if hand_cnt >= 10 else 27.5)), hc_s, HORIZONTAL_ALIGNMENT_LEFT, -1, hc_fs, Color("#F8FAFC"))
+
+		# 右侧绿/蓝/红三色微缩牌叠（点击打开对手牌面抽屉）
+		_tableau_dock_rect = Rect2(172.0, 67.0, w - 184.0, 40.0)
+		GameDB.draw_pill(self, _tableau_dock_rect, Color("#12161F"), COL_GOLD_GLOW if _hover_amt > 0.2 else Color("#3B475C"), 1, 9)
+
+		var g_cnt := (opp_data.get("inPlayGreens", []) as Array).size()
+		var b_cnt := (opp_data.get("inPlayBlues", []) as Array).size()
+		var r_cnt := (opp_data.get("settledEvents", []) as Array).size()
+		var mini_pills := [
+			{"cnt": g_cnt, "bg": Color("#064E3B"), "bd": Color("#34D399"), "fg": Color("#A7F3D0")},
+			{"cnt": b_cnt, "bg": Color("#1E3A5F"), "bd": Color("#60A5FA"), "fg": Color("#BFDBFE")},
+			{"cnt": r_cnt, "bg": Color("#881337"), "bd": Color("#FDA4AF"), "fg": Color("#FECDD3")}
 		]
-		for vi in range(3):
-			var vc: Dictionary = vitals_cfg[vi]
-			var vk := String(vc["k"])
-			var vr := Rect2(v_box.position.x + 5.0 + float(vi) * (vw + 3.0), v_box.position.y + 4.0, vw, 32.0)
-			_vital_rects[vk] = vr
-			var vic := GameDB.get_res_icon(vk)
-			if vic != null:
-				draw_texture_rect(vic, Rect2(vr.position.x + 6.0, vr.position.y + 5.0, 18.0, 18.0), false)
-			var vcol: Color = vc["col"]
-			draw_string(GameDB.font_num, Vector2(vr.position.x + 26.0, vr.position.y + 20.5), str(int(vc["val"])), HORIZONTAL_ALIGNMENT_RIGHT, vr.size.x - 32.0, 16, vcol)
-			if int(vc["max"]) > 0:
-				var br := Rect2(vr.position.x + 6.0, vr.end.y - 6.0, vr.size.x - 12.0, 3.5)
-				GameDB.draw_pill(self, br, Color("#0D1016"), Color(0, 0, 0, 0), 0, 2)
-				var rat := clampf(float(int(vc["val"])) / float(int(vc["max"])), 0.0, 1.0)
-				if rat > 0.01:
-					GameDB.draw_pill(self, Rect2(br.position, Vector2(maxf(4.0, br.size.x * rat), 3.5)), vcol, Color(0, 0, 0, 0), 0, 2)
+		var mx := _tableau_dock_rect.position.x + 7.0
+		var mw := (_tableau_dock_rect.size.x - 22.0) / 3.0
+		for mp in mini_pills:
+			var mrect := Rect2(mx, _tableau_dock_rect.position.y + 6.0 - _hover_amt * 2.0, mw, 28.0)
+			GameDB.draw_pill(self, mrect, mp["bg"] as Color, mp["bd"] as Color, 1, 7)
+			var mp_s := str(int(mp["cnt"]))
+			var mp_sw := GameDB.font_num.get_string_size(mp_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			draw_string(GameDB.font_num, Vector2(mrect.position.x + (mw - mp_sw) * 0.5, mrect.position.y + 20.0), mp_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, mp["fg"] as Color)
+			mx += mw + 4.0
 
-		y += 45.0
+		if _detail_overlay != null:
+			_detail_overlay.queue_redraw()
 
-		# 3. 紧凑 3×2 资源库存与每晚产出矩阵
+	func _draw_hover_detail() -> void:
+		if not _hovered or _detail_overlay == null or opp_data.is_empty():
+			return
+		var bw := 356.0
+		var bh := 256.0
+		var vp_sz := get_viewport_rect().size if is_inside_tree() else Vector2(1920.0, 1080.0)
+		if vp_sz.x < 100.0:
+			vp_sz = Vector2(1920.0, 1080.0)
+		var gx := global_position.x + size.x + 14.0
+		var gy := clampf(global_position.y + size.y - bh, 76.0, vp_sz.y - bh - 16.0)
+		var r := Rect2(Vector2(gx, gy) - global_position, Vector2(bw, bh))
+
+		GameDB.draw_panel_pod(_detail_overlay, r, Color("#12161F", 0.98), COL_OPP_BRIGHT, 14, 20, 0.50, 2)
+
+		var p_name := String(opp_data.get("name", "对手"))
+		var exp_v := int(opp_data.get("expValue", 20))
+		var san_v := int(opp_data.get("sanity", 60))
+		var bond_v := int(opp_data.get("bond", 25))
+		_detail_overlay.draw_string(GameDB.font_bold, Vector2(r.position.x + 16.0, r.position.y + 29.0), p_name, HORIZONTAL_ALIGNMENT_LEFT, bw - 132.0, 16, Color("#F8FAFC"))
+		var view_pill := Rect2(r.end.x - 104.0, r.position.y + 9.0, 90.0, 24.0)
+		GameDB.draw_pill(_detail_overlay, view_pill, Color("#2A1D17"), COL_OPP_BRIGHT, 1, 12)
+		_detail_overlay.draw_string(GameDB.font_bold, Vector2(view_pill.position.x, view_pill.position.y + 16.8), "查看牌面 ▸", HORIZONTAL_ALIGNMENT_CENTER, view_pill.size.x, 12, Color("#FED7AA"))
+		_detail_overlay.draw_line(Vector2(r.position.x + 14.0, r.position.y + 40.0), Vector2(r.end.x - 14.0, r.position.y + 40.0), Color("#2D384B"), 1.0)
+
+		_detail_overlay.draw_string(GameDB.font_bold, Vector2(r.position.x + 16.0, r.position.y + 66.0), "实验价值 %d   ·   理智 %d/100   ·   羁绊 %d/100" % [exp_v, san_v, bond_v], HORIZONTAL_ALIGNMENT_LEFT, bw - 32.0, 14, Color("#F1F5F9"))
+
+		# 六项资源与纯粹属性点（严格纯属性点，绝不把实验价值混入体质！）
 		var res_map: Dictionary = opp_data.get("resources", {})
 		var attr_map: Dictionary = opp_data.get("attributes", {})
-		var grid_box := Rect2(11.0, y, w - 20.0, 122.0)
-		GameDB.draw_pill(self, grid_box, Color("#FBF8F3"), Color("#D6C7B8"), 1, 11)
-
-		var cw := (grid_box.size.x - 18.0) / 3.0
-		var ch := 54.0
+		var cw := (bw - 40.0) / 3.0
+		var cy0 := r.position.y + 80.0
 		for idx in range(6):
 			var rkey: String = GameDB.RES_ORDER[idx]
 			var akey: String = GameDB.ATTR_ORDER[idx]
 			var rval := int(res_map.get(rkey, 0))
 			var aval := int(attr_map.get(akey, 0))
-			var pop_v := float(_slot_pop.get(rkey, 0.0))
 			var col_i := idx % 3
 			var row_i := idx / 3
-			var crect := Rect2(
-				grid_box.position.x + 5.0 + float(col_i) * (cw + 4.0),
-				grid_box.position.y + 5.0 + float(row_i) * (ch + 4.0),
-				cw,
-				ch
-			)
-			_res_rects[rkey] = crect
-			var rhov := _hover_res_key == rkey
-			var c_bd := GameDB.res_color(rkey) if (rhov or pop_v > 0.0) else Color("#DDD3C7")
-			GameDB.draw_pill(self, crect, Color("#FFFFFF"), c_bd, 2 if (rhov or pop_v > 0.0) else 1, 8)
-
+			var cell := Rect2(r.position.x + 16.0 + float(col_i) * (cw + 4.0), cy0 + float(row_i) * 58.0, cw, 52.0)
+			GameDB.draw_pill(_detail_overlay, cell, Color("#1A202D"), Color("#334155"), 1, 8)
 			var ric := GameDB.get_res_icon(rkey)
-			var isz := 19.0 + pop_v * 4.0
 			if ric != null:
-				draw_texture_rect(ric, Rect2(crect.position.x + 6.0, crect.position.y + 5.0, isz, isz), false)
-			draw_string(GameDB.font_num, Vector2(crect.position.x + 28.0, crect.position.y + 22.0), str(rval), HORIZONTAL_ALIGNMENT_RIGHT, crect.size.x - 34.0, 18, GameDB.COL_INK)
-
-			var pbox := Rect2(crect.position.x + 4.0, crect.end.y - 21.0, crect.size.x - 8.0, 17.5)
-			GameDB.draw_pill(self, pbox, Color("#1E232E"), Color("#3B4559"), 1, 5)
-			var prod_num := maxi(0, exp_v + aval) if idx == 0 else aval
-			var prod_str := ("+%d/夜" % prod_num) if idx == 0 else (("+%d" % prod_num) if prod_num >= 0 else str(prod_num))
-			draw_string(GameDB.font_bold, Vector2(pbox.position.x + 5.0, pbox.position.y + 13.0), GameDB.attr_label(akey), HORIZONTAL_ALIGNMENT_LEFT, 32.0, 10, Color("#CBD5E1"))
-			draw_string(GameDB.font_num, Vector2(pbox.end.x - 50.0, pbox.position.y + 13.5), prod_str, HORIZONTAL_ALIGNMENT_RIGHT, 45.0, 11, Color("#FCA5A5") if prod_num < 0 else (Color("#FDE047") if idx == 0 else Color("#93C5FD")))
-
-		y += 127.0
-
-		# 4. 手牌卡背计数扇叠 + 非零标志圆章条（纯物象图形 + 数字）
-		var strip_r := Rect2(11.0, y, w - 20.0, 38.0)
-		GameDB.draw_pill(self, strip_r, Color("#EAEFF5"), Color("#CBD5E1"), 1, 9)
-
-		var hand_cnt := int(opp_data.get("handCount", (opp_data.get("hand", []) as Array).size()))
-		var hx := strip_r.position.x + 10.0
-		var hy := strip_r.position.y + 6.0
-		var fan_n := clampi(hand_cnt, 1, 3)
-		for fi in range(fan_n):
-			var back_r := Rect2(hx + float(fi) * 5.0, hy + float(2 - mini(fi, 2)) * 1.2, 18.0, 25.0)
-			GameDB.draw_pill(self, back_r, Color("#161B24"), Color("#64748B"), 1, 4)
-		var tree_mini := GameDB.get_icon("tree_emblem")
-		if tree_mini != null:
-			draw_texture_rect(tree_mini, Rect2(hx + float(fan_n - 1) * 5.0 + 3.0, hy + 6.5, 12.0, 12.0), false, Color(1, 1, 1, 0.78))
-		draw_string(GameDB.font_num, Vector2(hx + 30.0, strip_r.position.y + 25.0), str(hand_cnt), HORIZONTAL_ALIGNMENT_LEFT, 32.0, 16, GameDB.COL_INK)
-		draw_line(Vector2(strip_r.position.x + 68.0, strip_r.position.y + 6.0), Vector2(strip_r.position.x + 68.0, strip_r.end.y - 6.0), Color("#CBD5E1"), 1.0)
+				_detail_overlay.draw_texture_rect(ric, Rect2(cell.position.x + 6.0, cell.position.y + 6.0, 20.0, 20.0), false)
+			var rv_s := str(rval)
+			var rv_sw := GameDB.font_num.get_string_size(rv_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+			_detail_overlay.draw_string(GameDB.font_num, Vector2(cell.end.x - 6.0 - rv_sw, cell.position.y + 22.0), rv_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#FFFFFF"))
+			var sign_a := ("+%d" % aval) if aval >= 0 else str(aval)
+			_detail_overlay.draw_string(GameDB.font_bold, Vector2(cell.position.x + 6.0, cell.position.y + 44.0), "%s %s" % [GameDB.attr_label(akey), sign_a], HORIZONTAL_ALIGNMENT_LEFT, cw - 12.0, 12, Color("#93C5FD") if aval >= 0 else Color("#FCA5A5"))
 
 		var opp_tags := _compute_opp_tags()
-		var tx := strip_r.position.x + 75.0
-		var max_tags := mini(opp_tags.size(), 7)
-		for ti in range(max_tags):
+		var ty := cy0 + 126.0
+		_detail_overlay.draw_string(GameDB.font_bold, Vector2(r.position.x + 16.0, ty + 20.0), "标志", HORIZONTAL_ALIGNMENT_LEFT, 48.0, 13, Color("#94A3B8"))
+		var tx := r.position.x + 62.0
+		for ti in range(mini(opp_tags.size(), 7)):
 			var td: Dictionary = opp_tags[ti]
-			var tkey := String(td["tag"])
-			var tcnt := int(td["count"])
-			var tic := GameDB.get_tag_icon(tkey)
+			var tic := GameDB.get_tag_icon(String(td["tag"]))
 			if tic != null:
-				draw_texture_rect(tic, Rect2(tx, strip_r.position.y + 9.0, 20.0, 20.0), false)
+				_detail_overlay.draw_texture_rect(tic, Rect2(tx, ty + 3.0, 22.0, 22.0), false)
+			var tcnt := int(td["count"])
 			if tcnt > 1:
-				var c_pill := Rect2(tx + 12.0, strip_r.position.y + 4.0, 14.0, 13.0)
-				GameDB.draw_pill(self, c_pill, Color("#14171D"), Color("#FFFFFF"), 1, 6)
-				draw_string(GameDB.font_num, Vector2(c_pill.position.x, c_pill.position.y + 10.2), str(tcnt), HORIZONTAL_ALIGNMENT_CENTER, 14.0, 9, Color("#F8FAFC"))
-			tx += 34.0
-
-		y += 43.0
-
-		# 5. 底部三叠立体微缩实体牌槽（零说明词！悬停时三叠牌向上微抬并发出暖金高光，点击展开对手牌面）
-		_tableau_dock_rect = Rect2(11.0, y, w - 20.0, h - y - 7.0)
-		var lift := _stack_hover_amt * 5.5
-		var dock_bg := Color("#231D22") if _stack_hover_amt > 0.05 else Color("#181C24")
-		var dock_bd := COL_GOLD_GLOW if _stack_hover_amt > 0.05 else Color("#384357")
-		if _stack_hover_amt > 0.05:
-			GameDB.draw_pill(
-				self,
-				Rect2(_tableau_dock_rect.position - Vector2(2, 2), _tableau_dock_rect.size + Vector2(4, 4)),
-				Color(COL_GOLD_GLOW.r, COL_GOLD_GLOW.g, COL_GOLD_GLOW.b, 0.22 * _stack_hover_amt),
-				Color(0, 0, 0, 0),
-				0,
-				13
-			)
-		GameDB.draw_pill(self, _tableau_dock_rect, dock_bg, dock_bd, 2 if _stack_hover_amt > 0.05 else 1, 11)
-
-		var g_cnt := (opp_data.get("inPlayGreens", []) as Array).size()
-		var b_arr: Array = opp_data.get("inPlayBlues", [])
-		var b_cnt := b_arr.size()
-		var r_cnt := (opp_data.get("settledEvents", []) as Array).size()
-		var used_blues: Array = opp_data.get("usedBlueCardsToday", [])
-		var has_ready_blue := false
-		for bid_v in b_arr:
-			if not used_blues.has(String(bid_v)):
-				has_ready_blue = true
-				break
-
-		var stacks := [
-			{"cnt": g_cnt, "hdr": Color("#23785E"), "body": Color("#ECFDF5"), "bd": Color("#34D399"), "ready": false},
-			{"cnt": b_cnt, "hdr": Color("#1D334A"), "body": Color("#EFF6FF"), "bd": Color("#60A5FA"), "ready": has_ready_blue},
-			{"cnt": r_cnt, "hdr": Color("#B83342"), "body": Color("#FFF1F2"), "bd": Color("#FDA4AF"), "ready": false}
-		]
-		var slot_w := (_tableau_dock_rect.size.x - 24.0) / 3.0
-		for si in range(3):
-			var st: Dictionary = stacks[si]
-			var scnt := int(st["cnt"])
-			var sx := _tableau_dock_rect.position.x + 12.0 + float(si) * slot_w
-			var sy := _tableau_dock_rect.position.y + 11.0 - lift * (1.0 + float(si == 1) * 0.18)
-			var layers := clampi(scnt, 1, 3)
-
-			# 绘制 1~3 层带立体厚度的微缩实体卡牌叠
-			for li in range(layers - 1, -1, -1):
-				var off := Vector2(float(li) * 3.2, -float(li) * 2.4)
-				var mini_r := Rect2(sx + 8.0 + off.x, sy + 2.0 + off.y, 30.0, 40.0)
-				var alpha_m := 1.0 if scnt > 0 else 0.36
-				var body_c: Color = st["body"]
-				body_c.a = alpha_m
-				var bd_c: Color = COL_GOLD_GLOW if (_stack_hover_amt > 0.25 and li == 0) else (st["bd"] as Color)
-				bd_c.a = alpha_m
-				GameDB.draw_pill(self, Rect2(mini_r.position + Vector2(1.0, 2.0), mini_r.size), Color(0, 0, 0, 0.28 * alpha_m), Color(0, 0, 0, 0), 0, 5)
-				GameDB.draw_pill(self, mini_r, body_c, bd_c, 1, 5)
-				var hdr_c: Color = st["hdr"]
-				hdr_c.a = alpha_m
-				GameDB.draw_pill(self, Rect2(mini_r.position.x + 2.0, mini_r.position.y + 2.0, mini_r.size.x - 4.0, 9.0), hdr_c, Color(0, 0, 0, 0), 0, 3)
-				draw_line(Vector2(mini_r.position.x + 5.0, mini_r.position.y + 24.0), Vector2(mini_r.end.x - 5.0, mini_r.position.y + 24.0), Color(0.2, 0.25, 0.32, 0.25 * alpha_m), 1.2)
-				draw_line(Vector2(mini_r.position.x + 5.0, mini_r.position.y + 30.0), Vector2(mini_r.end.x - 9.0, mini_r.position.y + 30.0), Color(0.2, 0.25, 0.32, 0.20 * alpha_m), 1.2)
-				if bool(st["ready"]) and li == 0 and scnt > 0:
-					draw_circle(mini_r.end - Vector2(6.0, 6.0), 3.2, Color("#38BDF8"))
-
-			var num_col := Color("#FEF08A") if _stack_hover_amt > 0.25 else (Color("#F8FAFC") if scnt > 0 else Color("#64748B"))
-			draw_string(GameDB.font_num, Vector2(sx + 48.0, _tableau_dock_rect.position.y + 37.0 - lift * 0.5), str(scnt), HORIZONTAL_ALIGNMENT_LEFT, 42.0, 20, num_col)
+				_detail_overlay.draw_string(GameDB.font_num, Vector2(tx + 23.0, ty + 20.0), "×%d" % tcnt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#FDE047"))
+				tx += 49.0 if tcnt >= 10 else 43.0
+			else:
+				tx += 28.0
 
 
 class OpponentTableauDrawer extends Control:
@@ -467,8 +407,8 @@ class OpponentTableauDrawer extends Control:
 	var _open_tween: Tween
 
 	func _init() -> void:
-		position = Vector2(384.0, 80.0)
-		size = Vector2(1158.0, 604.0)
+		position = Vector2(376.0, 76.0)
+		size = Vector2(1172.0, 636.0)
 		pivot_offset = size * 0.5
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		clip_contents = false
@@ -599,14 +539,14 @@ class OpponentTableauDrawer extends Control:
 		var end_i := mini(items.size(), start_i + PER_PAGE)
 
 		var cols := 5
-		var sc := 0.85
+		var sc := 0.92
 		var cw := 188.0 * sc
 		var ch := 268.0 * sc
-		var gx := 38.0
+		var gx := 36.0
 		var gy := 18.0
 		var row_w := float(cols) * cw + float(cols - 1) * gx
 		var sx := (size.x - row_w) * 0.5
-		var sy := 78.0
+		var sy := 74.0
 		var headless := DisplayServer.get_name() == "headless"
 
 		for idx in range(start_i, end_i):
@@ -647,6 +587,7 @@ class OpponentTableauDrawer extends Control:
 			var cap_it := it
 			pc.mouse_entered.connect(func():
 				pc.z_index = 45
+				pc.set_hovered_visual(true)
 				if pc.get_card_kind() == "card":
 					var hst := {
 						"playable": true,
@@ -658,10 +599,11 @@ class OpponentTableauDrawer extends Control:
 						hst["tokens"] = int(cap_it["tokens"])
 					pc.set_state_info(hst)
 				var tw2 := pc.create_tween()
-				tw2.tween_property(pc, "scale", Vector2(1.06, 1.06), 0.10)
+				tw2.tween_property(pc, "scale", Vector2(1.16, 1.16), 0.10)
 			)
 			pc.mouse_exited.connect(func():
 				pc.z_index = 0
+				pc.set_hovered_visual(false)
 				if pc.get_card_kind() == "card":
 					var ust := {
 						"playable": true,
@@ -757,9 +699,9 @@ class OpponentTableauDrawer extends Control:
 		_prev_rect = Rect2()
 		_next_rect = Rect2()
 
-		GameDB.draw_panel_pod(self, Rect2(0, 0, w, h), Color("#141821", 0.96), COL_OPP_BRIGHT, 18, 28, 0.52, 2)
+		GameDB.draw_panel_pod(self, Rect2(0, 0, w, h), Color("#141821", 0.97), COL_OPP_BRIGHT, 18, 28, 0.52, 2)
 
-		var head := Rect2(0, 0, w, 58)
+		var head := Rect2(0, 0, w, 60)
 		var head_sb := StyleBoxFlat.new()
 		head_sb.bg_color = Color("#1F171A")
 		head_sb.corner_radius_top_left = 18
@@ -769,13 +711,13 @@ class OpponentTableauDrawer extends Control:
 		head_sb.anti_aliasing = true
 		draw_style_box(head_sb, head)
 
-		var c_d := Vector2(28.0, 29.0)
+		var c_d := Vector2(28.0, 30.0)
 		var d_pts := PackedVector2Array([c_d + Vector2(0, -9), c_d + Vector2(9, 0), c_d + Vector2(0, 9), c_d + Vector2(-9, 0)])
 		draw_colored_polygon(d_pts, COL_OPP_MAIN)
 		draw_polyline(PackedVector2Array([d_pts[0], d_pts[1], d_pts[2], d_pts[3], d_pts[0]]), Color("#FFFFFF"), 1.8, true)
 
 		var p_name := String(opp_data.get("name", "对手"))
-		draw_string(GameDB.font_bold, Vector2(48.0, 36.0), p_name, HORIZONTAL_ALIGNMENT_LEFT, 190.0, 19, Color("#F8FAFC"))
+		draw_string(GameDB.font_bold, Vector2(48.0, 38.0), p_name, HORIZONTAL_ALIGNMENT_LEFT, 190.0, 20, Color("#F8FAFC"))
 
 		var rt_cnt := (opp_data.get("roleIds", []) as Array).size() + (opp_data.get("talentIds", []) as Array).size()
 		var b_cnt := (opp_data.get("inPlayBlues", []) as Array).size()
@@ -788,66 +730,63 @@ class OpponentTableauDrawer extends Control:
 			{"k": "green", "l": "绿牌 %d" % g_cnt},
 			{"k": "red", "l": "红牌 %d" % r_cnt}
 		]
-		var fx := 238.0
+		var fx := 240.0
 		for f in filters:
 			var fk := String(f["k"])
 			var fl := String(f["l"])
-			var fw := GameDB.font_bold.get_string_size(fl, HORIZONTAL_ALIGNMENT_CENTER, -1, 13).x + 26.0
-			var fr := Rect2(fx, 12.0, fw, 34.0)
+			var fw := GameDB.font_bold.get_string_size(fl, HORIZONTAL_ALIGNMENT_CENTER, -1, 14).x + 28.0
+			var fr := Rect2(fx, 12.0, fw, 36.0)
 			_filter_rects[fk] = fr
 			var fsel := filter_key == fk
 			var fhov := _hover_id == ("f:" + fk)
 			var fbg := COL_OPP_MAIN if fsel else (Color("#2D252C") if fhov else Color("#181D27"))
-			GameDB.draw_pill(self, fr, fbg, Color("#FED7AA") if fsel else Color("#475569"), 1, 9)
-			draw_string(GameDB.font_bold, Vector2(fr.position.x, fr.position.y + 22.5), fl, HORIZONTAL_ALIGNMENT_CENTER, fw, 13, Color("#FFFFFF") if fsel else Color("#CBD5E1"))
+			GameDB.draw_pill(self, fr, fbg, Color("#FED7AA") if fsel else Color("#475569"), 1, 10)
+			draw_string(GameDB.font_bold, Vector2(fr.position.x, fr.position.y + 24.0), fl, HORIZONTAL_ALIGNMENT_CENTER, fw, 14, Color("#FFFFFF") if fsel else Color("#CBD5E1"))
 			fx += fw + 8.0
 
-		_close_rect = Rect2(w - 54.0, 12.0, 36.0, 34.0)
-		GameDB.draw_pill(self, _close_rect, Color("#BE344B") if _hover_id == "close" else Color("#28303E"), Color("#FDA4AF") if _hover_id == "close" else Color("#475569"), 1, 9)
-		draw_string(GameDB.font_bold, Vector2(_close_rect.position.x, _close_rect.position.y + 22.5), "✕", HORIZONTAL_ALIGNMENT_CENTER, 36.0, 14, Color("#FFFFFF"))
+		_close_rect = Rect2(w - 58.0, 12.0, 40.0, 36.0)
+		GameDB.draw_pill(self, _close_rect, Color("#BE344B") if _hover_id == "close" else Color("#28303E"), Color("#FDA4AF") if _hover_id == "close" else Color("#475569"), 1, 10)
+		draw_string(GameDB.font_bold, Vector2(_close_rect.position.x, _close_rect.position.y + 24.0), "✕", HORIZONTAL_ALIGNMENT_CENTER, 40.0, 15, Color("#FFFFFF"))
 
 		var items := _collect_items()
 		if items.is_empty():
-			draw_string(GameDB.font_sans, Vector2(0, h * 0.54), "暂无卡牌", HORIZONTAL_ALIGNMENT_CENTER, w, 16, Color("#94A3B8"))
+			draw_string(GameDB.font_sans, Vector2(0, h * 0.54), "暂无卡牌", HORIZONTAL_ALIGNMENT_CENTER, w, 18, Color("#94A3B8"))
 			return
 
 		var max_p := maxi(0, (items.size() - 1) / PER_PAGE)
 		if max_p > 0:
-			var ny := h - 42.0
-			_prev_rect = Rect2(w * 0.5 - 134.0, ny, 84.0, 30.0)
-			_next_rect = Rect2(w * 0.5 + 50.0, ny, 84.0, 30.0)
+			var ny := h - 44.0
+			_prev_rect = Rect2(w * 0.5 - 140.0, ny, 90.0, 32.0)
+			_next_rect = Rect2(w * 0.5 + 50.0, ny, 90.0, 32.0)
 			GameDB.draw_pill(self, _prev_rect, COL_OPP_MAIN if page_index > 0 else Color("#1E2430"), Color("#475569"), 1, 8)
-			draw_string(GameDB.font_bold, Vector2(_prev_rect.position.x, _prev_rect.position.y + 20.0), "◂ 上一页", HORIZONTAL_ALIGNMENT_CENTER, 84.0, 12, Color("#FFFFFF") if page_index > 0 else Color("#64748B"))
-			draw_string(GameDB.font_num, Vector2(w * 0.5 - 44.0, ny + 20.5), "%d / %d" % [page_index + 1, max_p + 1], HORIZONTAL_ALIGNMENT_CENTER, 88.0, 14, Color("#FDE68A"))
+			draw_string(GameDB.font_bold, Vector2(_prev_rect.position.x, _prev_rect.position.y + 21.5), "◂ 上一页", HORIZONTAL_ALIGNMENT_CENTER, 90.0, 13, Color("#FFFFFF") if page_index > 0 else Color("#64748B"))
+			draw_string(GameDB.font_num, Vector2(w * 0.5 - 46.0, ny + 22.0), "%d / %d" % [page_index + 1, max_p + 1], HORIZONTAL_ALIGNMENT_CENTER, 92.0, 15, Color("#FDE68A"))
 			GameDB.draw_pill(self, _next_rect, COL_OPP_MAIN if page_index < max_p else Color("#1E2430"), Color("#475569"), 1, 8)
-			draw_string(GameDB.font_bold, Vector2(_next_rect.position.x, _next_rect.position.y + 20.0), "下一页 ▸", HORIZONTAL_ALIGNMENT_CENTER, 84.0, 12, Color("#FFFFFF") if page_index < max_p else Color("#64748B"))
+			draw_string(GameDB.font_bold, Vector2(_next_rect.position.x, _next_rect.position.y + 21.5), "下一页 ▸", HORIZONTAL_ALIGNMENT_CENTER, 90.0, 13, Color("#FFFFFF") if page_index < max_p else Color("#64748B"))
 
 
 class ActionFeedPod extends Control:
-	const COL_SELF := Color("#2563EB")
+	## 轻量化瞬态单行播报胶囊（平时完全透明不占主界面，仅对手产生新动作时短暂提示 2.4 秒）
 	const COL_OPP := Color("#EA580C")
-	const VISIBLE_ROWS := 5
 
 	var entries: Array[Dictionary] = []
 	var local_pid: String = "p1"
-	var scroll_offset: int = 0
-	var _flash_timer: float = 0.0
-	var _last_count: int = 0
+	var _toast_text: String = ""
+	var _toast_timer: float = 0.0
+	var _last_count: int = -1
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(344.0, 254.0)
-		size = Vector2(344.0, 254.0)
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		clip_contents = true
+		custom_minimum_size = Vector2(560.0, 42.0)
+		size = Vector2(560.0, 42.0)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		z_index = 145
 
 	func _ready() -> void:
 		set_process(true)
-		queue_redraw()
 
 	func set_perspective(p_local_pid: String = "p1") -> void:
 		if p_local_pid != "":
 			local_pid = p_local_pid
-		queue_redraw()
 
 	func sync_feed(raw_entries: Array, p_local_pid: String = "") -> void:
 		if p_local_pid != "":
@@ -858,127 +797,37 @@ class ActionFeedPod extends Control:
 				entries.append(item as Dictionary)
 			else:
 				entries.append({"actor": "sys", "text": String(item), "day": 0})
-		if entries.size() > _last_count:
-			_flash_timer = 1.0
-			scroll_offset = 0
 		_last_count = entries.size()
-		var max_off := maxi(0, entries.size() - VISIBLE_ROWS)
-		scroll_offset = clampi(scroll_offset, 0, max_off)
 		queue_redraw()
 
 	func push_entry(entry: Dictionary) -> void:
 		entries.append(entry)
 		_last_count = entries.size()
-		_flash_timer = 1.0
-		scroll_offset = 0
+		var txt := String(entry.get("text", entry.get("msg", ""))).strip_edges()
+		if not txt.is_empty():
+			_toast_text = txt
+			_toast_timer = 2.4
 		queue_redraw()
 
 	func clear_feed() -> void:
 		entries.clear()
 		_last_count = 0
-		scroll_offset = 0
+		_toast_text = ""
+		_toast_timer = 0.0
 		queue_redraw()
 
 	func _process(delta: float) -> void:
-		if _flash_timer > 0.0:
-			_flash_timer = maxf(0.0, _flash_timer - delta * 1.4)
+		if _toast_timer > 0.0:
+			_toast_timer = maxf(0.0, _toast_timer - delta)
 			queue_redraw()
 
-	func _gui_input(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed:
-			var max_off := maxi(0, entries.size() - VISIBLE_ROWS)
-			if event.button_index == MOUSE_BUTTON_WHEEL_UP and scroll_offset < max_off:
-				scroll_offset += 1
-				queue_redraw()
-				accept_event()
-			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and scroll_offset > 0:
-				scroll_offset -= 1
-				queue_redraw()
-				accept_event()
-
-	func _normalize_actor(actor_str: String) -> String:
-		var low := actor_str.to_lower()
-		if low == "self" or low == "local" or low == local_pid.to_lower():
-			return "self"
-		if low == "opp" or low == "opponent" or low == "ai" or (low in ["p1", "p2"] and low != local_pid.to_lower()):
-			return "opp"
-		return "sys"
-
 	func _draw() -> void:
+		if _toast_timer <= 0.01 or _toast_text.is_empty():
+			return
+		var alpha := clampf(_toast_timer / 0.45, 0.0, 1.0)
 		var w := size.x
 		var h := size.y
-		GameDB.draw_panel_pod(self, Rect2(0, 0, w, h), GameDB.COL_PORCELAIN, Color("#C4CDD8"), 14, 12, 0.20, 1)
-
-		var head_sb := StyleBoxFlat.new()
-		head_sb.bg_color = GameDB.COL_SLATE_DARK
-		head_sb.corner_radius_top_left = 14
-		head_sb.corner_radius_top_right = 14
-		head_sb.border_width_bottom = 2
-		head_sb.border_color = Color("#3B82B6")
-		head_sb.anti_aliasing = true
-		draw_style_box(head_sb, Rect2(0, 0, w, 38.0))
-
-		draw_circle(Vector2(20.0, 19.0), 4.5, COL_SELF)
-		var dm := Vector2(34.0, 19.0)
-		draw_colored_polygon(PackedVector2Array([dm + Vector2(0, -5), dm + Vector2(5, 0), dm + Vector2(0, 5), dm + Vector2(-5, 0)]), COL_OPP)
-		draw_string(GameDB.font_bold, Vector2(47.0, 25.0), "行动记录", HORIZONTAL_ALIGNMENT_LEFT, 160.0, 15, Color("#F8FAFC"))
-
-		if not entries.is_empty():
-			draw_string(GameDB.font_num, Vector2(w - 86.0, 24.5), str(entries.size()), HORIZONTAL_ALIGNMENT_RIGHT, 70.0, 13, Color("#94A3B8"))
-
-		if entries.is_empty():
-			draw_string(GameDB.font_sans, Vector2(0, h * 0.56), "暂无行动", HORIZONTAL_ALIGNMENT_CENTER, w, 13, GameDB.COL_MUTED)
-			return
-
-		var ry := 45.0
-		var rh := 38.0
-		var newest_idx := entries.size() - 1 - scroll_offset
-		for slot_i in range(VISIBLE_ROWS):
-			var e_idx := newest_idx - slot_i
-			if e_idx < 0 or e_idx >= entries.size():
-				break
-			var ed: Dictionary = entries[e_idx]
-			var raw_actor := String(ed.get("actor", ed.get("player_id", ed.get("playerId", ed.get("pid", "sys")))))
-			var kind := _normalize_actor(raw_actor)
-			var txt := String(ed.get("text", ed.get("msg", ""))).strip_edges()
-			var day_n := int(ed.get("day", 0))
-			if day_n > 0 and not txt.begins_with("第"):
-				txt = "D%d  %s" % [day_n, txt]
-
-			var row_r := Rect2(8.0, ry, w - 16.0, rh)
-			var is_latest := (e_idx == entries.size() - 1)
-			var bg := Color("#FFFFFF")
-			var bd := Color("#DCE3EC")
-			var bar_c := Color("#64748B")
-			if kind == "self":
-				bg = Color("#EFF6FF") if is_latest else Color("#F8FAFC")
-				bd = Color("#93C5FD") if is_latest else Color("#CBD5E1")
-				bar_c = COL_SELF
-			elif kind == "opp":
-				bg = Color("#FFF7ED").lerp(Color("#FFEDD5"), _flash_timer) if is_latest else Color("#FDF8F4")
-				bd = Color("#FDBA74") if is_latest else Color("#E2D5C8")
-				bar_c = COL_OPP
-
-			GameDB.draw_pill(self, row_r, bg, bd, 1, 8)
-			GameDB.draw_pill(self, Rect2(row_r.position.x + 1.5, row_r.position.y + 4.0, 4.0, row_r.size.y - 8.0), bar_c, Color(0, 0, 0, 0), 0, 2)
-
-			var pip_c := Vector2(row_r.position.x + 15.0, row_r.get_center().y)
-			if kind == "self":
-				draw_circle(pip_c, 4.6, COL_SELF)
-				draw_arc(pip_c, 4.6, 0.0, TAU, 16, Color("#FFFFFF"), 1.3, true)
-			elif kind == "opp":
-				var dp := PackedVector2Array([pip_c + Vector2(0, -5.4), pip_c + Vector2(5.4, 0), pip_c + Vector2(0, 5.4), pip_c + Vector2(-5.4, 0)])
-				draw_colored_polygon(dp, COL_OPP)
-				draw_polyline(PackedVector2Array([dp[0], dp[1], dp[2], dp[3], dp[0]]), Color("#FFFFFF"), 1.3, true)
-			else:
-				draw_circle(pip_c, 3.2, Color("#64748B"))
-
-			var tp := TextParagraph.new()
-			tp.width = row_r.size.x - 32.0
-			tp.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
-			tp.max_lines_visible = 2
-			tp.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			tp.add_string(txt, GameDB.font_bold if is_latest else GameDB.font_sans, 11)
-			var ty := row_r.position.y + maxf(4.0, (row_r.size.y - tp.get_size().y) * 0.5)
-			tp.draw(get_canvas_item(), Vector2(row_r.position.x + 25.0, ty), GameDB.COL_INK if is_latest else GameDB.COL_TEXT)
-			ry += rh + 3.5
+		GameDB.draw_pill(self, Rect2(0, 0, w, h), Color(0.08, 0.10, 0.15, 0.92 * alpha), Color(COL_OPP.r, COL_OPP.g, COL_OPP.b, 0.85 * alpha), 1, 21)
+		var dm := Vector2(22.0, h * 0.5)
+		draw_colored_polygon(PackedVector2Array([dm + Vector2(0, -6), dm + Vector2(6, 0), dm + Vector2(0, 6), dm + Vector2(-6, 0)]), Color(COL_OPP.r, COL_OPP.g, COL_OPP.b, alpha))
+		draw_string(GameDB.font_bold, Vector2(36.0, 27.0), _toast_text, HORIZONTAL_ALIGNMENT_LEFT, w - 52.0, 15, Color(0.98, 0.99, 1.0, alpha))

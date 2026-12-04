@@ -270,6 +270,34 @@ func _test_online_redaction_and_simultaneous_draft() -> void:
 	_eq(bool(r_p1["ok"]), true, "P1 提交后双方同步完成互传")
 	_eq((host_eng.get_player("p1")["draftPack"] as Array).size(), 4, "第 1 抓互传后剩余 4 张候选牌")
 
+	# 校验人机对战完整四轮轮抽：每一轮最后 1 张（size == 1）均明示给玩家而非暗箱跳过，且全程可见候选角色与天赋
+	var ai_eng := WhiteRoomEngine.new()
+	var ai_bot := WhiteRoomAiBot.new()
+	ai_eng.start_new_match("vs_ai", ["all"], false, 9012)
+	_eq((ai_eng.get_player("p1")["initialDealtRoles"] as Array).size(), 4, "人机轮抽开局 P1 拥有 4 名初始候选角色")
+	_eq((ai_eng.get_player("p1")["initialDealtTalents"] as Array).size(), 4, "人机轮抽开局 P1 拥有 4 项初始候选天赋")
+
+	var expected_phases := [
+		{"ph": "setup_draft_hand_1", "picks": 5},
+		{"ph": "setup_draft_hand_2", "picks": 5},
+		{"ph": "setup_draft_talent", "picks": 4},
+		{"ph": "setup_draft_role", "picks": 4}
+	]
+	for ep in expected_phases:
+		var target_ph := String(ep["ph"])
+		var pick_cnt := int(ep["picks"])
+		_eq(ai_eng.get_phase(), target_ph, "准确进入轮抽阶段: " + target_ph)
+		for step_i in range(pick_cnt):
+			var pack_now: Array = ai_eng.get_player("p1")["draftPack"]
+			_eq(pack_now.size(), pick_cnt - step_i, "%s 第 %d 抓玩家面前牌包张数准确" % [target_ph, step_i + 1])
+			ai_bot.step_ai(ai_eng, "p2")
+			var pick_res: Dictionary = ai_eng.submit_draft_pick("p1", String(pack_now[0]))
+			_eq(bool(pick_res["ok"]), true, "%s 第 %d 抓提交成功" % [target_ph, step_i + 1])
+	_eq(ai_eng.get_phase(), "setup_select", "四轮完整互传后进入 setup_select")
+	_eq((ai_eng.get_player("p1")["draftedCards"] as Array).size(), 10, "P1 轮抽完整获得 10 张候选手牌")
+	_eq((ai_eng.get_player("p1")["draftedTalents"] as Array).size(), 4, "P1 轮抽完整获得 4 项候选天赋")
+	_eq((ai_eng.get_player("p1")["draftedRoles"] as Array).size(), 4, "P1 轮抽完整获得 4 名候选角色")
+
 
 func _run_160_match_monte_carlo() -> void:
 	var games_per_role: int = 8

@@ -1,7 +1,7 @@
 class_name DeckBoxView
 extends Control
 
-## 《白屋 · 逃离圣心医院》v2.1.1 圣心走廊主画面、牌池配置与联机对战房间面板
+## 《白屋 · 逃离圣心医院》v2.2.0 圣心走廊主画面、牌池配置与联机对战房间面板
 ## 1. 去墨绿纯石墨暗调渐晕、暖银微尘光影与弹性过渡动画
 ## 2. 模式选择：单人模式 / 人机对战 / 联机对战（内置创建房间与加入房间直连大厅）
 
@@ -218,6 +218,20 @@ func get_selected_chapter_keys() -> Array:
 		if bool(enabled_chapters.get(k, false)):
 			out.append(k)
 	return out
+
+
+func _count_selected_memory_cards() -> int:
+	var sel_set: Dictionary = {}
+	for k in get_selected_chapter_keys():
+		sel_set[String(k)] = true
+	if sel_set.is_empty():
+		return 0
+	var cnt := 0
+	for c in GameDB.cards_list:
+		if typeof(c) == TYPE_DICTIONARY and String((c as Dictionary).get("pack", "")) == "memory":
+			if sel_set.has(String((c as Dictionary).get("storyEpisode", ""))):
+				cnt += 1
+	return cnt
 
 
 func _close_online_modal() -> void:
@@ -559,6 +573,10 @@ func _draw() -> void:
 		var mode_a := clampf((_stage_blend - 0.08) / 0.92, 0.0, 1.0)
 		_draw_mode_cards_stage(w, h, mode_a)
 
+	if not _custom_modal_open and not _online_modal_open:
+		var ver_txt := "v" + String(GameDB.raw_data.get("version", "2.2.0"))
+		draw_string(GameDB.font_num, Vector2(w - 156.0, h - 24.0), ver_txt, HORIZONTAL_ALIGNMENT_RIGHT, 126.0, 14, Color(0.76, 0.83, 0.92, 0.68))
+
 	if _custom_modal_open or _custom_anim > 0.02:
 		_draw_custom_modal(w, h, _custom_anim)
 
@@ -879,7 +897,7 @@ func _draw_online_lobby_modal(w: float, h: float, anim_a: float) -> void:
 	var pulse := 0.55 + 0.45 * sin(_anim_t * 4.5)
 
 	if _online_tab == "host":
-		var mode_desc := ("双角色模式" if dual_role_mode else "标准单角色") + "  ·  已选 %d 张额外记忆章节牌" % (get_selected_chapter_keys().size() * 8)
+		var mode_desc := ("双角色模式" if dual_role_mode else "标准单角色") + "  ·  已选 %d 张额外记忆章节牌" % _count_selected_memory_cards()
 		draw_string(GameDB.font_sans, Vector2(r.position.x + 36.0, head.end.y + 38.0), "房主牌池配置：" + mode_desc, HORIZONTAL_ALIGNMENT_LEFT, mw - 72.0, 15, Color("#93C5FD", a))
 
 		if not is_active or not bool(_online_state.get("is_host", true)):

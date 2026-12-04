@@ -355,7 +355,7 @@ func _handle_top_button(btn_key: String) -> void:
 				Sfx.play_stamp()
 				active_tab = "manual"
 				refresh_records()
-				_set_status("已写入快速病历（按 F9 可随时快速读取）", true)
+				_set_status("已写入快速病历，按 F9 可随时快速读取", true)
 				saved_notice.emit("已保存快速病历")
 			else:
 				Sfx.play_error()
@@ -423,7 +423,7 @@ func _handle_row_action(act: String, rec: Dictionary) -> void:
 			if is_empty:
 				return
 			Sfx.play_button()
-			_open_modal("note", rkey, String(meta.get("note", "")), "输入简短备注（最多 28 字）")
+			_open_modal("note", rkey, String(meta.get("note", "")), "输入简短备注 · 最多 28 字")
 		"code":
 			if is_empty:
 				return
@@ -533,11 +533,11 @@ func _draw() -> void:
 	if not _status_msg.is_empty():
 		draw_string(GameDB.font_bold, Vector2(box.position.x + 32, head.end.y + 30), _status_msg, HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 64, 15, _status_col)
 	else:
-		var hint := "支持 F5 快速保存、F9 快速读取。读取任意档案前会自动备份当前进度。"
+		var hint := "F5 快速保存  ·  F9 快速读取"
 		if active_tab == "morning":
-			hint = "每天清晨自动留存起点，随时可回退到任意一天的早晨重新规划。"
+			hint = "每日清晨自动存档"
 		elif active_tab == "history":
-			hint = "所有已结束的对局自动归档于此，点击【复盘】可完整查看得分、牌面与版图。"
+			hint = "点击复盘查看终局牌面与得分"
 		draw_string(GameDB.font_sans, Vector2(box.position.x + 32, head.end.y + 30), hint, HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 64, 14, Color("#94A3B8"))
 
 	if _records.is_empty():
@@ -605,7 +605,7 @@ func _draw_record_row(r: Rect2, rec: Dictionary, idx: int) -> void:
 	var mode_txt := ("联机对战" + (" · 双角色" if bool(meta.get("dual_role", false)) else "")) if raw_m.begins_with("pvp") else SaveManager.format_mode_short(raw_m, bool(meta.get("dual_role", false)))
 	var day_num := int(meta.get("day", 1))
 	var ph_txt := SaveManager.format_phase_short(String(meta.get("phase", "day_action")))
-	var title_line := "%s  ·  %s  ·  第 %d 天（%s）" % [String(rec.get("slot_title", "病历")), rname, day_num, ph_txt]
+	var title_line := "%s  ·  %s  ·  第 %d 天 · %s" % [String(rec.get("slot_title", "病历")), rname, day_num, ph_txt]
 	draw_string(GameDB.font_bold, Vector2(r.position.x + 146, r.position.y + 42), title_line, HORIZONTAL_ALIGNMENT_LEFT, 820, 20, Color("#F8FAFC"))
 
 	var trks: Dictionary = meta.get("tracks", {})

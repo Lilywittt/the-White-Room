@@ -191,25 +191,25 @@ func _draw() -> void:
 			"num": "01",
 			"title": "胜利条件",
 			"icons": ["route", "authority", "chaos", "karma"],
-			"body": "单人模式需要在第 10 天结束前把路线 12 格、权限 7 格、混乱 9 格全部推满，逃出后按总分评定 S、A、B、C 等级。人机对战与联机对战只要三条进度全部推满就进入结算，总分更高的一方获胜。"
+			"body": "单人模式需要在第 10 天结束前把路线 12 格、权限 8 格、混乱 14 格全部推满，逃出后按总分评定 S、A、B、C 等级。人机对战与联机对战只要三条进度全部推满就进入结算，总分更高的一方获胜。"
 		},
 		{
 			"num": "02",
-			"title": "日间行动与整理手牌",
+			"title": "日间行动与双模式手牌",
 			"icons": ["stamina", "card", "opp", "clue"],
-			"body": "白天每轮最多做 2 次行动。若只做 1 次行动就会直接结束今天。手牌较多时可点手牌顶部的【牌标 / 费用 / 因果力】排序，或按 Tab 键一键【展开平铺】查看全部手牌。"
+			"body": "白天每轮最多做 2 次行动。若只做 1 次行动就会直接结束今天。整张白瓷长桌面支持上下顺滑滚动，手牌默认平铺在桌面上并向下自然延伸，也可按 Tab 键或点右上按钮随时切换为底部悬浮扇形握牌。"
 		},
 		{
 			"num": "03",
 			"title": "打牌抵扣与三色牌",
 			"icons": ["psy", "trust", "hazard", "seat"],
-			"body": "买牌每张 3 体力，打牌默认花体力。带异能标志的牌可用 1 异能抵 2 体力，带信任标志的牌可用 1 信任度抵 3 体力。绿牌打出生效，蓝牌留在场上每天可发动，红牌结算后单独计分，不进弃牌堆。"
+			"body": "买牌每张 3 体力，打牌默认花体力。带异能标志的牌可用 1 异能抵 2 体力，带信任标志的牌可用 1 信任度抵 3 体力。绿牌打出生效，蓝牌留在桌面上每天可发动，红牌结算后单独计分，不进弃牌堆。"
 		},
 		{
 			"num": "04",
-			"title": "夜间恢复与理智",
+			"title": "夜间恢复、贴贴与羁绊大哥牌",
 			"icons": ["expValue", "sanity", "bond", "itemToken"],
-			"body": "全员结束行动后进入夜晚。没用完的机会按 1 比 1 恢复理智，若理智降到 0 会进入疯狂状态，白天只能做标准行动。随后按实验价值加体质恢复体力，并按各项属性获得对应资源。"
+			"body": "全员结束行动后进入夜晚。没用完的机会按 1 比 3 恢复理智，若理智降到 0 会进入疯狂状态，白天只能做标准行动。三条越狱进度推满逃出后解锁标准行动【贴贴】提升羁绊，配合羁绊高分牌在终局转化为大量因果力。"
 		}
 	]
 
@@ -269,7 +269,7 @@ func _draw() -> void:
 		{
 			"kind": "vp_and_req",
 			"title": "打出条件与算分",
-			"desc": "条件条满足时亮绿勾，未满足时亮红叹号。右下鎏金铭牌（如 1/18 羁绊）代表终局高分算分牌。"
+			"desc": "条件条满足时亮绿勾，未满足时亮红叹号。右下角鎏金铭牌代表终局按比例结算的高分牌。"
 		}
 	]
 
@@ -324,7 +324,7 @@ func _draw_mini_diagram(kind: String, r: Rect2) -> void:
 			draw_polyline(PackedVector2Array([chk.position + Vector2(7, 14), chk.position + Vector2(12, 19), chk.position + Vector2(21, 9)]), Color("#FFFFFF"), 2.2, true)
 			var vpp := Rect2(r.position.x + 56.0, cy - 14.0, 76.0, 28.0)
 			GameDB.draw_pill(self, vpp, Color("#3B1D06"), Color("#FBBF24"), 2, 14)
-			draw_string(GameDB.font_num, Vector2(vpp.position.x + 10.0, cy + 5.5), "1/18", HORIZONTAL_ALIGNMENT_LEFT, 42.0, 13, Color("#FEF08A"))
+			draw_string(GameDB.font_num, Vector2(vpp.position.x + 10.0, cy + 5.5), "1/5", HORIZONTAL_ALIGNMENT_LEFT, 42.0, 13, Color("#FEF08A"))
 			var bic := GameDB.get_res_icon("bond")
 			if bic != null:
 				draw_texture_rect(bic, Rect2(vpp.end.x - 24.0, cy - 10.0, 20.0, 20.0), false)

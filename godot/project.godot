@@ -1,5 +1,3 @@
-; Engine configuration file.
-
 config_version=5
 
 [application]
@@ -36,5 +34,5 @@ fonts/dynamic_fonts/use_oversampling=true
 renderer/rendering_method.web="gl_compatibility"
 textures/canvas_textures/default_texture_filter=2
 anti_aliasing/quality/msaa_2d=2
-2d/snap/snap_2d_transforms_to_pixel=true
+2d/snap/snap_2d_transforms_to_pixel=false
 environment/defaults/default_clear_color=Color(0.075, 0.082, 0.098, 1)

@@ -139,8 +139,8 @@ func _test_physical_cards() -> void:
 		"tokens": 3
 	})
 	c_blue.set_compact_mode(true)
-	_assert_eq(c_blue.size, Vector2(152.0, 92.0), "PhysicalCard 紧凑常驻槽尺寸 152x92")
-	_assert_eq(c_blue.pivot_offset, Vector2(76.0, 46.0), "PhysicalCard 紧凑态中心锚点")
+	_assert_eq(c_blue.size, Vector2(168.0, 102.0), "PhysicalCard 紧凑常驻槽尺寸 168x102")
+	_assert_eq(c_blue.pivot_offset, Vector2(84.0, 51.0), "PhysicalCard 紧凑态中心锚点")
 	c_blue.notification(CanvasItem.NOTIFICATION_DRAW)
 	c_blue.set_compact_mode(false)
 	_assert_eq(c_blue.size, Vector2(188.0, 268.0), "PhysicalCard 恢复标准尺寸")
@@ -198,7 +198,7 @@ func _test_physical_cards() -> void:
 		sweep_card.setup_talent_card(t_entry as Dictionary, false)
 		sweep_card.notification(CanvasItem.NOTIFICATION_DRAW)
 	sweep_card.queue_free()
-	_assert_eq(_db.cards_list.size(), 176, "全量 176 张牌排版与绘制通过")
+	_assert_eq(_db.cards_list.size(), 177, "全量 177 张牌排版与绘制通过")
 	_assert_eq(_db.roles_list.size(), 8, "全量 8 张角色卡排版与绘制通过")
 	_assert_eq(_db.talents_list.size(), 14, "全量 14 张天赋卡排版与绘制通过")
 
@@ -332,8 +332,8 @@ func _test_hand_fan_geometry_and_interactions() -> void:
 
 	_assert_true(absf((hov_left["center"] as Vector2).x - ((base_left["center"] as Vector2).x - 56.0)) < 0.05, "悬停时左邻牌左推 56px")
 	_assert_true(absf((hov_right["center"] as Vector2).x - ((base_right["center"] as Vector2).x + 56.0)) < 0.05, "悬停时右邻牌右推 56px")
-	_assert_true(absf((hov_mid["center"] as Vector2).y - ((base_mid["center"] as Vector2).y - 52.0)) < 0.05, "悬停牌上抬 52px")
-	_assert_eq(hov_mid["scale"], Vector2(1.24, 1.24), "悬停牌缩放 1.24x")
+	_assert_true(absf((hov_mid["center"] as Vector2).y - ((base_mid["center"] as Vector2).y - 64.0)) < 0.05, "悬停牌上抬 64px")
+	_assert_eq(hov_mid["scale"], Vector2(1.32, 1.32), "悬停牌缩放 1.32x")
 	_assert_eq(int(hov_mid["z_index"]), 68, "悬停牌 z_index = 68")
 	_assert_true(absf(float(hov_mid["rot"])) < 0.0001, "悬停牌旋转归零")
 

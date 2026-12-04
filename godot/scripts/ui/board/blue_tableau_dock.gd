@@ -1,15 +1,17 @@
 class_name BlueTableauDock
 extends Control
 
-## 中央牌桌在场蓝牌停驻台（v2.1.1 零挤压重叠 + 优先置顶可发动牌 + 分页滚轮 + 全展开抽屉）
-## 专为卡牌构筑后期 8~20 张蓝牌设计，每张紧凑蓝牌恒定保持 152×92 黄金清晰尺寸，绝不重叠遮挡或缩成邮票
+## 中央牌桌在场蓝牌停驻台
+## 1. 优先置顶可发动与可兑现蓝牌，支持滚轮翻页与展开抽屉
+## 2. 支持全桌面寻源联动：匹配牌 2px 主题色呼吸高亮框（当前页无匹配时自动翻至首个匹配页），非匹配牌降暗至 0.58
+## 3. 微缩卡同步支持 C177 废纸篓（舍弃 ➔ 2⚡/张）与 tokenRedeem 标记满 2 枚右上浮现 兑 +%d⚡ 微章
 
 signal blue_card_action_clicked(card_id: String, global_pos: Vector2)
 signal item_tokens_redeem_clicked(card_id: String, global_pos: Vector2)
 
 const PAGE_SIZE := 6
-const CARD_W := 152.0
-const CARD_H := 92.0
+const CARD_W := 168.0
+const CARD_H := 102.0
 const CARD_GAP := 10.0
 
 var in_play_blue_cards: Array = []
@@ -17,6 +19,7 @@ var _sorted_entries: Array = []
 var _page_index: int = 0
 var _expanded_drawer_open: bool = false
 var _highlighted_tag_key: String = ""
+var _active_filter_target: String = ""
 
 var _card_nodes: Array[PhysicalCard] = []
 var _drawer_panel: PanelContainer = null
@@ -70,11 +73,114 @@ func _build_nav_controls() -> void:
 	)
 	add_child(_expand_btn)
 
+static func _normalize_target_key(raw_key: String) -> String:
+	if raw_key == "opportunity":
+		return "opp"
+	return raw_key
+
+func _card_matches_filter_target(cid: String, cdef: Dictionary, target_key: String) -> bool:
+	if target_key.is_empty():
+		return false
+	var norm_tk := _normalize_target_key(target_key)
+	var full_def: Dictionary = cdef
+	if full_def.size() <= 2 and not cid.is_empty() and GameDB.cards_by_id.has(cid):
+		full_def = GameDB.cards_by_id[cid]
+
+	var scr: Script = GameDB.get_script() as Script
+	var first_arg_type := TYPE_DICTIONARY
+	if scr != null:
+		for m in scr.get_script_method_list():
+			if String(m.get("name", "")) == "card_grants_target":
+				var m_args: Array = m.get("args", [])
+				if not m_args.is_empty():
+					first_arg_type = int((m_args[0] as Dictionary).get("type", TYPE_NIL))
+				break
+
+	var arg0: Variant = full_def
+	if first_arg_type == TYPE_STRING:
+		arg0 = cid
+	elif first_arg_type == TYPE_NIL:
+		arg0 = cid if not cid.is_empty() else full_def
+
+	var raw_res: Variant = GameDB.call("card_grants_target", arg0, norm_tk)
+	if typeof(raw_res) == TYPE_BOOL:
+		return bool(raw_res)
+	if typeof(raw_res) == TYPE_INT or typeof(raw_res) == TYPE_FLOAT:
+		return float(raw_res) > 0.0
+	return false
+
+func _ensure_matching_page_if_needed() -> bool:
+	if _active_filter_target.is_empty() or _sorted_entries.size() <= PAGE_SIZE:
+		return false
+	var total_cnt := _sorted_entries.size()
+	var start_idx := _page_index * PAGE_SIZE
+	var end_idx := mini(total_cnt, start_idx + PAGE_SIZE)
+	for i in range(start_idx, end_idx):
+		var e_cur: Dictionary = _sorted_entries[i]
+		var cid_cur := String(e_cur.get("id", ""))
+		var cdef_cur: Dictionary = GameDB.cards_by_id.get(cid_cur, e_cur)
+		if _card_matches_filter_target(cid_cur, cdef_cur, _active_filter_target):
+			return false
+
+	for idx in range(total_cnt):
+		var e_any: Dictionary = _sorted_entries[idx]
+		var cid_any := String(e_any.get("id", ""))
+		var cdef_any: Dictionary = GameDB.cards_by_id.get(cid_any, e_any)
+		if _card_matches_filter_target(cid_any, cdef_any, _active_filter_target):
+			var target_page := int(idx / PAGE_SIZE)
+			if target_page != _page_index:
+				_page_index = target_page
+				return true
+			return false
+	return false
+
+func _apply_filter_visual_to_card(pcard: PhysicalCard) -> void:
+	if pcard == null or not is_instance_valid(pcard):
+		return
+	if _active_filter_target.is_empty():
+		pcard.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		if pcard.has_method("set_filter_highlight"):
+			pcard.call("set_filter_highlight", false)
+		return
+
+	var cid := pcard.get_card_id()
+	var cdef := pcard.get_card_data()
+	var matched := _card_matches_filter_target(cid, cdef, _active_filter_target)
+	var hi_col := GameDB.target_color(_active_filter_target)
+	if matched:
+		pcard.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		if pcard.has_method("set_filter_highlight"):
+			pcard.call("set_filter_highlight", true, hi_col)
+	else:
+		pcard.modulate = Color(1.0, 1.0, 1.0, 0.58)
+		if pcard.has_method("set_filter_highlight"):
+			pcard.call("set_filter_highlight", false)
+
+func set_active_filter_target(target_key: String) -> void:
+	var norm := _normalize_target_key(target_key)
+	if _active_filter_target == norm:
+		return
+	_active_filter_target = norm
+	var page_jumped := _ensure_matching_page_if_needed()
+	if page_jumped:
+		_hide_preview()
+		_rebuild_compact_cards()
+	else:
+		for c in _card_nodes:
+			_apply_filter_visual_to_card(c)
+	for dc in _drawer_cards:
+		_apply_filter_visual_to_card(dc)
+	queue_redraw()
+
+func get_active_filter_target() -> String:
+	return _active_filter_target
+
 func sync_dock(blue_entries: Array) -> void:
 	in_play_blue_cards = blue_entries.duplicate()
 	_sorted_entries = _sort_blue_entries(in_play_blue_cards)
 	var max_page := maxi(0, int(ceil(float(_sorted_entries.size()) / float(PAGE_SIZE))) - 1)
 	_page_index = clampi(_page_index, 0, max_page)
+	_ensure_matching_page_if_needed()
 	if _sorted_entries.size() <= PAGE_SIZE and _expanded_drawer_open:
 		_close_drawer()
 	_hide_preview()
@@ -155,30 +261,55 @@ func _hide_preview() -> void:
 
 func _spawn_compact_card(e: Dictionary, parent_node: Control) -> PhysicalCard:
 	var cid := String(e.get("id", ""))
-	var cdef: Dictionary = GameDB.cards_by_id.get(cid, e)
+	var cdef: Dictionary = GameDB.cards_by_id.get(cid, e).duplicate(true)
+	if cid == "C177":
+		var pas_c: Dictionary = cdef.get("passive", {}).duplicate(true) if typeof(cdef.get("passive", null)) == TYPE_DICTIONARY else {}
+		if int(pas_c.get("discardStaminaBonus", 0)) <= 0:
+			pas_c["discardStaminaBonus"] = 1
+			cdef["passive"] = pas_c
+		var ui_c: Dictionary = cdef.get("uiText", {}).duplicate(true) if typeof(cdef.get("uiText", null)) == TYPE_DICTIONARY else {}
+		if String(ui_c.get("passiveText", "")).is_empty():
+			ui_c["passiveText"] = "舍弃 ➔ 2⚡/张"
+			cdef["uiText"] = ui_c
+
 	var can_act := bool(e.get("can_act", false))
 	var used_today := bool(e.get("used_today", false))
 	var toks := int(e.get("tokens", -1))
-	var can_red := bool(e.get("can_redeem", false))
+
+	var has_tr := cdef.has("tokenRedeem") and typeof(cdef["tokenRedeem"]) == TYPE_DICTIONARY
+	var min_red_toks := 2
+	var per_tok_sta := 3
+	if has_tr:
+		var tr_d: Dictionary = cdef["tokenRedeem"]
+		min_red_toks = maxi(2, int(tr_d.get("minTokens", 2)))
+		per_tok_sta = maxi(1, int(tr_d.get("staminaPerToken", 3)))
+
+	var qualified_redeem := has_tr and toks >= min_red_toks
+	var can_red_action := bool(e.get("can_redeem", qualified_redeem))
+	var show_red_badge := can_red_action or qualified_redeem
 
 	var st_info := {
 		"playable": true,
 		"blue_ready": can_act,
 		"blue_used": used_today,
-		"can_redeem": can_red
+		"can_redeem": show_red_badge
 	}
 	if toks >= 0:
 		st_info["tokens"] = toks
+	if show_red_badge and toks > 0:
+		st_info["redeem_label"] = "兑 +%d⚡" % (toks * per_tok_sta)
 
 	var pcard := PhysicalCard.new()
 	parent_node.add_child(pcard)
 	pcard.setup_card(cdef, st_info)
 	pcard.set_compact_mode(true)
 	pcard.set_highlighted_tag(_highlighted_tag_key)
+	_apply_filter_visual_to_card(pcard)
 
 	var captured_cid := cid
 	var captured_act := can_act
 	var captured_used := used_today
+	var captured_red_ok := can_red_action
 	var captured_def := cdef
 	var captured_st := st_info
 	pcard.card_pressed.connect(func(_id: String):
@@ -196,8 +327,11 @@ func _spawn_compact_card(e: Dictionary, parent_node: Control) -> PhysicalCard:
 			Sfx.play_error()
 	)
 	pcard.token_redeem_requested.connect(func(_id: String):
-		Sfx.play_chip_clink(2)
-		item_tokens_redeem_clicked.emit(captured_cid, pcard.global_position + pcard.size * 0.5)
+		if captured_red_ok:
+			Sfx.play_chip_clink(2)
+			item_tokens_redeem_clicked.emit(captured_cid, pcard.global_position + pcard.size * 0.5)
+		else:
+			Sfx.play_error()
 	)
 	pcard.mouse_entered.connect(func():
 		var tw := pcard.create_tween()

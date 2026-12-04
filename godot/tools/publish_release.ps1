@@ -1,8 +1,8 @@
 ﻿param(
     [Parameter(Mandatory = $false)]
-    [string]$VersionTag = "v2.1.0",
+    [string]$VersionTag = "v2.2.0",
     [Parameter(Mandatory = $false)]
-    [string]$GodotCli = "F:\苍白有瑕的囚笼_淘汰版\技术实现\.tools\godot-4.7.2\Godot_v4.7.2-stable_win64_console.exe"
+    [string]$GodotCli = "F:\苍白有瑕的囚笼_淘汰版\技术实现\.tools\godot-4.7.2\Godot_v4.7.2-stable_win64.exe"
 )
 
 $ErrorActionPreference = "Stop"
@@ -12,21 +12,25 @@ $WinOutDir = Join-Path $GodotDir "build\windows"
 $WebOutDir = Join-Path $GodotDir "build\web"
 $ExePath = Join-Path $WinOutDir "WhiteRoom.exe"
 $ZipPath = Join-Path $GodotDir "build\WhiteRoom_Godot4_Win64.zip"
+$ExportLog = Join-Path $GodotDir "build\export_release.log"
 
 New-Item -ItemType Directory -Force $WinOutDir | Out-Null
 New-Item -ItemType Directory -Force $WebOutDir | Out-Null
 
 Write-Host "[1/6] 导出 Windows 64 位单文件免解压客户端 WhiteRoom.exe..."
-& $GodotCli --headless --path $GodotDir --export-release "Windows Desktop" $ExePath
+$pWin = Start-Process -FilePath $GodotCli -ArgumentList @("--headless", "--path", "`"$GodotDir`"", "--export-release", "`"Windows Desktop`"", "`"$ExePath`"", "--log-file", "`"$ExportLog`"") -PassThru -NoNewWindow
+if (-not $pWin.WaitForExit(180000)) { Stop-Process -Id $pWin.Id -Force; throw "Timed out exporting WhiteRoom.exe" }
 if (-not (Test-Path $ExePath)) { throw "Failed to export WhiteRoom.exe" }
 Compress-Archive -Path $ExePath -DestinationPath $ZipPath -Force
 
-# 同步放置正式游戏名称客户端到本地根目录与 demo/ 显眼位置
-Copy-Item -Path $ExePath -Destination (Join-Path $RepoRoot "白屋 · 逃离圣心医院.exe") -Force
-Copy-Item -Path $ExePath -Destination (Join-Path $RepoRoot "demo\白屋 · 逃离圣心医院.exe") -Force
+# 同步放置体验入口客户端到本地根目录与 demo/ 显眼位置
+Copy-Item -Path $ExePath -Destination (Join-Path $RepoRoot "白屋 · 体验入口.exe") -Force
+Copy-Item -Path $ExePath -Destination (Join-Path $RepoRoot "demo\白屋 · 体验入口.exe") -Force
 
 Write-Host "[2/6] 导出 WebAssembly 在线发布版..."
-& $GodotCli --headless --path $GodotDir --export-release "Web" (Join-Path $WebOutDir "index.html")
+$WebIndex = Join-Path $WebOutDir "index.html"
+$pWeb = Start-Process -FilePath $GodotCli -ArgumentList @("--headless", "--path", "`"$GodotDir`"", "--export-release", "`"Web`"", "`"$WebIndex`"", "--log-file", "`"$ExportLog`"") -PassThru -NoNewWindow
+if (-not $pWeb.WaitForExit(180000)) { Stop-Process -Id $pWeb.Id -Force; throw "Timed out exporting Web build" }
 Set-Content -Path (Join-Path $WebOutDir ".nojekyll") -Value "" -Encoding UTF8
 
 Write-Host "[3/6] 同步更新 demo/ 与根目录显眼发布入口版本号 ($VersionTag)..."
@@ -69,8 +73,8 @@ $ErrorActionPreference = "Stop"
 if ($hasRel) {
     gh release upload $VersionTag $ExePath $ZipPath --clobber
 } else {
-    gh release create $VersionTag $ExePath $ZipPath --title "《白屋 · 逃离圣心医院》正式发布版 $VersionTag" --notes "最新正式发布版客户端：可直接下载单文件免解压 WhiteRoom.exe 双击启动游戏，或下载压缩包 WhiteRoom_Godot4_Win64.zip。同时支持浏览器在线直开试玩：https://lilywittt.github.io/the-White-Room/" --latest
+    gh release create $VersionTag $ExePath $ZipPath --title "《白屋 · 逃离圣心医院》正式发布版 $VersionTag" --notes "最新正式发布版客户端：可直接下载单文件免解压 WhiteRoom.exe 双击启动游戏，或下载压缩包 WhiteRoom_Godot4_Win64.zip。本地目录统一提供《白屋 · 体验入口.exe》，同时支持浏览器在线直开试玩：https://lilywittt.github.io/the-White-Room/" --latest
 }
 Pop-Location
 
-Write-Host "[6/6] 发布完成：本地根目录与 demo/ 已放置《白屋 · 逃离圣心医院.exe》，GitHub Releases 与 GitHub Pages 均已同步至 $VersionTag"
+Write-Host "[6/6] 发布完成：本地根目录与 demo/ 已放置《白屋 · 体验入口.exe》，GitHub Releases 与 GitHub Pages 均已同步至 $VersionTag"

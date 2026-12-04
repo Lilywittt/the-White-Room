@@ -1,6 +1,6 @@
 extends Node
 
-## 《白屋 · 逃离圣心医院》v2.1 全局静态数据库、「苍白有瑕」去墨绿护眼色板、八角色专属涂装纹章与高分屏锐利字体提供器
+## 《白屋 · 逃离圣心医院》v2.2.0 全局静态数据库、「苍白有瑕」去墨绿护眼色板、八角色专属涂装纹章与高分屏锐利字体提供器
 
 var raw_data: Dictionary = {}
 var balance: Dictionary = {}
@@ -24,6 +24,11 @@ var font_sans: Font
 var font_bold: Font
 var font_num: Font
 var clinical_theme: Theme
+
+var _live_data_path: String = ""
+var _last_data_mtime: int = 0
+var _last_data_size: int = -1
+var _loaded_pck_map: Dictionary = {}
 
 # 「苍白有瑕」四层去墨绿护眼色板（对标《卡厄思梦境》方舟咨询室无色相石墨锚点 +《杀戮尖塔 2》微暖骨瓷卡纸）
 const COL_SLATE_DARK := Color("#14171D")
@@ -80,7 +85,7 @@ const TAG_ROLE_HINTS := {
 	"freedom": "提供机会与资源互换，留在场上计入自由标志数",
 	"sanity": "代表清醒镇定与心智自持，留在场上计入理智标志数并与高理智收益联动",
 	"truth": "留在场上累积真相标志数，逐步解锁高阶真相牌与里程碑",
-	"bond": "可扣减羁绊低费拿高产出，也可叠高羁绊或羁绊标志换取终局高分",
+	"bond": "可叠高羁绊值与羁绊标志换取终局高分，也可在妥协事件牌中扣减羁绊换取产出",
 	"outside": "侧重恢复理智、减免体力费用与提升每晚产出",
 	"place": "侧重提升每晚属性产出，并与点亮地图房间联动",
 	"item": "多为可放标记的蓝牌，攒够标记可换取体力或终局得分",
@@ -170,32 +175,32 @@ func _ready() -> void:
 
 func _setup_fonts_and_theme() -> void:
 	var sf_reg := SystemFont.new()
-	sf_reg.font_names = PackedStringArray(["Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "SimHei"])
+	sf_reg.font_names = PackedStringArray(["Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "SimHei"])
 	sf_reg.font_weight = 450
 	sf_reg.hinting = TextServer.HINTING_LIGHT
 	sf_reg.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
-	sf_reg.oversampling = 2.0
+	sf_reg.oversampling = 0.0
 
 	var sf_bold := SystemFont.new()
-	sf_bold.font_names = PackedStringArray(["Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "SimHei"])
+	sf_bold.font_names = PackedStringArray(["Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "SimHei"])
 	sf_bold.font_weight = 700
 	sf_bold.hinting = TextServer.HINTING_LIGHT
 	sf_bold.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
-	sf_bold.oversampling = 2.0
+	sf_bold.oversampling = 0.0
 
 	var sf_num := SystemFont.new()
-	sf_num.font_names = PackedStringArray(["Bahnschrift", "Segoe UI Semibold", "DIN Alternate", "Microsoft YaHei UI"])
+	sf_num.font_names = PackedStringArray(["Bahnschrift", "Segoe UI Semibold", "DIN Alternate", "Noto Sans SC", "Microsoft YaHei UI"])
 	sf_num.font_weight = 700
 	sf_num.hinting = TextServer.HINTING_LIGHT
 	sf_num.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
-	sf_num.oversampling = 2.0
+	sf_num.oversampling = 0.0
 
 	var reg_ttf: FontFile = load("res://assets/fonts/clinical_regular.ttf") as FontFile
 	var bold_ttf: FontFile = load("res://assets/fonts/clinical_bold.ttf") as FontFile
 	if reg_ttf != null:
 		reg_ttf.hinting = TextServer.HINTING_LIGHT
 		reg_ttf.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
-		reg_ttf.oversampling = 2.0
+		reg_ttf.oversampling = 0.0
 		reg_ttf.fallbacks = [sf_reg]
 		font_sans = reg_ttf
 	else:
@@ -204,7 +209,7 @@ func _setup_fonts_and_theme() -> void:
 	if bold_ttf != null:
 		bold_ttf.hinting = TextServer.HINTING_LIGHT
 		bold_ttf.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
-		bold_ttf.oversampling = 2.0
+		bold_ttf.oversampling = 0.0
 		bold_ttf.fallbacks = [sf_bold]
 		font_bold = bold_ttf
 		var num_var := FontVariation.new()
@@ -380,7 +385,8 @@ static func draw_octagon_badge(canvas: CanvasItem, rect: Rect2, fill_col: Color,
 	canvas.draw_polyline(closed, border_col, border_w, true)
 
 func _load_json_data() -> void:
-	var path := "res://data/game_data.json"
+	_apply_hotfix_pcks()
+	var path := resolve_live_data_path()
 	if not FileAccess.file_exists(path):
 		push_error("Missing game_data.json at " + path)
 		return
@@ -389,10 +395,24 @@ func _load_json_data() -> void:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		push_error("Failed to parse game_data.json")
 		return
+	_live_data_path = path
+	_last_data_mtime = int(FileAccess.get_modified_time(path))
+	_last_data_size = txt.length()
+	_populate_from_parsed_dict(parsed)
+
+func _populate_from_parsed_dict(parsed: Dictionary) -> void:
 	raw_data = parsed
 	balance = raw_data.get("balanceConfig", {})
 	labels = raw_data.get("labels", {})
 	memory_chapters = raw_data.get("memoryChapters", [])
+
+	cards_by_id.clear()
+	roles_by_id.clear()
+	talents_by_id.clear()
+	map_nodes_by_id.clear()
+	panels_by_id.clear()
+	milestones_by_id.clear()
+	awards_by_id.clear()
 
 	cards_list = raw_data.get("cards", [])
 	for c in cards_list:
@@ -417,6 +437,240 @@ func _load_json_data() -> void:
 
 	for a in balance.get("awards", []):
 		awards_by_id[String(a["id"])] = a
+
+func resolve_live_data_path() -> String:
+	var exe_dir := OS.get_executable_path().get_base_dir()
+	if exe_dir != "":
+		var hf_json := exe_dir.path_join("hotfix/game_data.json")
+		if FileAccess.file_exists(hf_json):
+			return hf_json
+		var ext_json := exe_dir.path_join("data/game_data.json")
+		if FileAccess.file_exists(ext_json):
+			return ext_json
+	var dev_json := ProjectSettings.globalize_path("res://data/game_data.json")
+	if FileAccess.file_exists(dev_json):
+		return dev_json
+	return "res://data/game_data.json"
+
+func _apply_hotfix_pcks() -> bool:
+	var exe_dir := OS.get_executable_path().get_base_dir()
+	if exe_dir == "":
+		return false
+	var hf_dir := exe_dir.path_join("hotfix")
+	if not DirAccess.dir_exists_absolute(hf_dir):
+		return false
+	var da := DirAccess.open(hf_dir)
+	if da == null:
+		return false
+	var pcks: Array[String] = []
+	da.list_dir_begin()
+	var fn := da.get_next()
+	while fn != "":
+		if not da.current_is_dir() and fn.to_lower().ends_with(".pck"):
+			pcks.append(fn)
+		fn = da.get_next()
+	da.list_dir_end()
+	pcks.sort()
+	var any_new := false
+	for pck_name in pcks:
+		var full_pck := hf_dir.path_join(pck_name)
+		var mt := int(FileAccess.get_modified_time(full_pck))
+		if int(_loaded_pck_map.get(full_pck, -1)) != mt:
+			if ProjectSettings.load_resource_pack(full_pck, true):
+				_loaded_pck_map[full_pck] = mt
+				any_new = true
+	return any_new
+
+func poll_hot_reload(force: bool = false) -> bool:
+	var pck_updated := _apply_hotfix_pcks()
+	var cand_path := resolve_live_data_path()
+	if not FileAccess.file_exists(cand_path):
+		return pck_updated
+	var mt := int(FileAccess.get_modified_time(cand_path))
+	if not force and not pck_updated and cand_path == _live_data_path and mt == _last_data_mtime:
+		return false
+	var txt := FileAccess.get_file_as_string(cand_path)
+	if txt.is_empty():
+		return false
+	if not force and not pck_updated and cand_path == _live_data_path and mt == _last_data_mtime and txt.length() == _last_data_size:
+		return false
+	var parsed = JSON.parse_string(txt)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return false
+	_live_data_path = cand_path
+	_last_data_mtime = mt
+	_last_data_size = txt.length()
+	_populate_from_parsed_dict(parsed)
+	return true
+
+func target_label(target_key: String) -> String:
+	if target_key.begins_with("tag:"):
+		return tag_label(target_key.substr(4)) + "标志"
+	match target_key:
+		"authority": return "提升权限"
+		"route": return "点亮路线"
+		"chaos": return "推进混乱"
+		"sanity": return "回复理智"
+		"bond": return "提升羁绊"
+		"bond_spend": return "扣羁绊变现"
+		"expValue": return "提升实验价值"
+		"stamina", "physique": return "体力与体质"
+		"psy", "compute": return "异能与算力"
+		"trust", "charm": return "信任与魅力"
+		"opp", "freedom": return "机会与自由"
+		"clue", "perception": return "线索与感知"
+		"hazard", "scheme": return "隐患与筹谋"
+		"draw": return "摸牌与滤牌"
+	return res_label(target_key)
+
+func target_color(target_key: String) -> Color:
+	if target_key.begins_with("tag:"):
+		return tag_color(target_key.substr(4))
+	match target_key:
+		"authority": return Color("#3B82F6")
+		"route": return Color("#10B981")
+		"chaos": return Color("#F43F5E")
+		"sanity": return Color("#14B8A6")
+		"bond": return Color("#EC4899")
+		"bond_spend": return Color("#F59E0B")
+		"expValue": return Color("#38BDF8")
+		"stamina", "physique": return Color("#F59E0B")
+		"psy", "compute": return Color("#8B5CF6")
+		"trust", "charm": return Color("#06B6D4")
+		"opp", "freedom": return Color("#6366F1")
+		"clue", "perception": return Color("#10B981")
+		"hazard", "scheme": return Color("#F43F5E")
+		"draw": return Color("#60A5FA")
+	return COL_TEAL_BRIGHT
+
+static func _effect_grants_target(eff: Dictionary, tk: String) -> bool:
+	if eff.is_empty():
+		return false
+	var attrs: Dictionary = eff.get("attributes", {})
+	var rg: Dictionary = eff.get("resourcesGain", {})
+	match tk:
+		"authority":
+			if int(eff.get("advanceAuthority", 0)) > 0:
+				return true
+		"route":
+			if int(eff.get("lightMapNodes", 0)) > 0 or int(eff.get("lightOuterMapNodes", 0)) > 0:
+				return true
+		"chaos":
+			if int(eff.get("advanceChaos", 0)) > 0:
+				return true
+		"sanity":
+			if int(eff.get("sanityGain", 0)) > 0:
+				return true
+		"bond":
+			if int(eff.get("bondGain", 0)) > 0:
+				return true
+		"bond_spend":
+			if int(eff.get("bondLose", 0)) > 0 or int(eff.get("bondSpend", 0)) > 0:
+				return true
+		"expValue":
+			if int(eff.get("expValue", 0)) > 0:
+				return true
+		"stamina", "physique":
+			if int(rg.get("stamina", 0)) > 0 or int(attrs.get("physique", 0)) > 0:
+				return true
+			if eff.has("burstResource"):
+				return true
+			if eff.has("scaledGain") and String((eff["scaledGain"] as Dictionary).get("resource", "")) == "stamina":
+				return true
+		"psy", "compute":
+			if int(rg.get("psy", 0)) > 0 or int(attrs.get("compute", 0)) > 0:
+				return true
+		"trust", "charm":
+			if int(rg.get("trust", 0)) > 0 or int(attrs.get("charm", 0)) > 0 or eff.has("freeRelationCategory") or bool(eff.get("settleOwnAutonomyBonus", false)):
+				return true
+		"opp", "freedom":
+			if int(rg.get("opp", 0)) > 0 or int(attrs.get("freedom", 0)) > 0 or int(eff.get("extraAutonomyLimit", 0)) > 0:
+				return true
+		"clue", "perception":
+			if int(rg.get("clue", 0)) > 0 or int(attrs.get("perception", 0)) > 0:
+				return true
+		"hazard", "scheme":
+			if int(rg.get("hazard", 0)) > 0 or int(attrs.get("scheme", 0)) > 0:
+				return true
+		"draw":
+			if int(eff.get("drawCards", 0)) > 0 or int(eff.get("drawThenDiscard", 0)) > 0 or int(eff.get("lookTopPickOne", 0)) > 0 or int(eff.get("salvageFromDiscard", 0)) > 0 or int(eff.get("peekTopBuyCount", 0)) > 0 or bool(eff.get("peekTop2Pick1Free", false)):
+				return true
+	if eff.has("chooseOne") and typeof(eff["chooseOne"]) == TYPE_ARRAY:
+		for opt in eff["chooseOne"]:
+			if typeof(opt) == TYPE_DICTIONARY and _effect_grants_target((opt as Dictionary).get("effect", {}), tk):
+				return true
+	return false
+
+static func card_grants_target(card_def: Dictionary, target_key: String) -> bool:
+	if card_def.is_empty() or target_key == "":
+		return false
+	if target_key.begins_with("tag:"):
+		var raw_tag := target_key.substr(4)
+		for t in card_def.get("tags", []):
+			if String(t) == raw_tag:
+				return true
+		return false
+	var imm: Dictionary = card_def.get("immediateEffect", card_def.get("effect", {}))
+	if _effect_grants_target(imm, target_key):
+		return true
+	var act: Dictionary = card_def.get("blueAction", {})
+	if _effect_grants_target(act, target_key):
+		return true
+	var pas: Dictionary = card_def.get("passive", {})
+	if not pas.is_empty():
+		match target_key:
+			"sanity":
+				if pas.has("nightHighSanityBonus"):
+					return true
+			"bond":
+				if pas.has("nightHighSanityBonus") and int((pas["nightHighSanityBonus"] as Dictionary).get("bondGain", 0)) > 0:
+					return true
+			"stamina", "physique":
+				if int(pas.get("globalCardDiscount", 0)) > 0 or pas.has("tagDiscounts") or pas.has("anyTagDiscounts") or int(pas.get("discardStaminaBonus", 0)) > 0 or int(pas.get("onSanityLostGainStamina", 0)) > 0:
+					return true
+				if pas.has("onTrustTalkReward") and int((pas["onTrustTalkReward"] as Dictionary).get("stamina", 0)) > 0:
+					return true
+				if pas.has("nightHighSanityBonus") and int((pas["nightHighSanityBonus"] as Dictionary).get("staminaGain", 0)) > 0:
+					return true
+			"psy", "compute":
+				if int(pas.get("psyRateBonus", 0)) > 0:
+					return true
+			"trust", "charm":
+				if int(pas.get("trustRateBonus", 0)) > 0 or int(pas.get("buildRelationTrustDiscount", 0)) > 0 or bool(pas.get("allowDuplicateAutonomySeat", false)):
+					return true
+			"clue", "perception":
+				if pas.has("onLightMapNode") and int((pas["onLightMapNode"] as Dictionary).get("innerRingClueGain", 0)) > 0:
+					return true
+			"hazard", "scheme":
+				if int(pas.get("onSchemeOrAdvanceChaosGainHazard", 0)) > 0:
+					return true
+			"draw":
+				if pas.has("onPlayMinCostDraw") or int(pas.get("autoDrawPerTokens", 0)) > 0:
+					return true
+		if pas.has("onPlayTagTriggers") and typeof(pas["onPlayTagTriggers"]) == TYPE_ARRAY:
+			for tr in pas["onPlayTagTriggers"]:
+				if typeof(tr) == TYPE_DICTIONARY:
+					var td: Dictionary = tr
+					var rew: Dictionary = td.get("reward", {})
+					if target_key == "sanity" and (int(td.get("sanityGain", 0)) > 0 or int(rew.get("sanity", 0)) > 0):
+						return true
+					if target_key == "bond" and (int(td.get("bondGain", 0)) > 0 or int(rew.get("bond", 0)) > 0):
+						return true
+					if (target_key == "stamina" or target_key == "physique") and int(rew.get("stamina", 0)) > 0:
+						return true
+					if (target_key == "psy" or target_key == "compute") and int(rew.get("psy", 0)) > 0:
+						return true
+					if (target_key == "trust" or target_key == "charm") and int(rew.get("trust", 0)) > 0:
+						return true
+					if (target_key == "clue" or target_key == "perception") and int(rew.get("clue", 0)) > 0:
+						return true
+					if target_key == "draw" and (int(td.get("drawCards", 0)) > 0 or int(td.get("drawThenDiscard", 0)) > 0 or int(td.get("autoDrawPerTokens", 0)) > 0 or int(rew.get("drawCards", 0)) > 0):
+						return true
+					if td.has("chooseOne") and _effect_grants_target({"chooseOne": td["chooseOne"]}, target_key):
+						return true
+	if (target_key == "stamina" or target_key == "physique") and bool(card_def.get("hasItemTokens", false)):
+		return true
+	return false
 
 func _preload_icons() -> void:
 	var icon_names := [

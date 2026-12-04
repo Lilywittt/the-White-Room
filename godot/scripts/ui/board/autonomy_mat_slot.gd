@@ -2,13 +2,18 @@ class_name AutonomyMatSlot
 extends Control
 
 ## 《白屋 · 逃离圣心医院》外围话事人与特殊地点实体档案卡槽
-## 尺寸 186x96：左上核心产出图标 + 原生名，右上 1~2 枚常驻菱形席位槽，下半部 7 格递进轨道 + Tween 白色游标滑块
+## 尺寸 186x96：左上核心产出图标 + 原生名，右上 1~3 枚常驻席位槽，下半部 7 格递进轨道 + 白色游标滑块
 
 signal mat_clicked(panel_id: String, global_rect: Rect2)
 signal mat_hovered(panel_id: String, hovered: bool)
 
 const DEFAULT_SIZE := Vector2(186.0, 96.0)
 const TRACK_STEPS := 7
+const SEAT_OUTER_RAD := 7.6
+const SEAT_STEP_X := 18.5
+const SEAT_RIGHT_X := 171.5
+const SEAT_CENTER_Y := 21.0
+
 const GameDBType := preload("res://scripts/core/game_db.gd")
 const SfxType := preload("res://scripts/fx/procedural_audio.gd")
 
@@ -51,7 +56,7 @@ const COL_OPP_DARK := Color("#9A3412")
 var _panel_data: Dictionary = {}
 var _panel_id: String = ""
 var _panel_name: String = ""
-var _max_seats: int = 2
+var _max_seats: int = 3
 var _track_values: Array[int] = [1, 2, 3, 4, 5, 6, 7]
 var _reward_type: String = "stamina"
 
@@ -63,7 +68,9 @@ var _visited_today_by: String = ""
 var _local_player_id: String = "p1"
 var _is_two_player: bool = false
 
-var _highlight_mode: String = "none" # "none" | "selectable" | "hover" | "drag_hover" | "selected"
+var _highlight_mode: String = "none"
+var _filter_highlighted: bool = false
+var _filter_highlight_col: Color = Color(0.38, 0.65, 0.98)
 var _hovered: bool = false
 var _anim_time: float = 0.0
 var _cursor_tween: Tween
@@ -72,6 +79,7 @@ func _init() -> void:
 	custom_minimum_size = DEFAULT_SIZE
 	size = DEFAULT_SIZE
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	clip_contents = false
 
 func _ready() -> void:
@@ -86,7 +94,7 @@ func _notification(what: int) -> void:
 
 func _process(delta: float) -> void:
 	_anim_time += delta
-	if is_visible_in_tree() and (_highlight_mode != "none" or _hovered or _visited_today_by != ""):
+	if is_visible_in_tree() and (_highlight_mode != "none" or _filter_highlighted or _hovered or _visited_today_by != ""):
 		queue_redraw()
 
 # ==================== 公共装配与状态更新接口 ====================
@@ -105,7 +113,7 @@ func setup_panel(panel_or_id: Variant, state_info: Dictionary = {}) -> void:
 
 	_panel_id = String(_panel_data.get("id", ""))
 	_panel_name = String(_panel_data.get("name", _panel_id)).replace(String.chr(0xFF1B), "，").replace(String.chr(0x003B), "，")
-	_max_seats = clampi(int(_panel_data.get("maxSeats", 2)), 1, 2)
+	_max_seats = clampi(int(_panel_data.get("maxSeats", 3)), 1, 3)
 	_reward_type = String(_panel_data.get("trackRewardType", "stamina"))
 
 	_track_values.clear()
@@ -207,6 +215,16 @@ func set_highlight(mode: String) -> void:
 func get_highlight() -> String:
 	return _highlight_mode
 
+func set_filter_highlighted(active: bool, col: Color = Color(0.38, 0.65, 0.98)) -> void:
+	if _filter_highlighted == active and _filter_highlight_col == col:
+		return
+	_filter_highlighted = active
+	_filter_highlight_col = col
+	queue_redraw()
+
+func is_filter_highlighted() -> bool:
+	return _filter_highlighted
+
 func get_center_global_pos() -> Vector2:
 	return get_global_transform() * (size * 0.5)
 
@@ -260,14 +278,43 @@ func _refresh_tooltip() -> void:
 	var cur_val := _track_values[eff_idx] if eff_idx < _track_values.size() else 0
 	var quote := String(_panel_data.get("visitQuote", "")).replace(String.chr(0xFF1B), "，").replace(String.chr(0x003B), "，")
 	var reward_lbl := _describe_track_unit(cur_val)
+	var seat_bonus_lbl := _describe_seat_bonus()
 	var lines: Array[String] = [
 		_panel_name + " · " + cat_str,
-		"当前收获：" + reward_lbl,
+		"当前造访收获：" + reward_lbl,
 		"常驻位置：" + str(_seats.size()) + " / " + str(_max_seats)
 	]
+	if seat_bonus_lbl != "":
+		lines.append("落座常驻加成：" + seat_bonus_lbl)
 	if quote != "":
 		lines.append("「" + quote + "」")
 	tooltip_text = "\n".join(lines)
+
+func _describe_seat_bonus() -> String:
+	var sb_raw: Variant = _panel_data.get("seatBonus", {})
+	if typeof(sb_raw) != TYPE_DICTIONARY:
+		return ""
+	var sb: Dictionary = sb_raw
+	var parts: Array[String] = []
+	var attrs: Dictionary = sb.get("attributes", {}) if typeof(sb.get("attributes")) == TYPE_DICTIONARY else {}
+	for ak in attrs.keys():
+		var av := int(attrs[ak])
+		if av != 0:
+			parts.append(_db().attr_label(String(ak)) + (" +" if av > 0 else " ") + str(av))
+	var rg: Dictionary = sb.get("resourcesGain", {}) if typeof(sb.get("resourcesGain")) == TYPE_DICTIONARY else {}
+	for rk in rg.keys():
+		var rv := int(rg[rk])
+		if rv != 0:
+			parts.append("立即获得 " + str(rv) + " 点" + _db().res_label(String(rk)))
+	if int(sb.get("sanityGain", 0)) > 0:
+		parts.append("立即恢复 " + str(int(sb["sanityGain"])) + " 点理智")
+	if int(sb.get("chaosStep", 0)) > 0:
+		parts.append("立即推进 " + str(int(sb["chaosStep"])) + " 格混乱进度")
+	if String(sb.get("bonusTag", "")) != "":
+		parts.append("永久获得 1 个" + _db().tag_label(String(sb["bonusTag"])) + "标志")
+	if String(sb.get("passive", "")) == "teacher_ye_cycle":
+		parts.append("此后每次造访叶老师额外摸 1 张牌再弃 1 张牌")
+	return "，".join(parts)
 
 func _describe_track_unit(val: int) -> String:
 	match _reward_type:
@@ -280,15 +327,30 @@ func _describe_track_unit(val: int) -> String:
 
 # ==================== 实体卡垫绘制 ====================
 
+func _get_header_h() -> float:
+	if absf(size.y - DEFAULT_SIZE.y) < 1.0:
+		return 40.0
+	return clampf(roundf(size.y * 0.39), 40.0, 52.0)
+
+func _get_seat_rad() -> float:
+	return 8.8 if size.x >= 240.0 else SEAT_OUTER_RAD
+
 func _get_track_rect() -> Rect2:
-	return Rect2(7.0, 46.0, size.x - 14.0, maxf(36.0, size.y - 54.0))
+	if absf(size.x - DEFAULT_SIZE.x) < 1.0 and absf(size.y - DEFAULT_SIZE.y) < 1.0:
+		return Rect2(7.0, 46.0, size.x - 14.0, maxf(36.0, size.y - 54.0))
+	var hdr_h := _get_header_h()
+	var pad_x := 9.0 if size.x >= 240.0 else 7.0
+	return Rect2(pad_x, hdr_h + 6.0, size.x - pad_x * 2.0, maxf(36.0, size.y - hdr_h - 15.0))
 
 func _get_seat_centers() -> Array[Vector2]:
 	var res: Array[Vector2] = []
-	var right_x := size.x - 18.0
-	var cy := 22.0
+	var hdr_h := _get_header_h()
+	var large := size.x >= 240.0
+	var right_x := SEAT_RIGHT_X if absf(size.x - DEFAULT_SIZE.x) < 0.5 else (size.x - (18.0 if large else 14.5))
+	var step_x := 22.0 if large else SEAT_STEP_X
+	var cy := SEAT_CENTER_Y if absf(size.y - DEFAULT_SIZE.y) < 1.0 else (hdr_h * 0.51)
 	for i in range(_max_seats):
-		res.push_front(Vector2(right_x - float(i) * 24.0, cy))
+		res.push_front(Vector2(right_x - float(i) * step_x, cy))
 	return res
 
 func _get_core_icon() -> Texture2D:
@@ -318,64 +380,79 @@ func _draw() -> void:
 	var seat_tint: Color = p_style["seat_tint"]
 
 	var is_drag_hi := (_highlight_mode == "drag_hover" or _highlight_mode == "target")
-	var is_sel_hi := (_highlight_mode == "selected")
+	var is_sel_hi := (_highlight_mode == "selected" or _highlight_mode == "active")
 	var is_pulse_hi := (_highlight_mode == "selectable")
 	var pulse := 0.5 + 0.5 * sin(_anim_time * 4.5)
 
 	# 1. 外围高亮光晕 + 立体阴影 + 卡槽冷瓷底板
-	if is_drag_hi or is_sel_hi:
+	if _filter_highlighted:
+		var fcol := _filter_highlight_col
+		_draw_rrect_filled(Rect2(-4.5, -4.5, w + 9.0, h + 9.0), r + 4.0, Color(fcol.r, fcol.g, fcol.b, 0.12 + 0.12 * pulse))
+		_draw_rrect_stroke(Rect2(-4.5, -4.5, w + 9.0, h + 9.0), r + 4.0, Color(fcol.r, fcol.g, fcol.b, lerpf(0.30, 0.64, pulse)), 1.5)
+	elif is_drag_hi or is_sel_hi:
 		_draw_rrect_filled(Rect2(-3.0, -3.0, w + 6.0, h + 6.0), r + 2.5, Color("#10b981" if is_drag_hi else "#22b8cf", 0.34))
 	elif is_pulse_hi:
 		_draw_rrect_filled(Rect2(-2.5, -2.5, w + 5.0, h + 5.0), r + 2.0, Color("#138784", 0.14 + 0.18 * pulse))
 
 	if _hovered or is_drag_hi:
-		_draw_rrect_filled(Rect2(2.0, 6.0, w, h), r + 1.0, Color(0.04, 0.08, 0.12, 0.16))
+		_draw_rrect_filled(Rect2(2.0, 6.5, w, h), r + 1.0, Color(0.04, 0.07, 0.12, 0.24))
 	else:
-		_draw_rrect_filled(Rect2(1.0, 3.0, w, h), r, Color(0.04, 0.08, 0.12, 0.11))
+		_draw_rrect_filled(Rect2(1.0, 4.5, w, h), r, Color(0.04, 0.07, 0.12, 0.19))
 
-	_draw_rrect_filled(Rect2(0.0, 2.0, w, h), r, Color("#b6c6d4"))
-	_draw_rrect_filled(Rect2(0.0, 0.0, w, h), r, Color("#f7fafc"))
+	_draw_rrect_filled(Rect2(0.0, 3.2, w, h), r, Color("#8695A8"))
+	_draw_rrect_filled(Rect2(0.0, 0.0, w, h), r, Color("#F3F1EC"))
 
 	# 顶部色带与左侧标志性色边
-	_draw_rrect_filled(Rect2(1.0, 1.0, w - 2.0, 40.0), r - 1.0, hdr_bg)
-	draw_rect(Rect2(1.0, 26.0, w - 2.0, 15.0), hdr_bg)
-	_draw_rrect_filled(Rect2(1.5, 2.0, 4.0, 37.0), 2.0, accent)
+	var hdr_h := _get_header_h()
+	var large := size.x >= 240.0
+	var seat_rad := _get_seat_rad()
+	_draw_rrect_filled(Rect2(1.0, 1.0, w - 2.0, hdr_h), r - 1.0, hdr_bg)
+	draw_rect(Rect2(1.0, hdr_h - 14.0, w - 2.0, 15.0), hdr_bg)
+	_draw_rrect_filled(Rect2(1.5, 2.0, 4.5 if large else 4.0, hdr_h - 3.0), 2.0, accent)
 	draw_line(Vector2(6.0, 1.2), Vector2(w - 6.0, 1.2), Color(1, 1, 1, 0.92), 1.2)
-	draw_line(Vector2(4.0, 41.0), Vector2(w - 4.0, 41.0), Color("#cbd8e3"), 1.0)
+	draw_line(Vector2(4.0, hdr_h + 1.0), Vector2(w - 4.0, hdr_h + 1.0), Color("#cbd8e3"), 1.0)
 
-	# 2. 左上：核心产出矢量图标 + 原生名称
+	# 2. 左上：核心产出矢量大图标 + 大字号原生名称（不撞右侧席位）
+	var ic_sz := 28.0 if large else 24.0
+	var ic_x := 11.0 if large else 9.0
+	var ic_y := roundf((hdr_h - ic_sz) * 0.5)
 	var emblem_tex := _get_core_icon()
 	if emblem_tex != null:
-		draw_texture_rect(emblem_tex, Rect2(10.0, 11.0, 21.0, 21.0), false)
+		draw_texture_rect(emblem_tex, Rect2(ic_x, ic_y, ic_sz, ic_sz), false)
 
+	var seat_centers := _get_seat_centers()
+	var title_x := ic_x + ic_sz + (8.0 if large else 4.0)
+	var right_bound := (seat_centers[0].x - seat_rad - 8.0) if not seat_centers.is_empty() else (w - 14.0)
+	var title_max_w := maxf(72.0, right_bound - title_x)
+	var title_fsz := 18 if large else 16
 	if _db().font_bold != null and _panel_name != "":
 		draw_string(
 			_db().font_bold,
-			Vector2(35.0, 27.0),
+			Vector2(title_x, roundf(hdr_h * 0.5 + float(title_fsz) * 0.36)),
 			_panel_name,
 			HORIZONTAL_ALIGNMENT_LEFT,
-			98.0,
-			14,
-			Color("#111c24")
+			title_max_w,
+			title_fsz,
+			Color("#0F172A")
 		)
 
-	# 3. 右上：1~2 枚常驻席位棋子（我方钴蓝圆棋，对手朱橙菱形棋，空位虚线槽）
-	var seat_centers := _get_seat_centers()
+	# 3. 右上：1~3 枚常驻席位棋子
 	for s_idx in range(seat_centers.size()):
 		var sc := seat_centers[s_idx]
 		var occupied := s_idx < _seats.size() and _seats[s_idx] != ""
 		if occupied:
-			_draw_faction_piece(sc, 9.2, _seats[s_idx])
+			_draw_faction_piece(sc, seat_rad, _seats[s_idx])
 		else:
-			_draw_empty_dashed_diamond(sc, 8.8)
+			_draw_empty_dashed_diamond(sc, seat_rad)
 
-	# 4. 下半部：7 格递进轨道 + 平滑 Tween 白色 cursor 游标滑块
+	# 4. 下半部：7 格递进轨道（前 _max_seats 格铺微淡暖底提示建交保底格） + 白色游标滑块
 	var track_rect := _get_track_rect()
 	_draw_rrect_filled(track_rect, 6.0, Color("#e2eaf2"))
 	_draw_rrect_stroke(track_rect, 6.0, Color("#c0cfdc"), 1.0)
 
 	var cell_w := track_rect.size.x / float(TRACK_STEPS)
 	var eff_idx := clampi(_cursor_index + _cursor_bonus, 0, TRACK_STEPS - 1)
+	var warm_floor_tint := seat_tint.lerp(Color("#FDF3DC"), 0.55)
 
 	for idx in range(TRACK_STEPS):
 		var cell_rect := Rect2(
@@ -385,7 +462,13 @@ func _draw() -> void:
 			track_rect.size.y - 3.0
 		)
 		if idx < _max_seats:
-			_draw_rrect_filled(cell_rect, 4.0, seat_tint)
+			_draw_rrect_filled(cell_rect, 4.0, warm_floor_tint)
+			draw_line(
+				Vector2(cell_rect.position.x + 3.0, cell_rect.end.y - 1.5),
+				Vector2(cell_rect.end.x - 3.0, cell_rect.end.y - 1.5),
+				Color("#D97706", 0.34),
+				1.2
+			)
 		if idx > 0:
 			var sep_x := track_rect.position.x + float(idx) * cell_w
 			draw_line(Vector2(sep_x, track_rect.position.y + 4.0), Vector2(sep_x, track_rect.end.y - 4.0), Color("#cbd8e4"), 1.0)
@@ -412,29 +495,32 @@ func _draw() -> void:
 		)
 		_draw_rrect_stroke(bon_rect, 4.5, Color("#118480", 0.85), 1.4)
 
-	# 逐格绘制清晰产出纯数字
+	# 逐格绘制大字号清晰产出纯数字
 	var fnt_num: Font = _db().font_num if _db().font_num != null else _db().font_bold
 	if fnt_num != null:
 		for idx in range(TRACK_STEPS):
 			var val_str := str(_track_values[idx])
 			var cx := track_rect.position.x + (float(idx) + 0.5) * cell_w
 			var is_cur := absf(float(idx) - _visual_cursor_pos) < 0.45
-			var fsz := 13 if is_cur else 11
-			var col := Color("#0f172a") if is_cur else (Color("#0f766e") if idx == eff_idx and _cursor_bonus > 0 else Color("#475569"))
+			var fsz := (18 if is_cur else 15) if large else (16 if is_cur else 13)
+			var col := Color("#0f172a") if is_cur else (Color("#0f766e") if idx == eff_idx and _cursor_bonus > 0 else Color("#334155"))
 			var tsz := fnt_num.get_string_size(val_str, HORIZONTAL_ALIGNMENT_CENTER, -1, fsz)
-			var ty := track_rect.position.y + (track_rect.size.y * 0.64 if (is_cur and _visited_today_by != "") else track_rect.size.y * 0.58) + float(fsz) * 0.32
+			var ty := track_rect.position.y + (track_rect.size.y * 0.64 if (is_cur and _visited_today_by != "") else track_rect.size.y * 0.56) + float(fsz) * 0.34
 			draw_string(fnt_num, Vector2(cx - tsz.x * 0.5, ty), val_str, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, col)
 
-	# 今日已造访零文字直觉反馈：轻微薄纱暗幕 + 实体阵营棋子直接停驻在游标顶端！
+	# 今日已造访零文字直觉反馈：轻微薄纱暗幕 + 实体阵营棋子停驻在游标顶端
 	if _visited_today_by != "":
 		_draw_rrect_filled(Rect2(1.0, 1.0, w - 2.0, h - 2.0), r - 0.5, Color(0.06, 0.10, 0.16, 0.07))
 		var token_anchor := Vector2(slider_rect.get_center().x, slider_rect.position.y + 2.5)
-		_draw_faction_piece(token_anchor, 7.6, _visited_today_by)
+		_draw_faction_piece(token_anchor, seat_rad, _visited_today_by)
 
 	# 5. 外框描边
 	var border_col := Color("#c2d0dc")
 	var border_w := 1.2
-	if is_drag_hi:
+	if _filter_highlighted:
+		border_col = Color(_filter_highlight_col.r, _filter_highlight_col.g, _filter_highlight_col.b, lerpf(0.76, 1.0, pulse)).lightened(0.08)
+		border_w = 2.0
+	elif is_drag_hi:
 		border_col = Color("#10b981")
 		border_w = 2.0
 	elif is_sel_hi:
@@ -453,30 +539,30 @@ func _draw() -> void:
 
 func _draw_faction_piece(center: Vector2, rad: float, owner_key: String) -> void:
 	if _is_self_owner(owner_key):
-		var r_circ := rad * 0.88
-		draw_circle(center + Vector2(0.0, 1.5), r_circ + 1.4, Color(0.03, 0.06, 0.12, 0.22))
-		draw_circle(center, r_circ + 1.6, Color("#FFFFFF"))
+		var r_circ := rad - 1.3
+		draw_circle(center + Vector2(0.0, 1.3), rad, Color(0.03, 0.06, 0.12, 0.22))
+		draw_circle(center, rad, Color("#FFFFFF"))
 		draw_circle(center, r_circ, COL_SELF_MAIN)
-		draw_arc(center, r_circ * 0.56, PI * 1.1, PI * 1.85, 12, COL_SELF_LIGHT, 1.5, true)
+		draw_arc(center, r_circ * 0.58, PI * 1.1, PI * 1.85, 12, COL_SELF_LIGHT, 1.3, true)
 		draw_circle(center, r_circ * 0.26, Color("#EFF6FF"))
 		return
 
-	var top := center + Vector2(0, -rad)
-	var right := center + Vector2(rad, 0)
-	var bottom := center + Vector2(0, rad)
-	var left := center + Vector2(-rad, 0)
-	var r_out := rad + 1.8
+	var r_in := maxf(3.0, rad - 1.4)
+	var top := center + Vector2(0, -r_in)
+	var right := center + Vector2(r_in, 0)
+	var bottom := center + Vector2(0, r_in)
+	var left := center + Vector2(-r_in, 0)
 	var out_poly := PackedVector2Array([
-		center + Vector2(0, -r_out),
-		center + Vector2(r_out, 0),
-		center + Vector2(0, r_out),
-		center + Vector2(-r_out, 0)
+		center + Vector2(0, -rad),
+		center + Vector2(rad, 0),
+		center + Vector2(0, rad),
+		center + Vector2(-rad, 0)
 	])
 	draw_colored_polygon(PackedVector2Array([
-		center + Vector2(0, -r_out + 1.6),
-		center + Vector2(r_out, 1.6),
-		center + Vector2(0, r_out + 1.6),
-		center + Vector2(-r_out, 1.6)
+		center + Vector2(0, -rad + 1.4),
+		center + Vector2(rad, 1.4),
+		center + Vector2(0, rad + 1.4),
+		center + Vector2(-rad, 1.4)
 	]), Color(0.03, 0.06, 0.12, 0.22))
 	draw_colored_polygon(out_poly, Color("#FFFFFF"))
 	draw_colored_polygon(PackedVector2Array([top, right, bottom, left]), COL_OPP_MAIN)
@@ -500,8 +586,8 @@ func _draw_empty_dashed_diamond(center: Vector2, rad: float) -> void:
 	for edge in edges:
 		var a: Vector2 = edge[0]
 		var b: Vector2 = edge[1]
-		draw_line(a.lerp(b, 0.08), a.lerp(b, 0.42), dash_col, 1.3, true)
-		draw_line(a.lerp(b, 0.58), a.lerp(b, 0.92), dash_col, 1.3, true)
+		draw_line(a.lerp(b, 0.08), a.lerp(b, 0.42), dash_col, 1.2, true)
+		draw_line(a.lerp(b, 0.58), a.lerp(b, 0.92), dash_col, 1.2, true)
 
 func _draw_rrect_filled(rect: Rect2, radius: float, col: Color) -> void:
 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
