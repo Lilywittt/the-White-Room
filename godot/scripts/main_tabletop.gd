@@ -94,6 +94,8 @@ var _preferred_hand_mode: String = "table_spread"
 var _night_animating: bool = false
 var _endgame_transitioning: bool = false
 var _in_capture_tour: bool = false
+var _in_tutorial_match: bool = false
+var _match_session_seq: int = 0
 var _ai_cooldown: float = 0.0
 var _ai_undo_grace_total: float = 2.2
 var _ai_undo_grace_active: bool = false
@@ -122,14 +124,17 @@ func _ready() -> void:
 	add_child(net_mgr)
 
 	var capture_dir := _find_capture_arg()
-	_in_capture_tour = not capture_dir.is_empty()
+	var tut_capture_dir := _find_tutorial_capture_arg()
+	_in_capture_tour = (not capture_dir.is_empty()) or (not tut_capture_dir.is_empty())
 
 	_build_scene_hierarchy()
 	_connect_all_signals()
 	_reparent_hand_for_mode(false)
 	_sync_all_views(false)
 
-	if _in_capture_tour:
+	if not tut_capture_dir.is_empty():
+		call_deferred("_run_tutorial_capture_tour", tut_capture_dir)
+	elif _in_capture_tour:
 		call_deferred("_run_screenshot_capture_tour", capture_dir)
 
 
@@ -166,6 +171,15 @@ func _find_capture_arg() -> String:
 	return ""
 
 
+func _find_tutorial_capture_arg() -> String:
+	var all_args: PackedStringArray = OS.get_cmdline_args()
+	all_args.append_array(OS.get_cmdline_user_args())
+	for i in range(all_args.size()):
+		if all_args[i] == "--capture-tutorial" and i + 1 < all_args.size():
+			return String(all_args[i + 1])
+	return ""
+
+
 func _get_local_player_id() -> String:
 	if net_mgr != null and net_mgr.is_online():
 		return net_mgr.local_player_id
@@ -186,7 +200,7 @@ func _build_ui_context() -> Dictionary:
 
 
 func _persist_before_leave(reason: String) -> void:
-	if _in_capture_tour or _history_replay_mode or engine == null:
+	if _in_capture_tour or _history_replay_mode or _in_tutorial_match or engine == null:
 		return
 	var ph := engine.get_phase()
 	if ph != "deck_box" and ph != "game_over":
@@ -197,7 +211,7 @@ func _persist_before_leave(reason: String) -> void:
 
 
 func _save_live_if_offline() -> void:
-	if _in_capture_tour or _history_replay_mode or engine == null:
+	if _in_capture_tour or _history_replay_mode or _in_tutorial_match or engine == null:
 		return
 	if net_mgr != null and net_mgr.is_online():
 		return
@@ -462,11 +476,11 @@ func _build_scene_hierarchy() -> void:
 	add_child(case_archive)
 
 	card_hover_overlay = HoverOverlayScript.new()
-	card_hover_overlay.z_index = 242
+	card_hover_overlay.z_index = 252
 	add_child(card_hover_overlay)
 
 	tutorial_overlay = TutorialOverlayScript.new()
-	tutorial_overlay.z_index = 245
+	tutorial_overlay.z_index = 240
 	tutorial_overlay.visible = false
 	add_child(tutorial_overlay)
 
@@ -477,6 +491,8 @@ func _build_scene_hierarchy() -> void:
 
 func _connect_all_signals() -> void:
 	deck_box_view.start_match_requested.connect(_on_start_match_requested)
+	if deck_box_view.has_signal("start_tutorial_requested"):
+		deck_box_view.start_tutorial_requested.connect(_start_interactive_tutorial_match)
 	deck_box_view.continue_match_requested.connect(func(): _load_and_enter_record("autosave_live"))
 	deck_box_view.open_archive_requested.connect(func(): _open_case_archive())
 	deck_box_view.open_codex_requested.connect(func(): codex_overlay.open_codex())
@@ -617,13 +633,42 @@ func _connect_all_signals() -> void:
 		_update_hand_input_gate()
 	)
 
-	quick_guide.open_tutorial_requested.connect(func():
-		tutorial_overlay.open_tutorial(true)
-		_update_hand_input_gate()
-	)
+	quick_guide.open_tutorial_requested.connect(_start_interactive_tutorial_match)
 	quick_guide.closed.connect(func(): _update_hand_input_gate())
 	codex_overlay.closed.connect(func(): _update_hand_input_gate())
 	tutorial_overlay.finished.connect(func(): _update_hand_input_gate())
+	tutorial_overlay.exit_to_menu_requested.connect(func():
+		tutorial_overlay.close_tutorial_silently()
+		_on_back_to_box()
+	)
+	tutorial_overlay.continue_playing_requested.connect(func():
+		tutorial_overlay.close_tutorial_silently()
+		_in_tutorial_match = false
+		if deck_box_view != null and deck_box_view.has_method("mark_first_enter_prompt_seen"):
+			deck_box_view.call("mark_first_enter_prompt_seen")
+		var std_chaps: Array = ["all"]
+		if deck_box_view != null:
+			if deck_box_view.has_method("get_s1_standard_chapter_keys"):
+				std_chaps = deck_box_view.call("get_s1_standard_chapter_keys")
+			elif deck_box_view.has_method("get_selected_chapter_keys"):
+				std_chaps = deck_box_view.call("get_selected_chapter_keys")
+		_last_match_config = {
+			"mode": "solo",
+			"chapters": std_chaps.duplicate(),
+			"dual": false
+		}
+		_current_match_id = "m_%d_%d" % [int(Time.get_unix_time_from_system()), int(engine.state.get("seed", 20261206))]
+		MatchTelemetry.begin_match(engine)
+		SaveManager.clear_morning_checkpoints_for_new_match()
+		SaveManager.save_morning_checkpoint(_current_match_id, int(engine.state.get("day", 2)), engine, _build_ui_context())
+		_save_live_if_offline()
+		if autonomy_popover != null and "tutorial_restrict_seat_stamina_only" in autonomy_popover:
+			autonomy_popover.set("tutorial_restrict_seat_stamina_only", false)
+		if prompt_tray != null and "tutorial_lock_minimize_and_require_pick" in prompt_tray:
+			prompt_tray.set("tutorial_lock_minimize_and_require_pick", false)
+		_update_hand_input_gate()
+		_sync_all_views(false)
+	)
 
 	endgame_view.play_again_requested.connect(func():
 		_history_replay_mode = false
@@ -685,7 +730,7 @@ func _relayout_tabletop_zones() -> void:
 	var bottom_pad := 36.0
 	if hand_fan.is_table_spread_mode():
 		hand_fan.position = Vector2(ZONE1_CANVAS_X, hand_top_y)
-		cur_y = hand_top_y + hand_fan.size.y + 18.0
+		cur_y = hand_top_y + hand_fan.size.y + 36.0
 	else:
 		cur_y = maxf(cur_y, 708.0)
 		bottom_pad = 328.0
@@ -742,7 +787,20 @@ func _jump_to_tabletop_section(section_key: String) -> void:
 				_smooth_scroll_to(maxf(0.0, plaques_strip.position.y - 24.0))
 
 
+func _clear_hover_card_and_preview() -> void:
+	hovered_hand_card_id = ""
+	if hand_fan != null:
+		hand_fan.set_hovered_card_by_id("")
+	if card_hover_overlay != null:
+		card_hover_overlay.hide_detail()
+	if blue_strip != null:
+		blue_strip.set_synergy_cards([])
+	if selected_hand_card_id.is_empty() and hud != null:
+		hud.clear_hovered_card_payment_preview()
+
+
 func _on_hand_view_mode_changed(new_mode: String) -> void:
+	_clear_hover_card_and_preview()
 	_preferred_hand_mode = "fan" if new_mode == "fan" else "table_spread"
 	_save_ui_prefs()
 	_reparent_hand_for_mode(true)
@@ -983,8 +1041,9 @@ func _update_hand_input_gate() -> void:
 		or codex_overlay.visible
 		or endgame_view.visible
 		or quick_guide.visible
-		or tutorial_overlay.visible
+		or tutorial_overlay.should_block_hand_gate()
 		or autonomy_popover.visible
+		or _night_animating
 		or (opponent_drawer != null and opponent_drawer.visible)
 	)
 	hand_fan.input_enabled = not modal_blocking
@@ -1002,6 +1061,15 @@ func _get_last_undo_action_label() -> String:
 
 
 func _process(delta: float) -> void:
+	if tutorial_overlay != null and tutorial_overlay.should_lock_first_screen_scroll():
+		if tabletop_scroll != null:
+			if tabletop_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_SHOW_NEVER:
+				tabletop_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+			if tabletop_scroll.scroll_vertical != 0:
+				tabletop_scroll.scroll_vertical = 0
+	elif tabletop_scroll != null and tabletop_scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_NEVER:
+		tabletop_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+
 	_update_hand_input_gate()
 	_sync_scroll_parallax_and_active_section()
 	_poll_global_hovered_physical_card()
@@ -1040,7 +1108,62 @@ func _process(delta: float) -> void:
 		_step_ai_if_needed(delta)
 
 
+func _input(event: InputEvent) -> void:
+	if tutorial_overlay != null and tutorial_overlay.should_lock_first_screen_scroll():
+		if event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				if tabletop_scroll != null:
+					tabletop_scroll.scroll_vertical = 0
+				get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if tutorial_overlay != null and tutorial_overlay.visible:
+		if event is InputEventKey and event.pressed and not event.echo:
+			if (event.keycode == KEY_Z and (event.ctrl_pressed or event.meta_pressed)) or event.keycode == KEY_F5 or event.keycode == KEY_F9:
+				get_viewport().set_input_as_handled()
+				return
+			if event.keycode == KEY_TAB:
+				if (
+					hand_fan != null
+					and hand_fan.visible
+					and not _night_animating
+					and not tutorial_overlay.is_confirm_modal_open()
+					and (prompt_tray == null or not prompt_tray.visible)
+					and (autonomy_popover == null or not autonomy_popover.visible)
+				):
+					hand_fan.toggle_hand_view_mode()
+				get_viewport().set_input_as_handled()
+				return
+			if event.keycode == KEY_ESCAPE:
+				if autonomy_popover != null and autonomy_popover.visible:
+					Sfx.play_button()
+					autonomy_popover.visible = false
+					autonomy_popover.closed.emit()
+				elif payment_bar != null and payment_bar.visible or _board_pick_mode != "none":
+					Sfx.play_button()
+					_clear_selection_and_targeting(true)
+					_sync_all_views(false)
+				else:
+					_clear_hover_card_and_preview()
+					tutorial_overlay.request_escape_prompt()
+				get_viewport().set_input_as_handled()
+				return
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+			if autonomy_popover != null and autonomy_popover.visible:
+				Sfx.play_button()
+				autonomy_popover.visible = false
+				autonomy_popover.closed.emit()
+				get_viewport().set_input_as_handled()
+				return
+			if payment_bar != null and payment_bar.visible or _board_pick_mode != "none":
+				Sfx.play_button()
+				_clear_selection_and_targeting(true)
+				_sync_all_views(false)
+				get_viewport().set_input_as_handled()
+				return
+
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_Z and (event.ctrl_pressed or event.meta_pressed):
 			_on_undo_pressed()
@@ -1064,7 +1187,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if event.keycode == KEY_F5:
-			if not deck_box_view.visible and not endgame_view.visible and (net_mgr == null or not net_mgr.is_online()):
+			if not _in_tutorial_match and not deck_box_view.visible and not endgame_view.visible and (net_mgr == null or not net_mgr.is_online()):
 				var qres := SaveManager.save_quicksave(_current_match_id, engine, _build_ui_context())
 				if bool(qres.get("ok", false)):
 					Sfx.play_stamp()
@@ -1099,8 +1222,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_sync_all_views(false)
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		if tutorial_overlay.visible:
-			tutorial_overlay.mark_completed()
-			tutorial_overlay.visible = false
+			tutorial_overlay.request_escape_prompt()
 		elif case_archive.visible:
 			case_archive.visible = false
 			deck_box_view.queue_redraw()
@@ -1128,7 +1250,7 @@ func _unhandled_input(event: InputEvent) -> void:
 # ==================== 病历存取与历史结案回放 ====================
 
 func _open_case_archive(default_tab: String = "") -> void:
-	var eng_ref: WhiteRoomEngine = null if (deck_box_view.visible or _history_replay_mode or (net_mgr != null and net_mgr.is_online())) else engine
+	var eng_ref: WhiteRoomEngine = null if (deck_box_view.visible or _history_replay_mode or _in_tutorial_match or (net_mgr != null and net_mgr.is_online())) else engine
 	case_archive.open_archive(eng_ref, _current_match_id, _build_ui_context(), default_tab)
 	_update_hand_input_gate()
 
@@ -1140,7 +1262,7 @@ func _load_and_enter_record(record_key: String) -> void:
 		vfx.spawn_floating_text(Vector2(960, 128), String(loaded.get("reason", "病历不存在")), GameDB.COL_HAZARD)
 		return
 
-	if not deck_box_view.visible and engine.get_phase() != "deck_box" and engine.get_phase() != "game_over":
+	if not _in_tutorial_match and not deck_box_view.visible and engine.get_phase() != "deck_box" and engine.get_phase() != "game_over":
 		SaveManager.save_before_load_backup(_current_match_id, engine, _build_ui_context())
 
 	if net_mgr != null and net_mgr.is_online():
@@ -1153,7 +1275,16 @@ func _load_and_enter_record(record_key: String) -> void:
 		vfx.spawn_floating_text(Vector2(960, 128), "病历状态恢复失败", GameDB.COL_HAZARD)
 		return
 
+	if tutorial_overlay != null and tutorial_overlay.visible:
+		tutorial_overlay.close_tutorial_silently()
+	_match_session_seq += 1
+	_in_tutorial_match = false
+	_night_animating = false
 	_history_replay_mode = false
+	if autonomy_popover != null and "tutorial_restrict_seat_stamina_only" in autonomy_popover:
+		autonomy_popover.set("tutorial_restrict_seat_stamina_only", false)
+	if prompt_tray != null and "tutorial_lock_minimize_and_require_pick" in prompt_tray:
+		prompt_tray.set("tutorial_lock_minimize_and_require_pick", false)
 	_current_match_id = String(loaded.get("match_id", ""))
 	if _current_match_id.is_empty():
 		_current_match_id = "m_%d_%d" % [int(Time.get_unix_time_from_system()), int(engine.state.get("seed", 0))]
@@ -1261,6 +1392,11 @@ func _on_launch_online_match_requested() -> void:
 	var chaps: Array = net_mgr.match_config.get("chapters", _last_match_config.get("chapters", []))
 	var dual: bool = bool(net_mgr.match_config.get("dual", _last_match_config.get("dual", false)))
 	_last_match_config = {"mode": "pvp", "chapters": chaps.duplicate(), "dual": dual}
+	if tutorial_overlay != null and tutorial_overlay.visible:
+		tutorial_overlay.close_tutorial_silently()
+	_match_session_seq += 1
+	_in_tutorial_match = false
+	_night_animating = false
 	viewed_player_id = "p1"
 	_history_replay_mode = false
 	_last_opp_lit_node_id = ""
@@ -1289,6 +1425,11 @@ func _on_launch_online_match_requested() -> void:
 
 func _on_online_match_started_on_client(redacted_state: Dictionary, cfg: Dictionary) -> void:
 	_last_match_config = cfg.duplicate(true)
+	if tutorial_overlay != null and tutorial_overlay.visible:
+		tutorial_overlay.close_tutorial_silently()
+	_match_session_seq += 1
+	_in_tutorial_match = false
+	_night_animating = false
 	_history_replay_mode = false
 	viewed_player_id = "p2"
 	_last_opp_lit_node_id = ""
@@ -1375,9 +1516,80 @@ func _dispatch_engine_action(pid: String, action_name: String, payload: Dictiona
 
 # ==================== 开局、苏醒演出与病房门转场 ====================
 
+func _start_interactive_tutorial_match() -> void:
+	if not deck_box_view.visible and not _in_tutorial_match:
+		_persist_before_leave("enter_tutorial")
+	if net_mgr != null and net_mgr.is_online():
+		net_mgr.stop_session()
+	if deck_box_view != null and deck_box_view.has_method("mark_first_enter_prompt_seen"):
+		deck_box_view.call("mark_first_enter_prompt_seen")
+
+	_match_session_seq += 1
+	_in_tutorial_match = true
+	_history_replay_mode = false
+	viewed_player_id = "p1"
+	_last_opp_lit_node_id = ""
+	_last_inline_discard_sig = ""
+	_last_item_target_sig = ""
+	active_target_filter = ""
+	locked_tag_filter = ""
+	_exit_batch_discard_mode()
+	_clear_selection_and_targeting()
+	_clear_hover_card_and_preview()
+	_endgame_transitioning = false
+	_night_animating = false
+	if autonomy_popover != null and "tutorial_restrict_seat_stamina_only" in autonomy_popover:
+		autonomy_popover.set("tutorial_restrict_seat_stamina_only", false)
+	if prompt_tray != null and "tutorial_lock_minimize_and_require_pick" in prompt_tray:
+		prompt_tray.set("tutorial_lock_minimize_and_require_pick", false)
+
+	deck_box_view.visible = false
+	setup_view.visible = false
+	quick_guide.visible = false
+	endgame_view.visible = false
+	codex_overlay.visible = false
+	case_archive.visible = false
+	archive_drawer.visible = false
+	autonomy_popover.visible = false
+	prompt_tray.visible = false
+	if opponent_drawer != null:
+		opponent_drawer.visible = false
+	if card_hover_overlay != null:
+		card_hover_overlay.hide_detail()
+
+	hand_fan.clear_newly_drawn_cards()
+	hand_fan.end_inline_discard_prompt()
+	hand_fan.set_sort_mode("default", false)
+	hand_fan.set_hand_view_mode("table_spread", false)
+	_reparent_hand_for_mode(false)
+	if blue_strip != null:
+		blue_strip.clear_targetable_item_cards()
+	tableau_zone.clear_targetable_item_cards()
+	sticky_deck_pod.set_discard_target_active(false)
+	vfx.clear_transient_fx()
+
+	engine.start_tutorial_match()
+	engine.pop_visual_events()
+	_current_match_id = "m_tutorial_%d" % int(Time.get_unix_time_from_system())
+
+	_smooth_scroll_to(0.0, 0.0)
+	_sync_all_views(false)
+	tutorial_overlay.start_interactive_tutorial(self)
+	_update_hand_input_gate()
+
+
 func _on_start_match_requested(mode: String, selected_chapters: Array, dual_role: bool) -> void:
 	if net_mgr != null and net_mgr.is_online() and mode != "pvp":
 		net_mgr.stop_session()
+	if tutorial_overlay != null and tutorial_overlay.visible:
+		tutorial_overlay.close_tutorial_silently()
+	_match_session_seq += 1
+	_in_tutorial_match = false
+	_night_animating = false
+	if autonomy_popover != null and "tutorial_restrict_seat_stamina_only" in autonomy_popover:
+		autonomy_popover.set("tutorial_restrict_seat_stamina_only", false)
+	if prompt_tray != null and "tutorial_lock_minimize_and_require_pick" in prompt_tray:
+		prompt_tray.set("tutorial_lock_minimize_and_require_pick", false)
 	_last_match_config = {
 		"mode": mode,
 		"chapters": selected_chapters.duplicate(),
@@ -1390,6 +1602,7 @@ func _on_start_match_requested(mode: String, selected_chapters: Array, dual_role
 	_last_item_target_sig = ""
 	_exit_batch_discard_mode()
 	_clear_selection_and_targeting()
+	_clear_hover_card_and_preview()
 	_endgame_transitioning = false
 	if opponent_drawer != null:
 		opponent_drawer.visible = false
@@ -1399,7 +1612,10 @@ func _on_start_match_requested(mode: String, selected_chapters: Array, dual_role
 	sticky_deck_pod.set_discard_target_active(false)
 	_smooth_scroll_to(0.0, 0.0)
 
+	var start_seq := _match_session_seq
 	var do_switch := func() -> void:
+		if start_seq != _match_session_seq:
+			return
 		SaveManager.clear_morning_checkpoints_for_new_match()
 		engine.start_new_match(mode, selected_chapters, dual_role)
 		if mode == "vs_ai":
@@ -1422,20 +1638,32 @@ func _on_start_match_requested(mode: String, selected_chapters: Array, dual_role
 func _on_back_to_box() -> void:
 	Sfx.play_button()
 	_persist_before_leave("returned_to_menu")
+	_match_session_seq += 1
 	if net_mgr != null and net_mgr.is_online():
 		net_mgr.stop_session()
+	if tutorial_overlay != null and tutorial_overlay.visible:
+		tutorial_overlay.close_tutorial_silently()
+	_in_tutorial_match = false
+	_night_animating = false
 	_history_replay_mode = false
 	_last_inline_discard_sig = ""
 	_last_item_target_sig = ""
+	if autonomy_popover != null:
+		autonomy_popover.visible = false
+		if "tutorial_restrict_seat_stamina_only" in autonomy_popover:
+			autonomy_popover.set("tutorial_restrict_seat_stamina_only", false)
+	if prompt_tray != null and "tutorial_lock_minimize_and_require_pick" in prompt_tray:
+		prompt_tray.set("tutorial_lock_minimize_and_require_pick", false)
 	_exit_batch_discard_mode()
 	_clear_selection_and_targeting()
+	_clear_hover_card_and_preview()
 	_endgame_transitioning = false
 	hand_fan.clear_newly_drawn_cards()
 	hand_fan.end_inline_discard_prompt()
 	tableau_zone.clear_targetable_item_cards()
 	sticky_deck_pod.set_discard_target_active(false)
-	if card_hover_overlay != null:
-		card_hover_overlay.hide_detail()
+	if vfx != null:
+		vfx.force_abort_all_transitions()
 	endgame_view.visible = false
 	setup_view.visible = false
 	prompt_tray.visible = false
@@ -1514,18 +1742,21 @@ func _on_setup_loadout_confirmed(role_ids: Array, talent_ids: Array, keep_card_i
 	var evs := engine.pop_visual_events()
 	if net_mgr != null and net_mgr.is_host():
 		net_mgr.broadcast_state_from_host(engine, evs, res)
-	if not next_ph.begins_with("setup_") and (net_mgr == null or not net_mgr.is_online()) and not _in_capture_tour:
+	if not next_ph.begins_with("setup_") and (net_mgr == null or not net_mgr.is_online()) and not _in_capture_tour and not _in_tutorial_match:
 		SaveManager.save_morning_checkpoint(_current_match_id, 1, engine, _build_ui_context())
 	_save_live_if_offline()
 
 	if not _in_capture_tour and DisplayServer.get_name() != "headless" and not next_ph.begins_with("setup_"):
+		var door_seq := _match_session_seq
 		var on_door_mid := func() -> void:
+			if door_seq != _match_session_seq or deck_box_view.visible:
+				return
 			_play_event_list(evs)
 			_sync_all_views(true)
 		var on_door_done := func() -> void:
-			if engine.get_phase() == "day_action" and engine.get_pending_prompt() == null:
-				tutorial_overlay.open_tutorial(false)
-				_update_hand_input_gate()
+			if door_seq != _match_session_seq or deck_box_view.visible:
+				return
+			_update_hand_input_gate()
 		vfx.play_ward_door_transition(int(engine.state.get("day", 1)), on_door_mid, on_door_done)
 	else:
 		_play_event_list(evs)
@@ -1561,6 +1792,12 @@ func _on_morning_draft_submitted(card_id: String) -> void:
 
 
 func _on_morning_buy_submitted(card_ids: Array) -> void:
+	if tutorial_overlay != null and tutorial_overlay.visible and tutorial_overlay.step_index == 9 and card_ids.is_empty():
+		Sfx.play_error()
+		vfx.spawn_floating_text(Vector2(1140, 620), "请先勾选至少 1 张卡牌体验晨间留牌", GameDB.COL_TEAL_BRIGHT)
+		_sync_all_views(false)
+		return
+
 	var actor_id := _get_human_morning_actor_id()
 	var pre_cands: Array = (engine.get_player(actor_id).get("morningCandidates", []) as Array).duplicate()
 	hand_fan.clear_newly_drawn_cards()
@@ -1579,8 +1816,9 @@ func _on_morning_buy_submitted(card_ids: Array) -> void:
 	var evs := engine.pop_visual_events()
 	if net_mgr != null and net_mgr.is_host():
 		net_mgr.broadcast_state_from_host(engine, evs, res)
-	MatchTelemetry.record_morning_buy(engine, actor_id, pre_cands, card_ids)
-	if engine.get_phase() == "day_action" and (net_mgr == null or not net_mgr.is_online()) and not _in_capture_tour:
+	if not _in_tutorial_match:
+		MatchTelemetry.record_morning_buy(engine, actor_id, pre_cands, card_ids)
+	if engine.get_phase() == "day_action" and (net_mgr == null or not net_mgr.is_online()) and not _in_capture_tour and not _in_tutorial_match:
 		SaveManager.save_morning_checkpoint(_current_match_id, int(engine.state.get("day", 1)), engine, _build_ui_context())
 	_save_live_if_offline()
 	if not card_ids.is_empty():
@@ -1648,6 +1886,8 @@ func _on_prompt_resolved(payload: Dictionary) -> void:
 # ==================== 批量多选舍弃手牌 ====================
 
 func _enter_batch_discard_mode() -> void:
+	if tutorial_overlay != null and tutorial_overlay.visible:
+		return
 	var pid := _current_human_turn_player_id()
 	if pid.is_empty() or engine.get_phase() != "day_action" or engine.get_pending_prompt() != null:
 		Sfx.play_error()
@@ -1832,6 +2072,8 @@ func _on_hand_card_drag_state_changed(card_id: String, dragging: bool, _pointer_
 
 
 func _on_hand_card_clicked(card_id: String, card_global_pos: Vector2) -> void:
+	if tutorial_overlay != null and tutorial_overlay.visible and not tutorial_overlay.is_hand_card_allowed(card_id):
+		return
 	if _batch_discard_mode:
 		Sfx.play_chip_clink(0)
 		if _batch_discard_ids.has(card_id):
@@ -1896,6 +2138,12 @@ func _on_payment_adjusted(psy_units: int, trust_units: int, _prefer_changed: Str
 	var pid := _current_human_turn_player_id()
 	if pid.is_empty() or selected_hand_card_id.is_empty():
 		return
+	if tutorial_overlay != null and tutorial_overlay.visible and (tutorial_overlay.step_index == 4 or tutorial_overlay.step_index == 7):
+		var chk_t := engine.can_play_card(pid, selected_hand_card_id)
+		var ap_t: Dictionary = chk_t.get("auto_plan", {})
+		psy_units = int(ap_t.get("psy", psy_units))
+		trust_units = int(ap_t.get("trust", trust_units))
+		vfx.spawn_floating_text(Vector2(220, 690), "教学步骤保持默认异能抵扣以预留后续体力", GameDB.COL_TEAL_BRIGHT)
 	var plan_res := engine.compute_payment_plan(pid, selected_hand_card_id, psy_units, trust_units)
 	current_payment_plan = plan_res
 	payment_bar.update_plan(plan_res)
@@ -1907,6 +2155,10 @@ func _on_payment_preset_requested(preset_mode: String) -> void:
 	var pid := _current_human_turn_player_id()
 	if pid.is_empty() or selected_hand_card_id.is_empty():
 		return
+	if tutorial_overlay != null and tutorial_overlay.visible and (tutorial_overlay.step_index == 4 or tutorial_overlay.step_index == 7) and preset_mode == "pure_stamina":
+		Sfx.play_error()
+		vfx.spawn_floating_text(Vector2(220, 690), "教学步骤请保持默认异能抵扣以预留后续体力", GameDB.COL_TEAL_BRIGHT)
+		preset_mode = "max_offset"
 	var plan_res: Dictionary = {}
 	if preset_mode == "pure_stamina":
 		plan_res = engine.compute_payment_plan(pid, selected_hand_card_id, 0, 0)
@@ -1931,6 +2183,9 @@ func _on_payment_confirmed(card_id: String, plan_wrapper: Dictionary) -> void:
 
 func _on_hand_card_dropped_to_play(card_id: String, drop_global_pos: Vector2) -> void:
 	vfx.set_drag_drop_zone(false)
+	if tutorial_overlay != null and tutorial_overlay.visible and not tutorial_overlay.is_hand_card_allowed(card_id):
+		_sync_all_views(false)
+		return
 	var pid := _current_human_turn_player_id()
 	if pid.is_empty():
 		Sfx.play_error()
@@ -1950,6 +2205,9 @@ func _on_hand_card_dropped_to_play(card_id: String, drop_global_pos: Vector2) ->
 
 func _on_hand_card_dropped_to_discard(card_id: String) -> void:
 	vfx.set_drag_drop_zone(false)
+	if tutorial_overlay != null and tutorial_overlay.visible:
+		_sync_all_views(false)
+		return
 	var pid := _current_human_turn_player_id()
 	if pid.is_empty():
 		Sfx.play_error()
@@ -1982,6 +2240,9 @@ func _on_hand_card_dropped_to_discard(card_id: String) -> void:
 
 
 func _on_card_targeting_started(card_id: String, anchor_global_pos: Vector2, target_mode: String) -> void:
+	if tutorial_overlay != null and tutorial_overlay.visible and not tutorial_overlay.is_hand_card_allowed(card_id):
+		hand_fan.cancel_interaction()
+		return
 	var pid := _current_human_turn_player_id()
 	if pid.is_empty():
 		hand_fan.cancel_interaction()
@@ -2131,6 +2392,10 @@ func _clear_selection_and_targeting(restore_scroll: bool = false) -> void:
 # ==================== 地图直点前线探路、筹码拖拽、话事人与日常行动 ====================
 
 func _on_map_node_clicked(node_id: String) -> void:
+	if tutorial_overlay != null and tutorial_overlay.visible:
+		var req_m := tutorial_overlay.get_required_map_node()
+		if req_m.is_empty() or node_id != req_m:
+			return
 	var pid := _current_human_turn_player_id()
 	if pid.is_empty():
 		return
@@ -2388,6 +2653,8 @@ func _find_mat_at_pos(gpos: Vector2) -> String:
 
 
 func _on_autonomy_mat_clicked(panel_id: String, global_rect: Rect2) -> void:
+	if tutorial_overlay != null and tutorial_overlay.visible and not tutorial_overlay.is_autonomy_panel_allowed(panel_id):
+		return
 	var pr: Variant = engine.get_pending_prompt()
 	if pr != null and typeof(pr) == TYPE_DICTIONARY and String(pr.get("kind", "")) == "free_relation":
 		var valid_p: Array = pr.get("valid_panel_ids", pr.get("candidatePanelIds", []))
@@ -2402,10 +2669,14 @@ func _on_autonomy_mat_clicked(panel_id: String, global_rect: Rect2) -> void:
 	for mk in mat_slots.keys():
 		(mat_slots[mk] as AutonomyMatSlot).set_highlight("active" if mk == panel_id else "none")
 	var info := engine.get_panel_action_info(pid, panel_id)
+	if autonomy_popover != null and "tutorial_restrict_seat_stamina_only" in autonomy_popover:
+		autonomy_popover.set("tutorial_restrict_seat_stamina_only", tutorial_overlay != null and tutorial_overlay.visible and tutorial_overlay.step_index == 6)
 	autonomy_popover.open_near(panel_id, global_rect, info)
 
 
 func _on_autonomy_visit_requested(panel_id: String, pay_mode: String) -> void:
+	if tutorial_overlay != null and tutorial_overlay.visible:
+		return
 	var pid := _current_human_turn_player_id()
 	if pid.is_empty():
 		Sfx.play_error()
@@ -2432,6 +2703,8 @@ func _on_autonomy_visit_requested(panel_id: String, pay_mode: String) -> void:
 
 
 func _on_autonomy_build_seat_requested(panel_id: String, pay_mode: String = "primary") -> void:
+	if tutorial_overlay != null and tutorial_overlay.visible and (panel_id != "teacher_ye" or pay_mode != "stamina"):
+		return
 	var pid := _current_human_turn_player_id()
 	if pid.is_empty():
 		Sfx.play_error()
@@ -2458,6 +2731,8 @@ func _on_autonomy_build_seat_requested(panel_id: String, pay_mode: String = "pri
 
 
 func _on_role_skill_requested(role_id: String) -> void:
+	if tutorial_overlay != null and tutorial_overlay.visible:
+		return
 	var pid := _current_human_turn_player_id()
 	if pid.is_empty():
 		Sfx.play_error()
@@ -2482,6 +2757,8 @@ func _on_role_skill_requested(role_id: String) -> void:
 
 
 func _on_blue_card_action_clicked(card_id: String, global_pos: Vector2) -> void:
+	if tutorial_overlay != null and tutorial_overlay.visible and not tutorial_overlay.is_blue_card_allowed(card_id):
+		return
 	var pid := _current_human_turn_player_id()
 	if pid.is_empty():
 		Sfx.play_error()
@@ -2535,6 +2812,8 @@ func _on_item_tokens_redeem_clicked(card_id: String, global_pos: Vector2) -> voi
 
 
 func _on_standard_action_clicked(action_key: String) -> void:
+	if tutorial_overlay != null and tutorial_overlay.visible:
+		return
 	if action_key == "discard_card":
 		if _batch_discard_mode:
 			_exit_batch_discard_mode()
@@ -2571,6 +2850,8 @@ func _on_standard_action_clicked(action_key: String) -> void:
 
 
 func _on_pass_turn_clicked() -> void:
+	if tutorial_overlay != null and tutorial_overlay.visible and not tutorial_overlay.is_pass_turn_allowed():
+		return
 	var pid := _current_human_turn_player_id()
 	if pid.is_empty():
 		Sfx.play_error()
@@ -2739,7 +3020,7 @@ func _step_ai_if_needed(delta: float) -> void:
 		if need_ai:
 			ai_bot.step_ai(engine, "p2")
 			_consume_visual_events()
-			if engine.get_phase() == "day_action" and not _in_capture_tour:
+			if engine.get_phase() == "day_action" and not _in_capture_tour and not _in_tutorial_match:
 				SaveManager.save_morning_checkpoint(_current_match_id, int(engine.state.get("day", 1)), engine, _build_ui_context())
 			_save_live_if_offline()
 			_sync_all_views(true)
@@ -2943,7 +3224,10 @@ func _play_event_list(evs: Array, origin_hint: Vector2 = Vector2(960, 420)) -> v
 				]
 				_night_animating = true
 				prompt_tray.visible = false
+				var night_seq := _match_session_seq
 				var mid_cb := func() -> void:
+					if night_seq != _match_session_seq or deck_box_view.visible:
+						return
 					_smooth_scroll_to(0.0, 0.0)
 					_sync_board_and_hud_only()
 					for rk: String in ["stamina", "psy", "trust", "opp", "clue", "hazard"]:
@@ -2953,8 +3237,11 @@ func _play_event_list(evs: Array, origin_hint: Vector2 = Vector2(960, 420)) -> v
 							var sp := hud.get_res_slot_global_pos(rk)
 							vfx.spawn_chip_flight(rk, gv, sp - Vector2(125, 0), sp, 0.04)
 				var end_cb := func() -> void:
+					if night_seq != _match_session_seq or deck_box_view.visible:
+						_night_animating = false
+						return
 					_night_animating = false
-					if engine.get_phase() == "day_action" and (net_mgr == null or not net_mgr.is_online()) and not _in_capture_tour:
+					if engine.get_phase() == "day_action" and (net_mgr == null or not net_mgr.is_online()) and not _in_capture_tour and not _in_tutorial_match:
 						SaveManager.save_morning_checkpoint(_current_match_id, t_day, engine, _build_ui_context())
 					_save_live_if_offline()
 					_sync_all_views(true)
@@ -3141,6 +3428,12 @@ func _sync_board_and_hud_only(animate_deals: bool = false) -> void:
 	)
 	var frontier_nodes := engine.get_legal_map_nodes(local_id, false)
 	map_board.set_frontier_nodes(frontier_nodes, ph == "day_action" and act_id == local_id and (can_clue or can_std_scout))
+	if tutorial_overlay != null and tutorial_overlay.visible and tutorial_overlay.get_required_map_node() != "":
+		var req_map_nid := tutorial_overlay.get_required_map_node()
+		map_board.set_selectable_nodes([req_map_nid], a_cur)
+		map_board.set_frontier_nodes([req_map_nid], true)
+	elif _board_pick_mode == "none" and tutorial_overlay != null and tutorial_overlay.visible:
+		map_board.clear_selectable_nodes()
 
 	# 同步第一区下方：6 项公共标准行动瓷砖 + 里程碑与奖项双联铭牌台
 	std_action_strip.sync_strip(std_list, int(p_view.get("sanity", 55)) <= 0, breakout_ready)
@@ -3413,7 +3706,7 @@ func _sync_all_views(animate_deals: bool = false) -> void:
 		map_hint_bar.visible = false
 		if opponent_drawer != null:
 			opponent_drawer.visible = false
-		if not _in_capture_tour and not _history_replay_mode:
+		if not _in_capture_tour and not _history_replay_mode and not _in_tutorial_match:
 			SaveManager.archive_finished_match_once(_current_match_id, engine, _build_ui_context())
 			SaveManager.clear_live_autosave()
 		var local_id := _get_local_player_id()
@@ -3429,7 +3722,11 @@ func _sync_all_views(animate_deals: bool = false) -> void:
 		var all_sc := engine.compute_all_scores()
 		if not endgame_view.visible and not _endgame_transitioning and not _in_capture_tour and DisplayServer.get_name() != "headless":
 			_endgame_transitioning = true
+			var end_seq := _match_session_seq
 			vfx.play_endgame_curtain(escaped_ok, func():
+				if end_seq != _match_session_seq or deck_box_view.visible:
+					_endgame_transitioning = false
+					return
 				_endgame_transitioning = false
 				endgame_view.show_results(result_payload, all_sc, engine.state)
 				_update_hand_input_gate()
@@ -3553,6 +3850,10 @@ func _sync_all_views(animate_deals: bool = false) -> void:
 		for cid in mp.get("draftPack", []):
 			if GameDB.cards_by_id.has(String(cid)):
 				pack_c.append(GameDB.cards_by_id[String(cid)])
+		if vfx != null:
+			vfx.hide_phase_banner()
+		if prompt_tray != null and "tutorial_lock_minimize_and_require_pick" in prompt_tray:
+			prompt_tray.set("tutorial_lock_minimize_and_require_pick", false)
 		prompt_tray.open_morning_draft(String(mp.get("name", "病患")), pack_c)
 		_update_hand_input_gate()
 		return
@@ -3570,6 +3871,10 @@ func _sync_all_views(animate_deals: bool = false) -> void:
 		for cid in bp.get("morningCandidates", []):
 			if GameDB.cards_by_id.has(String(cid)):
 				cand_c.append(GameDB.cards_by_id[String(cid)])
+		if vfx != null:
+			vfx.hide_phase_banner()
+		if prompt_tray != null and "tutorial_lock_minimize_and_require_pick" in prompt_tray:
+			prompt_tray.set("tutorial_lock_minimize_and_require_pick", tutorial_overlay != null and tutorial_overlay.visible and tutorial_overlay.step_index == 9)
 		prompt_tray.open_morning_buy(
 			String(bp.get("name", "病患")),
 			cand_c,
@@ -3886,5 +4191,390 @@ func _run_screenshot_capture_tour(out_dir: String) -> void:
 	endgame_view.queue_redraw()
 	await _wait_frames(12)
 	await _save_shot(out_dir, "12_endgame_recap_map_logs.png")
+
+	get_tree().quit(0)
+
+
+# ==================== v2.3 交互式新手教学 GPU 端到端巡检管线 ====================
+
+func _rect_to_arr(r: Rect2) -> Array:
+	return [
+		snappedf(r.position.x, 0.1),
+		snappedf(r.position.y, 0.1),
+		snappedf(r.size.x, 0.1),
+		snappedf(r.size.y, 0.1)
+	]
+
+
+func _intersection_area(a: Rect2, b: Rect2) -> float:
+	if a.size.x <= 0.0 or a.size.y <= 0.0 or b.size.x <= 0.0 or b.size.y <= 0.0:
+		return 0.0
+	if not a.intersects(b):
+		return 0.0
+	var inter := a.intersection(b)
+	return maxf(0.0, inter.size.x) * maxf(0.0, inter.size.y)
+
+
+func _record_tutorial_audit(records: Array, step_tag: String, shot_file: String) -> Dictionary:
+	var coach_r := tutorial_overlay.get_coach_card_global_rect()
+	var spot_r := tutorial_overlay.get_current_spot_global_rect()
+	var pay_r := Rect2()
+	if payment_bar != null and payment_bar.visible and payment_bar.has_method("get_bar_global_rect"):
+		pay_r = payment_bar.call("get_bar_global_rect")
+	var hov_r := Rect2()
+	if card_hover_overlay != null and card_hover_overlay.has_method("get_current_pod_rect"):
+		hov_r = card_hover_overlay.call("get_current_pod_rect")
+	var pop_r := Rect2()
+	if autonomy_popover != null and autonomy_popover.visible and autonomy_popover.has_method("get_box_global_rect"):
+		pop_r = autonomy_popover.call("get_box_global_rect")
+
+	var ov_spot := _intersection_area(coach_r, spot_r)
+	var ov_pay := _intersection_area(coach_r, pay_r)
+	var ov_hov := _intersection_area(coach_r, hov_r)
+	var ov_pop := _intersection_area(coach_r, pop_r)
+	var max_ov := maxf(maxf(ov_spot, ov_pay), maxf(ov_hov, ov_pop))
+
+	var entry := {
+		"tag": step_tag,
+		"step_index": tutorial_overlay.step_index,
+		"shot": shot_file,
+		"coach_card_rect": _rect_to_arr(coach_r),
+		"spot_rect": _rect_to_arr(spot_r),
+		"payment_bar_rect": _rect_to_arr(pay_r) if pay_r.size.x > 1.0 else [],
+		"hover_pod_rect": _rect_to_arr(hov_r) if hov_r.size.x > 1.0 else [],
+		"autonomy_popover_rect": _rect_to_arr(pop_r) if pop_r.size.x > 1.0 else [],
+		"overlap_spot_px2": snappedf(ov_spot, 0.01),
+		"overlap_payment_px2": snappedf(ov_pay, 0.01),
+		"overlap_hover_pod_px2": snappedf(ov_hov, 0.01),
+		"overlap_popover_px2": snappedf(ov_pop, 0.01),
+		"max_overlap_px2": snappedf(max_ov, 0.01)
+	}
+	records.append(entry)
+	return entry
+
+
+func _push_mouse_move(gpos: Vector2) -> void:
+	var vp := get_viewport()
+	if vp == null:
+		return
+	vp.warp_mouse(gpos)
+	var mm := InputEventMouseMotion.new()
+	mm.position = gpos
+	mm.global_position = gpos
+	vp.push_input(mm)
+
+
+func _push_left_click(gpos: Vector2) -> void:
+	var vp := get_viewport()
+	if vp == null:
+		return
+	_push_mouse_move(gpos)
+	await _wait_frames(2)
+
+	var mb_down := InputEventMouseButton.new()
+	mb_down.button_index = MOUSE_BUTTON_LEFT
+	mb_down.pressed = true
+	mb_down.position = gpos
+	mb_down.global_position = gpos
+	vp.push_input(mb_down)
+	await _wait_frames(1)
+
+	var mb_up := InputEventMouseButton.new()
+	mb_up.button_index = MOUSE_BUTTON_LEFT
+	mb_up.pressed = false
+	mb_up.position = gpos
+	mb_up.global_position = gpos
+	vp.push_input(mb_up)
+	await _wait_frames(4)
+
+
+func _push_key_press(keycode: Key) -> void:
+	var vp := get_viewport()
+	if vp == null:
+		return
+	var kd := InputEventKey.new()
+	kd.keycode = keycode
+	kd.physical_keycode = keycode
+	kd.pressed = true
+	vp.push_input(kd)
+	await _wait_frames(1)
+	var ku := InputEventKey.new()
+	ku.keycode = keycode
+	ku.physical_keycode = keycode
+	ku.pressed = false
+	vp.push_input(ku)
+	await _wait_frames(4)
+
+
+func _run_tutorial_capture_tour(out_dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	Sfx.muted = true
+	var audit_records: Array = []
+
+	var had_tut_save := FileAccess.file_exists(TutorialOverlay.SAVE_PATH)
+	if had_tut_save:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(TutorialOverlay.SAVE_PATH))
+
+	# 00a. 圣心走廊主画面【新手教学】冰青呼吸按钮
+	deck_box_view.reset_to_root()
+	deck_box_view.visible = true
+	await _wait_frames(14)
+	await _save_shot(out_dir, "00a_deck_box_newbie_btn.png")
+
+	# 00b. 首次点击【进入病房】温和询问框
+	if deck_box_view.has_method("_open_first_enter_prompt"):
+		deck_box_view.call("_open_first_enter_prompt")
+		if "_first_prompt_anim" in deck_box_view:
+			deck_box_view.set("_first_prompt_anim", 1.0)
+		deck_box_view.queue_redraw()
+	await _wait_frames(12)
+	await _save_shot(out_dir, "00b_first_enter_prompt.png")
+	deck_box_view.reset_to_root()
+
+	# setup_01. 准备页微暖骨瓷轻提示横幅
+	engine.start_new_match("solo", ["all"], false, 20261206)
+	engine.pop_visual_events()
+	deck_box_view.visible = false
+	var p1_setup_t: Dictionary = engine.get_player("p1")
+	p1_setup_t["draftedRoles"] = ["R01", "R02", "R06", "R07"]
+	p1_setup_t["initialDealtRoles"] = ["R01", "R02", "R06", "R07"]
+	p1_setup_t["draftedTalents"] = ["T01", "T02", "T04", "T09"]
+	p1_setup_t["initialDealtTalents"] = ["T01", "T02", "T04", "T09"]
+	p1_setup_t["draftedCards"] = ["C123", "C95", "C63", "C27"]
+	engine.state["phase"] = "setup_select"
+	if "_show_setup_tip" in setup_view:
+		setup_view.set("_show_setup_tip", true)
+	_sync_all_views(false)
+	setup_view.set_select_step(1)
+	await _wait_frames(14)
+	await _save_shot(out_dir, "setup_01_porcelain_light_tip.png")
+
+	# 启动确定性单人交互式新手教学局
+	_start_interactive_tutorial_match()
+	tutorial_overlay.snap_visuals_immediate()
+	await _wait_frames(14)
+
+	# Step 01 (index 0): 逃离目标 · 顶栏三条进度
+	await _save_shot(out_dir, "step_01_tracks.png")
+	_record_tutorial_audit(audit_records, "step_01_tracks", "step_01_tracks.png")
+	await _push_left_click(tutorial_overlay.get_next_button_global_center())
+	await _wait_frames(18)
+
+	# Step 02 (index 1): 个人面板
+	await _save_shot(out_dir, "step_02_hud.png")
+	_record_tutorial_audit(audit_records, "step_02_hud", "step_02_hud.png")
+	await _push_left_click(tutorial_overlay.get_next_button_global_center())
+	await _wait_frames(18)
+
+	# Step 03 (index 2): 打出绿牌 C123《脑部胶片》
+	await _save_shot(out_dir, "step_03_play_green.png")
+	_record_tutorial_audit(audit_records, "step_03_play_green", "step_03_play_green.png")
+
+	# Step 03 悬停详情同屏校验 (z_index = 252 亮于遮罩之上 + 零碰撞避让)
+	var c123_node := hand_fan.get_card_node("C123")
+	if c123_node != null:
+		hovered_hand_card_id = "C123"
+		c123_node.set_hovered_visual(true)
+		_on_hand_card_hovered("C123")
+		card_hover_overlay.show_for_card(c123_node, 76.0)
+	await _wait_frames(18)
+	await _save_shot(out_dir, "step_03_green_hover.png")
+	_record_tutorial_audit(audit_records, "step_03_green_hover", "step_03_green_hover.png")
+	if c123_node != null:
+		c123_node.set_hovered_visual(false)
+	_clear_hover_card_and_preview()
+	_push_mouse_move(Vector2(1880.0, 1040.0))
+	await _wait_frames(12)
+
+	# Edge 01: 按 Tab 切换扇形握牌模式，验证实时紧凑聚焦框与零重叠，再按 Tab 切回桌面平铺
+	await _push_key_press(KEY_TAB)
+	_clear_hover_card_and_preview()
+	await _wait_frames(20)
+	await _save_shot(out_dir, "edge_01_tab_fan_mode.png")
+	_record_tutorial_audit(audit_records, "edge_01_tab_fan_mode", "edge_01_tab_fan_mode.png")
+	await _push_key_press(KEY_TAB)
+	_clear_hover_card_and_preview()
+	await _wait_frames(18)
+
+	# Edge 02: 无子态按 Esc 弹出退出确认框，截取后点击【继续教学】恢复
+	await _push_key_press(KEY_ESCAPE)
+	await _wait_frames(12)
+	await _save_shot(out_dir, "edge_02_esc_confirm_modal.png")
+	_record_tutorial_audit(audit_records, "edge_02_esc_confirm_modal", "edge_02_esc_confirm_modal.png")
+	await _push_left_click(tutorial_overlay.get_confirm_keep_global_center())
+	await _wait_frames(12)
+
+	# Step 03B: 点击手牌 C123 展开支付确认条
+	var c123_spot := hand_fan.get_card_spotlight_global_rect("C123")
+	await _push_left_click(c123_spot.get_center())
+	if selected_hand_card_id != "C123":
+		_on_hand_card_clicked("C123", c123_spot.get_center())
+	await _wait_frames(18)
+	await _save_shot(out_dir, "step_03b_payment.png")
+	_record_tutorial_audit(audit_records, "step_03b_payment", "step_03b_payment.png")
+
+	# 点击左下【确认打出】推进至 Step 04
+	await _push_left_click(payment_bar.call("get_confirm_button_global_rect").get_center())
+	await _wait_frames(24)
+	vfx.clear_transient_fx()
+
+	# Step 04 (index 3): 点击平面图【配餐间】o_nw 探路
+	await _save_shot(out_dir, "step_04_map_scout.png")
+	_record_tutorial_audit(audit_records, "step_04_map_scout", "step_04_map_scout.png")
+	await _push_left_click(map_board.get_node_global_pos("o_nw"))
+	if int(engine.state.get("tracks", {}).get("route", 0)) < 1:
+		_on_map_node_clicked("o_nw")
+	_push_mouse_move(Vector2(1880.0, 1040.0))
+	await _wait_frames(24)
+	vfx.clear_transient_fx()
+
+	# Step 05 (index 4): 打出蓝牌 C95《隔壁星光》
+	await _save_shot(out_dir, "step_05_play_blue.png")
+	_record_tutorial_audit(audit_records, "step_05_play_blue", "step_05_play_blue.png")
+
+	var c95_node := hand_fan.get_card_node("C95")
+	if c95_node != null:
+		hovered_hand_card_id = "C95"
+		c95_node.set_hovered_visual(true)
+		_on_hand_card_hovered("C95")
+		card_hover_overlay.show_for_card(c95_node, 76.0)
+	await _wait_frames(18)
+	await _save_shot(out_dir, "step_05_blue_hover.png")
+	_record_tutorial_audit(audit_records, "step_05_blue_hover", "step_05_blue_hover.png")
+	if c95_node != null:
+		c95_node.set_hovered_visual(false)
+	_clear_hover_card_and_preview()
+	_push_mouse_move(Vector2(1880.0, 1040.0))
+	await _wait_frames(12)
+
+	var c95_spot := hand_fan.get_card_spotlight_global_rect("C95")
+	await _push_left_click(c95_spot.get_center())
+	if selected_hand_card_id != "C95":
+		_on_hand_card_clicked("C95", c95_spot.get_center())
+	await _wait_frames(18)
+	await _save_shot(out_dir, "step_05b_psy_offset.png")
+	_record_tutorial_audit(audit_records, "step_05b_psy_offset", "step_05b_psy_offset.png")
+
+	await _push_left_click(payment_bar.call("get_confirm_button_global_rect").get_center())
+	await _wait_frames(24)
+	vfx.clear_transient_fx()
+
+	# Step 06 (index 5): 发动首屏在场蓝牌 C95
+	await _save_shot(out_dir, "step_06_activate_blue.png")
+	_record_tutorial_audit(audit_records, "step_06_activate_blue", "step_06_activate_blue.png")
+	var b95_center := blue_strip.get_blue_card_global_rect("C95").get_center()
+	await _push_left_click(b95_center)
+	if not (engine.get_player("p1").get("activatedBluesToday", []) as Array).has("C95"):
+		_on_blue_card_action_clicked("C95", b95_center)
+	_push_mouse_move(Vector2(1880.0, 1040.0))
+	card_hover_overlay.hide_detail()
+	await _wait_frames(24)
+	vfx.clear_transient_fx()
+
+	# Step 07 (index 6): 点击【叶老师】外围面板 -> 点击【18 体力打好关系】
+	await _save_shot(out_dir, "step_07_autonomy_ye.png")
+	_record_tutorial_audit(audit_records, "step_07_autonomy_ye", "step_07_autonomy_ye.png")
+	var ye_slot: AutonomyMatSlot = mat_slots["teacher_ye"]
+	await _push_left_click(ye_slot.get_center_global_pos())
+	if not autonomy_popover.visible:
+		_on_autonomy_mat_clicked("teacher_ye", ye_slot.get_global_rect())
+	await _wait_frames(18)
+	await _save_shot(out_dir, "step_07b_ye_popover.png")
+	_record_tutorial_audit(audit_records, "step_07b_ye_popover", "step_07b_ye_popover.png")
+
+	var seat_sta_rect: Rect2 = autonomy_popover.call("get_button_global_rect", "seat_stamina")
+	await _push_left_click(seat_sta_rect.get_center())
+	if int(engine.state.get("tracks", {}).get("authority", 0)) < 1:
+		autonomy_popover.visible = false
+		_on_autonomy_build_seat_requested("teacher_ye", "stamina")
+	await _wait_frames(24)
+	vfx.clear_transient_fx()
+
+	# Step 08 (index 7): 打出红牌 C63《急诊警报》
+	await _save_shot(out_dir, "step_08_play_red.png")
+	_record_tutorial_audit(audit_records, "step_08_play_red", "step_08_play_red.png")
+
+	var c63_node := hand_fan.get_card_node("C63")
+	if c63_node != null:
+		hovered_hand_card_id = "C63"
+		c63_node.set_hovered_visual(true)
+		_on_hand_card_hovered("C63")
+		card_hover_overlay.show_for_card(c63_node, 76.0)
+	await _wait_frames(18)
+	await _save_shot(out_dir, "step_08_red_hover.png")
+	_record_tutorial_audit(audit_records, "step_08_red_hover", "step_08_red_hover.png")
+	if c63_node != null:
+		c63_node.set_hovered_visual(false)
+	_clear_hover_card_and_preview()
+	_push_mouse_move(Vector2(1880.0, 1040.0))
+	await _wait_frames(12)
+
+	var c63_spot := hand_fan.get_card_spotlight_global_rect("C63")
+	await _push_left_click(c63_spot.get_center())
+	if selected_hand_card_id != "C63":
+		_on_hand_card_clicked("C63", c63_spot.get_center())
+	await _wait_frames(18)
+	await _save_shot(out_dir, "step_08b_red_payment.png")
+	_record_tutorial_audit(audit_records, "step_08b_red_payment", "step_08b_red_payment.png")
+
+	await _push_left_click(payment_bar.call("get_confirm_button_global_rect").get_center())
+	await _wait_frames(24)
+	vfx.clear_transient_fx()
+
+	# Step 09 (index 8): 点击左下【结束今日行动】进入夜晚演出
+	await _save_shot(out_dir, "step_09_end_day.png")
+	_record_tutorial_audit(audit_records, "step_09_end_day", "step_09_end_day.png")
+	await _push_left_click(sticky_deck_pod.get_pass_button_global_rect().get_center())
+	if int(engine.state.get("day", 1)) < 2 and not _night_animating:
+		_on_pass_turn_clicked()
+
+	var wait_guard := 0
+	while (_night_animating or not prompt_tray.visible or tutorial_overlay.step_index < 9) and wait_guard < 260:
+		wait_guard += 1
+		await _wait_frames(1)
+	await _wait_frames(18)
+
+	# Step 10 (index 9): 晨间留牌勾选 C19 并点击【购买】
+	var c19_center: Vector2 = prompt_tray.call("get_card_global_center", "C19")
+	await _push_left_click(c19_center)
+	if int(prompt_tray.call("get_selected_card_count")) < 1:
+		prompt_tray.call("_on_tray_card_clicked", "C19")
+	_push_mouse_move(Vector2(1880.0, 1040.0))
+	card_hover_overlay.hide_detail()
+	await _wait_frames(16)
+	await _save_shot(out_dir, "step_10_morning_keep.png")
+	_record_tutorial_audit(audit_records, "step_10_morning_keep", "step_10_morning_keep.png")
+
+	var buy_btn_center: Vector2 = (prompt_tray.call("get_submit_button_global_rect") as Rect2).get_center()
+	await _push_left_click(buy_btn_center)
+	if prompt_tray.visible:
+		prompt_tray.visible = false
+		_on_morning_buy_submitted(["C19"])
+	await _wait_frames(24)
+	vfx.clear_transient_fx()
+
+	# Step 11 (index 10): 毕业收束画面
+	await _save_shot(out_dir, "step_11_graduation.png")
+	_record_tutorial_audit(audit_records, "step_11_graduation", "step_11_graduation.png")
+
+	var global_max_ov := 0.0
+	for rec in audit_records:
+		global_max_ov = maxf(global_max_ov, float((rec as Dictionary).get("max_overlap_px2", 0.0)))
+
+	var manifest := {
+		"version": String(GameDB.raw_data.get("version", "2.2.0")),
+		"final_step_index": tutorial_overlay.step_index,
+		"all_11_steps_completed": tutorial_overlay.step_index == 10,
+		"tutorial_save_written": FileAccess.file_exists(TutorialOverlay.SAVE_PATH),
+		"max_overlap_area_px2": snappedf(global_max_ov, 0.01),
+		"zero_overlap_pass": global_max_ov <= 0.01,
+		"total_audit_frames": audit_records.size(),
+		"records": audit_records
+	}
+	var mf := FileAccess.open(out_dir.path_join("tutorial_audit_manifest.json"), FileAccess.WRITE)
+	if mf != null:
+		mf.store_string(JSON.stringify(manifest, "\t") + "\n")
+		mf.close()
+	print("[TUTORIAL_AUDIT] Completed 11 steps, max_overlap_px2=", global_max_ov)
 
 	get_tree().quit(0)

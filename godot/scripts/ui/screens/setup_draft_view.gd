@@ -11,6 +11,7 @@ signal back_to_title_requested()
 signal open_archive_requested()
 
 const PhysicalCardScript := preload("res://scripts/ui/cards/physical_card.gd")
+const SETUP_TIP_CFG_PATH := "user://whiteroom_setup_tip_v23.cfg"
 
 var phase: String = "setup_draft_hand_1"
 var active_player_name: String = "玩家"
@@ -45,10 +46,13 @@ var _direct_start_rect: Rect2 = Rect2()
 var _peek_rect: Rect2 = Rect2()
 var _back_box_rect: Rect2 = Rect2()
 var _archive_rect: Rect2 = Rect2()
+var _help_btn_rect: Rect2 = Rect2()
+var _tip_close_rect: Rect2 = Rect2()
 var _ref_tab_rects: Dictionary = {}
 var _step_tab_rects: Dictionary = {}
 var _hand_sort_rects: Dictionary = {}
 
+var _show_setup_tip: bool = true
 var _hover_btn: String = ""
 var _anim_t: float = 0.0
 
@@ -64,6 +68,7 @@ var _vital_delta: Dictionary = {
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_show_setup_tip = not FileAccess.file_exists(SETUP_TIP_CFG_PATH)
 
 	_card_container = Control.new()
 	_card_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -103,6 +108,14 @@ func set_waiting_opponent(waiting: bool) -> void:
 	queue_redraw()
 
 
+func _mark_setup_tip_dismissed() -> void:
+	_show_setup_tip = false
+	var f := FileAccess.open(SETUP_TIP_CFG_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string("seen=1\n")
+		f.close()
+
+
 func show_draft_step(
 	p_phase: String,
 	p_name: String,
@@ -114,6 +127,8 @@ func show_draft_step(
 	visible = true
 	peeking_board = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	if not FileAccess.file_exists(SETUP_TIP_CFG_PATH):
+		_show_setup_tip = true
 	phase = p_phase
 	active_player_name = p_name
 	draft_kind = kind
@@ -121,6 +136,10 @@ func show_draft_step(
 	drafted_Summary_text = summary_str
 	if not p_context_pools.is_empty():
 		context_pools = p_context_pools.duplicate(true)
+	if p_context_pools.has("dual_role"):
+		dual_role_mode = bool(p_context_pools["dual_role"])
+	elif get_parent() != null and "engine" in get_parent() and get_parent().engine != null:
+		dual_role_mode = bool(get_parent().engine.state.get("dualRoleMode", dual_role_mode))
 	waiting_opponent = bool(context_pools.get("waiting_opponent", false))
 	_pick_selected_id = String(pack_items[0]["id"]) if pack_items.size() == 1 else ""
 	_rebuild_physical_cards(true)
@@ -139,6 +158,8 @@ func show_final_select(
 	peeking_board = false
 	waiting_opponent = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	if not FileAccess.file_exists(SETUP_TIP_CFG_PATH):
+		_show_setup_tip = true
 	phase = "setup_select"
 	select_step = 1
 	active_player_name = p_name
@@ -153,8 +174,6 @@ func show_final_select(
 	var need_roles := 2 if dual_flag else 1
 	for i in range(mini(need_roles, roles.size())):
 		selected_roles.append(String(roles[i]["id"]))
-	for i in range(mini(2, talents.size())):
-		selected_talents.append(String(talents[i]["id"]))
 
 	preview_result = initial_preview
 	var init_v := _compute_live_net_vitals()
@@ -218,8 +237,8 @@ func _compute_live_net_vitals() -> Dictionary:
 			sum_sta += int(rd.get("startingStamina", 40))
 			sum_san += int(rd.get("startingSanity", 55))
 			extra_sta += int((rd.get("startingResources", {}) as Dictionary).get("stamina", 0))
-		sta = int(round(float(sum_sta) * 0.5)) + extra_sta
-		san = int(round(float(sum_san) * 0.5))
+		sta = maxi(0, sum_sta - int(GameDB.balance.get("dualRoleStaminaDeduction", 42))) + extra_sta
+		san = int(floor(float(sum_san) / float(chosen_rdefs.size()) + 0.5))
 
 	var bond_v := base_bond
 	for tid in selected_talents:
@@ -791,6 +810,7 @@ func _try_confirm_loadout() -> void:
 	var vit := _compute_live_net_vitals()
 	var sta_ok := int(vit["stamina"]) >= 0 and bool(preview_result.get("valid", true))
 	if roles_ok and talents_ok and sta_ok:
+		_mark_setup_tip_dismissed()
 		Sfx.play_stamp()
 		loadout_confirmed.emit(selected_roles.duplicate(), selected_talents.duplicate(), selected_cards.duplicate())
 	else:
@@ -819,6 +839,10 @@ func _gui_input(event: InputEvent) -> void:
 			h = "peek"
 		elif not peeking_board and _back_box_rect.has_point(mpos):
 			h = "back_box"
+		elif not peeking_board and _help_btn_rect.size.x > 0.0 and _help_btn_rect.has_point(mpos):
+			h = "help_tip"
+		elif not peeking_board and _show_setup_tip and _tip_close_rect.size.x > 0.0 and _tip_close_rect.has_point(mpos):
+			h = "tip_close"
 		elif not peeking_board and _confirm_rect.has_point(mpos):
 			h = "confirm"
 		elif not peeking_board:
@@ -843,8 +867,21 @@ func _gui_input(event: InputEvent) -> void:
 			return
 
 		if _back_box_rect.has_point(mpos):
+			_show_setup_tip = not FileAccess.file_exists(SETUP_TIP_CFG_PATH)
 			Sfx.play_button()
 			back_to_title_requested.emit()
+			return
+
+		if _help_btn_rect.size.x > 0.0 and _help_btn_rect.has_point(mpos):
+			Sfx.play_button()
+			_show_setup_tip = not _show_setup_tip
+			queue_redraw()
+			return
+
+		if _show_setup_tip and _tip_close_rect.size.x > 0.0 and _tip_close_rect.has_point(mpos):
+			Sfx.play_button()
+			_mark_setup_tip_dismissed()
+			queue_redraw()
 			return
 
 		for st_k in _step_tab_rects.keys():
@@ -920,6 +957,8 @@ func _draw() -> void:
 	_direct_start_rect = Rect2()
 	_archive_rect = Rect2()
 	_peek_rect = Rect2()
+	_help_btn_rect = Rect2()
+	_tip_close_rect = Rect2()
 
 	var liv := _get_active_livery()
 	var role_prim: Color = liv["primary"]
@@ -949,27 +988,78 @@ func _draw() -> void:
 		_draw_focused_select_chrome(w, h)
 
 
-func _draw_draft_chrome(_w: float, _h: float) -> void:
-	var round_idx := 2 if phase.ends_with("_2") else 1
-	var title_str := "开局轮抽  ·  第 %d / 2 轮" % round_idx
-	draw_string(GameDB.font_bold, Vector2(136.0, 42.0), title_str, HORIZONTAL_ALIGNMENT_LEFT, 360.0, 20, Color("#F8FAFC"))
+func _draw_help_toggle_btn(x_pos: float) -> void:
+	_help_btn_rect = Rect2(x_pos, 21.0, 26.0, 26.0)
+	var h_hov := _hover_btn == "help_tip"
+	var h_bg := Color("#286684") if h_hov else Color("#1E2533")
+	var h_bd := Color("#7DD3FC") if (h_hov or _show_setup_tip) else Color("#475569")
+	GameDB.draw_pill(self, _help_btn_rect, h_bg, h_bd, 1, 13)
+	draw_string(GameDB.font_bold, Vector2(_help_btn_rect.position.x, _help_btn_rect.position.y + 18.2), "?", HORIZONTAL_ALIGNMENT_CENTER, 26.0, 14, Color("#FFFFFF") if h_hov else Color("#CBD5E1"))
+
+
+func _draw_draft_chrome(w: float, _h: float) -> void:
+	var title_str := "开局轮抽 · 第 1 / 4 轮 · 手牌包一"
+	var total_dots := 5
+	var pill_txt := "选 1 张牌"
+	var unpicked_txt := "点选 1 张牌"
+	var picked_txt := "收入候选池 ▸"
+	var draft_tip_txt := "每轮从当前牌包挑 1 张加入候选池且暂不扣体力，全部轮抽结束后再统一挑选留牌。"
+
+	if phase == "setup_draft_hand_2":
+		title_str = "开局轮抽 · 第 2 / 4 轮 · 手牌包二"
+	elif phase == "setup_draft_talent":
+		title_str = "开局轮抽 · 第 3 / 4 轮 · 天赋"
+		var init_t_cnt := (context_pools.get("initial_talents", []) as Array).size()
+		total_dots = maxi(draft_pack.size(), init_t_cnt if init_t_cnt > 0 else 4)
+		pill_txt = "选 1 项天赋"
+		unpicked_txt = "点选 1 项天赋"
+		picked_txt = "留下此天赋 ▸"
+		draft_tip_txt = "从当前天赋包挑 1 项收入候选池，余下传给对手，稍后从候选天赋中任选 2 项启用。"
+	elif phase == "setup_draft_role":
+		title_str = "开局轮抽 · 第 4 / 4 轮 · 角色"
+		var init_r_cnt := (context_pools.get("initial_roles", []) as Array).size()
+		total_dots = maxi(draft_pack.size(), init_r_cnt if init_r_cnt > 0 else 4)
+		pill_txt = "选 1 名角色"
+		unpicked_txt = "点选 1 名角色"
+		picked_txt = "留下此角色 ▸"
+		draft_tip_txt = "从当前角色包挑 1 名收入候选池，余下传给对手，稍后正式选定出战身份与起手牌。"
+
+	draw_string(GameDB.font_bold, Vector2(136.0, 42.0), title_str, HORIZONTAL_ALIGNMENT_LEFT, 480.0, 20, Color("#F8FAFC"))
 
 	var title_w := GameDB.font_bold.get_string_size(title_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	var dots_x := 136.0 + title_w + 26.0
-	var total_dots := 5
+	_draw_help_toggle_btn(136.0 + title_w + 12.0)
+
+	var dots_x := _help_btn_rect.end.x + 16.0
 	var pack_n := draft_pack.size()
 	var filled_dots := clampi(total_dots - pack_n + 1, 1, total_dots)
 	for di in range(total_dots):
-		var dc := Vector2(dots_x + float(di) * 18.0, 34.0)
+		var dc := Vector2(dots_x + float(di) * 16.0, 34.0)
 		if di < filled_dots:
 			draw_circle(dc, 5.2, Color("#14B8A6"))
 		else:
 			draw_arc(dc, 4.8, 0.0, TAU, 20, Color("#64748B"), 1.6, true)
 
-	var status_x := dots_x + float(total_dots) * 18.0 + 12.0
-	var status_pill := Rect2(status_x, 20.0, 104.0, 28.0)
+	var status_x := dots_x + float(total_dots) * 16.0 + 10.0
+	var pill_w := maxf(96.0, GameDB.font_bold.get_string_size(pill_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 13).x + 28.0)
+	var status_pill := Rect2(status_x, 20.0, pill_w, 28.0)
 	GameDB.draw_pill(self, status_pill, Color("#1E293B"), Color("#38BDF8", 0.72), 1, 14)
-	draw_string(GameDB.font_bold, Vector2(status_pill.position.x, status_pill.position.y + 19.2), "选 1 张留牌", HORIZONTAL_ALIGNMENT_CENTER, status_pill.size.x, 13, Color("#E0F2FE"))
+	draw_string(GameDB.font_bold, Vector2(status_pill.position.x, status_pill.position.y + 19.2), pill_txt, HORIZONTAL_ALIGNMENT_CENTER, status_pill.size.x, 13, Color("#E0F2FE"))
+
+	if _show_setup_tip:
+		var min_tx := status_pill.end.x + 16.0
+		var max_tend := 1708.0 - 16.0
+		var d_txt_w := GameDB.font_sans.get_string_size(draft_tip_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		var d_tip_w := clampf(34.0 + d_txt_w + 46.0, 480.0, maxf(480.0, max_tend - min_tx))
+		var d_tip_x := clampf(roundf((w - d_tip_w) * 0.5), min_tx, maxf(min_tx, max_tend - d_tip_w))
+		var tip_r := Rect2(d_tip_x, 13.0, d_tip_w, 42.0)
+		GameDB.draw_pill(self, tip_r, Color("#1E293B"), Color("#38BDF8"), 1, 21)
+		draw_circle(Vector2(tip_r.position.x + 18.0, tip_r.get_center().y), 4.5, Color("#38BDF8"))
+		draw_string(GameDB.font_sans, Vector2(tip_r.position.x + 30.0, tip_r.position.y + 26.5), draft_tip_txt, HORIZONTAL_ALIGNMENT_LEFT, d_tip_w - 70.0, 14, Color("#E2E8F0"))
+		_tip_close_rect = Rect2(tip_r.end.x - 35.0, tip_r.position.y + 7.0, 28.0, 28.0)
+		var dc_hov := _hover_btn == "tip_close"
+		if dc_hov:
+			GameDB.draw_pill(self, _tip_close_rect, Color("#334155"), Color.TRANSPARENT, 0, 14)
+		draw_string(GameDB.font_bold, Vector2(_tip_close_rect.position.x, _tip_close_rect.position.y + 19.2), "✕", HORIZONTAL_ALIGNMENT_CENTER, 28.0, 13, Color("#F8FAFC") if dc_hov else Color("#94A3B8"))
 
 	# 右侧确认钮 Rect2(1708, 11, 188, 46)
 	_confirm_rect = Rect2(1708.0, 11.0, 188.0, 46.0)
@@ -981,11 +1071,11 @@ func _draw_draft_chrome(_w: float, _h: float) -> void:
 		draw_string(GameDB.font_bold, Vector2(_confirm_rect.position.x, _confirm_rect.position.y + 29.5), "等待对手...", HORIZONTAL_ALIGNMENT_CENTER, _confirm_rect.size.x, 16, Color("#93C5FD"))
 	elif not has_pick:
 		GameDB.draw_pill(self, _confirm_rect, Color("#252D3B"), Color("#334155"), 1, 10)
-		draw_string(GameDB.font_bold, Vector2(_confirm_rect.position.x, _confirm_rect.position.y + 29.5), "点选 1 张牌", HORIZONTAL_ALIGNMENT_CENTER, _confirm_rect.size.x, 16, Color("#64748B"))
+		draw_string(GameDB.font_bold, Vector2(_confirm_rect.position.x, _confirm_rect.position.y + 29.5), unpicked_txt, HORIZONTAL_ALIGNMENT_CENTER, _confirm_rect.size.x, 16, Color("#64748B"))
 	else:
 		var ready_bg := Color("#14B8A6") if chov else Color("#0D9488")
 		GameDB.draw_pill(self, _confirm_rect, ready_bg, Color("#5EEAD4"), 1, 10)
-		draw_string(GameDB.font_bold, Vector2(_confirm_rect.position.x, _confirm_rect.position.y + 29.5), "留下此牌 ▸", HORIZONTAL_ALIGNMENT_CENTER, _confirm_rect.size.x, 16, Color("#FFFFFF"))
+		draw_string(GameDB.font_bold, Vector2(_confirm_rect.position.x, _confirm_rect.position.y + 29.5), picked_txt, HORIZONTAL_ALIGNMENT_CENTER, _confirm_rect.size.x, 16, Color("#FFFFFF"))
 
 	# 主选牌区 Rect2(36, 82, 1848, 556) 冷瓷底 #EEF3F8
 	var stage_r := Rect2(36.0, 82.0, 1848.0, 556.0)
@@ -1022,9 +1112,12 @@ func _draw_draft_chrome(_w: float, _h: float) -> void:
 		GameDB.draw_pill(self, slot_r, Color("#D9E2EC", 0.65), Color("#94A3B8", 0.55), 1, 10)
 
 
-func _draw_focused_select_chrome(_w: float, _h: float) -> void:
+func _draw_focused_select_chrome(w: float, _h: float) -> void:
 	var mode_lbl := _resolve_mode_label()
-	draw_string(GameDB.font_bold, Vector2(136.0, 42.0), "开局准备 · %s" % mode_lbl, HORIZONTAL_ALIGNMENT_LEFT, 520.0, 20, Color("#F8FAFC"))
+	var full_title := "开局准备 · %s" % mode_lbl
+	draw_string(GameDB.font_bold, Vector2(136.0, 42.0), full_title, HORIZONTAL_ALIGNMENT_LEFT, 520.0, 20, Color("#F8FAFC"))
+	var full_title_w := GameDB.font_bold.get_string_size(full_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	_draw_help_toggle_btn(136.0 + full_title_w + 14.0)
 
 	var need_r := 2 if dual_role_mode else 1
 	var need_t := mini(2, talent_pool.size())
@@ -1185,6 +1278,39 @@ func _draw_focused_select_chrome(_w: float, _h: float) -> void:
 	# 区域 D：主卡牌舞台 Rect2(36, 170, 1848, 882)，冷瓷底 #EEF3F8，零区头横幅废话
 	var stage_pod := Rect2(36.0, 170.0, 1848.0, 882.0)
 	GameDB.draw_panel_pod(self, stage_pod, Color("#EEF3F8"), Color("#CBD5E1"), 18, 12, 0.14, 1)
+
+	if _show_setup_tip:
+		var badge_col := Color("#10B981")
+		var tip_txt := ""
+		if select_step == 1:
+			badge_col = Color("#10B981")
+			if dual_role_mode:
+				tip_txt = "点选 2 名病患身份组合专属技能，起始体力为两人之和减 42，起始理智取两人均值。"
+			else:
+				tip_txt = "点选 1 名病患身份决定起始体力、理智与专属技能，右上角会实时预览开局数值。"
+		elif select_step == 2:
+			badge_col = Color("#8B5CF6")
+			tip_txt = "勾选 2 项天赋补充起始属性与资源，选好后点击右上角下一步挑选起手牌。"
+		else:
+			badge_col = Color("#D97706")
+			tip_txt = "每留 1 张起手牌花 3 体力，请留足第 1 天打牌体力，未留的牌进弃牌堆，选好点右上角进入病房。"
+
+		var txt_w := GameDB.font_bold.get_string_size(tip_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		var tip_w := clampf(50.0 + txt_w + 52.0, 520.0, 880.0)
+		var tip_x := roundf((w - tip_w) * 0.5)
+		var tip_r := Rect2(tip_x, 188.0, tip_w, 44.0)
+		GameDB.draw_panel_pod(self, tip_r, Color("#FFFFFF", 0.95), Color("#CBD5E1"), 22, 8, 0.08, 1)
+
+		var badge_r := Rect2(tip_r.position.x + 10.0, tip_r.position.y + 8.0, 28.0, 28.0)
+		GameDB.draw_pill(self, badge_r, badge_col, Color.TRANSPARENT, 0, 14)
+		draw_string(GameDB.font_num, Vector2(badge_r.position.x, badge_r.position.y + 19.5), str(select_step), HORIZONTAL_ALIGNMENT_CENTER, 28.0, 15, Color("#FFFFFF"))
+		draw_string(GameDB.font_bold, Vector2(tip_r.position.x + 50.0, tip_r.position.y + 27.5), tip_txt, HORIZONTAL_ALIGNMENT_LEFT, tip_w - 92.0, 15, Color("#1E293B"))
+
+		_tip_close_rect = Rect2(tip_r.end.x - 36.0, tip_r.position.y + 8.0, 28.0, 28.0)
+		var tc_hov := _hover_btn == "tip_close"
+		if tc_hov:
+			GameDB.draw_pill(self, _tip_close_rect, Color("#E2E8F0"), Color.TRANSPARENT, 0, 14)
+		draw_string(GameDB.font_bold, Vector2(_tip_close_rect.position.x, _tip_close_rect.position.y + 19.2), "✕", HORIZONTAL_ALIGNMENT_CENTER, 28.0, 14, Color("#0F172A") if tc_hov else Color("#64748B"))
 
 	if _badge_overlay != null:
 		_badge_overlay.queue_redraw()

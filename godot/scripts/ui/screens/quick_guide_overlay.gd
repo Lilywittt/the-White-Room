@@ -7,8 +7,14 @@ signal closed()
 signal open_tutorial_requested()
 
 var can_show_spotlight: bool = false
+var in_active_match: bool = false
+var is_online_match: bool = false
+var _confirm_tut_open: bool = false
 var _close_rect: Rect2 = Rect2()
 var _tut_rect: Rect2 = Rect2()
+var _confirm_box_rect: Rect2 = Rect2()
+var _confirm_cancel_rect: Rect2 = Rect2()
+var _confirm_ok_rect: Rect2 = Rect2()
 var _card_rects: Array[Rect2] = []
 var _hover_id: String = ""
 var _hover_card_idx: int = -1
@@ -40,9 +46,54 @@ func _detect_tabletop_active(explicit_flag: bool) -> bool:
 	return explicit_flag
 
 
+func _open_confirm_tutorial_modal() -> void:
+	_confirm_tut_open = true
+	var w := size.x if size.x > 400.0 else 1920.0
+	var h := size.y if size.y > 300.0 else 1080.0
+	var cx := (w - 440.0) * 0.5
+	var cy := (h - 188.0) * 0.5
+	_confirm_box_rect = Rect2(cx, cy, 440.0, 188.0)
+	_confirm_cancel_rect = Rect2(cx + 160.0, cy + 132.0, 96.0, 36.0)
+	_confirm_ok_rect = Rect2(cx + 268.0, cy + 132.0, 148.0, 36.0)
+
+
+func _launch_tutorial_now() -> void:
+	_confirm_tut_open = false
+	if _panel_tween != null and _panel_tween.is_valid():
+		_panel_tween.kill()
+	visible = false
+	_closing = false
+	scale = Vector2.ONE
+	modulate = Color.WHITE
+	open_tutorial_requested.emit()
+
+
 func open_guide(in_tabletop: bool = false) -> void:
 	_closing = false
+	_confirm_tut_open = false
 	can_show_spotlight = _detect_tabletop_active(in_tabletop)
+	is_online_match = false
+	in_active_match = can_show_spotlight
+	var p := get_parent()
+	if p != null:
+		if "net_mgr" in p:
+			var nm = p.get("net_mgr")
+			if nm != null and nm.has_method("is_online") and bool(nm.is_online()):
+				is_online_match = true
+		if "deck_box_view" in p:
+			var dbv: Control = p.get("deck_box_view")
+			var sv: Control = p.get("setup_view") if ("setup_view" in p) else null
+			var ev: Control = p.get("endgame_view") if ("endgame_view" in p) else null
+			if dbv != null and dbv.visible:
+				in_active_match = false
+			elif ev != null and ev.visible:
+				in_active_match = false
+			elif sv != null and sv.visible:
+				in_active_match = true
+			else:
+				in_active_match = true
+			if "_in_tutorial_match" in p and bool(p.get("_in_tutorial_match")):
+				in_active_match = false
 	visible = true
 	pivot_offset = (size if size.x > 400.0 else Vector2(1920.0, 1080.0)) * 0.5
 	if _panel_tween != null and _panel_tween.is_valid():
@@ -62,6 +113,7 @@ func open_guide(in_tabletop: bool = false) -> void:
 func close_guide(emit_closed_sig: bool = true) -> void:
 	if not visible or _closing:
 		return
+	_confirm_tut_open = false
 	_closing = true
 	if _panel_tween != null and _panel_tween.is_valid():
 		_panel_tween.kill()
@@ -90,7 +142,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		Sfx.play_button()
-		close_guide(true)
+		if _confirm_tut_open:
+			_confirm_tut_open = false
+			queue_redraw()
+		else:
+			close_guide(true)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -99,15 +155,21 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var mpos: Vector2 = event.position
 		var h := ""
-		if _close_rect.has_point(mpos):
-			h = "close"
-		elif can_show_spotlight and _tut_rect.has_point(mpos):
-			h = "tut"
 		var hc := -1
-		for i in range(_card_rects.size()):
-			if _card_rects[i].has_point(mpos):
-				hc = i
-				break
+		if _confirm_tut_open:
+			if _confirm_ok_rect.has_point(mpos):
+				h = "conf_ok"
+			elif _confirm_cancel_rect.has_point(mpos):
+				h = "conf_cancel"
+		else:
+			if _close_rect.has_point(mpos):
+				h = "close"
+			elif not is_online_match and _tut_rect.size.x > 0.0 and _tut_rect.has_point(mpos):
+				h = "tut"
+			for i in range(_card_rects.size()):
+				if _card_rects[i].has_point(mpos):
+					hc = i
+					break
 		if h != _hover_id or hc != _hover_card_idx:
 			_hover_id = h
 			_hover_card_idx = hc
@@ -115,18 +177,33 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			Sfx.play_button()
-			close_guide(true)
+			if _confirm_tut_open:
+				_confirm_tut_open = false
+				queue_redraw()
+			else:
+				close_guide(true)
 			return
 		if event.button_index != MOUSE_BUTTON_LEFT:
 			return
+		if _confirm_tut_open:
+			if _confirm_ok_rect.has_point(event.position):
+				Sfx.play_stamp()
+				_launch_tutorial_now()
+				return
+			if _confirm_cancel_rect.has_point(event.position) or not _confirm_box_rect.has_point(event.position):
+				Sfx.play_button()
+				_confirm_tut_open = false
+				queue_redraw()
+			return
 		var box := Rect2(180.0, 68.0, 1560.0, 944.0)
-		if can_show_spotlight and _tut_rect.has_point(event.position):
-			Sfx.play_button()
-			visible = false
-			_closing = false
-			scale = Vector2.ONE
-			modulate = Color.WHITE
-			open_tutorial_requested.emit()
+		if not is_online_match and _tut_rect.size.x > 0.0 and _tut_rect.has_point(event.position):
+			if in_active_match:
+				Sfx.play_button()
+				_open_confirm_tutorial_modal()
+				queue_redraw()
+			else:
+				Sfx.play_stamp()
+				_launch_tutorial_now()
 			return
 		if _close_rect.has_point(event.position) or not box.has_point(event.position):
 			Sfx.play_button()
@@ -166,10 +243,10 @@ func _draw() -> void:
 		draw_texture_rect(tree_ic, Rect2(box.position.x + 28.0, box.position.y + 19.0, 36.0, 30.0), false)
 	draw_string(GameDB.font_bold, Vector2(box.position.x + 76.0, box.position.y + 44.0), "规则说明", HORIZONTAL_ALIGNMENT_LEFT, 360.0, 22, Color("#F8FAFC"))
 
-	if can_show_spotlight:
-		_tut_rect = Rect2(box.end.x - 252.0, box.position.y + 14.0, 124.0, 40.0)
-		GameDB.draw_pill(self, _tut_rect, Color("#D97706") if _hover_id == "tut" else Color("#B45309"), Color("#FDE68A"), 1, 9)
-		draw_string(GameDB.font_bold, Vector2(_tut_rect.position.x, _tut_rect.position.y + 26.0), "界面引导", HORIZONTAL_ALIGNMENT_CENTER, 124.0, 14, Color("#FFFFFF"))
+	if not is_online_match:
+		_tut_rect = Rect2(box.end.x - 256.0, box.position.y + 14.0, 128.0, 40.0)
+		GameDB.draw_pill(self, _tut_rect, Color("#3B82B6") if _hover_id == "tut" else Color("#286684"), Color("#7DD3FC"), 1, 9)
+		draw_string(GameDB.font_bold, Vector2(_tut_rect.position.x, _tut_rect.position.y + 26.0), "新手教学 ▸", HORIZONTAL_ALIGNMENT_CENTER, 128.0, 14, Color("#FFFFFF"))
 
 	_close_rect = Rect2(box.end.x - 114.0, box.position.y + 14.0, 88.0, 40.0)
 	GameDB.draw_pill(self, _close_rect, Color("#BE344B") if _hover_id == "close" else Color("#242C3B"), Color("#93C5FD"), 1, 9)
@@ -191,25 +268,25 @@ func _draw() -> void:
 			"num": "01",
 			"title": "胜利条件",
 			"icons": ["route", "authority", "chaos", "karma"],
-			"body": "单人模式需要在第 10 天结束前把路线 12 格、权限 8 格、混乱 14 格全部推满，逃出后按总分评定 S、A、B、C 等级。人机对战与联机对战只要三条进度全部推满就进入结算，总分更高的一方获胜。"
+			"body": "不论单人还是对战，把路线 12 格、权限 8 格、混乱 14 格全部推满当天都会解锁【贴贴】，并在当晚入夜结算总分。单人模式需在第 10 天结束前推满并按总分评定 S、A、B、C 等级，对战模式不限天数，总分更高的一方获胜。"
 		},
 		{
 			"num": "02",
 			"title": "日间行动与双模式手牌",
 			"icons": ["stamina", "card", "opp", "clue"],
-			"body": "白天每轮最多做 2 次行动。若只做 1 次行动就会直接结束今天。整张白瓷长桌面支持上下顺滑滚动，手牌默认平铺在桌面上并向下自然延伸，也可按 Tab 键或点右上按钮随时切换为底部悬浮扇形握牌。"
+			"body": "白天每轮最多做 2 次行动，对战时做满 2 次行动后轮到对手。若中途点击左下【结束今日行动】，则会直接结束你今天白天的全部行动。整张白瓷长桌面支持上下滚动，也可按 Tab 键或点右上按钮随时切换为底部悬浮扇形握牌。"
 		},
 		{
 			"num": "03",
 			"title": "打牌抵扣与三色牌",
 			"icons": ["psy", "trust", "hazard", "seat"],
-			"body": "买牌每张 3 体力，打牌默认花体力。带异能标志的牌可用 1 异能抵 2 体力，带信任标志的牌可用 1 信任度抵 3 体力。绿牌打出生效，蓝牌留在桌面上每天可发动，红牌结算后单独计分，不进弃牌堆。"
+			"body": "买牌每张 3 体力，打牌默认花体力。带异能标志可用 1 异能抵 2 体力，带信任标志可用 1 信任度抵 3 体力，超出牌面费用的抵扣不返体力。绿牌打出生效，蓝牌常驻桌面提供被动或每天发动 1 次技能，红牌结算后单独归档计分，不进弃牌堆。"
 		},
 		{
 			"num": "04",
-			"title": "夜间恢复、贴贴与羁绊大哥牌",
+			"title": "夜间恢复、理智与贴贴",
 			"icons": ["expValue", "sanity", "bond", "itemToken"],
-			"body": "全员结束行动后进入夜晚。没用完的机会按 1 比 3 恢复理智，若理智降到 0 会进入疯狂状态，白天只能做标准行动。三条越狱进度推满逃出后解锁标准行动【贴贴】提升羁绊，配合羁绊高分牌在终局转化为大量因果力。"
+			"body": "全员结束行动后进入夜晚。没用完的机会按 1 比 3 恢复理智，权限不足强闯内圈房间会扣除理智，若理智降到 0 会进入疯狂状态，白天只能做标准行动。三条进度推满当天解锁【贴贴】提升羁绊，配合羁绊计分牌在终局获得大量分数。"
 		}
 	]
 
@@ -283,6 +360,26 @@ func _draw() -> void:
 		_draw_mini_diagram(String(sh["kind"]), Rect2(sx + 16.0, sy + 14.0, sw - 32.0, 52.0))
 		draw_string(GameDB.font_bold, Vector2(sx + 16.0, sy + 88.0), String(sh["title"]), HORIZONTAL_ALIGNMENT_LEFT, sw - 32.0, 16, GameDB.COL_INK)
 		_draw_wrapped_text(String(sh["desc"]), Vector2(sx + 16.0, sy + 104.0), sw - 32.0, 13, GameDB.COL_TEXT)
+
+	if _confirm_tut_open:
+		draw_rect(Rect2(0, 0, w, h), Color(0.04, 0.06, 0.10, 0.62), true)
+		var cx := (w - 440.0) * 0.5
+		var cy := (h - 188.0) * 0.5
+		_confirm_box_rect = Rect2(cx, cy, 440.0, 188.0)
+		_confirm_cancel_rect = Rect2(cx + 160.0, cy + 132.0, 96.0, 36.0)
+		_confirm_ok_rect = Rect2(cx + 268.0, cy + 132.0, 148.0, 36.0)
+		GameDB.draw_panel_pod(self, _confirm_box_rect, Color("#161B24", 0.98), Color("#3B82B6"), 16, 24, 0.48, 2)
+		GameDB.draw_pill(self, Rect2(cx + 24.0, cy + 20.0, 4.0, 18.0), Color("#38BDF8"), Color.TRANSPARENT, 0, 2)
+		draw_string(GameDB.font_bold, Vector2(cx + 38.0, cy + 36.0), "离开当前牌局？", HORIZONTAL_ALIGNMENT_LEFT, 360.0, 18, Color("#F8FAFC"))
+		_draw_wrapped_text("当前对局进度会自动保存，确定离开当前牌局并开始单人新手教学吗？", Vector2(cx + 24.0, cy + 56.0), 392.0, 15, Color("#CBD5E1"))
+
+		var c_hov := _hover_id == "conf_cancel"
+		GameDB.draw_pill(self, _confirm_cancel_rect, Color("#2B3548") if c_hov else Color("#202736"), Color("#475569"), 1, 10)
+		draw_string(GameDB.font_bold, Vector2(_confirm_cancel_rect.position.x, _confirm_cancel_rect.position.y + 24.0), "取消", HORIZONTAL_ALIGNMENT_CENTER, 96.0, 14, Color("#F8FAFC") if c_hov else Color("#CBD5E1"))
+
+		var ok_hov := _hover_id == "conf_ok"
+		GameDB.draw_pill(self, _confirm_ok_rect, Color("#3B82B6") if ok_hov else Color("#286684"), Color("#7DD3FC"), 1, 10)
+		draw_string(GameDB.font_bold, Vector2(_confirm_ok_rect.position.x, _confirm_ok_rect.position.y + 24.0), "进入新手教学 ▸", HORIZONTAL_ALIGNMENT_CENTER, 148.0, 14, Color("#FFFFFF"))
 
 
 func _draw_mini_diagram(kind: String, r: Rect2) -> void:

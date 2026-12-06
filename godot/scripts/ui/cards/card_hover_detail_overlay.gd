@@ -1,7 +1,7 @@
 class_name CardHoverDetailOverlay
 extends Control
 
-## 全局顶层恒定字号中文悬停详情框组件（z_index = 235，1920×1080 恒定 1:1 比例）
+## 全局顶层恒定字号中文悬停详情框组件（z_index = 252，1920×1080 恒定 1:1 比例）
 ## 统一承接实体卡牌、紧凑常驻蓝牌、角色头像与天赋胶囊的完整平实中文规则说明与原著台词
 
 const VIEWPORT_SIZE := Vector2(1920.0, 1080.0)
@@ -39,7 +39,7 @@ func _db() -> GameDBType:
 	return _cached_db
 
 func _init() -> void:
-	z_index = 235
+	z_index = 252
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = false
 	position = Vector2.ZERO
@@ -49,7 +49,7 @@ func _init() -> void:
 	visible = false
 
 func _ready() -> void:
-	z_index = 235
+	z_index = 252
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	position = Vector2.ZERO
 	custom_minimum_size = VIEWPORT_SIZE
@@ -146,6 +146,11 @@ func is_detail_visible() -> bool:
 
 func get_tracked_card() -> PhysicalCard:
 	return _tracked_card
+
+func get_current_pod_rect() -> Rect2:
+	if is_detail_visible() and _pod_height > 1.0:
+		return compute_pod_rect(_anchor_rect, _pod_height, _safe_top_y)
+	return Rect2()
 
 func compute_pod_rect(anchor_rect: Rect2, pod_h: float, safe_top_y: float = 76.0) -> Rect2:
 	var px := anchor_rect.end.x + 12.0

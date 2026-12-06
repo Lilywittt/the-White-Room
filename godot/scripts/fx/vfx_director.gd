@@ -67,6 +67,7 @@ var _shake_duration: float = 0.0
 var _shake_amp: float = 0.0
 var _base_board_pos: Vector2 = Vector2.ZERO
 var _active_transition_tween: Tween = null
+var _banner_tween: Tween = null
 
 var night_blend: float = 0.0:
 	set(v):
@@ -89,6 +90,19 @@ func _ready() -> void:
 	z_index = 260
 
 func clear_transient_fx() -> void:
+	if _banner_tween != null and _banner_tween.is_valid():
+		_banner_tween.kill()
+	_banner_tween = null
+	if not _awakening_active:
+		if _active_transition_tween != null and _active_transition_tween.is_valid():
+			_active_transition_tween.kill()
+		_active_transition_tween = null
+		_door_active = false
+		_door_close_ratio = 0.0
+		_scan_ring_progress = -1.0
+		night_blend = 0.0
+		chaos_pulse = 0.0
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_flying_cards.clear()
 	_draw_arc_cards.clear()
 	_discard_flight_cards.clear()
@@ -99,6 +113,16 @@ func clear_transient_fx() -> void:
 	_blue_flares.clear()
 	_float_texts.clear()
 	_drag_zone_active = false
+	_banner_text = ""
+	_banner_sub = ""
+	_banner_alpha = 0.0
+	queue_redraw()
+
+
+func hide_phase_banner() -> void:
+	if _banner_tween != null and _banner_tween.is_valid():
+		_banner_tween.kill()
+	_banner_tween = null
 	_banner_text = ""
 	_banner_sub = ""
 	_banner_alpha = 0.0
@@ -477,10 +501,13 @@ func spawn_chip_flight(
 	queue_redraw()
 
 func show_phase_banner(title: String, subtitle: String = "", is_night: bool = false, hold: float = 0.90) -> void:
+	if _banner_tween != null and _banner_tween.is_valid():
+		_banner_tween.kill()
 	_banner_text = title
 	_banner_sub = subtitle
 	_banner_night = is_night
 	var tw := create_tween()
+	_banner_tween = tw
 	tw.tween_property(self, "_banner_alpha", 1.0, 0.20).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(hold)
 	tw.tween_property(self, "_banner_alpha", 0.0, 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)

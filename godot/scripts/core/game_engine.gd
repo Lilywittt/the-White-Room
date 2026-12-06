@@ -886,6 +886,92 @@ func start_new_match(mode: String, selected_chapters: Array = [], dual_role: boo
 	_set_state(s)
 
 
+func start_tutorial_match() -> void:
+	_bind_database()
+	_undo_stack.clear()
+	visual_events.clear()
+
+	var tut_seed: int = 20261206
+	var s: Dictionary = _create_deck_box_state("solo", ["season1", "C123"], false, tut_seed)
+	var enabled_mems: Array = s["enabledMemoryIds"]
+	if not enabled_mems.has("C123"):
+		enabled_mems.append("C123")
+
+	var rng := SeededRng.new(tut_seed)
+	var enabled_set: Dictionary = {}
+	for mid in enabled_mems:
+		enabled_set[String(mid)] = true
+
+	var deck_ids: Array = []
+	for c in _cards_list:
+		var cid: String = String(c["id"])
+		if String(c.get("pack", "")) == "base" or enabled_set.has(cid):
+			deck_ids.append(cid)
+
+	var shuffled_deck: Array = rng.shuffle(deck_ids)
+	s["rngState"] = rng.get_state()
+
+	var tut_hand: Array[String] = ["C123", "C95", "C63", "C27"]
+	var tut_top: Array[String] = ["C11", "C19", "C09", "C154", "C51"]
+	var remove_set: Dictionary = {}
+	for cid in tut_hand:
+		remove_set[cid] = true
+	for cid in tut_top:
+		remove_set[cid] = true
+
+	var filtered_pile: Array = []
+	for cid in shuffled_deck:
+		var cs: String = String(cid)
+		if not remove_set.has(cs):
+			filtered_pile.append(cs)
+
+	var final_draw_pile: Array = []
+	for cid in tut_top:
+		final_draw_pile.append(cid)
+	final_draw_pile.append_array(filtered_pile)
+	s["drawPile"] = final_draw_pile
+	s["discardPile"] = []
+
+	var p1: Dictionary = (s["players"] as Array)[0]
+	p1["draftedRoles"] = ["R01"]
+	p1["initialDealtRoles"] = ["R01"]
+	p1["draftedTalents"] = ["T02", "T04"]
+	p1["initialDealtTalents"] = ["T02", "T04"]
+	p1["draftedCards"] = ["C123", "C95", "C63", "C27"]
+	var sel: Dictionary = p1["setupSelection"]
+	sel["roleIds"] = ["R01"]
+	sel["roleId"] = "R01"
+	sel["talentIds"] = ["T02", "T04"]
+
+	s["phase"] = "setup_select"
+	_set_state(s)
+
+	confirm_setup_loadout("p1", ["R01"], ["T02", "T04"], ["C123", "C95", "C63", "C27"])
+
+	var cur_draw: Array = state["drawPile"]
+	var need_fix_top: bool = cur_draw.size() < tut_top.size()
+	if not need_fix_top:
+		for i in range(tut_top.size()):
+			if String(cur_draw[i]) != tut_top[i]:
+				need_fix_top = true
+				break
+	if need_fix_top:
+		var fixed_s: Dictionary = _clone_canonical_state(state)
+		var dp: Array = fixed_s["drawPile"]
+		for cid in tut_top:
+			dp.erase(cid)
+		var rebuilt: Array = []
+		for cid in tut_top:
+			rebuilt.append(cid)
+		rebuilt.append_array(dp)
+		fixed_s["drawPile"] = rebuilt
+		_set_state(fixed_s)
+
+	_undo_stack.clear()
+	_last_undo_block_reason = ""
+	visual_events.clear()
+
+
 func submit_draft_pick(player_id: String, picked_id: String) -> Dictionary:
 	var valid_phases: Array[String] = [
 		"setup_draft_hand_1", "setup_draft_hand_2",

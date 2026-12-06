@@ -14,6 +14,7 @@ class AutonomyPopover extends Control:
 	var panel_id: String = ""
 	var info: Dictionary = {}
 	var local_player_id: String = "p1"
+	var tutorial_restrict_seat_stamina_only: bool = false
 	var _box_rect: Rect2 = Rect2()
 	var _btn_rects: Dictionary = {}
 	var _hover_k: String = ""
@@ -42,6 +43,39 @@ class AutonomyPopover extends Control:
 		_box_rect = Rect2(bx, by, bw, bh)
 		visible = true
 		queue_redraw()
+
+	func get_box_global_rect() -> Rect2:
+		return Rect2(global_position + _box_rect.position, _box_rect.size)
+
+	func get_button_global_rect(btn_key: String) -> Rect2:
+		if _btn_rects.has(btn_key):
+			var cached: Rect2 = _btn_rects[btn_key]
+			if cached.size.x > 1.0 and cached.size.y > 1.0:
+				return Rect2(global_position + cached.position, cached.size)
+		var r := _box_rect
+		if r.size.x <= 1.0 or r.size.y <= 1.0:
+			return Rect2()
+		var is_person := String(info.get("category", "person")) == "person"
+		var half_w := (r.size.x - 34.0) * 0.5
+		var y_visit := r.position.y + 74.0
+		var y_seat := y_visit + 46.0 + (48.0 if is_person else 8.0) + 20.0
+		var local_r := Rect2()
+		match btn_key:
+			"close":
+				local_r = Rect2(r.end.x - 36.0, r.position.y + 8.0, 26.0, 26.0)
+			"visit_opp":
+				local_r = Rect2(r.position.x + 14.0, y_visit, half_w, 40.0)
+			"visit_stamina":
+				local_r = Rect2(r.position.x + 14.0 + half_w + 6.0, y_visit, half_w, 40.0)
+			"visit_trust":
+				local_r = Rect2(r.position.x + 14.0, y_visit + 46.0, r.size.x - 28.0, 38.0)
+			"seat_primary":
+				local_r = Rect2(r.position.x + 14.0, y_seat, half_w, 42.0)
+			"seat_stamina":
+				local_r = Rect2(r.position.x + 14.0 + half_w + 6.0, y_seat, half_w, 42.0)
+			_:
+				local_r = Rect2(r.position.x + 14.0 + half_w + 6.0, y_seat, half_w, 42.0)
+		return Rect2(global_position + local_r.position, local_r.size)
 
 	func _resolve_local_pid() -> String:
 		var from_info := String(info.get("local_player_id", info.get("player_id", ""))).strip_edges()
@@ -127,15 +161,28 @@ class AutonomyPopover extends Control:
 			if hk != _hover_k:
 				_hover_k = hk
 				queue_redraw()
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+			Sfx.play_button()
+			visible = false
+			closed.emit()
+			accept_event()
 		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			var mpos: Vector2 = event.position
 			if not _box_rect.has_point(mpos):
+				Sfx.play_button()
 				visible = false
 				closed.emit()
 				accept_event()
 				return
 			for k in _btn_rects.keys():
 				if (_btn_rects[k] as Rect2).has_point(mpos):
+					if tutorial_restrict_seat_stamina_only and String(k) != "seat_stamina" and String(k) != "close":
+						Sfx.play_error()
+						var par_t := get_parent()
+						if par_t != null and par_t.get("vfx") != null:
+							par_t.get("vfx").call("spawn_floating_text", _box_rect.get_center(), "请点击右下【18 体力打好关系】", GameDB.COL_TEAL_BRIGHT)
+						accept_event()
+						return
 					match String(k):
 						"visit_opp":
 							if bool(info.get("can_visit_opp", false)):
@@ -531,7 +578,19 @@ class FloatingPaymentBar extends Control:
 		position = Vector2(16.0, minf(712.0, 1068.0 - bar_h))
 		size = Vector2(344.0, bar_h)
 
+	func get_confirm_button_global_rect() -> Rect2:
+		return Rect2(global_position + Vector2(14.0, size.y - 46.0), Vector2(214.0, 34.0))
+
+	func get_bar_global_rect() -> Rect2:
+		return Rect2(global_position, size)
+
 	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+			Sfx.play_button()
+			visible = false
+			cancel_play.emit()
+			accept_event()
+			return
 		if event is InputEventMouseMotion:
 			var mpos: Vector2 = event.position
 			var hk := ""
@@ -707,6 +766,7 @@ class ClinicalPromptTray extends Control:
 	var available_stamina: int = 999
 	var prompt_kind: String = ""
 	var tray_page: int = 0
+	var tutorial_lock_minimize_and_require_pick: bool = false
 
 	var selected_ids: Array = []
 	var _card_nodes: Array[PhysicalCard] = []
@@ -963,11 +1023,35 @@ class ClinicalPromptTray extends Control:
 	func is_minimized() -> bool:
 		return _minimized
 
+	func get_morning_spotlight_global_rect() -> Rect2:
+		var w := size.x if size.x > 100.0 else 1260.0
+		var h := size.y if size.y > 100.0 else 486.0
+		var pad_x := 168.0
+		if candidate_cards.size() > 4:
+			pad_x = 122.0
+		return Rect2(global_position + Vector2(pad_x, 52.0), Vector2(w - pad_x * 2.0, h - 62.0))
+
+	func get_submit_button_global_rect() -> Rect2:
+		return Rect2(global_position + Vector2((size.x - 220.0) * 0.5, size.y - 58.0), Vector2(220.0, 44.0))
+
+	func get_selected_card_count() -> int:
+		return selected_ids.size()
+
+	func get_card_global_center(card_id: String) -> Vector2:
+		for pcard in _card_nodes:
+			if is_instance_valid(pcard) and pcard.get_card_id() == card_id:
+				return pcard.get_global_transform() * (pcard.size * 0.5)
+		if not _card_nodes.is_empty() and is_instance_valid(_card_nodes[0]):
+			return _card_nodes[0].get_global_transform() * (_card_nodes[0].size * 0.5)
+		return global_position + Vector2(size.x * 0.5, size.y * 0.45)
+
 	func _can_submit() -> bool:
 		if mode == "choose_effect":
 			return false
 		if cost_per_card > 0 and selected_ids.size() * cost_per_card > available_stamina:
 			return false
+		if tutorial_lock_minimize_and_require_pick and mode == "morning_buy":
+			return not selected_ids.is_empty()
 		if allow_zero:
 			return true
 		return selected_ids.size() == required_count
@@ -1006,7 +1090,7 @@ class ClinicalPromptTray extends Control:
 			if event.button_index != MOUSE_BUTTON_LEFT:
 				return
 			var mpos: Vector2 = event.position
-			if _collapse_rect.has_point(mpos):
+			if not tutorial_lock_minimize_and_require_pick and _collapse_rect.has_point(mpos):
 				Sfx.play_button()
 				_minimized = not _minimized
 				var old_y := position.y
@@ -1046,6 +1130,10 @@ class ClinicalPromptTray extends Control:
 			if _submit_rect.has_point(mpos):
 				if not _can_submit():
 					Sfx.play_error()
+					if tutorial_lock_minimize_and_require_pick and mode == "morning_buy" and selected_ids.is_empty():
+						var par_m := get_parent()
+						if par_m != null and par_m.get("vfx") != null:
+							par_m.get("vfx").call("spawn_floating_text", global_position + Vector2(size.x * 0.5, size.y - 76.0), "请先勾选至少 1 张心仪卡牌体验晨间留牌", GameDB.COL_TEAL_BRIGHT)
 					return
 				Sfx.play_stamp()
 				_clear_cards()
@@ -1076,11 +1164,14 @@ class ClinicalPromptTray extends Control:
 		GameDB.draw_panel_pod(self, Rect2(0, 0, w, h), Color("#161A22", 0.96), Color("#60A5FA"), 16, 24, 0.48, 2)
 
 		draw_string(GameDB.font_bold, Vector2(22, 32), title_text, HORIZONTAL_ALIGNMENT_LEFT, w - 220, 17, Color("#F8FAFC"))
-		_collapse_rect = Rect2(w - 114, 10, 96, 32)
-		var col_bg := Color("#1F7A5C") if _minimized else (Color("#286684") if _hover_id == "collapse" else Color("#242B38"))
-		var col_bd := Color("#6EE7B7") if _minimized else Color("#60A5FA")
-		GameDB.draw_pill(self, _collapse_rect, col_bg, col_bd, 1, 10)
-		draw_string(GameDB.font_bold, Vector2(_collapse_rect.position.x, _collapse_rect.position.y + 21), "展开 ▲" if _minimized else "牌桌 ▼", HORIZONTAL_ALIGNMENT_CENTER, 96, 12, Color("#FFFFFF"))
+		if tutorial_lock_minimize_and_require_pick:
+			_collapse_rect = Rect2()
+		else:
+			_collapse_rect = Rect2(w - 114, 10, 96, 32)
+			var col_bg := Color("#1F7A5C") if _minimized else (Color("#286684") if _hover_id == "collapse" else Color("#242B38"))
+			var col_bd := Color("#6EE7B7") if _minimized else Color("#60A5FA")
+			GameDB.draw_pill(self, _collapse_rect, col_bg, col_bd, 1, 10)
+			draw_string(GameDB.font_bold, Vector2(_collapse_rect.position.x, _collapse_rect.position.y + 21), "展开 ▲" if _minimized else "牌桌 ▼", HORIZONTAL_ALIGNMENT_CENTER, 96, 12, Color("#FFFFFF"))
 
 		if _minimized:
 			return
@@ -1131,7 +1222,11 @@ class ClinicalPromptTray extends Control:
 			draw_string(GameDB.font_num, Vector2(bsx + b_tw + 30.0, _submit_rect.position.y + 28.5), c_str, HORIZONTAL_ALIGNMENT_LEFT, c_tw + 6.0, 15, Color("#FDE047"))
 		else:
 			var btn_txt := "跳过" if (mode == "morning_buy" or prompt_kind == "peek_buy_top") else "确认"
-			draw_string(GameDB.font_bold, Vector2(_submit_rect.position.x, _submit_rect.position.y + 28.0), btn_txt, HORIZONTAL_ALIGNMENT_CENTER, _submit_rect.size.x, 15, Color("#FFFFFF"))
+			var btn_fg := Color("#FFFFFF")
+			if tutorial_lock_minimize_and_require_pick and mode == "morning_buy" and selected_ids.is_empty():
+				btn_txt = "请先选牌"
+				btn_fg = Color("#94A3B8")
+			draw_string(GameDB.font_bold, Vector2(_submit_rect.position.x, _submit_rect.position.y + 28.0), btn_txt, HORIZONTAL_ALIGNMENT_CENTER, _submit_rect.size.x, 15, btn_fg)
 
 
 class MilestonesAndArchiveDrawer extends Control:

@@ -6,6 +6,7 @@ extends Control
 ## 2. 模式选择：单人模式 / 人机对战 / 联机对战（内置创建房间与加入房间直连大厅）
 
 signal start_match_requested(mode: String, selected_chapters: Array, dual_role: bool)
+signal start_tutorial_requested()
 signal open_story_mode_requested()
 signal continue_match_requested()
 signal open_archive_requested()
@@ -17,6 +18,9 @@ signal join_online_requested(address: String)
 signal cancel_online_requested()
 signal launch_online_match_requested()
 
+const TUTORIAL_DONE_PATH := "user://whiteroom_tutorial_v23.cfg"
+const FIRST_ENTER_PROMPT_PATH := "user://whiteroom_first_enter_v23.cfg"
+
 var selected_mode: String = "solo"
 var dual_role_mode: bool = false
 var show_story_mode_entry: bool = false
@@ -26,6 +30,7 @@ var enabled_chapters: Dictionary = {}
 var _stage: String = "root"
 var _custom_modal_open: bool = false
 var _online_modal_open: bool = false
+var _first_prompt_open: bool = false
 var _online_tab: String = "host"
 var _online_state: Dictionary = {
 	"active": false,
@@ -38,6 +43,7 @@ var _online_state: Dictionary = {
 var _stage_blend: float = 0.0
 var _custom_anim: float = 0.0
 var _online_anim: float = 0.0
+var _first_prompt_anim: float = 0.0
 var _copy_flash: float = 0.0
 
 var _port_input: LineEdit = null
@@ -48,6 +54,11 @@ var _mode_card_rects: Dictionary = {}
 var _win_mode_rect: Rect2 = Rect2()
 var _back_rect: Rect2 = Rect2()
 var _custom_btn_rect: Rect2 = Rect2()
+var _mode_tut_rect: Rect2 = Rect2()
+
+var _first_prompt_box_rect: Rect2 = Rect2()
+var _first_skip_rect: Rect2 = Rect2()
+var _first_tut_rect: Rect2 = Rect2()
 
 var _modal_box_rect: Rect2 = Rect2()
 var _modal_close_rect: Rect2 = Rect2()
@@ -116,13 +127,42 @@ func _init_online_inputs() -> void:
 	add_child(_join_addr_input)
 
 
+func has_completed_tutorial() -> bool:
+	return FileAccess.file_exists(TUTORIAL_DONE_PATH)
+
+
+func has_seen_first_enter_prompt() -> bool:
+	return FileAccess.file_exists(FIRST_ENTER_PROMPT_PATH)
+
+
+func mark_first_enter_prompt_seen() -> void:
+	var f := FileAccess.open(FIRST_ENTER_PROMPT_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string("seen=1\n")
+		f.close()
+
+
+func _open_first_enter_prompt() -> void:
+	_first_prompt_open = true
+	_first_prompt_anim = 1.0 if DisplayServer.get_name() == "headless" else 0.0
+	var w := size.x if size.x > 400.0 else 1920.0
+	var h := size.y if size.y > 300.0 else 1080.0
+	var x := (w - 480.0) * 0.5
+	var y := (h - 200.0) * 0.5
+	_first_prompt_box_rect = Rect2(x, y, 480.0, 200.0)
+	_first_skip_rect = Rect2(x + 168.0, y + 142.0, 116.0, 38.0)
+	_first_tut_rect = Rect2(x + 296.0, y + 142.0, 156.0, 38.0)
+
+
 func reset_to_root() -> void:
 	_stage = "root"
 	_custom_modal_open = false
 	_online_modal_open = false
+	_first_prompt_open = false
 	_stage_blend = 0.0
 	_custom_anim = 0.0
 	_online_anim = 0.0
+	_first_prompt_anim = 0.0
 	_hover_id = ""
 	_sync_online_input_visibility()
 	queue_redraw()
@@ -173,6 +213,10 @@ func _process(delta: float) -> void:
 	_stage_blend = lerpf(_stage_blend, target_b, minf(1.0, delta * 10.5))
 	_custom_anim = lerpf(_custom_anim, 1.0 if _custom_modal_open else 0.0, minf(1.0, delta * 14.0))
 	_online_anim = lerpf(_online_anim, 1.0 if _online_modal_open else 0.0, minf(1.0, delta * 14.0))
+	if _first_prompt_open:
+		_first_prompt_anim = minf(1.0, _first_prompt_anim + delta / 0.18)
+	elif _first_prompt_anim > 0.0:
+		_first_prompt_anim = maxf(0.0, _first_prompt_anim - delta / 0.14)
 	if _copy_flash > 0.0:
 		_copy_flash = maxf(0.0, _copy_flash - delta)
 
@@ -188,7 +232,7 @@ func _process(delta: float) -> void:
 		m["x"] = nx
 		m["y"] = ny
 
-	for k in ["continue", "story", "enter", "archive", "codex", "guide", "quit", "solo", "vs_ai", "pvp"]:
+	for k in ["continue", "story", "enter", "tutorial", "archive", "codex", "guide", "quit", "solo", "vs_ai", "pvp"]:
 		var want := 1.0 if _hover_id == k else 0.0
 		_hover_lifts[k] = lerpf(float(_hover_lifts.get(k, 0.0)), want, minf(1.0, delta * 14.0))
 
@@ -209,6 +253,14 @@ func _apply_preset(preset: String) -> void:
 			"full_148":
 				enabled_chapters[k] = true
 	queue_redraw()
+
+
+func get_s1_standard_chapter_keys() -> Array:
+	var out: Array = []
+	for ch in GameDB.memory_chapters:
+		if String(ch.get("group", "")) == "season1":
+			out.append(String(ch["key"]))
+	return out
 
 
 func get_selected_chapter_keys() -> Array:
@@ -282,7 +334,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		if _online_modal_open:
+		if _first_prompt_open:
+			Sfx.play_button()
+			_first_prompt_open = false
+			get_viewport().set_input_as_handled()
+			queue_redraw()
+		elif _online_modal_open:
 			Sfx.play_button()
 			_close_online_modal()
 			get_viewport().set_input_as_handled()
@@ -310,7 +367,11 @@ func _gui_input(event: InputEvent) -> void:
 
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
-			if _online_modal_open:
+			if _first_prompt_open:
+				Sfx.play_button()
+				_first_prompt_open = false
+				queue_redraw()
+			elif _online_modal_open:
 				Sfx.play_button()
 				_close_online_modal()
 			elif _custom_modal_open:
@@ -326,6 +387,29 @@ func _gui_input(event: InputEvent) -> void:
 		if event.button_index != MOUSE_BUTTON_LEFT:
 			return
 		var mpos: Vector2 = event.position
+
+		if _first_prompt_open:
+			if _first_tut_rect.has_point(mpos):
+				Sfx.play_stamp()
+				mark_first_enter_prompt_seen()
+				_first_prompt_open = false
+				_first_prompt_anim = 0.0
+				start_tutorial_requested.emit()
+				queue_redraw()
+				return
+			if _first_skip_rect.has_point(mpos):
+				Sfx.play_stamp()
+				mark_first_enter_prompt_seen()
+				_first_prompt_open = false
+				_first_prompt_anim = 0.0
+				_stage = "mode_select"
+				queue_redraw()
+				return
+			if not _first_prompt_box_rect.has_point(mpos):
+				Sfx.play_button()
+				_first_prompt_open = false
+				queue_redraw()
+			return
 
 		if not _custom_modal_open and not _online_modal_open and _win_mode_rect.has_point(mpos):
 			Sfx.play_button()
@@ -373,9 +457,17 @@ func _gui_input(event: InputEvent) -> void:
 							Sfx.play_stamp()
 							open_story_mode_requested.emit()
 						"enter":
-							Sfx.play_stamp()
-							_stage = "mode_select"
+							if not has_completed_tutorial() and not has_seen_first_enter_prompt():
+								Sfx.play_button()
+								_open_first_enter_prompt()
+							else:
+								Sfx.play_stamp()
+								_stage = "mode_select"
 							queue_redraw()
+						"tutorial":
+							Sfx.play_stamp()
+							mark_first_enter_prompt_seen()
+							start_tutorial_requested.emit()
 						"archive":
 							Sfx.play_button()
 							open_archive_requested.emit()
@@ -399,6 +491,11 @@ func _gui_input(event: InputEvent) -> void:
 				Sfx.play_button()
 				_custom_modal_open = true
 				queue_redraw()
+				return
+			if _mode_tut_rect.has_point(mpos):
+				Sfx.play_stamp()
+				mark_first_enter_prompt_seen()
+				start_tutorial_requested.emit()
 				return
 			for mk in _mode_card_rects.keys():
 				if _mode_card_rects[mk].has_point(mpos):
@@ -475,6 +572,13 @@ func _handle_online_modal_click(mpos: Vector2) -> void:
 
 
 func _hit_test(mpos: Vector2) -> String:
+	if _first_prompt_open:
+		if _first_tut_rect.has_point(mpos):
+			return "fp_tut"
+		if _first_skip_rect.has_point(mpos):
+			return "fp_skip"
+		return ""
+
 	if _online_modal_open:
 		if _online_close_rect.has_point(mpos):
 			return "on_close"
@@ -511,6 +615,8 @@ func _hit_test(mpos: Vector2) -> String:
 			return "back"
 		if _custom_btn_rect.has_point(mpos):
 			return "custom"
+		if _mode_tut_rect.has_point(mpos):
+			return "mode_tut"
 		for mk in _mode_card_rects.keys():
 			if _mode_card_rects[mk].has_point(mpos):
 				return String(mk)
@@ -526,6 +632,7 @@ func _draw() -> void:
 	_chap_rects.clear()
 	_online_tab_rects.clear()
 	_online_btn_rects.clear()
+	_mode_tut_rect = Rect2()
 
 	draw_rect(Rect2(0, 0, w, h), Color("#0D1016"), true)
 	var bg_tex := GameDB.get_title_art()
@@ -573,7 +680,7 @@ func _draw() -> void:
 		var mode_a := clampf((_stage_blend - 0.08) / 0.92, 0.0, 1.0)
 		_draw_mode_cards_stage(w, h, mode_a)
 
-	if not _custom_modal_open and not _online_modal_open:
+	if not _custom_modal_open and not _online_modal_open and not _first_prompt_open:
 		var ver_txt := "v" + String(GameDB.raw_data.get("version", "2.2.0"))
 		draw_string(GameDB.font_num, Vector2(w - 156.0, h - 24.0), ver_txt, HORIZONTAL_ALIGNMENT_RIGHT, 126.0, 14, Color(0.76, 0.83, 0.92, 0.68))
 
@@ -582,6 +689,9 @@ func _draw() -> void:
 
 	if _online_modal_open or _online_anim > 0.02:
 		_draw_online_lobby_modal(w, h, _online_anim)
+
+	if _first_prompt_open or _first_prompt_anim > 0.01:
+		_draw_first_enter_prompt(w, h, _first_prompt_anim)
 
 
 func _count_unlocked_memory_fragments() -> int:
@@ -638,15 +748,18 @@ func _draw_root_menu(shift_x: float, alpha: float) -> void:
 	if show_story_mode_entry:
 		items.append({"id": "story", "label": "剧情模式", "sub": "", "primary": false, "hero": true, "accent": Color("#F59E0B")})
 	items.append({"id": "enter", "label": "硬核模式" if show_story_mode_entry else "进入病房", "sub": "", "primary": not has_live, "hero": true, "accent": Color("#34D399")})
+	items.append({"id": "tutorial", "label": "新手教学", "sub": "", "primary": false, "accent": Color("#38BDF8")})
 	items.append({"id": "archive", "label": "病历档案", "sub": "", "primary": false, "divider_before": true, "accent": Color("#93C5FD")})
 	items.append({"id": "codex", "label": "记忆图鉴", "sub": mem_sub, "primary": false, "accent": Color("#FDE047")})
-	items.append({"id": "guide", "label": "生存守则", "sub": "", "primary": false, "accent": Color("#93C5FD")})
+	items.append({"id": "guide", "label": "规则说明", "sub": "", "primary": false, "accent": Color("#93C5FD")})
 	items.append({"id": "quit", "label": "离开医院", "sub": "", "primary": false, "accent": Color("#FB7185")})
 
-	var by := 270.0 if has_live else 284.0
+	var tut_done := has_completed_tutorial()
+	var dense_menu := items.size() >= 7
+	var by := 266.0 if dense_menu else 278.0
 	var bw := 376.0
-	var bh := 56.0 if has_live else 60.0
-	var b_gap := 12.0 if has_live else 14.0
+	var bh := 52.0 if dense_menu else 56.0
+	var b_gap := 10.0 if dense_menu else 12.0
 	for it in items:
 		if bool(it.get("divider_before", false)):
 			draw_line(Vector2(base_x + 8.0, by + 1.0), Vector2(base_x + bw - 16.0, by + 1.0), Color(0.55, 0.68, 0.85, 0.24 * alpha), 1.0)
@@ -656,29 +769,48 @@ func _draw_root_menu(shift_x: float, alpha: float) -> void:
 		var lift := float(_hover_lifts.get(bid, 0.0))
 		var is_pri := bool(it["primary"])
 		var is_hero := bool(it.get("hero", false))
+		var is_tut_active := (bid == "tutorial" and not tut_done)
+		var has_bar := is_pri or is_hero or is_tut_active
 		var acc: Color = it.get("accent", Color("#60A5FA"))
 		var r := Rect2(base_x + lift * 12.0, by, bw, bh)
-		if _stage == "root":
+		if _stage == "root" and not _first_prompt_open:
 			_root_btn_rects[bid] = r
 
 		var pulse := 0.84 + 0.16 * sin(_anim_t * 3.4)
 		var bg := Color(0.09, 0.11, 0.16, (0.86 + 0.10 * lift) * alpha)
-		if is_pri:
-			bg = Color(0.14, 0.36, 0.48, 0.96 * alpha).lerp(Color(0.18, 0.45, 0.58, 0.98 * alpha), lift)
-		elif bid == "story":
-			bg = Color(0.15, 0.13, 0.11, 0.92 * alpha).lerp(Color(0.32, 0.22, 0.10, 0.96 * alpha), lift)
-		elif lift > 0.05:
-			bg = Color(0.14, 0.18, 0.25, 0.95 * alpha)
+		var bd := Color(0.32, 0.40, 0.52, 0.86 * alpha).lerp(Color(acc.r, acc.g, acc.b, 0.92 * alpha), lift)
+		var pod_shadow := 16 if (is_pri or lift > 0.2) else 8
+		var pod_bw := 2 if (is_pri or lift > 0.2) else 1
 
-		var bd := Color(0.32 + 0.30 * lift, 0.40 + 0.32 * lift, 0.52 + 0.32 * lift, 0.86 * alpha)
-		if is_pri:
-			bd = Color(0.95, 0.84, 0.50, pulse * alpha)
-		elif is_hero:
-			bd = acc.lerp(Color("#FFFFFF"), 0.22 * lift) * Color(1, 1, 1, (0.62 + 0.38 * lift) * alpha)
+		if has_live:
+			if is_pri:
+				bg = Color(0.14, 0.36, 0.48, 0.96 * alpha).lerp(Color(0.18, 0.45, 0.58, 0.98 * alpha), lift)
+				bd = Color(0.95, 0.84, 0.50, pulse * alpha)
+				pod_shadow = 18
+				pod_bw = 2
+			elif has_bar:
+				bg = Color(0.09, 0.11, 0.16, 0.88 * alpha).lerp(Color(0.14, 0.19, 0.27, 0.95 * alpha), lift)
+				bd = Color(0.32, 0.40, 0.52, 0.86 * alpha).lerp(Color(acc.r, acc.g, acc.b, 0.94 * alpha), lift)
+			elif lift > 0.05:
+				bg = Color(0.14, 0.18, 0.25, 0.95 * alpha)
+		else:
+			if is_pri:
+				bg = Color(0.10, 0.26, 0.24, 0.94 * alpha).lerp(Color(0.14, 0.34, 0.31, 0.98 * alpha), lift)
+				bd = Color("#34D399", (0.76 + 0.18 * pulse) * alpha).lerp(Color("#6EE7B7", alpha), lift)
+				pod_shadow = 18
+				pod_bw = 2
+			elif is_tut_active:
+				bg = Color(0.11, 0.19, 0.27, 0.90 * alpha).lerp(Color(0.15, 0.25, 0.35, 0.96 * alpha), lift)
+				bd = Color(0.36, 0.52, 0.68, 0.88 * alpha).lerp(Color("#38BDF8", 0.95 * alpha), lift)
+			elif bid == "story":
+				bg = Color(0.09, 0.11, 0.16, 0.88 * alpha).lerp(Color(0.22, 0.18, 0.12, 0.95 * alpha), lift)
+				bd = Color(0.32, 0.40, 0.52, 0.86 * alpha).lerp(Color("#F59E0B", 0.94 * alpha), lift)
+			elif lift > 0.05:
+				bg = Color(0.14, 0.18, 0.25, 0.95 * alpha)
 
-		GameDB.draw_panel_pod(self, r, bg, bd, 14, 18 if (is_pri or is_hero or lift > 0.2) else 8, 0.36 * alpha, 2 if (is_pri or is_hero or lift > 0.2) else 1)
+		GameDB.draw_panel_pod(self, r, bg, bd, 14, pod_shadow, 0.36 * alpha, pod_bw)
 
-		var bar_a := 1.0 if (is_pri or is_hero) else lift
+		var bar_a := 1.0 if has_bar else lift
 		if bar_a > 0.02:
 			var bar_col := acc * Color(1, 1, 1, bar_a * alpha)
 			GameDB.draw_pill(self, Rect2(r.position.x + 12, r.position.y + 13, 5, bh - 26), bar_col, Color.TRANSPARENT, 0, 3)
@@ -690,8 +822,8 @@ func _draw_root_menu(shift_x: float, alpha: float) -> void:
 			String(it["label"]),
 			HORIZONTAL_ALIGNMENT_LEFT,
 			bw - 124,
-			22 if (is_pri or is_hero) else 20,
-			Color(1.0, 1.0, 1.0, alpha) if (is_pri or is_hero or lift > 0.1) else Color(0.91, 0.94, 0.98, alpha)
+			22 if is_pri else (21 if has_bar else 20),
+			Color(1.0, 1.0, 1.0, alpha) if (is_pri or lift > 0.1) else Color(0.92, 0.95, 0.99, alpha)
 		)
 		var sub_s := String(it.get("sub", ""))
 		if not sub_s.is_empty():
@@ -703,7 +835,7 @@ func _draw_root_menu(shift_x: float, alpha: float) -> void:
 			HORIZONTAL_ALIGNMENT_CENTER,
 			28,
 			19,
-			acc * Color(1, 1, 1, (0.92 if (is_pri or is_hero) else (0.35 + 0.65 * lift)) * alpha)
+			acc * Color(1, 1, 1, (0.92 if is_pri else (0.68 + 0.32 * lift if has_bar else 0.35 + 0.65 * lift)) * alpha)
 		)
 		by += bh + b_gap
 
@@ -759,11 +891,6 @@ func _draw_mode_cards_stage(w: float, _h: float, alpha: float) -> void:
 		)
 
 	var bottom_y := 676.0
-	_back_rect = Rect2(w * 0.5 - 246.0, bottom_y, 184.0, 56.0)
-	var bhov := _hover_id == "back"
-	GameDB.draw_panel_pod(self, _back_rect, Color(0.16, 0.20, 0.28, 0.95 * alpha) if bhov else Color(0.10, 0.12, 0.17, 0.92 * alpha), Color(0.55, 0.72, 0.92, alpha) if bhov else Color(0.28, 0.34, 0.44, alpha), 14, 10, 0.3 * alpha, 1)
-	draw_string(GameDB.font_bold, Vector2(_back_rect.position.x, _back_rect.position.y + 36.0), "◂ 返回", HORIZONTAL_ALIGNMENT_CENTER, _back_rect.size.x, 20, Color(0.94, 0.97, 1.0, alpha))
-
 	var custom_badge := "双角色" if dual_role_mode else ""
 	if active_preset == "base_only":
 		custom_badge = (custom_badge + " · 基础牌") if not custom_badge.is_empty() else "仅基础牌"
@@ -773,8 +900,19 @@ func _draw_mode_cards_stage(w: float, _h: float, alpha: float) -> void:
 		custom_badge = (custom_badge + " · 自选") if not custom_badge.is_empty() else "自选记忆"
 
 	var clbl := "牌池与设置" if custom_badge.is_empty() else ("设置 · " + custom_badge)
+	var back_w := 184.0
 	var custom_w := maxf(248.0, GameDB.font_bold.get_string_size(clbl, HORIZONTAL_ALIGNMENT_CENTER, -1, 20).x + 56.0)
-	_custom_btn_rect = Rect2(w * 0.5 - 42.0, bottom_y, custom_w, 56.0)
+	var tut_w := 176.0
+	var btn_gap := 20.0
+	var row_w := back_w + custom_w + tut_w + btn_gap * 2.0
+	var row_x := (w - row_w) * 0.5
+
+	_back_rect = Rect2(row_x, bottom_y, back_w, 56.0)
+	var bhov := _hover_id == "back"
+	GameDB.draw_panel_pod(self, _back_rect, Color(0.16, 0.20, 0.28, 0.95 * alpha) if bhov else Color(0.10, 0.12, 0.17, 0.92 * alpha), Color(0.55, 0.72, 0.92, alpha) if bhov else Color(0.28, 0.34, 0.44, alpha), 14, 10, 0.3 * alpha, 1)
+	draw_string(GameDB.font_bold, Vector2(_back_rect.position.x, _back_rect.position.y + 36.0), "◂ 返回", HORIZONTAL_ALIGNMENT_CENTER, _back_rect.size.x, 20, Color(0.94, 0.97, 1.0, alpha))
+
+	_custom_btn_rect = Rect2(_back_rect.end.x + btn_gap, bottom_y, custom_w, 56.0)
 	var chov := _hover_id == "custom"
 	var has_mod := not custom_badge.is_empty()
 	GameDB.draw_panel_pod(
@@ -788,6 +926,59 @@ func _draw_mode_cards_stage(w: float, _h: float, alpha: float) -> void:
 		1
 	)
 	draw_string(GameDB.font_bold, Vector2(_custom_btn_rect.position.x, _custom_btn_rect.position.y + 36.0), clbl, HORIZONTAL_ALIGNMENT_CENTER, _custom_btn_rect.size.x, 20, Color(0.98, 1.0, 1.0, alpha))
+
+	_mode_tut_rect = Rect2(_custom_btn_rect.end.x + btn_gap, bottom_y, tut_w, 56.0)
+	var thov := _hover_id == "mode_tut"
+	GameDB.draw_panel_pod(
+		self,
+		_mode_tut_rect,
+		Color("#1E3A4C", 0.96 * alpha) if thov else Color(0.10, 0.12, 0.17, 0.92 * alpha),
+		Color("#38BDF8", alpha) if thov else Color(0.28, 0.34, 0.44, alpha),
+		14,
+		10,
+		0.3 * alpha,
+		1
+	)
+	draw_string(GameDB.font_bold, Vector2(_mode_tut_rect.position.x, _mode_tut_rect.position.y + 36.0), "新手教学", HORIZONTAL_ALIGNMENT_CENTER, _mode_tut_rect.size.x, 20, Color("#FFFFFF", alpha) if thov else Color(0.94, 0.97, 1.0, alpha))
+
+
+func _draw_first_enter_prompt(w: float, h: float, raw_anim: float) -> void:
+	var t := clampf(raw_anim, 0.0, 1.0)
+	var a := 1.0 - pow(1.0 - t, 3.0)
+	if a <= 0.005:
+		return
+	var sc := lerpf(0.96, 1.0, a)
+	var y_off := (1.0 - a) * 10.0
+	draw_rect(Rect2(0, 0, w, h), Color(0.04, 0.06, 0.09, 0.68 * a), true)
+
+	var x := (w - 480.0) * 0.5
+	var y := (h - 200.0) * 0.5 + y_off
+	_first_prompt_box_rect = Rect2(x, y, 480.0, 200.0)
+	_first_skip_rect = Rect2(x + 168.0, y + 142.0, 116.0, 38.0)
+	_first_tut_rect = Rect2(x + 296.0, y + 142.0, 156.0, 38.0)
+
+	var center := _first_prompt_box_rect.get_center()
+	draw_set_transform(center * (1.0 - sc), 0.0, Vector2(sc, sc))
+
+	GameDB.draw_panel_pod(self, _first_prompt_box_rect, Color("#161B24", 0.97 * a), Color("#3B82B6", a), 16, 24, 0.46 * a, 2)
+	GameDB.draw_pill(self, Rect2(x + 28.0, y + 22.0, 4.0, 18.0), Color("#38BDF8", a), Color.TRANSPARENT, 0, 2)
+	draw_string(GameDB.font_bold, Vector2(x + 42.0, y + 38.5), "初次来到圣心医院？", HORIZONTAL_ALIGNMENT_LEFT, 410.0, 20, Color("#F8FAFC", a))
+
+	var body_tp := TextParagraph.new()
+	body_tp.width = 424.0
+	body_tp.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	body_tp.add_string("建议先花 3 分钟体验新手教学，亲手走完第一个白天的核心操作。熟悉卡牌规则的玩家也可以直接开始正式对局。", GameDB.font_sans, 15)
+	body_tp.draw(get_canvas_item(), Vector2(x + 28.0, y + 60.0), Color("#CBD5E1", a))
+
+	var skip_hov := _hover_id == "fp_skip"
+	GameDB.draw_pill(self, _first_skip_rect, (Color("#2B3548") if skip_hov else Color("#202736")) * Color(1, 1, 1, a), Color("#475569", a), 1, 10)
+	draw_string(GameDB.font_bold, Vector2(_first_skip_rect.position.x, _first_skip_rect.position.y + 25.0), "直接开始", HORIZONTAL_ALIGNMENT_CENTER, 116.0, 15, Color("#F8FAFC", a) if skip_hov else Color("#CBD5E1", a))
+
+	var tut_hov := _hover_id == "fp_tut"
+	GameDB.draw_pill(self, _first_tut_rect, (Color("#327B9E") if tut_hov else Color("#286684")) * Color(1, 1, 1, a), Color("#7DD3FC", a), 1, 10)
+	draw_string(GameDB.font_bold, Vector2(_first_tut_rect.position.x, _first_tut_rect.position.y + 25.0), "开始新手教学 ▸", HORIZONTAL_ALIGNMENT_CENTER, 156.0, 15, Color("#FFFFFF", a))
+
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_custom_modal(w: float, h: float, anim_a: float) -> void:

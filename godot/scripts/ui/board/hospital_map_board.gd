@@ -222,6 +222,12 @@ func get_node_global_pos(node_id: String) -> Vector2:
 	var local_pt := _node_local_pos(_nodes_by_id[node_id])
 	return get_global_transform() * local_pt
 
+func get_node_global_rect(node_id: String) -> Rect2:
+	var g_pos := get_node_global_pos(node_id)
+	if node_id == "o_n":
+		return Rect2(g_pos - Vector2(38.0, 48.0), Vector2(76.0, 86.0))
+	return Rect2(g_pos - Vector2(38.0, 38.0), Vector2(76.0, 86.0))
+
 func get_node_at_global_pos(gpos: Vector2) -> String:
 	if _nodes_by_id.is_empty():
 		_load_topology_from_db()

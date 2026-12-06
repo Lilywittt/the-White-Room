@@ -162,6 +162,9 @@ class StickyTurnDeckPod extends Control:
 	func get_shred_global_rect() -> Rect2:
 		return Rect2(global_position + _shred_rect.position, _shred_rect.size)
 
+	func get_pass_button_global_rect() -> Rect2:
+		return Rect2(global_position + Vector2(10.0, 128.0), Vector2(size.x - 20.0, 54.0))
+
 	func _process(delta: float) -> void:
 		if not is_visible_in_tree():
 			return
@@ -726,6 +729,13 @@ class FirstScreenBlueStrip extends Control:
 			if is_instance_valid(c) and c.get_card_id() == card_id:
 				return c.global_position + c.size * 0.5
 		return global_position + Vector2(size.x * 0.5, 54.0)
+
+	func get_blue_card_global_rect(card_id: String) -> Rect2:
+		for pc in _blue_nodes:
+			if is_instance_valid(pc) and pc.get_card_id() == card_id:
+				var rest_pos: Vector2 = pc.get_meta("rest_pos", pc.position)
+				return Rect2(get_global_transform() * rest_pos, Vector2(CARD_W, CARD_H)).grow_individual(6.0, 10.0, 6.0, 6.0)
+		return Rect2(get_global_transform() * Vector2(0.0, 2.0), Vector2(CARD_W, CARD_H)).grow_individual(6.0, 10.0, 6.0, 6.0)
 
 	func set_highlighted_tag(tag_key: String) -> void:
 		if _highlighted_tag_key == tag_key:

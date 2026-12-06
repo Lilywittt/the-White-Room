@@ -1701,13 +1701,11 @@ func _concise_passive_note(pas: Dictionary, _raw_txt: String, _is_role: bool) ->
 	if pas.has("psyRateBonus") and int(pas["psyRateBonus"]) > 0:
 		if pas.has("tagDiscounts"):
 			return "异能抵扣 +%d · 对应少花 2" % int(pas["psyRateBonus"])
-		return "异能抵扣 +%d" % int(pas["psyRateBonus"])
 	if pas.has("trustRateBonus") and int(pas["trustRateBonus"]) > 0:
 		if pas.has("tagDiscounts") and typeof(pas["tagDiscounts"]) == TYPE_DICTIONARY:
 			var td_m: Dictionary = pas["tagDiscounts"]
 			for tk_m in td_m.keys():
 				return "信任抵扣 +%d · 该类少花 %d" % [int(pas["trustRateBonus"]), int(td_m[tk_m])]
-		return "信任抵扣 +%d" % int(pas["trustRateBonus"])
 	if pas.has("tagDiscounts") and typeof(pas["tagDiscounts"]) == TYPE_DICTIONARY:
 		var td: Dictionary = pas["tagDiscounts"]
 		for tk in td.keys():

@@ -1167,6 +1167,33 @@ func _compute_slot_global_aabb(slot: CardSlotEntry) -> Rect2:
 	return Rect2(g_center - Vector2(hw, hh), Vector2(hw * 2.0, hh * 2.0))
 
 
+func _compute_pose_global_aabb(pose: Dictionary, sz: Vector2 = Vector2(CARD_W, CARD_H)) -> Rect2:
+	var g_center := _local_to_global_pt(pose.get("center", Vector2.ZERO) as Vector2)
+	var sc: Vector2 = pose.get("scale", Vector2.ONE)
+	var rot := float(pose.get("rot", 0.0))
+	var ca := absf(cos(rot))
+	var sa := absf(sin(rot))
+	var hw := (sz.x * absf(sc.x) * 0.5) * ca + (sz.y * absf(sc.y) * 0.5) * sa
+	var hh := (sz.x * absf(sc.x) * 0.5) * sa + (sz.y * absf(sc.y) * 0.5) * ca
+	return Rect2(g_center - Vector2(hw, hh), Vector2(hw * 2.0, hh * 2.0))
+
+
+func get_card_spotlight_global_rect(card_id: String) -> Rect2:
+	var total_vis := _visible_entry_indices.size()
+	for vis_i in range(total_vis):
+		var entry_i := _visible_entry_indices[vis_i]
+		if entry_i < 0 or entry_i >= _entries.size():
+			continue
+		var slot := _entries[entry_i]
+		if slot.card_id == card_id:
+			if is_table_spread_mode():
+				var pose := _compute_table_spread_pose(vis_i, -1, slot)
+				var g_center := _local_to_global_pt(pose["center"] as Vector2)
+				return Rect2(g_center - Vector2(CARD_W * 0.5, CARD_H * 0.5), Vector2(CARD_W, CARD_H)).grow_individual(8.0, 16.0, 8.0, 8.0)
+			return _compute_slot_global_aabb(slot).grow_individual(3.0, 5.0, 3.0, 5.0)
+	return Rect2(Vector2(CORRIDOR_CENTER_X - CARD_W * 0.5, 760.0), Vector2(CARD_W, CARD_H))
+
+
 # ==================== 内部构造与状态解析 ====================
 
 func _parse_model(raw_item: Variant) -> Dictionary:
@@ -1964,11 +1991,36 @@ func _hit_test_card(gpos: Vector2) -> int:
 		return -1
 
 	if _hover_idx >= 0 and _hover_idx < _entries.size() and _entry_to_vis_slot[_hover_idx] >= 0:
-		var h_node := _entries[_hover_idx].node
-		if h_node != null and is_instance_valid(h_node) and h_node.visible:
-			var h_local := h_node.get_global_transform().affine_inverse() * gpos
-			if Rect2(Vector2(-5.0, -5.0), h_node.size + Vector2(10.0, 10.0)).has_point(h_local):
-				return _hover_idx
+		var hov_vis := _entry_to_vis_slot[_hover_idx]
+		var total_vis := _visible_entry_indices.size()
+		var right_neighbor_hit := false
+		if not is_table_spread_mode():
+			for r_vis in range(hov_vis + 1, total_vis):
+				var r_entry := _visible_entry_indices[r_vis]
+				var r_node := _entries[r_entry].node
+				if r_node != null and is_instance_valid(r_node) and r_node.visible:
+					var r_lp := r_node.get_global_transform().affine_inverse() * gpos
+					if Rect2(Vector2.ZERO, r_node.size).has_point(r_lp):
+						right_neighbor_hit = true
+						break
+		if not right_neighbor_hit:
+			var h_slot := _entries[_hover_idx]
+			var h_node := h_slot.node
+			if h_node != null and is_instance_valid(h_node) and h_node.visible:
+				var h_local := h_node.get_global_transform().affine_inverse() * gpos
+				if Rect2(Vector2(-5.0, -5.0), h_node.size + Vector2(10.0, 10.0)).has_point(h_local):
+					return _hover_idx
+				if not is_table_spread_mode():
+					var rest_pose := _compute_fan_pose(hov_vis, total_vis, -1, h_slot)
+					var rest_center: Vector2 = rest_pose.get("center", h_slot.cur_center)
+					var rest_rot := float(rest_pose.get("rot", 0.0))
+					var rest_scl: Vector2 = rest_pose.get("scale", Vector2.ONE)
+					var fan_lp := _global_to_local_pt(gpos)
+					var rel := (fan_lp - rest_center).rotated(-rest_rot)
+					var unscaled := Vector2(rel.x / maxf(0.01, rest_scl.x), rel.y / maxf(0.01, rest_scl.y))
+					var c_sz := h_node.size
+					if Rect2(-c_sz * 0.5 - Vector2(4.0, 4.0), c_sz + Vector2(8.0, 8.0)).has_point(unscaled):
+						return _hover_idx
 
 	var best_idx := -1
 	var best_z := -9999
