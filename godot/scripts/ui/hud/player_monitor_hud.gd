@@ -212,6 +212,59 @@ func get_tag_slot_global_pos(tag_key: String) -> Vector2:
 	return global_position + Vector2(size.x * 0.5, 560.0)
 
 
+func resolve_float_slot(world_pos: Vector2) -> Dictionary:
+	var local_pos := world_pos - global_position
+	for vkey in ["sanity", "bond"]:
+		if _vital_rects.has(vkey):
+			var vrect: Rect2 = _vital_rects[vkey]
+			if vrect.grow(4.0).has_point(local_pos):
+				return {
+					"slot_id": "vital:" + vkey,
+					"align": "center",
+					"anchor_x": global_position.x + 214.5,
+					"slot0_cy": global_position.y + vrect.position.y + 12.5,
+					"slot1_cy": global_position.y + vrect.position.y - 7.5
+				}
+	if _vital_rects.has("expValue"):
+		var erect: Rect2 = _vital_rects["expValue"]
+		if erect.grow(4.0).has_point(local_pos):
+			return {
+				"slot_id": "vital:expValue",
+				"align": "center",
+				"anchor_x": global_position.x + erect.get_center().x,
+				"slot0_cy": global_position.y + erect.end.y - 1.0,
+				"slot1_cy": global_position.y + erect.end.y - 20.5
+			}
+	for rkey_v in _res_rects.keys():
+		var rkey := String(rkey_v)
+		var tr: Rect2 = _res_rects[rkey]
+		if tr.grow(6.0).has_point(local_pos):
+			var is_upper := (rkey == "stamina" or rkey == "psy" or rkey == "trust")
+			if local_pos.y >= tr.end.y - 28.0:
+				var attr_off := 5.5 if is_upper else 5.0
+				return {
+					"slot_id": "attr:" + rkey,
+					"align": "right",
+					"anchor_x": global_position.x + tr.end.x - 5.5,
+					"slot0_cy": global_position.y + tr.end.y + attr_off,
+					"slot1_cy": global_position.y + tr.end.y + attr_off
+				}
+			return {
+				"slot_id": "res:" + rkey,
+				"align": "right",
+				"anchor_x": global_position.x + tr.end.x - 5.5,
+				"slot0_cy": global_position.y + tr.position.y + (68.0 if is_upper else 61.5),
+				"slot1_cy": global_position.y + tr.position.y + (48.0 if is_upper else 42.0)
+			}
+	return {
+		"slot_id": "left_misc:" + str(int(round(world_pos.y / 24.0))),
+		"align": "center",
+		"anchor_x": clampf(world_pos.x, 64.0, 316.0),
+		"slot0_cy": clampf(world_pos.y - 16.0, 88.0, 1056.0),
+		"slot1_cy": clampf(world_pos.y - 36.0, 88.0, 1056.0)
+	}
+
+
 func _process(delta: float) -> void:
 	_pulse_time += delta
 	var dirty := (

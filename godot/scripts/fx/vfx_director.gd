@@ -9,6 +9,7 @@ const SfxType := preload("res://scripts/fx/procedural_audio.gd")
 
 var bg_shader_mat: ShaderMaterial = null
 var board_shake_target: Control = null
+var hud_target: Control = null
 var _cached_db: GameDBType = null
 var _cached_sfx: SfxType = null
 
@@ -188,7 +189,7 @@ func play_hospital_awakening(on_switch_screen: Callable, on_finished: Callable =
 		queue_redraw()
 	)
 
-func play_ward_door_transition(day_num: int, on_switch_to_board: Callable, on_finished: Callable = Callable()) -> void:
+func play_ward_door_transition(day_num: int, on_switch_to_board: Callable, on_finished: Callable = Callable(), show_banner: bool = true) -> void:
 	_door_active = true
 	_door_close_ratio = 0.0
 	_scan_ring_progress = -1.0
@@ -215,7 +216,8 @@ func play_ward_door_transition(day_num: int, on_switch_to_board: Callable, on_fi
 		_door_active = false
 		_scan_ring_progress = -1.0
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		show_phase_banner("第 %d 天 · 日间阶段" % day_num, "", false, 0.90)
+		if show_banner:
+			show_phase_banner("第 %d 天 · 日间阶段" % day_num, "", false, 0.90)
 		if on_finished.is_valid():
 			on_finished.call()
 		queue_redraw()
@@ -254,9 +256,10 @@ func play_endgame_curtain(escaped: bool, on_reveal: Callable) -> void:
 func set_drag_drop_zone(_active: bool, _card_title: String = "", _cost_hint: String = "", _in_play: bool = false, _in_shred: bool = false) -> void:
 	_drag_zone_active = false
 
-func bind_targets(shader_mat: ShaderMaterial, shake_ctrl: Control) -> void:
+func bind_targets(shader_mat: ShaderMaterial, shake_ctrl: Control, hud_ctrl: Control = null) -> void:
 	bg_shader_mat = shader_mat
 	board_shake_target = shake_ctrl
+	hud_target = hud_ctrl
 	if board_shake_target != null:
 		_base_board_pos = board_shake_target.position
 
@@ -455,13 +458,197 @@ func spawn_blue_trigger_flare(pos: Vector2, color: Color = Color("#38BDF8")) -> 
 	spawn_ripple(pos, color, 118.0, 0.40, 2.8)
 	queue_redraw()
 
+func _parse_signed_delta_text(txt: String) -> Dictionary:
+	var s := txt.strip_edges()
+	if s.length() < 2:
+		return {"valid": false}
+	var sign_ch := s.substr(0, 1)
+	if sign_ch != "+" and sign_ch != "-":
+		return {"valid": false}
+	var idx := 1
+	while idx < s.length():
+		var code := s.unicode_at(idx)
+		if code >= 48 and code <= 57:
+			idx += 1
+		else:
+			break
+	if idx <= 1:
+		return {"valid": false}
+	var num_val := int(s.substr(1, idx - 1))
+	if num_val <= 0:
+		return {"valid": false}
+	var suffix := s.substr(idx)
+	if suffix.strip_edges().is_empty():
+		return {"valid": false}
+	return {
+		"valid": true,
+		"sign": 1 if sign_ch == "+" else -1,
+		"amount": num_val,
+		"suffix": suffix
+	}
+
+
+func _try_merge_signed_delta_texts(old_txt: String, new_txt: String) -> String:
+	var p_old := _parse_signed_delta_text(old_txt)
+	var p_new := _parse_signed_delta_text(new_txt)
+	if not bool(p_old.get("valid", false)) or not bool(p_new.get("valid", false)):
+		return ""
+	if int(p_old["sign"]) != int(p_new["sign"]) or String(p_old["suffix"]) != String(p_new["suffix"]):
+		return ""
+	var total_amt := int(p_old["amount"]) + int(p_new["amount"])
+	var sign_prefix := "+" if int(p_new["sign"]) > 0 else "-"
+	return "%s%d%s" % [sign_prefix, total_amt, String(p_new["suffix"])]
+
+
+func _cascade_shift_desktop_float_texts(new_pos: Vector2) -> void:
+	var active_indices: Array[int] = []
+	for idx in range(_float_texts.size()):
+		var it: Dictionary = _float_texts[idx]
+		if bool(it.get("is_hud_micro", false)):
+			continue
+		if float(it["t"]) < float(it["dur"]) * 0.72:
+			var p_it: Vector2 = it["pos"]
+			if absf(p_it.x - new_pos.x) < 90.0:
+				active_indices.append(idx)
+	if active_indices.is_empty():
+		return
+	var pass_guard := 0
+	var moved := true
+	while moved and pass_guard < 8:
+		pass_guard += 1
+		moved = false
+		for idx in active_indices:
+			var it_a: Dictionary = _float_texts[idx]
+			var pa: Vector2 = it_a["pos"]
+			if absf(pa.y - new_pos.y) < 30.0:
+				it_a["pos"] = Vector2(pa.x, new_pos.y - 30.0)
+				moved = true
+		for i in range(active_indices.size()):
+			for j in range(i + 1, active_indices.size()):
+				var it1: Dictionary = _float_texts[active_indices[i]]
+				var it2: Dictionary = _float_texts[active_indices[j]]
+				var p1: Vector2 = it1["pos"]
+				var p2: Vector2 = it2["pos"]
+				if absf(p1.y - p2.y) < 30.0:
+					if p1.y <= p2.y:
+						it1["pos"] = Vector2(p1.x, p2.y - 30.0)
+					else:
+						it2["pos"] = Vector2(p2.x, p1.y - 30.0)
+					moved = true
+
+
 func spawn_floating_text(pos: Vector2, text: String, color: Color, delay: float = 0.0) -> void:
+	if pos.x <= 360.0 and hud_target != null and is_instance_valid(hud_target) and hud_target.has_method("resolve_float_slot"):
+		var slot_info: Dictionary = hud_target.call("resolve_float_slot", pos)
+		var slot_id := String(slot_info.get("slot_id", "left_misc:0"))
+		var align_mode := String(slot_info.get("align", "right"))
+		var anchor_x := float(slot_info.get("anchor_x", clampf(pos.x, 64.0, 316.0)))
+		var slot0_cy := float(slot_info.get("slot0_cy", clampf(pos.y - 16.0, 88.0, 1056.0)))
+		var slot1_cy := float(slot_info.get("slot1_cy", clampf(pos.y - 36.0, 88.0, 1056.0)))
+		var micro_dur := 1.20
+		var is_single_slot := absf(slot0_cy - slot1_cy) < 1.0
+
+		var active_same: Array[int] = []
+		for idx in range(_float_texts.size()):
+			var it: Dictionary = _float_texts[idx]
+			if bool(it.get("is_hud_micro", false)) and String(it.get("slot_id", "")) == slot_id:
+				if float(it.get("t", 99.0)) < float(it.get("dur", micro_dur)) * 0.78:
+					active_same.append(idx)
+
+		if active_same.size() == 1:
+			var only_it: Dictionary = _float_texts[active_same[0]]
+			if is_single_slot:
+				var merged_single := _try_merge_signed_delta_texts(String(only_it.get("text", "")), text)
+				if not merged_single.is_empty():
+					only_it["text"] = merged_single
+					only_it["color"] = color
+					only_it["t"] = -delay
+					only_it["dur"] = micro_dur
+					queue_redraw()
+					return
+				_float_texts.remove_at(active_same[0])
+			else:
+				for clean_i in range(_float_texts.size() - 1, -1, -1):
+					var cand_c: Dictionary = _float_texts[clean_i]
+					if clean_i != active_same[0] and bool(cand_c.get("is_hud_micro", false)) and String(cand_c.get("slot_id", "")) == slot_id and int(cand_c.get("slot_tier", 0)) >= 1:
+						_float_texts.remove_at(clean_i)
+				only_it["slot_tier"] = 1
+		elif active_same.size() >= 2:
+			var tier0_idx := -1
+			var oldest_tier1_idx := -1
+			for a_idx in active_same:
+				var a_it: Dictionary = _float_texts[a_idx]
+				if int(a_it.get("slot_tier", 0)) == 0:
+					tier0_idx = a_idx
+				elif oldest_tier1_idx < 0:
+					oldest_tier1_idx = a_idx
+			if tier0_idx < 0:
+				tier0_idx = active_same[active_same.size() - 1]
+			if oldest_tier1_idx < 0:
+				oldest_tier1_idx = active_same[0]
+
+			var t0_dict: Dictionary = _float_texts[tier0_idx]
+			var merged_t0 := _try_merge_signed_delta_texts(String(t0_dict.get("text", "")), text)
+			if not merged_t0.is_empty():
+				t0_dict["text"] = merged_t0
+				t0_dict["color"] = color
+				t0_dict["t"] = -delay
+				t0_dict["dur"] = micro_dur
+				queue_redraw()
+				return
+
+			var survivor_ref: Dictionary = t0_dict
+			for rem_i in range(_float_texts.size() - 1, -1, -1):
+				var rem_it: Dictionary = _float_texts[rem_i]
+				if bool(rem_it.get("is_hud_micro", false)) and String(rem_it.get("slot_id", "")) == slot_id and rem_it != survivor_ref:
+					_float_texts.remove_at(rem_i)
+			if is_single_slot:
+				_float_texts.erase(survivor_ref)
+			else:
+				survivor_ref["slot_tier"] = 1
+
+		_float_texts.append({
+			"is_hud_micro": true,
+			"slot_id": slot_id,
+			"align": align_mode,
+			"anchor_x": anchor_x,
+			"slot0_cy": slot0_cy,
+			"slot1_cy": slot1_cy,
+			"slot_tier": 0,
+			"display_cy": slot0_cy,
+			"pos": pos,
+			"text": text,
+			"color": color,
+			"t": -delay,
+			"dur": micro_dur
+		})
+		queue_redraw()
+		return
+
+	var text_len := text.length()
+	var dur := 1.15 if text_len <= 7 else clampf(1.35 + float(text_len) * 0.05, 1.65, 2.40)
+	for existing in _float_texts:
+		var ex_dict := existing as Dictionary
+		if bool(ex_dict.get("is_hud_micro", false)):
+			continue
+		if String(ex_dict.get("text", "")) == text:
+			var ex_pos: Vector2 = ex_dict.get("pos", Vector2.ZERO)
+			var ex_t := float(ex_dict.get("t", 99.0))
+			if pos.distance_to(ex_pos) < 32.0 and ex_t < 0.45:
+				ex_dict["pos"] = pos
+				ex_dict["color"] = color
+				ex_dict["t"] = -delay
+				ex_dict["dur"] = dur
+				queue_redraw()
+				return
+	_cascade_shift_desktop_float_texts(pos)
 	_float_texts.append({
+		"is_hud_micro": false,
 		"pos": pos,
 		"text": text,
 		"color": color,
 		"t": -delay,
-		"dur": 0.98
+		"dur": dur
 	})
 	queue_redraw()
 
@@ -471,28 +658,29 @@ func spawn_chip_flight(
 	from_pos: Vector2,
 	to_pos: Vector2,
 	base_delay: float = 0.0,
-	on_arrive: Callable = Callable()
+	on_arrive: Callable = Callable(),
+	override_label: String = ""
 ) -> void:
 	if delta == 0:
 		return
 	var db := _db()
 	var tex: Texture2D = db.get_res_icon(res_key) if db != null else null
 	var col: Color = db.res_color(res_key) if db != null else Color.WHITE
-	var count := mini(absi(delta), 5)
-	var rlbl := db.res_label(res_key) if db != null else res_key
+	var count := mini(absi(delta), 4)
+	var rlbl := override_label if not override_label.is_empty() else (db.res_label(res_key) if db != null else res_key)
 	var sign_txt := ("+%d %s" % [delta, rlbl]) if delta > 0 else ("%d %s" % [delta, rlbl])
 
 	for i in range(count):
-		var spread := Vector2(randf_range(-24.0, 24.0), randf_range(-18.0, 18.0))
-		var mid := (from_pos + to_pos) * 0.5 + Vector2(randf_range(-52.0, 52.0), -72.0 - i * 12.0)
+		var spread := Vector2(randf_range(-18.0, 18.0), randf_range(-14.0, 14.0))
+		var mid := (from_pos + to_pos) * 0.5 + Vector2(randf_range(-40.0, 40.0), -56.0 - float(i) * 9.0)
 		_flying_chips.append({
 			"tex": tex,
 			"color": col,
 			"p0": from_pos + spread * 0.35,
 			"p1": mid,
 			"p2": to_pos,
-			"t": -(base_delay + i * 0.055),
-			"dur": 0.45,
+			"t": -(base_delay + float(i) * 0.038),
+			"dur": 0.40,
 			"step": i,
 			"is_last": i == count - 1,
 			"label_text": sign_txt,
@@ -500,7 +688,7 @@ func spawn_chip_flight(
 		})
 	queue_redraw()
 
-func show_phase_banner(title: String, subtitle: String = "", is_night: bool = false, hold: float = 0.90) -> void:
+func show_phase_banner(title: String, subtitle: String = "", is_night: bool = false, hold: float = 0.90, fade_in: float = 0.18, fade_out: float = 0.20) -> void:
 	if _banner_tween != null and _banner_tween.is_valid():
 		_banner_tween.kill()
 	_banner_text = title
@@ -508,29 +696,36 @@ func show_phase_banner(title: String, subtitle: String = "", is_night: bool = fa
 	_banner_night = is_night
 	var tw := create_tween()
 	_banner_tween = tw
-	tw.tween_property(self, "_banner_alpha", 1.0, 0.20).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "_banner_alpha", 1.0, fade_in).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(hold)
-	tw.tween_property(self, "_banner_alpha", 0.0, 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property(self, "_banner_alpha", 0.0, fade_out).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 
-func play_night_transition(_from_day: int, to_day: int, _summary_line: String, on_midpoint: Callable, on_finished: Callable) -> void:
+func play_night_transition(_from_day: int, to_day: int, _summary_line: String, on_midpoint: Callable, on_finished: Callable, on_dawn_reveal: Callable = Callable()) -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	if _sfx() != null:
 		_sfx().play_lights_out()
-	show_phase_banner("夜间阶段  ·  22:00 熄灯", "", true, 0.95)
+	show_phase_banner("夜间阶段  ·  22:00 熄灯", "", true, 0.62, 0.18, 0.20)
 	var tw := create_tween()
 	_active_transition_tween = tw
-	tw.tween_property(self, "night_blend", 0.94, 0.48).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(self, "night_blend", 0.92, 0.46).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(func():
 		if on_midpoint.is_valid():
 			on_midpoint.call()
 	)
-	tw.tween_interval(0.70)
+	tw.tween_interval(0.58)
 	tw.tween_callback(func():
 		if _sfx() != null:
 			_sfx().play_morning_chime()
-		show_phase_banner("第 %d 天  ·  晨间阶段" % to_day, "", false, 0.80)
+		show_phase_banner("第 %d 天  ·  晨间阶段" % to_day, "", false, 0.54, 0.16, 0.20)
 	)
-	tw.tween_property(self, "night_blend", 0.0, 0.52).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "night_blend", 0.0, 0.48).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_callback(func():
+		if on_dawn_reveal.is_valid():
+			on_dawn_reveal.call()
+	).set_delay(0.16)
+	tw.tween_interval(0.96)
 	tw.tween_callback(func():
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if on_finished.is_valid():
 			on_finished.call()
 	)
@@ -650,9 +845,10 @@ func _process(delta: float) -> void:
 			var dest: Vector2 = c["p2"]
 			if _sfx() != null:
 				_sfx().play_chip_clink(int(c["step"]))
-			spawn_ripple(dest, c["color"], 36.0, 0.24)
+			spawn_ripple(dest, c["color"], 28.0, 0.22)
 			if bool(c["is_last"]):
-				spawn_floating_text(dest + Vector2(0, -16), String(c["label_text"]), c["color"])
+				var ft_anchor := dest if dest.x <= 360.0 else (dest + Vector2(0.0, -16.0))
+				spawn_floating_text(ft_anchor, String(c["label_text"]), c["color"])
 				var cb: Callable = c["on_arrive"]
 				if cb.is_valid():
 					cb.call()
@@ -689,6 +885,9 @@ func _process(delta: float) -> void:
 	for i in range(_float_texts.size() - 1, -1, -1):
 		var ft: Dictionary = _float_texts[i]
 		ft["t"] = float(ft["t"]) + delta
+		if bool(ft.get("is_hud_micro", false)):
+			var target_cy := float(ft["slot1_cy"]) if int(ft.get("slot_tier", 0)) >= 1 else float(ft["slot0_cy"])
+			ft["display_cy"] = lerpf(float(ft["display_cy"]), target_cy, 1.0 - exp(-delta * 18.0))
 		dirty = true
 		if float(ft["t"]) >= float(ft["dur"]):
 			_float_texts.remove_at(i)
@@ -1103,50 +1302,93 @@ func _draw() -> void:
 		var prev_u := maxf(0.0, ease_u - 0.10)
 		var prev_pos := p0.bezier_interpolate(p0, p1, p2, prev_u)
 		var trail_col: Color = c["color"]
-		trail_col.a = 0.48 * (1.0 - u * 0.5)
-		draw_line(prev_pos, pos, trail_col, 4.5, true)
+		trail_col.a = 0.44 * (1.0 - u * 0.5)
+		draw_line(prev_pos, pos, trail_col, 3.2, true)
 
 		var glow_col: Color = c["color"]
-		glow_col.a = 0.28
-		draw_circle(pos, 18.0, glow_col)
+		glow_col.a = 0.24
+		draw_circle(pos, 12.0, glow_col)
 
 		var tex: Texture2D = c["tex"]
-		var sz := lerpf(28.0, 34.0, sin(u * PI))
+		var sz := lerpf(20.0, 24.0, sin(u * PI))
 		if tex != null:
 			draw_texture_rect(tex, Rect2(pos - Vector2(sz * 0.5, sz * 0.5), Vector2(sz, sz)), false)
 		else:
 			draw_circle(pos, sz * 0.42, c["color"])
 
-	# 4. 圆角胶囊大字飘字提示
+	# 4. 飘字提示：左面板原位右对齐微胶囊双槽渲染 + 桌面居中圆角胶囊
 	for ft in _float_texts:
 		var t_val := float(ft["t"])
 		if t_val < 0.0:
 			continue
-		var u := clampf(t_val / float(ft["dur"]), 0.0, 1.0)
-		var y_off := -42.0 * (1.0 - pow(1.0 - u, 2.2))
-		var alpha := 1.0 if u < 0.66 else (1.0 - (u - 0.66) / 0.34)
-		var p: Vector2 = ft["pos"] + Vector2(0.0, y_off)
 		var txt := String(ft["text"])
+		var dur_val := float(ft["dur"])
+		var u := clampf(t_val / dur_val, 0.0, 1.0)
 		var f := db.font_bold
-		var fsize := 17
-		var tsize := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, -1, fsize)
-		var pill := Rect2(p.x - tsize.x * 0.5 - 16.0, p.y - tsize.y - 4.0, tsize.x + 32.0, tsize.y + 12.0)
-		var border_c: Color = ft["color"]
-		border_c.a = 0.92 * alpha
-		GameDBType.draw_pill(self, pill, Color(0.05, 0.10, 0.14, 0.92 * alpha), border_c, 1, 14)
-		draw_string(f, Vector2(pill.position.x, p.y + 1.0), txt, HORIZONTAL_ALIGNMENT_CENTER, pill.size.x, fsize, Color(1, 1, 1, alpha))
+		if bool(ft.get("is_hud_micro", false)):
+			var pill_h := 18.0
+			var fsize_m := 11 if txt.length() >= 7 else 12
+			var tsize_m := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, -1, fsize_m)
+			var pill_w_m := maxf(50.0, tsize_m.x + 14.0)
+			var anchor_x := float(ft.get("anchor_x", 200.0))
+			var align_m := String(ft.get("align", "right"))
+			var pill_x := (anchor_x - pill_w_m) if align_m == "right" else (anchor_x - pill_w_m * 0.5)
+			pill_x = clampf(pill_x, 20.0, 354.0 - pill_w_m)
+			var y_settle := 3.0 * pow(1.0 - clampf(t_val / 0.16, 0.0, 1.0), 2.0)
+			var cy_m := float(ft.get("display_cy", 200.0)) + y_settle
+			var alpha_m := 1.0
+			if t_val < 0.10:
+				alpha_m = clampf(t_val / 0.10, 0.0, 1.0)
+			elif u > 0.76:
+				alpha_m = clampf(1.0 - (u - 0.76) / 0.24, 0.0, 1.0)
+			var pill_m := Rect2(pill_x, cy_m - pill_h * 0.5, pill_w_m, pill_h)
+			var raw_col: Color = ft["color"]
+			var bg_m: Color
+			var bd_m: Color
+			var fg_m: Color
+			if txt.begins_with("-"):
+				bg_m = Color("#2B1219", 0.94 * alpha_m)
+				bd_m = Color("#FB7185").lerp(raw_col, 0.35)
+				bd_m.a = 0.94 * alpha_m
+				fg_m = Color("#FFE8EA", alpha_m)
+			else:
+				bg_m = Color("#0F1724", 0.93 * alpha_m)
+				bd_m = raw_col.lightened(0.15)
+				bd_m.a = 0.95 * alpha_m
+				fg_m = Color("#F8FCFF", alpha_m)
+			GameDBType.draw_pill(self, pill_m, bg_m, bd_m, 1, 9)
+			draw_string(f, Vector2(pill_m.position.x, pill_m.position.y + 13.2), txt, HORIZONTAL_ALIGNMENT_CENTER, pill_m.size.x, fsize_m, fg_m)
+		else:
+			var raw_pos: Vector2 = ft["pos"]
+			var lift_px := 26.0 if txt.length() > 7 else 42.0
+			var y_off := -lift_px * (1.0 - pow(1.0 - u, 2.2))
+			var alpha := 1.0 if u < 0.74 else (1.0 - (u - 0.74) / 0.26)
+			var fsize := 17
+			var tsize := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, -1, fsize)
+			var pill_w := tsize.x + 32.0
+			var pill_h_d := tsize.y + 12.0
+			var p := raw_pos + Vector2(0.0, y_off)
+			var pill := Rect2(p.x - pill_w * 0.5, p.y - tsize.y - 4.0, pill_w, pill_h_d)
+			pill.position.y = clampf(pill.position.y, 8.0, 1072.0 - pill_h_d)
+			var border_c: Color = ft["color"]
+			border_c.a = 0.92 * alpha
+			GameDBType.draw_pill(self, pill, Color(0.05, 0.10, 0.14, 0.92 * alpha), border_c, 1, 14)
+			draw_string(f, Vector2(pill.position.x, pill.position.y + tsize.y + 5.0), txt, HORIZONTAL_ALIGNMENT_CENTER, pill.size.x, fsize, Color(1, 1, 1, alpha))
 
-	# 5. 轻盈阶段横幅（不遮挡三环核心房间）
+	# 5. 轻盈阶段横幅（停靠中央平面图左上角纯空白区 Rect2(706, 84, 268, 38)，零遮挡外环走廊）
 	if _banner_alpha > 0.01 and not _banner_text.is_empty():
-		var bw := 396.0
-		var bh := 50.0
-		var bx := (vp.x - bw) * 0.5
-		var by := 74.0
+		var bx := 706.0
+		var by := 84.0
+		var bw := 268.0
+		var has_sub := not _banner_sub.is_empty()
+		var bh := 54.0 if has_sub else 38.0
 		var rect := Rect2(bx, by, bw, bh)
 		var bg := Color(0.06, 0.08, 0.13, 0.90 * _banner_alpha) if _banner_night else Color(0.09, 0.11, 0.16, 0.88 * _banner_alpha)
 		var accent := Color("#60A5FA") if _banner_night else Color("#F59E0B")
-		GameDBType.draw_panel_pod(self, rect, bg, Color(accent.r, accent.g, accent.b, 0.84 * _banner_alpha), 16, 16, 0.34 * _banner_alpha, 2)
-		draw_string(db.font_bold, Vector2(bx, by + 33.0), _banner_text, HORIZONTAL_ALIGNMENT_CENTER, bw, 21, Color(0.98, 1.0, 1.0, _banner_alpha))
+		GameDBType.draw_panel_pod(self, rect, bg, Color(accent.r, accent.g, accent.b, 0.84 * _banner_alpha), 10, 12, 0.30 * _banner_alpha, 2)
+		draw_string(db.font_bold, Vector2(bx, by + 25.0), _banner_text, HORIZONTAL_ALIGNMENT_CENTER, bw, 17, Color(0.98, 1.0, 1.0, _banner_alpha))
+		if has_sub:
+			draw_string(db.font_sans, Vector2(bx, by + 44.0), _banner_sub, HORIZONTAL_ALIGNMENT_CENTER, bw, 12, Color(0.80, 0.86, 0.94, 0.92 * _banner_alpha))
 
 	# 6. 圣心医院气密门滑开与三环扫描波
 	if _door_active:

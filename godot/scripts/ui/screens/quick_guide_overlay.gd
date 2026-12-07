@@ -10,6 +10,7 @@ var can_show_spotlight: bool = false
 var in_active_match: bool = false
 var is_online_match: bool = false
 var _confirm_tut_open: bool = false
+var _confirm_guard_t: float = 0.0
 var _close_rect: Rect2 = Rect2()
 var _tut_rect: Rect2 = Rect2()
 var _confirm_box_rect: Rect2 = Rect2()
@@ -30,6 +31,13 @@ func _ready() -> void:
 	visible = false
 
 
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	if _confirm_guard_t > 0.0:
+		_confirm_guard_t = maxf(0.0, _confirm_guard_t - delta)
+
+
 func _detect_tabletop_active(explicit_flag: bool) -> bool:
 	var p := get_parent()
 	if p != null and ("deck_box_view" in p):
@@ -48,17 +56,19 @@ func _detect_tabletop_active(explicit_flag: bool) -> bool:
 
 func _open_confirm_tutorial_modal() -> void:
 	_confirm_tut_open = true
+	_confirm_guard_t = 0.0 if DisplayServer.get_name() == "headless" else 0.35
 	var w := size.x if size.x > 400.0 else 1920.0
 	var h := size.y if size.y > 300.0 else 1080.0
-	var cx := (w - 440.0) * 0.5
-	var cy := (h - 188.0) * 0.5
-	_confirm_box_rect = Rect2(cx, cy, 440.0, 188.0)
-	_confirm_cancel_rect = Rect2(cx + 160.0, cy + 132.0, 96.0, 36.0)
-	_confirm_ok_rect = Rect2(cx + 268.0, cy + 132.0, 148.0, 36.0)
+	var cx := (w - 448.0) * 0.5
+	var cy := (h - 178.0) * 0.5
+	_confirm_box_rect = Rect2(cx, cy, 448.0, 178.0)
+	_confirm_cancel_rect = Rect2(cx + 168.0, cy + 122.0, 96.0, 36.0)
+	_confirm_ok_rect = Rect2(cx + 276.0, cy + 122.0, 148.0, 36.0)
 
 
 func _launch_tutorial_now() -> void:
 	_confirm_tut_open = false
+	_confirm_guard_t = 0.0
 	if _panel_tween != null and _panel_tween.is_valid():
 		_panel_tween.kill()
 	visible = false
@@ -71,6 +81,7 @@ func _launch_tutorial_now() -> void:
 func open_guide(in_tabletop: bool = false) -> void:
 	_closing = false
 	_confirm_tut_open = false
+	_confirm_guard_t = 0.0
 	can_show_spotlight = _detect_tabletop_active(in_tabletop)
 	is_online_match = false
 	in_active_match = can_show_spotlight
@@ -114,6 +125,7 @@ func close_guide(emit_closed_sig: bool = true) -> void:
 	if not visible or _closing:
 		return
 	_confirm_tut_open = false
+	_confirm_guard_t = 0.0
 	_closing = true
 	if _panel_tween != null and _panel_tween.is_valid():
 		_panel_tween.kill()
@@ -141,11 +153,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
-		Sfx.play_button()
 		if _confirm_tut_open:
-			_confirm_tut_open = false
-			queue_redraw()
+			if _confirm_guard_t <= 0.0:
+				Sfx.play_button()
+				_confirm_tut_open = false
+				queue_redraw()
 		else:
+			Sfx.play_button()
 			close_guide(true)
 
 
@@ -176,16 +190,20 @@ func _gui_input(event: InputEvent) -> void:
 			queue_redraw()
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
-			Sfx.play_button()
 			if _confirm_tut_open:
-				_confirm_tut_open = false
-				queue_redraw()
+				if _confirm_guard_t <= 0.0:
+					Sfx.play_button()
+					_confirm_tut_open = false
+					queue_redraw()
 			else:
+				Sfx.play_button()
 				close_guide(true)
 			return
 		if event.button_index != MOUSE_BUTTON_LEFT:
 			return
 		if _confirm_tut_open:
+			if _confirm_guard_t > 0.0:
+				return
 			if _confirm_ok_rect.has_point(event.position):
 				Sfx.play_stamp()
 				_launch_tutorial_now()
@@ -214,7 +232,7 @@ func _draw_wrapped_text(txt: String, pos: Vector2, max_w: float, fsz: int, col: 
 	var tp := TextParagraph.new()
 	tp.width = max_w
 	tp.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
-	tp.add_string(txt, GameDB.font_sans, fsz)
+	tp.add_string(PhysicalCard.bind_cjk_punctuation_static(txt), GameDB.font_sans, fsz)
 	tp.draw(get_canvas_item(), pos, col)
 
 
@@ -261,14 +279,14 @@ func _draw() -> void:
 		var th_a := float(title_art.get_height())
 		var sh_a := minf(th_a, tw_a * (banner.size.y / banner.size.x))
 		draw_texture_rect_region(title_art, Rect2(banner.position + Vector2(2, 2), banner.size - Vector2(4, 4)), Rect2(0, (th_a - sh_a) * 0.42, tw_a, sh_a), Color(0.85, 0.90, 0.98, 0.34))
-	draw_string(GameDB.font_bold, Vector2(banner.position.x + 24.0, banner.position.y + 38.0), "推满路线、权限、混乱三条进度逃出医院，再凭实验价值、地图、里程碑、奖项与卡牌结算总分。", HORIZONTAL_ALIGNMENT_LEFT, banner.size.x - 48.0, 16, Color("#F1F5F9"))
+	draw_string(GameDB.font_bold, Vector2(banner.position.x + 24.0, banner.position.y + 38.0), "推满路线、权限、混乱三条进度逃出医院，终局凭实验价值、地图房间、里程碑、奖项与卡牌结算总分。", HORIZONTAL_ALIGNMENT_LEFT, banner.size.x - 48.0, 16, Color("#F1F5F9"))
 
 	var cards := [
 		{
 			"num": "01",
 			"title": "胜利条件",
 			"icons": ["route", "authority", "chaos", "karma"],
-			"body": "不论单人还是对战，把路线 12 格、权限 8 格、混乱 14 格全部推满当天都会解锁【贴贴】，并在当晚入夜结算总分。单人模式需在第 10 天结束前推满并按总分评定 S、A、B、C 等级，对战模式不限天数，总分更高的一方获胜。"
+			"body": "不论单人还是对战，把路线 12 格、权限 8 格、混乱 14 格全部推满后，都会在当晚入夜进入终局结算。单人模式需在第 10 天结束前推满并按总分评定 S、A、B、C 等级，对战模式不限天数，总分更高的一方获胜。"
 		},
 		{
 			"num": "02",
@@ -284,9 +302,9 @@ func _draw() -> void:
 		},
 		{
 			"num": "04",
-			"title": "夜间恢复、理智与贴贴",
+			"title": "夜间结算、理智与贴贴",
 			"icons": ["expValue", "sanity", "bond", "itemToken"],
-			"body": "全员结束行动后进入夜晚。没用完的机会按 1 比 3 恢复理智，权限不足强闯内圈房间会扣除理智，若理智降到 0 会进入疯狂状态，白天只能做标准行动。三条进度推满当天解锁【贴贴】提升羁绊，配合羁绊计分牌在终局获得大量分数。"
+			"body": "每晚自动按实验价值加体质恢复体力，按六项属性产出资源，没用完的机会按 1 比 3 恢复理智。权限不足强闯内圈房间会扣理智，降到 0 会陷入疯狂，白天只能做标准行动。推满进度当天还会解锁【贴贴】提升羁绊，配合羁绊牌拿高分。"
 		}
 	]
 
@@ -363,15 +381,15 @@ func _draw() -> void:
 
 	if _confirm_tut_open:
 		draw_rect(Rect2(0, 0, w, h), Color(0.04, 0.06, 0.10, 0.62), true)
-		var cx := (w - 440.0) * 0.5
-		var cy := (h - 188.0) * 0.5
-		_confirm_box_rect = Rect2(cx, cy, 440.0, 188.0)
-		_confirm_cancel_rect = Rect2(cx + 160.0, cy + 132.0, 96.0, 36.0)
-		_confirm_ok_rect = Rect2(cx + 268.0, cy + 132.0, 148.0, 36.0)
+		var cx := (w - 448.0) * 0.5
+		var cy := (h - 178.0) * 0.5
+		_confirm_box_rect = Rect2(cx, cy, 448.0, 178.0)
+		_confirm_cancel_rect = Rect2(cx + 168.0, cy + 122.0, 96.0, 36.0)
+		_confirm_ok_rect = Rect2(cx + 276.0, cy + 122.0, 148.0, 36.0)
 		GameDB.draw_panel_pod(self, _confirm_box_rect, Color("#161B24", 0.98), Color("#3B82B6"), 16, 24, 0.48, 2)
 		GameDB.draw_pill(self, Rect2(cx + 24.0, cy + 20.0, 4.0, 18.0), Color("#38BDF8"), Color.TRANSPARENT, 0, 2)
-		draw_string(GameDB.font_bold, Vector2(cx + 38.0, cy + 36.0), "离开当前牌局？", HORIZONTAL_ALIGNMENT_LEFT, 360.0, 18, Color("#F8FAFC"))
-		_draw_wrapped_text("当前对局进度会自动保存，确定离开当前牌局并开始单人新手教学吗？", Vector2(cx + 24.0, cy + 56.0), 392.0, 15, Color("#CBD5E1"))
+		draw_string(GameDB.font_bold, Vector2(cx + 38.0, cy + 36.0), "离开当前牌局？", HORIZONTAL_ALIGNMENT_LEFT, 368.0, 18, Color("#F8FAFC"))
+		_draw_wrapped_text("当前对局进度会自动保存，教学结束后你随时可以从主界面【继续游戏】回到这局游戏。", Vector2(cx + 24.0, cy + 56.0), 400.0, 15, Color("#CBD5E1"))
 
 		var c_hov := _hover_id == "conf_cancel"
 		GameDB.draw_pill(self, _confirm_cancel_rect, Color("#2B3548") if c_hov else Color("#202736"), Color("#475569"), 1, 10)

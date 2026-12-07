@@ -1721,17 +1721,45 @@ func _concise_passive_note(pas: Dictionary, _raw_txt: String, _is_role: bool) ->
 
 # ==================== 文本与大图标减负预排版 ====================
 
+static func _is_ascii_digit_char(ch: String) -> bool:
+	if ch.is_empty():
+		return false
+	var code := ch.unicode_at(0)
+	return code >= 48 and code <= 57
+
+
 static func bind_cjk_punctuation_static(txt: String) -> String:
 	var wj := String.chr(0x2060)
+	var nbsp := String.chr(0x00A0)
 	var raw := txt.strip_edges().replace(wj, "")
 	if raw.is_empty():
 		return ""
 	var lines := raw.split("\n")
 	var out_lines: Array[String] = []
-	var close_marks := ["」", "』", "”", "）", "》", "。", String.chr(0xFF01), "？", "、", "，"]
-	var open_marks := ["「", "『", "“"]
+	var close_marks: Array[String] = ["」", "』", "”", "）", "》", "】", "。", String.chr(0xFF01), "？", "、", "，"]
+	var open_marks: Array[String] = ["「", "『", "“", "《", "【"]
+	var unit_words: Array[String] = ["点", "格", "枚", "张", "次", "天"]
+	var rx_ratio_spaced := RegEx.create_from_string("(\\d)\\s+比\\s+(\\d)")
+	var rx_ratio_tight := RegEx.create_from_string("(\\d)比(\\d)")
 	for line in lines:
 		var s := line.strip_edges()
+		if rx_ratio_spaced != null:
+			s = rx_ratio_spaced.sub(s, "$1" + nbsp + wj + "比" + wj + nbsp + "$2", true)
+		if rx_ratio_tight != null:
+			s = rx_ratio_tight.sub(s, "$1" + wj + "比" + wj + "$2", true)
+		for uw: String in unit_words:
+			var pat: String = " " + uw
+			var search_from := 0
+			while true:
+				var idx := s.find(pat, search_from)
+				if idx < 0:
+					break
+				if idx > 0 and PhysicalCard._is_ascii_digit_char(s.substr(idx - 1, 1)):
+					var repl: String = nbsp + wj + uw
+					s = s.substr(0, idx) + repl + s.substr(idx + pat.length())
+					search_from = idx + repl.length()
+				else:
+					search_from = idx + pat.length()
 		for cm in close_marks:
 			s = s.replace(cm, wj + cm)
 		for om in open_marks:

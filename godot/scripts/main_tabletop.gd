@@ -486,7 +486,7 @@ func _build_scene_hierarchy() -> void:
 
 	vfx = VfxDirector.new()
 	add_child(vfx)
-	vfx.bind_targets(bg_mat, table_root)
+	vfx.bind_targets(bg_mat, table_root, hud)
 
 
 func _connect_all_signals() -> void:
@@ -1525,57 +1525,77 @@ func _start_interactive_tutorial_match() -> void:
 		deck_box_view.call("mark_first_enter_prompt_seen")
 
 	_match_session_seq += 1
-	_in_tutorial_match = true
-	_history_replay_mode = false
-	viewed_player_id = "p1"
-	_last_opp_lit_node_id = ""
-	_last_inline_discard_sig = ""
-	_last_item_target_sig = ""
-	active_target_filter = ""
-	locked_tag_filter = ""
-	_exit_batch_discard_mode()
-	_clear_selection_and_targeting()
-	_clear_hover_card_and_preview()
-	_endgame_transitioning = false
+	var tut_seq := _match_session_seq
 	_night_animating = false
-	if autonomy_popover != null and "tutorial_restrict_seat_stamina_only" in autonomy_popover:
-		autonomy_popover.set("tutorial_restrict_seat_stamina_only", false)
-	if prompt_tray != null and "tutorial_lock_minimize_and_require_pick" in prompt_tray:
-		prompt_tray.set("tutorial_lock_minimize_and_require_pick", false)
-
-	deck_box_view.visible = false
-	setup_view.visible = false
-	quick_guide.visible = false
-	endgame_view.visible = false
-	codex_overlay.visible = false
-	case_archive.visible = false
-	archive_drawer.visible = false
-	autonomy_popover.visible = false
-	prompt_tray.visible = false
-	if opponent_drawer != null:
-		opponent_drawer.visible = false
-	if card_hover_overlay != null:
-		card_hover_overlay.hide_detail()
-
-	hand_fan.clear_newly_drawn_cards()
-	hand_fan.end_inline_discard_prompt()
-	hand_fan.set_sort_mode("default", false)
-	hand_fan.set_hand_view_mode("table_spread", false)
-	_reparent_hand_for_mode(false)
-	if blue_strip != null:
-		blue_strip.clear_targetable_item_cards()
-	tableau_zone.clear_targetable_item_cards()
-	sticky_deck_pod.set_discard_target_active(false)
+	_endgame_transitioning = false
 	vfx.clear_transient_fx()
 
-	engine.start_tutorial_match()
-	engine.pop_visual_events()
-	_current_match_id = "m_tutorial_%d" % int(Time.get_unix_time_from_system())
+	var switch_cb := func() -> void:
+		if tut_seq != _match_session_seq:
+			return
+		_in_tutorial_match = true
+		_history_replay_mode = false
+		viewed_player_id = "p1"
+		_last_opp_lit_node_id = ""
+		_last_inline_discard_sig = ""
+		_last_item_target_sig = ""
+		active_target_filter = ""
+		locked_tag_filter = ""
+		_exit_batch_discard_mode()
+		_clear_selection_and_targeting()
+		_clear_hover_card_and_preview()
+		_endgame_transitioning = false
+		_night_animating = false
+		if autonomy_popover != null and "tutorial_restrict_seat_stamina_only" in autonomy_popover:
+			autonomy_popover.set("tutorial_restrict_seat_stamina_only", false)
+		if prompt_tray != null and "tutorial_lock_minimize_and_require_pick" in prompt_tray:
+			prompt_tray.set("tutorial_lock_minimize_and_require_pick", false)
 
-	_smooth_scroll_to(0.0, 0.0)
-	_sync_all_views(false)
-	tutorial_overlay.start_interactive_tutorial(self)
-	_update_hand_input_gate()
+		deck_box_view.visible = false
+		setup_view.visible = false
+		quick_guide.visible = false
+		endgame_view.visible = false
+		codex_overlay.visible = false
+		case_archive.visible = false
+		archive_drawer.visible = false
+		autonomy_popover.visible = false
+		prompt_tray.visible = false
+		if opponent_drawer != null:
+			opponent_drawer.visible = false
+		if card_hover_overlay != null:
+			card_hover_overlay.hide_detail()
+
+		hand_fan.clear_newly_drawn_cards()
+		hand_fan.end_inline_discard_prompt()
+		hand_fan.set_sort_mode("default", false)
+		hand_fan.set_hand_view_mode("table_spread", false)
+		_reparent_hand_for_mode(false)
+		if blue_strip != null:
+			blue_strip.clear_targetable_item_cards()
+		tableau_zone.clear_targetable_item_cards()
+		sticky_deck_pod.set_discard_target_active(false)
+
+		engine.start_tutorial_match()
+		engine.pop_visual_events()
+		_current_match_id = "m_tutorial_%d" % int(Time.get_unix_time_from_system())
+
+		_smooth_scroll_to(0.0, 0.0)
+		_sync_all_views(false)
+		tutorial_overlay.start_interactive_tutorial(self)
+		_update_hand_input_gate()
+
+	if _in_capture_tour or DisplayServer.get_name() == "headless":
+		switch_cb.call()
+	else:
+		var door_mid_cb := func() -> void:
+			switch_cb.call()
+			if tut_seq == _match_session_seq and tutorial_overlay != null:
+				tutorial_overlay.set_entry_reveal_duration(1.05)
+		var door_done_cb := func() -> void:
+			if tut_seq != _match_session_seq:
+				return
+			_update_hand_input_gate()
+		vfx.play_ward_door_transition(1, door_mid_cb, door_done_cb, false)
 
 
 func _on_start_match_requested(mode: String, selected_chapters: Array, dual_role: bool) -> void:
@@ -3099,6 +3119,14 @@ func _play_event_list(evs: Array, origin_hint: Vector2 = Vector2(960, 420)) -> v
 	if evs.is_empty():
 		return
 
+	var has_live_night := false
+	for pre_ev in evs:
+		if typeof(pre_ev) == TYPE_DICTIONARY and String((pre_ev as Dictionary).get("type", "")) == "night_transition":
+			var pre_sum: Dictionary = (pre_ev as Dictionary).get("summary", {})
+			if not bool(pre_sum.get("game_over", false)):
+				has_live_night = true
+				break
+
 	var local_id := _get_local_player_id()
 	var res_idx := 0
 	var draw_idx := 0
@@ -3128,6 +3156,8 @@ func _play_event_list(evs: Array, origin_hint: Vector2 = Vector2(960, 420)) -> v
 						draw_idx += 1
 
 			"res_delta":
+				if has_live_night:
+					continue
 				var pid := String(ev.get("player_id", "p1"))
 				var rkey := String(ev.get("res", "stamina"))
 				var d := int(ev.get("delta", 0))
@@ -3135,10 +3165,12 @@ func _play_event_list(evs: Array, origin_hint: Vector2 = Vector2(960, 420)) -> v
 					continue
 				if pid == local_id:
 					var slot_pos := hud.get_res_slot_global_pos(rkey)
-					var from_p := origin_hint if d > 0 else slot_pos
-					var to_p := slot_pos if d > 0 else origin_hint
-					var captured_key := rkey
-					vfx.spawn_chip_flight(rkey, d, from_p, to_p, float(res_idx) * 0.05, func(): hud.pop_slot(captured_key))
+					if d < 0:
+						hud.pop_slot(rkey)
+						vfx.spawn_floating_text(slot_pos, "%d %s" % [d, GameDB.res_label(rkey)], GameDB.res_color(rkey), float(res_idx) * 0.04)
+					else:
+						var captured_key := rkey
+						vfx.spawn_chip_flight(rkey, d, origin_hint, slot_pos, float(res_idx) * 0.05, func(): hud.pop_slot(captured_key))
 					res_idx += 1
 				elif opponent_pod != null and opponent_pod.visible:
 					var o_pos: Vector2 = opponent_pod.call("get_res_slot_global_pos", rkey)
@@ -3149,6 +3181,8 @@ func _play_event_list(evs: Array, origin_hint: Vector2 = Vector2(960, 420)) -> v
 					res_idx += 1
 
 			"vital_delta":
+				if has_live_night:
+					continue
 				var pid2 := String(ev.get("player_id", "p1"))
 				var vkey := String(ev.get("vital", "sanity"))
 				var d2 := int(ev.get("delta", 0))
@@ -3156,7 +3190,12 @@ func _play_event_list(evs: Array, origin_hint: Vector2 = Vector2(960, 420)) -> v
 					continue
 				if pid2 == local_id:
 					var v_pos := hud.get_vital_slot_global_pos(vkey)
-					vfx.spawn_chip_flight(vkey, d2, origin_hint if d2 > 0 else v_pos, v_pos, float(res_idx) * 0.05)
+					if d2 < 0:
+						if hud.has_method("pop_slot"):
+							hud.pop_slot(vkey)
+						vfx.spawn_floating_text(v_pos, "%d %s" % [d2, GameDB.res_label(vkey)], GameDB.res_color(vkey), float(res_idx) * 0.04)
+					else:
+						vfx.spawn_chip_flight(vkey, d2, origin_hint, v_pos, float(res_idx) * 0.05)
 					res_idx += 1
 				elif opponent_pod != null and opponent_pod.visible:
 					var ov_pos: Vector2 = opponent_pod.call("get_vital_slot_global_pos", vkey)
@@ -3171,10 +3210,14 @@ func _play_event_list(evs: Array, origin_hint: Vector2 = Vector2(960, 420)) -> v
 					continue
 				if pid_a == local_id and hud != null:
 					var attr_res_map := {"physique": "stamina", "compute": "psy", "charm": "trust", "freedom": "opp", "perception": "clue", "scheme": "hazard"}
+					var attr_lbl_map := {"physique": "体质", "compute": "算力", "charm": "魅力", "freedom": "自由", "perception": "感知", "scheme": "筹谋"}
 					var mapped_r := String(attr_res_map.get(akey, "stamina"))
+					var a_lbl := GameDB.attr_label(akey) if GameDB != null else ""
+					if a_lbl.is_empty() or a_lbl == akey:
+						a_lbl = String(attr_lbl_map.get(akey, akey))
 					var a_pos := hud.get_attr_slot_global_pos(akey)
 					var cap_r := mapped_r
-					vfx.spawn_chip_flight(mapped_r, da, origin_hint if da > 0 else a_pos, a_pos, float(res_idx) * 0.05, func(): hud.pop_slot(cap_r))
+					vfx.spawn_chip_flight(mapped_r, da, origin_hint if da > 0 else a_pos, a_pos, float(res_idx) * 0.05, func(): hud.pop_slot(cap_r), a_lbl)
 					res_idx += 1
 
 			"blue_passive_triggered":
@@ -3224,18 +3267,38 @@ func _play_event_list(evs: Array, origin_hint: Vector2 = Vector2(960, 420)) -> v
 				]
 				_night_animating = true
 				prompt_tray.visible = false
+				_update_hand_input_gate()
 				var night_seq := _match_session_seq
 				var mid_cb := func() -> void:
 					if night_seq != _match_session_seq or deck_box_view.visible:
 						return
 					_smooth_scroll_to(0.0, 0.0)
-					_sync_board_and_hud_only()
+					var san_rec := int(p_sum.get("sanity_recovered", 0))
+					if san_rec > 0 and hud != null:
+						var san_pos := hud.get_vital_slot_global_pos("sanity")
+						vfx.spawn_chip_flight("sanity", san_rec, san_pos - Vector2(115.0, 0.0), san_pos, 0.02)
+				var dawn_cb := func() -> void:
+					if night_seq != _match_session_seq or deck_box_view.visible:
+						return
+					var any_gain := false
+					var hud_synced := [false]
 					for rk: String in ["stamina", "psy", "trust", "opp", "clue", "hazard"]:
 						var gain_k: String = "new_opp" if rk == "opp" else (rk + "_gain")
 						var gv := int(p_sum.get(gain_k, 0))
 						if gv > 0:
+							any_gain = true
 							var sp := hud.get_res_slot_global_pos(rk)
-							vfx.spawn_chip_flight(rk, gv, sp - Vector2(125, 0), sp, 0.04)
+							var cap_rk := rk
+							vfx.spawn_chip_flight(rk, gv, sp - Vector2(120.0, 0.0), sp, 0.0, func() -> void:
+								if night_seq != _match_session_seq or deck_box_view.visible:
+									return
+								if not bool(hud_synced[0]):
+									hud_synced[0] = true
+									_sync_board_and_hud_only()
+								hud.pop_slot(cap_rk)
+							)
+					if not any_gain:
+						_sync_board_and_hud_only()
 				var end_cb := func() -> void:
 					if night_seq != _match_session_seq or deck_box_view.visible:
 						_night_animating = false
@@ -3245,7 +3308,7 @@ func _play_event_list(evs: Array, origin_hint: Vector2 = Vector2(960, 420)) -> v
 						SaveManager.save_morning_checkpoint(_current_match_id, t_day, engine, _build_ui_context())
 					_save_live_if_offline()
 					_sync_all_views(true)
-				vfx.play_night_transition(f_day, t_day, sub_line, mid_cb, end_cb)
+				vfx.play_night_transition(f_day, t_day, sub_line, mid_cb, end_cb, dawn_cb)
 
 	if not gathered_drawn_ids.is_empty() and hand_fan != null:
 		hand_fan.set_newly_drawn_cards(gathered_drawn_ids)
@@ -3874,7 +3937,7 @@ func _sync_all_views(animate_deals: bool = false) -> void:
 		if vfx != null:
 			vfx.hide_phase_banner()
 		if prompt_tray != null and "tutorial_lock_minimize_and_require_pick" in prompt_tray:
-			prompt_tray.set("tutorial_lock_minimize_and_require_pick", tutorial_overlay != null and tutorial_overlay.visible and tutorial_overlay.step_index == 9)
+			prompt_tray.set("tutorial_lock_minimize_and_require_pick", tutorial_overlay != null and tutorial_overlay.visible and (tutorial_overlay.step_index == 8 or tutorial_overlay.step_index == 9))
 		prompt_tray.open_morning_buy(
 			String(bp.get("name", "病患")),
 			cand_c,
@@ -4306,6 +4369,31 @@ func _push_key_press(keycode: Key) -> void:
 	await _wait_frames(4)
 
 
+func _wait_seconds(sec: float) -> void:
+	var elapsed := 0.0
+	var guard := 0
+	while elapsed < sec and guard < 600:
+		guard += 1
+		await get_tree().process_frame
+		elapsed += get_process_delta_time()
+
+
+func _wait_tutorial_dwell_and_settle(max_frames: int = 240) -> void:
+	await _wait_frames(2)
+	var g := 0
+	while g < max_frames and tutorial_overlay != null and tutorial_overlay.is_in_transition_or_dwell():
+		g += 1
+		await _wait_frames(1)
+	await _wait_frames(10)
+
+
+func _wait_tutorial_input_unguarded(max_frames: int = 180) -> void:
+	var g := 0
+	while g < max_frames and tutorial_overlay != null and tutorial_overlay.is_input_guarded():
+		g += 1
+		await _wait_frames(1)
+
+
 func _run_tutorial_capture_tour(out_dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	Sfx.muted = true
@@ -4331,6 +4419,17 @@ func _run_tutorial_capture_tour(out_dir: String) -> void:
 	await _save_shot(out_dir, "00b_first_enter_prompt.png")
 	deck_box_view.reset_to_root()
 
+	# 00c. 规则说明面板（含【开始新手教学】直达入口与图标图解速查）
+	quick_guide.open_guide(false)
+	if quick_guide._panel_tween != null and quick_guide._panel_tween.is_valid():
+		quick_guide._panel_tween.kill()
+	quick_guide.scale = Vector2.ONE
+	quick_guide.modulate = Color.WHITE
+	quick_guide.queue_redraw()
+	await _wait_frames(10)
+	await _save_shot(out_dir, "entry_03_quick_guide.png")
+	quick_guide.visible = false
+
 	# setup_01. 准备页微暖骨瓷轻提示横幅
 	engine.start_new_match("solo", ["all"], false, 20261206)
 	engine.pop_visual_events()
@@ -4349,22 +4448,27 @@ func _run_tutorial_capture_tour(out_dir: String) -> void:
 	await _wait_frames(14)
 	await _save_shot(out_dir, "setup_01_porcelain_light_tip.png")
 
-	# 启动确定性单人交互式新手教学局
+	# 启动确定性单人交互式新手教学局：先截取 0.60s 首屏无遮罩全亮桌面亮相证明图
 	_start_interactive_tutorial_match()
+	await _wait_frames(4)
+	await _save_shot(out_dir, "step_00c_tabletop_reveal.png")
+
 	tutorial_overlay.snap_visuals_immediate()
-	await _wait_frames(14)
+	await _wait_frames(10)
 
 	# Step 01 (index 0): 逃离目标 · 顶栏三条进度
 	await _save_shot(out_dir, "step_01_tracks.png")
 	_record_tutorial_audit(audit_records, "step_01_tracks", "step_01_tracks.png")
+	await _wait_tutorial_input_unguarded()
 	await _push_left_click(tutorial_overlay.get_next_button_global_center())
-	await _wait_frames(18)
+	await _wait_tutorial_dwell_and_settle()
+	await _wait_tutorial_input_unguarded()
 
 	# Step 02 (index 1): 个人面板
 	await _save_shot(out_dir, "step_02_hud.png")
 	_record_tutorial_audit(audit_records, "step_02_hud", "step_02_hud.png")
 	await _push_left_click(tutorial_overlay.get_next_button_global_center())
-	await _wait_frames(18)
+	await _wait_tutorial_dwell_and_settle()
 
 	# Step 03 (index 2): 打出绿牌 C123《脑部胶片》
 	await _save_shot(out_dir, "step_03_play_green.png")
@@ -4396,11 +4500,12 @@ func _run_tutorial_capture_tour(out_dir: String) -> void:
 	_clear_hover_card_and_preview()
 	await _wait_frames(18)
 
-	# Edge 02: 无子态按 Esc 弹出退出确认框，截取后点击【继续教学】恢复
+	# Edge 02: 无子态按 Esc 弹出退出确认框，截取后等待防误触保护结束点击【继续教学】恢复
 	await _push_key_press(KEY_ESCAPE)
 	await _wait_frames(12)
 	await _save_shot(out_dir, "edge_02_esc_confirm_modal.png")
 	_record_tutorial_audit(audit_records, "edge_02_esc_confirm_modal", "edge_02_esc_confirm_modal.png")
+	await _wait_tutorial_input_unguarded()
 	await _push_left_click(tutorial_overlay.get_confirm_keep_global_center())
 	await _wait_frames(12)
 
@@ -4413,9 +4518,11 @@ func _run_tutorial_capture_tour(out_dir: String) -> void:
 	await _save_shot(out_dir, "step_03b_payment.png")
 	_record_tutorial_audit(audit_records, "step_03b_payment", "step_03b_payment.png")
 
-	# 点击左下【确认打出】推进至 Step 04
+	# 点击左下【确认打出】：先在 0.92s 无遮罩观察窗口中段截取动态结果停留图，再等待新步完全就位
 	await _push_left_click(payment_bar.call("get_confirm_button_global_rect").get_center())
-	await _wait_frames(24)
+	await _wait_seconds(0.24)
+	await _save_shot(out_dir, "dwell_03_after_green.png")
+	await _wait_tutorial_dwell_and_settle()
 	vfx.clear_transient_fx()
 
 	# Step 04 (index 3): 点击平面图【配餐间】o_nw 探路
@@ -4425,7 +4532,7 @@ func _run_tutorial_capture_tour(out_dir: String) -> void:
 	if int(engine.state.get("tracks", {}).get("route", 0)) < 1:
 		_on_map_node_clicked("o_nw")
 	_push_mouse_move(Vector2(1880.0, 1040.0))
-	await _wait_frames(24)
+	await _wait_tutorial_dwell_and_settle()
 	vfx.clear_transient_fx()
 
 	# Step 05 (index 4): 打出蓝牌 C95《隔壁星光》
@@ -4456,7 +4563,7 @@ func _run_tutorial_capture_tour(out_dir: String) -> void:
 	_record_tutorial_audit(audit_records, "step_05b_psy_offset", "step_05b_psy_offset.png")
 
 	await _push_left_click(payment_bar.call("get_confirm_button_global_rect").get_center())
-	await _wait_frames(24)
+	await _wait_tutorial_dwell_and_settle()
 	vfx.clear_transient_fx()
 
 	# Step 06 (index 5): 发动首屏在场蓝牌 C95
@@ -4468,7 +4575,7 @@ func _run_tutorial_capture_tour(out_dir: String) -> void:
 		_on_blue_card_action_clicked("C95", b95_center)
 	_push_mouse_move(Vector2(1880.0, 1040.0))
 	card_hover_overlay.hide_detail()
-	await _wait_frames(24)
+	await _wait_tutorial_dwell_and_settle()
 	vfx.clear_transient_fx()
 
 	# Step 07 (index 6): 点击【叶老师】外围面板 -> 点击【18 体力打好关系】
@@ -4487,7 +4594,7 @@ func _run_tutorial_capture_tour(out_dir: String) -> void:
 	if int(engine.state.get("tracks", {}).get("authority", 0)) < 1:
 		autonomy_popover.visible = false
 		_on_autonomy_build_seat_requested("teacher_ye", "stamina")
-	await _wait_frames(24)
+	await _wait_tutorial_dwell_and_settle()
 	vfx.clear_transient_fx()
 
 	# Step 08 (index 7): 打出红牌 C63《急诊警报》
@@ -4518,21 +4625,34 @@ func _run_tutorial_capture_tour(out_dir: String) -> void:
 	_record_tutorial_audit(audit_records, "step_08b_red_payment", "step_08b_red_payment.png")
 
 	await _push_left_click(payment_bar.call("get_confirm_button_global_rect").get_center())
-	await _wait_frames(24)
+	await _wait_tutorial_dwell_and_settle()
 	vfx.clear_transient_fx()
 
-	# Step 09 (index 8): 点击左下【结束今日行动】进入夜晚演出
+	# Step 09 (index 8): 点击左下【结束今日行动】进入夜晚演出与破晓面板恢复观察窗
 	await _save_shot(out_dir, "step_09_end_day.png")
 	_record_tutorial_audit(audit_records, "step_09_end_day", "step_09_end_day.png")
 	await _push_left_click(sticky_deck_pod.get_pass_button_global_rect().get_center())
 	if int(engine.state.get("day", 1)) < 2 and not _night_animating:
 		_on_pass_turn_clicked()
 
+	var night_peak_guard := 0
+	while _night_animating and vfx.night_blend < 0.72 and night_peak_guard < 180:
+		night_peak_guard += 1
+		await _wait_frames(1)
+
+	var dawn_guard := 0
+	while _night_animating and (int(engine.state.get("day", 1)) < 2 or vfx.night_blend > 0.05) and dawn_guard < 240:
+		dawn_guard += 1
+		await _wait_frames(1)
+
+	await _wait_seconds(0.32)
+	await _save_shot(out_dir, "dwell_09_dawn_hud_gain.png")
+
 	var wait_guard := 0
-	while (_night_animating or not prompt_tray.visible or tutorial_overlay.step_index < 9) and wait_guard < 260:
+	while (_night_animating or not prompt_tray.visible or tutorial_overlay.step_index < 9 or tutorial_overlay.is_in_transition_or_dwell()) and wait_guard < 360:
 		wait_guard += 1
 		await _wait_frames(1)
-	await _wait_frames(18)
+	await _wait_frames(10)
 
 	# Step 10 (index 9): 晨间留牌勾选 C19 并点击【购买】
 	var c19_center: Vector2 = prompt_tray.call("get_card_global_center", "C19")
@@ -4550,7 +4670,7 @@ func _run_tutorial_capture_tour(out_dir: String) -> void:
 	if prompt_tray.visible:
 		prompt_tray.visible = false
 		_on_morning_buy_submitted(["C19"])
-	await _wait_frames(24)
+	await _wait_tutorial_dwell_and_settle()
 	vfx.clear_transient_fx()
 
 	# Step 11 (index 10): 毕业收束画面

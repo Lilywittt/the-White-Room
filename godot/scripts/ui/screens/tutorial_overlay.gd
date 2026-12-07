@@ -64,6 +64,18 @@ var _cur_dim_color: Color = COL_DIM_READ
 var _bracket_offset: float = 3.0
 var _anim_t: float = 0.0
 
+var _entry_reveal_timer: float = 0.0
+var _overlay_alpha: float = 1.0
+var _sub_content_alpha: float = 1.0
+var _input_guard_timer: float = 0.0
+var _modal_guard_timer: float = 0.0
+var _settling: bool = false
+var _settle_elapsed: float = 0.0
+var _settle_duration: float = 0.0
+var _pending_step_index: int = -1
+var _just_entered_from_hidden: bool = false
+var _card_rise_offset_y: float = 0.0
+
 var _next_btn_rect: Rect2 = Rect2()
 var _skip_btn_rect: Rect2 = Rect2()
 var _exit_menu_btn_rect: Rect2 = Rect2()
@@ -197,7 +209,8 @@ func _ensure_child_nodes() -> void:
 		_confirm_exit_modal.size = Vector2(VIEWPORT_W, VIEWPORT_H)
 		_confirm_exit_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_confirm_exit_modal.mouse_filter = Control.MOUSE_FILTER_STOP
-		_confirm_exit_modal.z_index = 16
+		_confirm_exit_modal.z_as_relative = false
+		_confirm_exit_modal.z_index = 280
 		_confirm_exit_modal.visible = false
 		_confirm_exit_modal.draw.connect(_draw_confirm_exit_modal)
 		_confirm_exit_modal.gui_input.connect(_on_confirm_modal_gui_input)
@@ -220,14 +233,41 @@ func start_interactive_tutorial(tabletop: Control) -> void:
 	_card_hover_key = ""
 	_modal_hover_key = ""
 	_night_hidden = false
+	_settling = false
+	_settle_elapsed = 0.0
+	_settle_duration = 0.0
+	_pending_step_index = -1
+	_just_entered_from_hidden = false
+	_card_rise_offset_y = 0.0
+	_sub_content_alpha = 1.0
 	_inner_highlight_rect = Rect2()
 	_cur_inner_rect = Rect2()
 	_confirm_exit_modal.visible = false
+	var is_hl := DisplayServer.get_name() == "headless"
+	_entry_reveal_timer = 0.0 if is_hl else 0.60
+	_overlay_alpha = 1.0 if is_hl else 0.0
+	_input_guard_timer = 0.0 if is_hl else 0.35
+	_modal_guard_timer = 0.0
 	visible = true
 	modulate = Color.WHITE
 	_refresh_step_and_geometry(0.0, true)
 	_bracket_offset = _initial_bracket_spread_for(_target_spot_rect)
+	_apply_overlay_alpha()
 	_request_all_redraws()
+
+
+func set_entry_reveal_duration(seconds: float) -> void:
+	if DisplayServer.get_name() == "headless":
+		_entry_reveal_timer = 0.0
+		_overlay_alpha = 1.0
+		_apply_overlay_alpha()
+		return
+	_entry_reveal_timer = maxf(0.0, seconds)
+	if _entry_reveal_timer > 0.0:
+		_overlay_alpha = 0.0
+		_apply_overlay_alpha()
+		_update_blockers_layout()
+		_request_all_redraws()
 
 
 func open_tutorial(force_open: bool = false) -> void:
@@ -243,6 +283,16 @@ func close_tutorial_silently() -> void:
 		_confirm_exit_modal.visible = false
 	visible = false
 	_night_hidden = false
+	_settling = false
+	_settle_elapsed = 0.0
+	_settle_duration = 0.0
+	_pending_step_index = -1
+	_entry_reveal_timer = 0.0
+	_input_guard_timer = 0.0
+	_modal_guard_timer = 0.0
+	_overlay_alpha = 1.0
+	_sub_content_alpha = 1.0
+	_card_rise_offset_y = 0.0
 	_inner_highlight_rect = Rect2()
 	_cur_inner_rect = Rect2()
 	_card_hover_key = ""
@@ -264,11 +314,11 @@ func is_confirm_modal_open() -> bool:
 func _compute_modal_rects() -> void:
 	var w := size.x if size.x > 400.0 else VIEWPORT_W
 	var h := size.y if size.y > 300.0 else VIEWPORT_H
-	var bw := 440.0
-	var bh := 192.0
+	var bw := 448.0
+	var bh := 178.0
 	_modal_box_rect = Rect2((w - bw) * 0.5, (h - bh) * 0.5, bw, bh)
 	var btn_h := 38.0
-	var btn_y := _modal_box_rect.end.y - 20.0 - btn_h
+	var btn_y := _modal_box_rect.position.y + 122.0
 	_modal_keep_rect = Rect2(_modal_box_rect.end.x - 24.0 - 132.0, btn_y, 132.0, btn_h)
 	_modal_quit_rect = Rect2(_modal_keep_rect.position.x - 10.0 - 116.0, btn_y, 116.0, btn_h)
 
@@ -280,8 +330,11 @@ func _set_confirm_modal_open(open_flag: bool) -> void:
 	_confirm_exit_modal.visible = open_flag
 	if open_flag:
 		_compute_modal_rects()
+		_modal_guard_timer = 0.0 if DisplayServer.get_name() == "headless" else 0.15
 		if tabletop_ref != null and tabletop_ref.has_method("_clear_hover_card_and_preview"):
 			tabletop_ref.call("_clear_hover_card_and_preview")
+	else:
+		_modal_guard_timer = 0.0
 	_sync_layer_visibility()
 	_update_blockers_layout()
 	_request_all_redraws()
@@ -297,7 +350,7 @@ func request_escape_prompt() -> void:
 func should_block_hand_gate() -> bool:
 	if not visible:
 		return false
-	if is_confirm_modal_open() or _night_hidden:
+	if is_confirm_modal_open() or _night_hidden or _entry_reveal_timer > 0.0 or _settling:
 		return true
 	return not (step_index == 2 or step_index == 4 or step_index == 7)
 
@@ -305,7 +358,7 @@ func should_block_hand_gate() -> bool:
 func is_hand_card_allowed(card_id: String) -> bool:
 	if not visible:
 		return true
-	if is_confirm_modal_open() or _night_hidden:
+	if is_confirm_modal_open() or _night_hidden or _entry_reveal_timer > 0.0 or _settling:
 		return false
 	match step_index:
 		2:
@@ -318,7 +371,7 @@ func is_hand_card_allowed(card_id: String) -> bool:
 
 
 func get_required_map_node() -> String:
-	if visible and step_index == 3:
+	if visible and not _settling and _entry_reveal_timer <= 0.0 and step_index == 3:
 		return "o_nw"
 	return ""
 
@@ -326,19 +379,33 @@ func get_required_map_node() -> String:
 func is_autonomy_panel_allowed(panel_id: String) -> bool:
 	if not visible:
 		return true
+	if _settling or _entry_reveal_timer > 0.0:
+		return false
 	return step_index == 6 and panel_id == "teacher_ye"
 
 
 func is_blue_card_allowed(card_id: String) -> bool:
 	if not visible:
 		return true
+	if _settling or _entry_reveal_timer > 0.0:
+		return false
 	return step_index == 5 and card_id == "C95"
 
 
 func is_pass_turn_allowed() -> bool:
 	if not visible:
 		return true
+	if _settling or _entry_reveal_timer > 0.0:
+		return false
 	return step_index == 8
+
+
+func is_in_transition_or_dwell() -> bool:
+	return _entry_reveal_timer > 0.001 or _settling or _overlay_alpha < 0.99
+
+
+func is_input_guarded() -> bool:
+	return _input_guard_timer > 0.001 or _modal_guard_timer > 0.001
 
 
 func should_lock_first_screen_scroll() -> bool:
@@ -384,8 +451,23 @@ func get_confirm_quit_global_center() -> Vector2:
 
 
 func snap_visuals_immediate() -> void:
+	var reached := _compute_completed_target_step(step_index)
+	if reached > step_index:
+		_commit_step_index(reached, true)
+	_settling = false
+	_settle_elapsed = 0.0
+	_settle_duration = 0.0
+	_pending_step_index = -1
+	_entry_reveal_timer = 0.0
+	_overlay_alpha = 1.0
+	_sub_content_alpha = 1.0
+	_input_guard_timer = 0.0
+	_modal_guard_timer = 0.0
+	_just_entered_from_hidden = false
+	_card_rise_offset_y = 0.0
 	_refresh_step_and_geometry(0.0, true)
 	_bracket_offset = _rest_bracket_spread_for(_target_spot_rect)
+	_apply_overlay_alpha()
 	_request_all_redraws()
 
 
@@ -417,6 +499,8 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_anim_t += delta
+	_modal_guard_timer = maxf(0.0, _modal_guard_timer - delta)
+	_input_guard_timer = maxf(0.0, _input_guard_timer - delta)
 	_refresh_step_and_geometry(delta, DisplayServer.get_name() == "headless")
 	_request_all_redraws()
 
@@ -430,18 +514,141 @@ func _request_all_redraws() -> void:
 		_confirm_exit_modal.queue_redraw()
 
 
+func _apply_overlay_alpha() -> void:
+	var eff_a := clampf(_overlay_alpha, 0.0, 1.0)
+	if _frame_canvas != null:
+		_frame_canvas.modulate = Color(1.0, 1.0, 1.0, eff_a)
+	if _coach_card != null:
+		_coach_card.modulate = Color(1.0, 1.0, 1.0, eff_a)
+	if _mask_mat != null:
+		var vp_sz := size if (size.x > 400.0 and size.y > 300.0) else Vector2(VIEWPORT_W, VIEWPORT_H)
+		_mask_mat.set_shader_parameter("viewport_size", vp_sz)
+		_mask_mat.set_shader_parameter("spot_pos", _cur_spot_rect.position)
+		_mask_mat.set_shader_parameter("spot_size", _cur_spot_rect.size)
+		_mask_mat.set_shader_parameter("corner_radius", 14.0)
+		_mask_mat.set_shader_parameter("feather", 2.0)
+		_mask_mat.set_shader_parameter("dim_color", Color(_cur_dim_color.r, _cur_dim_color.g, _cur_dim_color.b, _cur_dim_color.a * eff_a))
+
+
+func _get_settle_duration_for_transition(from_step: int, to_step: int) -> float:
+	if to_step - from_step != 1:
+		return 0.0
+	match from_step:
+		2:
+			return 1.02
+		3:
+			return 0.92
+		4:
+			return 1.02
+		5:
+			return 0.96
+		6:
+			return 0.92
+		7:
+			return 1.06
+		9:
+			return 0.80
+	return 0.0
+
+
+func _commit_step_index(new_step: int, immediate_snap: bool) -> void:
+	var prev := step_index
+	step_index = new_step
+	_settling = false
+	_settle_elapsed = 0.0
+	_settle_duration = 0.0
+	_pending_step_index = -1
+	_card_hover_key = ""
+	if _coach_card != null:
+		_coach_card.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	if step_index == 10:
+		mark_completed()
+	if prev != step_index and Sfx != null and step_index <= 10 and not immediate_snap:
+		Sfx.play_card_hover(0.08)
+	var is_hl := DisplayServer.get_name() == "headless" or immediate_snap
+	if is_hl:
+		_input_guard_timer = 0.0
+	elif step_index == 0 or step_index == 1:
+		_input_guard_timer = 0.35
+	elif step_index == 10:
+		_input_guard_timer = 0.45
+	else:
+		_input_guard_timer = 0.0
+	if not immediate_snap and _overlay_alpha <= 0.08:
+		_just_entered_from_hidden = true
+		_card_rise_offset_y = 6.0
+
+
+func _finish_settle_fast_forward() -> void:
+	if not _settling or _pending_step_index < 0:
+		return
+	var target_s := _pending_step_index
+	_overlay_alpha = 0.0
+	_commit_step_index(target_s, false)
+	_refresh_step_and_geometry(0.0, false)
+	_request_all_redraws()
+
+
+func _advance_reading_step() -> void:
+	if step_index + 1 >= TOTAL_STEPS:
+		return
+	Sfx.play_button()
+	step_index += 1
+	_card_hover_key = ""
+	if step_index == 1 and DisplayServer.get_name() != "headless":
+		_input_guard_timer = 0.35
+	else:
+		_input_guard_timer = 0.0
+	_sub_content_alpha = 0.25
+	_refresh_step_and_geometry(0.0, false)
+	_bracket_offset = _initial_bracket_spread_for(_target_spot_rect)
+	_request_all_redraws()
+
+
 func _refresh_step_and_geometry(delta: float, snap_now: bool) -> void:
 	if tabletop_ref == null or not is_instance_valid(tabletop_ref):
 		return
 
-	var prev_step := step_index
-	_advance_completed_steps()
-	if step_index != prev_step:
-		_card_hover_key = ""
-		if step_index == 10:
-			mark_completed()
-		if Sfx != null and step_index <= 10:
-			Sfx.play_card_hover(0.08)
+	var is_hl := DisplayServer.get_name() == "headless"
+	var modal_open := is_confirm_modal_open()
+
+	if not snap_now:
+		if not modal_open and _entry_reveal_timer > 0.0:
+			_entry_reveal_timer = maxf(0.0, _entry_reveal_timer - delta)
+			if _entry_reveal_timer <= 0.0:
+				_input_guard_timer = 0.35
+				_card_rise_offset_y = 6.0
+				_bracket_offset = _initial_bracket_spread_for(_target_spot_rect)
+		if not modal_open:
+			_sub_content_alpha = move_toward(_sub_content_alpha, 1.0, delta / 0.15)
+			_card_rise_offset_y = move_toward(_card_rise_offset_y, 0.0, delta * (6.0 / 0.22))
+
+	var reached_step := _compute_completed_target_step(step_index)
+	if snap_now or is_hl or (reached_step - step_index) > 1:
+		if reached_step > step_index:
+			_commit_step_index(reached_step, true)
+	elif not modal_open:
+		if _settling:
+			if reached_step > _pending_step_index:
+				_commit_step_index(reached_step, true)
+			else:
+				_settle_elapsed += delta
+				_overlay_alpha = move_toward(_overlay_alpha, 0.0, delta / 0.14)
+				if _settle_elapsed >= _settle_duration:
+					_commit_step_index(_pending_step_index, false)
+		elif reached_step > step_index:
+			var dur := _get_settle_duration_for_transition(step_index, reached_step)
+			if dur > 0.0:
+				_settling = true
+				_settle_elapsed = 0.0
+				_settle_duration = dur
+				_pending_step_index = reached_step
+				_card_hover_key = ""
+				if _coach_card != null:
+					_coach_card.mouse_default_cursor_shape = Control.CURSOR_ARROW
+				_overlay_alpha = move_toward(_overlay_alpha, 0.0, delta / 0.14)
+			else:
+				_commit_step_index(reached_step, false)
 
 	var night_anim := bool(tabletop_ref.get("_night_animating"))
 	var eng: Variant = tabletop_ref.get("engine")
@@ -450,7 +657,7 @@ func _refresh_step_and_geometry(delta: float, snap_now: bool) -> void:
 	if autonomy_pop_ctrl != null and "tutorial_restrict_seat_stamina_only" in autonomy_pop_ctrl:
 		autonomy_pop_ctrl.set("tutorial_restrict_seat_stamina_only", step_index == 6)
 	if prompt_tray_ctrl != null and "tutorial_lock_minimize_and_require_pick" in prompt_tray_ctrl:
-		var lock_m := step_index == 9
+		var lock_m := (step_index == 8 or step_index == 9)
 		if bool(prompt_tray_ctrl.get("tutorial_lock_minimize_and_require_pick")) != lock_m:
 			prompt_tray_ctrl.set("tutorial_lock_minimize_and_require_pick", lock_m)
 			prompt_tray_ctrl.queue_redraw()
@@ -464,18 +671,42 @@ func _refresh_step_and_geometry(delta: float, snap_now: bool) -> void:
 	var hide_for_night := (step_index == 8) and (night_anim or waiting_morning)
 	if hide_for_night != _night_hidden:
 		_night_hidden = hide_for_night
+		if not _night_hidden and not snap_now and not is_hl:
+			_just_entered_from_hidden = true
+			_card_rise_offset_y = 6.0
 
 	_sync_layer_visibility()
 
 	if _night_hidden:
+		_overlay_alpha = 0.0
+		_apply_overlay_alpha()
 		_update_blockers_layout()
 		return
+
+	if _settling:
+		_apply_overlay_alpha()
+		_update_blockers_layout()
+		return
+
+	if not snap_now and not is_hl and not modal_open:
+		if _entry_reveal_timer > 0.0:
+			_overlay_alpha = 0.0
+		else:
+			var fade_in_dur := 0.24 if step_index == 0 else 0.22
+			_overlay_alpha = move_toward(_overlay_alpha, 1.0, delta / fade_in_dur)
 
 	var spec := _evaluate_current_step_spec()
 	var next_spot: Rect2 = spec.get("spot_rect", Rect2(378.0, 8.0, 932.0, 52.0))
 	var next_inner: Rect2 = spec.get("inner_rect", Rect2())
 	var sub_sig := "%d|%s" % [step_index, String(spec.get("sub_id", "main"))]
+	var prev_sig_step := -1
+	if not _cur_substate_sig.is_empty():
+		var pipe_idx := _cur_substate_sig.find("|")
+		if pipe_idx > 0:
+			prev_sig_step = int(_cur_substate_sig.substr(0, pipe_idx))
+
 	if sub_sig != _cur_substate_sig:
+		var same_step_sub_switch := (prev_sig_step == step_index) and not snap_now and not is_hl
 		_cur_substate_sig = sub_sig
 		_cur_title = String(spec.get("title", ""))
 		_cur_body = String(spec.get("body", ""))
@@ -484,6 +715,10 @@ func _refresh_step_and_geometry(delta: float, snap_now: bool) -> void:
 		_cur_is_graduation = bool(spec.get("graduation", false))
 		_rebuild_coach_paragraphs_and_metrics()
 		_bracket_offset = _initial_bracket_spread_for(next_spot)
+		if same_step_sub_switch:
+			_sub_content_alpha = 0.25
+		else:
+			_sub_content_alpha = 1.0
 
 	_target_spot_rect = next_spot
 	_inner_highlight_rect = next_inner
@@ -492,12 +727,16 @@ func _refresh_step_and_geometry(delta: float, snap_now: bool) -> void:
 	var target_dim := COL_DIM_ACT if _cur_is_interactive else COL_DIM_READ
 	var target_br := _rest_bracket_spread_for(_target_spot_rect)
 
-	if snap_now:
+	if snap_now or _just_entered_from_hidden:
+		_just_entered_from_hidden = false
 		_cur_spot_rect = _target_spot_rect
 		_cur_inner_rect = _inner_highlight_rect
 		_cur_card_pos = _target_card_pos
 		_cur_dim_color = target_dim
-		_bracket_offset = target_br
+		if snap_now:
+			_bracket_offset = target_br
+		else:
+			_bracket_offset = _initial_bracket_spread_for(_target_spot_rect)
 	else:
 		var k_spot := minf(1.0, delta * 15.0)
 		var k_card := minf(1.0, delta * 13.5)
@@ -519,28 +758,21 @@ func _refresh_step_and_geometry(delta: float, snap_now: bool) -> void:
 		_cur_dim_color = _cur_dim_color.lerp(target_dim, minf(1.0, delta * 10.0))
 		_bracket_offset = lerpf(_bracket_offset, target_br, minf(1.0, delta * 11.5))
 
-	_coach_card.position = _cur_card_pos.round()
+	_coach_card.position = (_cur_card_pos + Vector2(0.0, _card_rise_offset_y)).round()
 	_coach_card.size = Vector2(CARD_W, _card_height)
 
-	var vp_sz := size if (size.x > 400.0 and size.y > 300.0) else Vector2(VIEWPORT_W, VIEWPORT_H)
-	if _mask_mat != null:
-		_mask_mat.set_shader_parameter("viewport_size", vp_sz)
-		_mask_mat.set_shader_parameter("spot_pos", _cur_spot_rect.position)
-		_mask_mat.set_shader_parameter("spot_size", _cur_spot_rect.size)
-		_mask_mat.set_shader_parameter("corner_radius", 14.0)
-		_mask_mat.set_shader_parameter("feather", 2.0)
-		_mask_mat.set_shader_parameter("dim_color", _cur_dim_color)
-
+	_apply_overlay_alpha()
 	_update_blockers_layout()
 
 
-func _advance_completed_steps() -> void:
+func _compute_completed_target_step(from_step: int) -> int:
 	if tabletop_ref == null:
-		return
+		return from_step
 	var eng: Variant = tabletop_ref.get("engine")
 	if eng == null:
-		return
+		return from_step
 
+	var cur := from_step
 	var guard := 0
 	while guard < 12:
 		guard += 1
@@ -555,31 +787,32 @@ func _advance_completed_steps() -> void:
 		var prompt_tray_ctrl: Control = tabletop_ref.get("prompt_tray") as Control
 		var tray_vis := prompt_tray_ctrl != null and prompt_tray_ctrl.visible
 
-		if step_index == 2 and not p1_hand.has("C123"):
-			step_index = 3
+		if cur == 2 and not p1_hand.has("C123"):
+			cur = 3
 			continue
-		if step_index == 3 and int(tracks.get("route", 0)) >= 1:
-			step_index = 4
+		if cur == 3 and int(tracks.get("route", 0)) >= 1:
+			cur = 4
 			continue
-		if step_index == 4 and p1_blues.has("C95"):
-			step_index = 5
+		if cur == 4 and p1_blues.has("C95"):
+			cur = 5
 			continue
-		if step_index == 5 and p1_act_blues.has("C95"):
-			step_index = 6
+		if cur == 5 and p1_act_blues.has("C95"):
+			cur = 6
 			continue
-		if step_index == 6 and int(tracks.get("authority", 0)) >= 1:
-			step_index = 7
+		if cur == 6 and int(tracks.get("authority", 0)) >= 1:
+			cur = 7
 			continue
-		if step_index == 7 and (p1_events.has("C63") or int(tracks.get("chaos", 0)) >= 1):
-			step_index = 8
+		if cur == 7 and (p1_events.has("C63") or int(tracks.get("chaos", 0)) >= 1):
+			cur = 8
 			continue
-		if step_index == 8 and int(st.get("day", 1)) >= 2 and (not night_anim) and tray_vis:
-			step_index = 9
+		if cur == 8 and int(st.get("day", 1)) >= 2 and (not night_anim) and tray_vis:
+			cur = 9
 			continue
-		if step_index == 9 and int(st.get("day", 1)) >= 2 and String(eng.call("get_phase")) == "day_action" and not tray_vis:
-			step_index = 10
+		if cur == 9 and int(st.get("day", 1)) >= 2 and String(eng.call("get_phase")) == "day_action" and not tray_vis:
+			cur = 10
 			continue
 		break
+	return cur
 
 
 func _evaluate_current_step_spec() -> Dictionary:
@@ -605,7 +838,7 @@ func _evaluate_current_step_spec() -> Dictionary:
 				"inner_rect": Rect2(),
 				"card_pos": Vector2(614.0, 96.0),
 				"title": "逃离目标：推满三条进度",
-				"body": "单人模式需在第 10 天结束前，把顶部的路线、权限、混乱三条进度全部推满才能逃出医院。每推 1 格，左上角实验价值也会加 1 点。",
+				"body": "单人模式需要在第 10 天结束前，把路线、权限、混乱三条进度全部推满才能逃出医院。每推进 1 格进度，左上角的实验价值基础分也会加 1 点。",
 				"action": ""
 			}
 		1:
@@ -617,7 +850,7 @@ func _evaluate_current_step_spec() -> Dictionary:
 				"inner_rect": Rect2(),
 				"card_pos": Vector2(392.0, 176.0),
 				"title": "个人面板：状态、产出与标志",
-				"body": "上方显示实验价值、理智与羁绊。中部六格白底数字是体力等当前可用资源，格内深色条是每晚产出属性。下方点击标志可筛选手牌。",
+				"body": "实验价值与体质决定每晚恢复体力，理智归零会陷入疯狂，羁绊配合羁绊牌得分。六格白底数字是可用资源，深色条决定每晚产出量，点击下方标志可筛选手牌。",
 				"action": ""
 			}
 		2:
@@ -631,8 +864,8 @@ func _evaluate_current_step_spec() -> Dictionary:
 					"inner_rect": Rect2(),
 					"card_pos": Vector2(392.0, 336.0),
 					"title": "确认打出绿牌",
-					"body": "左下弹出了打牌确认条。绿牌打出后立即生效，本次将为你凑齐 4 点线索用于点亮地图房间。",
-					"action": "▸ 点击左下【确认打出】，或再次点击该牌打出"
+					"body": "绿牌打出后立即生效，不占桌面上方位置。平时双击卡牌或拖向桌面能更快出牌，按右键可取消选牌。",
+					"action": "▸ 点击左下【确认打出】，或再点一次该牌"
 				}
 			var c123_r := Rect2(404.0, 568.0, 188.0, 268.0)
 			if hand_fan != null and hand_fan.has_method("get_card_spotlight_global_rect"):
@@ -644,9 +877,9 @@ func _evaluate_current_step_spec() -> Dictionary:
 				"spot_rect": c123_r,
 				"inner_rect": Rect2(),
 				"card_pos": Vector2(910.0, 248.0),
-				"title": "打出绿牌：立即资源与每晚产出",
-				"body": "左上数字 9 是打牌体力费用。牌面深色框代表提升感知属性每晚产线索，浅色框代表立即拿 2 点线索，加上单小林被动共拿 3 点。",
-				"action": "▸ 点击《脑部胶片》，或直接拖到桌面上方打出"
+				"title": "打出绿牌：当场资源与每晚产出",
+				"body": "左上角数字 9 是打牌体力费用。牌面深色框会永久提升感知属性，每晚自动产出线索。浅色框会当场拿到 2 点线索，加上单小林被动一共拿 3 点。",
+				"action": "▸ 点击《脑部胶片》，或直接拖到桌面打出"
 			}
 		3:
 			var node_r := Rect2(990.0, 152.0, 76.0, 86.0)
@@ -658,9 +891,9 @@ func _evaluate_current_step_spec() -> Dictionary:
 				"graduation": false,
 				"spot_rect": node_r,
 				"inner_rect": Rect2(),
-				"card_pos": Vector2(1108.0, 132.0),
-				"title": "平面图探路与行动次数",
-				"body": "花 4 点线索可点亮相邻房间，推进 1 格路线并拿房间奖励。顶栏左上两颗绿点显示本轮剩余行动次数，做满 2 次自动进入下一轮。",
+				"card_pos": Vector2(1108.0, 116.0),
+				"title": "平面图探路",
+				"body": "花 4 点线索可点亮绿圈相邻房间，推进 1 格路线并拿房间奖励。往内圈深入时，若权限不足会扣除理智。",
 				"action": "▸ 点击平面图上亮绿圈的【配餐间】"
 			}
 		4:
@@ -673,9 +906,9 @@ func _evaluate_current_step_spec() -> Dictionary:
 					"spot_rect": pay_r2.grow(6.0),
 					"inner_rect": Rect2(),
 					"card_pos": Vector2(392.0, 336.0),
-					"title": "自动抵扣省下体力",
-					"body": "支付条已自动用你的 4 点异能抵满 8 点费用，实付 0 点体力。优先消耗异能与信任度能省下大量体力。",
-					"action": "▸ 点击左下【确认打出】，或再次点击该牌打出"
+					"title": "异能自动抵扣费用",
+					"body": "系统默认用 4 点异能抵掉全部 8 点费用，实付 0 点体力。想留着异能时，也可点加减号或【纯体力】调整。",
+					"action": "▸ 点击左下【确认打出】，或再点一次该牌"
 				}
 			var c95_r := Rect2(404.0, 568.0, 188.0, 268.0)
 			if hand_fan != null and hand_fan.has_method("get_card_spotlight_global_rect"):
@@ -688,8 +921,8 @@ func _evaluate_current_step_spec() -> Dictionary:
 				"inner_rect": Rect2(),
 				"card_pos": Vector2(910.0, 248.0),
 				"title": "费用抵扣与常驻蓝牌",
-				"body": "带金色外框的异能标志代表 1 点异能可抵 2 点体力，信任标志可抵 3 点体力。蓝牌打出后会常驻在桌面上方持续生效。",
-				"action": "▸ 点击手牌中的蓝牌《隔壁星光》"
+				"body": "带金色外框的异能标志代表 1 点异能可抵 2 点体力，信任标志代表 1 点信任度可抵 3 点体力。蓝牌打出后会常驻在桌面上方持续生效。",
+				"action": "▸ 点击蓝牌《隔壁星光》，或直接拖到桌面打出"
 			}
 		5:
 			var b_rect := Rect2(404.0, 586.0, 172.0, 108.0)
@@ -703,8 +936,8 @@ func _evaluate_current_step_spec() -> Dictionary:
 				"inner_rect": Rect2(),
 				"card_pos": Vector2(910.0, 248.0),
 				"title": "发动在场蓝牌技能",
-				"body": "常驻在桌面上方的蓝牌会持续提供标志，带发动按钮的蓝牌每天还能点击激活 1 次主动效果，计作 1 次日间行动。",
-				"action": "▸ 点击桌面上方的《隔壁星光》发动技能"
+				"body": "常驻在桌面上方的蓝牌会持续提供牌面标志。带有【发动】按钮的蓝牌，每天白天还能点击发动 1 次主动效果。",
+				"action": "▸ 点击桌面上方《隔壁星光》的【发动】"
 			}
 		6:
 			if autonomy_popover != null and autonomy_popover.visible and String(autonomy_popover.get("panel_id")) == "teacher_ye":
@@ -721,8 +954,8 @@ func _evaluate_current_step_spec() -> Dictionary:
 					"spot_rect": box_r.grow(6.0),
 					"inner_rect": seat_r.grow(4.0),
 					"card_pos": Vector2(1114.0, 396.0),
-					"title": "打好关系推进权限",
-					"body": "与叶老师打好关系可直接推进 1 格权限。此后每次与叶老师交谈，你的常驻标记都会额外触发对应奖励。",
+					"title": "打好关系与常驻标记",
+					"body": "放上常驻标记除了当场推进 1 格权限，今后每次与叶老师交谈，这枚标记都会让你额外多拿一次收获。",
 					"action": "▸ 点击弹窗右下【18 体力打好关系】"
 				}
 			var ye_r := Rect2(404.0, 414.0, 268.0, 102.0)
@@ -737,8 +970,8 @@ func _evaluate_current_step_spec() -> Dictionary:
 				"spot_rect": ye_r,
 				"inner_rect": Rect2(),
 				"card_pos": Vector2(724.0, 336.0),
-				"title": "人物与地点：交谈与打好关系",
-				"body": "地图两侧是医院人物与特殊地点。平时可花 1 点机会交谈或前往拿资源，也可花信任度、线索或体力放上常驻标记拿奖励。",
+				"title": "人物与特殊地点",
+				"body": "地图两侧是医院人物与特殊地点。平时可以花 1 点机会交谈或前往拿取资源，也可以打好关系放上自己的常驻标记。",
 				"action": "▸ 点击平面图左侧的【叶老师】"
 			}
 		7:
@@ -751,9 +984,9 @@ func _evaluate_current_step_spec() -> Dictionary:
 					"spot_rect": pay_r3.grow(6.0),
 					"inner_rect": Rect2(),
 					"card_pos": Vector2(392.0, 336.0),
-					"title": "异能抵扣打出红牌",
-					"body": "系统已自动用 3 点异能抵扣 6 点费用，只需实付 3 点体力即可打出，推进 1 格混乱、拿 1 点体力并摸 1 张牌。",
-					"action": "▸ 点击左下【确认打出】，或再次点击该牌打出"
+					"title": "混合抵扣补足差额",
+					"body": "异能不够抵满的部分，系统会自动用体力补足差额。",
+					"action": "▸ 点击左下【确认打出】，或再点一次该牌"
 				}
 			var c63_r := Rect2(404.0, 706.0, 188.0, 268.0)
 			if hand_fan != null and hand_fan.has_method("get_card_spotlight_global_rect"):
@@ -765,9 +998,9 @@ func _evaluate_current_step_spec() -> Dictionary:
 				"spot_rect": c63_r,
 				"inner_rect": Rect2(),
 				"card_pos": Vector2(910.0, 248.0),
-				"title": "前置条件与红牌归档算分",
-				"body": "在场已凑齐 2 枚异能标志，红牌《急诊警报》条件已亮绿勾。红牌是一次性事件，结算后不留标志，会单独归档参与终局算分。",
-				"action": "▸ 点击手牌中的红牌《急诊警报》"
+				"title": "前置条件与红牌归档",
+				"body": "你在场已凑齐 2 枚异能标志，红牌《急诊警报》的条件已经亮起绿勾。红牌是一次性事件，结算后不留标志，会单独归档参与终局算分。",
+				"action": "▸ 点击红牌《急诊警报》，或直接拖到桌面打出"
 			}
 		8:
 			var pass_r := Rect2(26.0, 1004.0, 324.0, 54.0)
@@ -785,7 +1018,7 @@ func _evaluate_current_step_spec() -> Dictionary:
 				"inner_rect": Rect2(),
 				"card_pos": s8_card_pos,
 				"title": "结束今天与夜间恢复",
-				"body": "今天三条进度已各推 1 格！没打完的手牌过夜会保留，缺体力时也可点舍弃卖牌换体力。剩余机会入夜按 1 比 3 恢复理智。",
+				"body": "没打完的手牌过夜会保留，缺体力时可点左下【舍弃】卖牌换体力。没用完的机会入夜会按 1 比 3 恢复理智。",
 				"action": "▸ 点击左下【结束今日行动】进入夜晚"
 			}
 		9:
@@ -804,8 +1037,8 @@ func _evaluate_current_step_spec() -> Dictionary:
 				"inner_rect": morn_inner,
 				"card_pos": Vector2(910.0, 742.0),
 				"title": "夜间产出与晨间留牌",
-				"body": "昨晚按实验价值加体质恢复 23 点体力，各属性也产出了新资源。每早翻开 4 张牌，每留 1 张花 3 体力，正式局开局留牌规则相同。",
-				"action": "▸ 勾选至少 1 张心仪卡牌并点击底部【购买】"
+				"body": "昨晚已恢复体力并按各属性产出新资源。晨间每留 1 张牌花 3 点体力，正式局开局留牌也是同一规则。",
+				"action": "▸ 勾选至少 1 张卡牌，点击底部【购买】"
 			}
 		_:
 			var std_r := Rect2(404.0, 528.0, 1472.0, 50.0)
@@ -817,9 +1050,9 @@ func _evaluate_current_step_spec() -> Dictionary:
 				"graduation": true,
 				"spot_rect": std_r,
 				"inner_rect": Rect2(),
-				"card_pos": Vector2(690.0, 236.0),
-				"title": "准备就绪：冲分与破局",
-				"body": "缺牌可用标准行动推进，点顶栏里程碑或下滑桌面可拿里程碑与奖项。三条进度推满当天解锁【贴贴】提升羁绊配合羁绊牌得分，当晚结算总分。",
+				"card_pos": Vector2(910.0, 292.0),
+				"title": "准备就绪：破局与冲分",
+				"body": "手牌缺少对应手段时可用这排标准行动推进进度，下滑桌面或点顶栏按钮可争抢里程碑与奖项。三条进度推满当天解锁【贴贴】提升羁绊，配合羁绊牌在当晚结算高分。",
 				"action": ""
 			}
 
@@ -838,17 +1071,38 @@ func _rebuild_coach_paragraphs_and_metrics() -> void:
 	var total_h := 56.0 + body_h
 	if _cur_is_interactive and not _cur_action_text.is_empty():
 		total_h += 12.0 + 34.0
-	total_h += 16.0 + 36.0 + 18.0
-	_card_height = maxf(184.0, ceil(total_h))
+	if _cur_is_interactive:
+		total_h += 12.0 + 24.0 + 14.0
+	else:
+		total_h += 16.0 + 36.0 + 18.0
+	_card_height = maxf(132.0, ceil(total_h))
+
+	var bar_y := (_card_height - 14.0 - 24.0) if _cur_is_interactive else (_card_height - 18.0 - 36.0)
+	var dot_cy := (bar_y + 12.0) if _cur_is_interactive else (bar_y + 18.0)
+	var sk_tw := GameDB.font_sans.get_string_size("跳过教学", HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x if (GameDB != null and GameDB.font_sans != null) else 52.0
+	_next_btn_rect = Rect2()
+	_skip_btn_rect = Rect2()
+	_exit_menu_btn_rect = Rect2()
+	_continue_play_btn_rect = Rect2()
+	if _cur_is_graduation:
+		_continue_play_btn_rect = Rect2(CARD_W - 28.0 - 142.0, bar_y, 142.0, 36.0)
+		_exit_menu_btn_rect = Rect2(_continue_play_btn_rect.position.x - 8.0 - 102.0, bar_y, 102.0, 36.0)
+	elif _cur_is_interactive:
+		var sk_tx := CARD_W - 28.0 - sk_tw
+		_skip_btn_rect = Rect2(sk_tx - 8.0, dot_cy - 13.0, sk_tw + 16.0, 26.0)
+	else:
+		_next_btn_rect = Rect2(CARD_W - 28.0 - 112.0, bar_y, 112.0, 36.0)
+		var sk_tx_r := _next_btn_rect.position.x - 14.0 - sk_tw
+		_skip_btn_rect = Rect2(sk_tx_r - 8.0, dot_cy - 13.0, sk_tw + 16.0, 26.0)
 
 	if _modal_body_paragraph == null:
 		_modal_body_paragraph = TextParagraph.new()
-		_modal_body_paragraph.width = 392.0
+		_modal_body_paragraph.width = 400.0
 		_modal_body_paragraph.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
 		_modal_body_paragraph.add_string(
-			PhysicalCardType.bind_cjk_punctuation_static("退出后将返回圣心走廊主画面，你随时可以在主界面或规则说明中重新进入新手教学。"),
+			PhysicalCardType.bind_cjk_punctuation_static("本次新手教学进度不会保存，退出后你随时可以在主界面或【规则说明】中重新开始教学。"),
 			_get_body_font(),
-			14
+			15
 		)
 
 
@@ -992,6 +1246,8 @@ func _update_blockers_layout() -> void:
 		not _cur_is_interactive
 		or _cur_is_graduation
 		or _night_hidden
+		or _entry_reveal_timer > 0.0
+		or _settling
 		or is_confirm_modal_open()
 		or _target_spot_rect.size.x < 2.0
 		or _target_spot_rect.size.y < 2.0
@@ -1055,6 +1311,19 @@ func _try_cancel_active_substate() -> bool:
 func _on_blocker_gui_input(event: InputEvent, blocker: Control) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		if _entry_reveal_timer > 0.0:
+			blocker.accept_event()
+			if is_inside_tree():
+				get_viewport().set_input_as_handled()
+			return
+		if _settling:
+			if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and _settle_elapsed >= 0.32:
+				_finish_settle_fast_forward()
+			blocker.accept_event()
+			if is_inside_tree():
+				get_viewport().set_input_as_handled()
+			return
+
 		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
 			_try_cancel_active_substate()
 			blocker.accept_event()
@@ -1111,34 +1380,54 @@ func _unhandled_input(event: InputEvent) -> void:
 		var kev := event as InputEventKey
 		if is_confirm_modal_open():
 			if kev.keycode == KEY_ESCAPE or kev.keycode == KEY_SPACE or kev.keycode == KEY_ENTER or kev.keycode == KEY_KP_ENTER:
-				Sfx.play_button()
-				_set_confirm_modal_open(false)
+				if _modal_guard_timer <= 0.0:
+					Sfx.play_button()
+					_set_confirm_modal_open(false)
 				get_viewport().set_input_as_handled()
 			return
 
-		if _night_hidden:
+		if _night_hidden or _entry_reveal_timer > 0.0:
+			if kev.keycode == KEY_SPACE or kev.keycode == KEY_ENTER or kev.keycode == KEY_KP_ENTER:
+				get_viewport().set_input_as_handled()
+			return
+
+		if _settling:
+			if kev.keycode == KEY_SPACE or kev.keycode == KEY_ENTER or kev.keycode == KEY_KP_ENTER:
+				if _settle_elapsed >= 0.32:
+					_finish_settle_fast_forward()
+				get_viewport().set_input_as_handled()
 			return
 
 		if kev.keycode == KEY_SPACE or kev.keycode == KEY_ENTER or kev.keycode == KEY_KP_ENTER:
 			if step_index == 0 or step_index == 1:
-				Sfx.play_button()
-				step_index += 1
-				_refresh_step_and_geometry(0.0, false)
-				_bracket_offset = _initial_bracket_spread_for(_target_spot_rect)
-				_request_all_redraws()
+				if _input_guard_timer <= 0.0:
+					_advance_reading_step()
 				get_viewport().set_input_as_handled()
 			elif step_index == 10:
-				Sfx.play_stamp()
-				mark_completed()
-				close_tutorial_silently()
-				continue_playing_requested.emit()
-				finished.emit()
+				if _input_guard_timer <= 0.0:
+					Sfx.play_stamp()
+					mark_completed()
+					close_tutorial_silently()
+					continue_playing_requested.emit()
+					finished.emit()
 				get_viewport().set_input_as_handled()
 
 
 func _on_coach_card_gui_input(event: InputEvent) -> void:
-	if is_confirm_modal_open():
+	if is_confirm_modal_open() or _entry_reveal_timer > 0.0:
+		_coach_card.mouse_default_cursor_shape = Control.CURSOR_ARROW
 		_coach_card.accept_event()
+		return
+
+	if _settling:
+		_coach_card.mouse_default_cursor_shape = Control.CURSOR_ARROW
+		if event is InputEventMouseButton:
+			var mb_s := event as InputEventMouseButton
+			if mb_s.pressed and mb_s.button_index == MOUSE_BUTTON_LEFT and _settle_elapsed >= 0.32:
+				_finish_settle_fast_forward()
+		_coach_card.accept_event()
+		if is_inside_tree():
+			get_viewport().set_input_as_handled()
 		return
 
 	if event is InputEventMouseMotion:
@@ -1171,25 +1460,22 @@ func _on_coach_card_gui_input(event: InputEvent) -> void:
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			var mpos2 := mb.position
 			if _cur_is_graduation:
-				if _continue_play_btn_rect.has_point(mpos2):
-					Sfx.play_stamp()
-					mark_completed()
-					close_tutorial_silently()
-					continue_playing_requested.emit()
-					finished.emit()
-				elif _exit_menu_btn_rect.has_point(mpos2):
-					Sfx.play_button()
-					mark_completed()
-					close_tutorial_silently()
-					exit_to_menu_requested.emit()
+				if _input_guard_timer <= 0.0:
+					if _continue_play_btn_rect.has_point(mpos2):
+						Sfx.play_stamp()
+						mark_completed()
+						close_tutorial_silently()
+						continue_playing_requested.emit()
+						finished.emit()
+					elif _exit_menu_btn_rect.has_point(mpos2):
+						Sfx.play_button()
+						mark_completed()
+						close_tutorial_silently()
+						exit_to_menu_requested.emit()
 			else:
 				if not _cur_is_interactive and _next_btn_rect.has_point(mpos2):
-					Sfx.play_button()
-					if step_index + 1 < TOTAL_STEPS:
-						step_index += 1
-						_refresh_step_and_geometry(0.0, false)
-						_bracket_offset = _initial_bracket_spread_for(_target_spot_rect)
-						_request_all_redraws()
+					if _input_guard_timer <= 0.0:
+						_advance_reading_step()
 				elif _skip_btn_rect.has_point(mpos2):
 					request_escape_prompt()
 		_coach_card.accept_event()
@@ -1214,6 +1500,11 @@ func _on_confirm_modal_gui_input(event: InputEvent) -> void:
 
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		if _modal_guard_timer > 0.0:
+			_confirm_exit_modal.accept_event()
+			if is_inside_tree():
+				get_viewport().set_input_as_handled()
+			return
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
 			Sfx.play_button()
 			_set_confirm_modal_open(false)
@@ -1385,42 +1676,50 @@ func _draw_orthogonal_leader_or_triangle(canvas: CanvasItem, card_r: Rect2, spot
 		canvas.draw_circle(p_end, 2.0, Color("#F8FAFC"))
 		return
 
-	# 远距或斜对角：不画连接线，在聚焦框朝向屏幕中心一侧平直边中点外推 8px 绘制 10×6px 呼吸实心小三角
+	# 远距或斜对角：不画连接线，在聚焦框朝向提示卡/屏幕中心一侧平直边外推 8px 绘制 10×6px 呼吸实心小三角
 	var tri_wave := 0.5 + 0.5 * sin(_anim_t * TAU / 1.8)
 	var out_dist := 8.0 - 3.0 * tri_wave
 	var tri_col := Color(COL_ACT_BRIGHT.r, COL_ACT_BRIGHT.g, COL_ACT_BRIGHT.b, lerpf(0.84, 1.0, tri_wave))
 	var pts := PackedVector2Array()
 
+	var min_tx := minf(spot_r.position.x + 24.0, spot_r.get_center().x)
+	var max_tx := maxf(spot_r.end.x - 24.0, spot_r.get_center().x)
+	var tip_x := clampf(card_r.get_center().x, min_tx, max_tx)
+
+	var min_ty := minf(spot_r.position.y + 24.0, spot_r.get_center().y)
+	var max_ty := maxf(spot_r.end.y - 24.0, spot_r.get_center().y)
+	var tip_y := clampf(card_r.get_center().y, min_ty, max_ty)
+
 	if spot_r.end.x <= 380.0:
-		var tip_l := Vector2(spot_r.end.x + out_dist, spot_r.get_center().y)
+		var tip_l := Vector2(spot_r.end.x + out_dist, tip_y)
 		pts = PackedVector2Array([
 			tip_l,
 			tip_l + Vector2(6.0, -5.0),
 			tip_l + Vector2(6.0, 5.0)
 		])
 	elif spot_r.position.y >= 500.0:
-		var tip_d := Vector2(spot_r.get_center().x, spot_r.position.y - out_dist)
+		var tip_d := Vector2(tip_x, spot_r.position.y - out_dist)
 		pts = PackedVector2Array([
 			tip_d,
 			tip_d + Vector2(-5.0, -6.0),
 			tip_d + Vector2(5.0, -6.0)
 		])
 	elif spot_r.end.y <= 500.0:
-		var tip_u := Vector2(spot_r.get_center().x, spot_r.end.y + out_dist)
+		var tip_u := Vector2(tip_x, spot_r.end.y + out_dist)
 		pts = PackedVector2Array([
 			tip_u,
 			tip_u + Vector2(-5.0, 6.0),
 			tip_u + Vector2(5.0, 6.0)
 		])
 	elif spot_r.get_center().x > 960.0:
-		var tip_r := Vector2(spot_r.position.x - out_dist, spot_r.get_center().y)
+		var tip_r := Vector2(spot_r.position.x - out_dist, tip_y)
 		pts = PackedVector2Array([
 			tip_r,
 			tip_r + Vector2(-6.0, -5.0),
 			tip_r + Vector2(-6.0, 5.0)
 		])
 	else:
-		var tip_l2 := Vector2(spot_r.end.x + out_dist, spot_r.get_center().y)
+		var tip_l2 := Vector2(spot_r.end.x + out_dist, tip_y)
 		pts = PackedVector2Array([
 			tip_l2,
 			tip_l2 + Vector2(6.0, -5.0),
@@ -1461,39 +1760,40 @@ func _draw_coach_card() -> void:
 	var num_fnt := GameDB.font_num if GameDB.font_num != null else GameDB.font_bold
 	_coach_card.draw_string(num_fnt, Vector2(badge_r.position.x, badge_r.position.y + 15.5), step_str, HORIZONTAL_ALIGNMENT_CENTER, badge_r.size.x, 12, badge_fg)
 
-	_coach_card.draw_string(GameDB.font_bold, Vector2(92.0, 38.0), _cur_title, HORIZONTAL_ALIGNMENT_LEFT, w - 116.0, 19, Color("#F8FAFC"))
+	var txt_a := clampf(_sub_content_alpha, 0.0, 1.0)
+	_coach_card.draw_string(GameDB.font_bold, Vector2(92.0, 38.0), _cur_title, HORIZONTAL_ALIGNMENT_LEFT, w - 116.0, 19, Color(0.973, 0.98, 0.988, txt_a))
 
 	var cy := 56.0
 	if _body_paragraph != null:
-		_body_paragraph.draw(_coach_card.get_canvas_item(), Vector2(28.0, cy), Color("#E2E8F0"))
+		_body_paragraph.draw(_coach_card.get_canvas_item(), Vector2(28.0, cy), Color(0.886, 0.91, 0.941, txt_a))
 		cy += _body_paragraph.get_size().y
 
 	if _cur_is_interactive and not _cur_action_text.is_empty():
 		cy += 12.0
 		var act_r := Rect2(28.0, cy, INNER_TEXT_W, 34.0)
-		_draw_rrect_filled(_coach_card, act_r, 8.0, Color("#11282C"))
-		_draw_rrect_stroke(_coach_card, act_r, 8.0, Color(0.176, 0.831, 0.749, 0.34), 1.0)
-		_draw_rrect_filled(_coach_card, Rect2(act_r.position.x, act_r.position.y + 4.0, 3.0, act_r.size.y - 8.0), 1.5, Color("#2DD4BF"))
-		_coach_card.draw_string(GameDB.font_bold, Vector2(act_r.position.x + 13.0, act_r.position.y + 22.5), _cur_action_text, HORIZONTAL_ALIGNMENT_LEFT, act_r.size.x - 20.0, 14, Color("#CCFBF1"))
+		_draw_rrect_filled(_coach_card, act_r, 8.0, Color(0.067, 0.157, 0.173, txt_a))
+		_draw_rrect_stroke(_coach_card, act_r, 8.0, Color(0.176, 0.831, 0.749, 0.34 * txt_a), 1.0)
+		_draw_rrect_filled(_coach_card, Rect2(act_r.position.x, act_r.position.y + 4.0, 3.0, act_r.size.y - 8.0), 1.5, Color(0.176, 0.831, 0.749, txt_a))
+		_coach_card.draw_string(GameDB.font_bold, Vector2(act_r.position.x + 13.0, act_r.position.y + 22.5), _cur_action_text, HORIZONTAL_ALIGNMENT_LEFT, act_r.size.x - 20.0, 14, Color(0.8, 0.984, 0.945, txt_a))
 		cy += 34.0
 
-	var bar_y := h - 18.0 - 36.0
-	var dot_cy := bar_y + 18.0
+	var bar_y := (h - 14.0 - 24.0) if _cur_is_interactive else (h - 18.0 - 36.0)
+	var dot_cy := (bar_y + 12.0) if _cur_is_interactive else (bar_y + 18.0)
 	var dx := 28.0
 	for i in range(TOTAL_STEPS):
 		if i == step_index:
-			_draw_rrect_filled(_coach_card, Rect2(dx, dot_cy - 3.0, 14.0, 6.0), 3.0, eyebrow_col)
-			dx += 14.0 + 5.0
+			_draw_rrect_filled(_coach_card, Rect2(dx, dot_cy - 2.6, 12.0, 5.2), 2.6, eyebrow_col)
+			dx += 12.0 + 4.0
 		elif i < step_index:
-			_coach_card.draw_circle(Vector2(dx + 3.0, dot_cy), 3.0, Color(0.176, 0.831, 0.749, 0.72))
-			dx += 6.0 + 5.0
+			_coach_card.draw_circle(Vector2(dx + 2.5, dot_cy), 2.5, Color(0.176, 0.831, 0.749, 0.72))
+			dx += 5.0 + 4.0
 		else:
-			_coach_card.draw_circle(Vector2(dx + 2.8, dot_cy), 2.8, Color("#334155"))
-			dx += 5.6 + 5.0
+			_coach_card.draw_circle(Vector2(dx + 2.5, dot_cy), 2.5, Color("#334155"))
+			dx += 5.0 + 4.0
 
 	if _cur_is_graduation:
-		_exit_menu_btn_rect = Rect2(w - 28.0 - 148.0 - 8.0 - 108.0, bar_y, 108.0, 36.0)
-		_continue_play_btn_rect = Rect2(w - 28.0 - 148.0, bar_y, 148.0, 36.0)
+		_continue_play_btn_rect = Rect2(w - 28.0 - 142.0, bar_y, 142.0, 36.0)
+		_exit_menu_btn_rect = Rect2(_continue_play_btn_rect.position.x - 8.0 - 102.0, bar_y, 102.0, 36.0)
 
 		var ex_hov := _card_hover_key == "exit_menu"
 		GameDB.draw_pill(_coach_card, _exit_menu_btn_rect, Color("#2B3548") if ex_hov else Color("#202736"), Color("#475569"), 1, 9)
@@ -1504,38 +1804,34 @@ func _draw_coach_card() -> void:
 		_coach_card.draw_string(GameDB.font_bold, Vector2(_continue_play_btn_rect.position.x, _continue_play_btn_rect.position.y + 23.5), "继续打完本局 ▸", HORIZONTAL_ALIGNMENT_CENTER, _continue_play_btn_rect.size.x, 14, Color("#FFFFFF"))
 		return
 
-	# 第 1～10 步底栏左侧：「跳过教学」（常态提亮 #8A99AD，悬停 #F1F5F9 + #243044 底）
-	_skip_btn_rect = Rect2(dx + 6.0, bar_y + 4.0, 72.0, 28.0)
+	var sk_tw := GameDB.font_sans.get_string_size("跳过教学", HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	var sk_tx := 0.0
+	if _cur_is_interactive:
+		sk_tx = w - 28.0 - sk_tw
+		_skip_btn_rect = Rect2(sk_tx - 8.0, dot_cy - 13.0, sk_tw + 16.0, 26.0)
+	else:
+		_next_btn_rect = Rect2(w - 28.0 - 112.0, bar_y, 112.0, 36.0)
+		sk_tx = _next_btn_rect.position.x - 14.0 - sk_tw
+		_skip_btn_rect = Rect2(sk_tx - 8.0, dot_cy - 13.0, sk_tw + 16.0, 26.0)
+		var nx_hov := _card_hover_key == "next"
+		GameDB.draw_pill(_coach_card, _next_btn_rect, Color("#3B82B6") if nx_hov else Color("#286684"), Color("#7DD3FC"), 1, 9)
+		_coach_card.draw_string(GameDB.font_bold, Vector2(_next_btn_rect.position.x, _next_btn_rect.position.y + 23.5), "下一步 ▸", HORIZONTAL_ALIGNMENT_CENTER, _next_btn_rect.size.x, 14, Color("#F8FAFC"))
+
 	var sk_hov := _card_hover_key == "skip"
 	if sk_hov:
 		_draw_rrect_filled(_coach_card, _skip_btn_rect, 7.0, Color("#243044", 0.95))
 	_coach_card.draw_string(
 		GameDB.font_sans,
-		Vector2(_skip_btn_rect.position.x, _skip_btn_rect.position.y + 19.2),
+		Vector2(sk_tx, dot_cy + 4.8),
 		"跳过教学",
-		HORIZONTAL_ALIGNMENT_CENTER,
-		_skip_btn_rect.size.x,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		sk_tw + 4.0,
 		13,
 		Color("#F1F5F9") if sk_hov else Color("#8A99AD")
 	)
 
-	if _cur_is_interactive:
-		var auto_txt := "完成后自动继续"
-		var tw := GameDB.font_sans.get_string_size(auto_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-		var tx := w - 28.0 - tw
-		var dot_pt := Vector2(tx - 11.0, dot_cy)
-		var pulse_g := 0.5 + 0.5 * sin(_anim_t * TAU / 1.8)
-		_coach_card.draw_circle(dot_pt, 6.8, Color(0.176, 0.831, 0.749, lerpf(0.12, 0.30, pulse_g)))
-		_coach_card.draw_circle(dot_pt, 3.8, Color("#2DD4BF"))
-		_coach_card.draw_string(GameDB.font_sans, Vector2(tx, bar_y + 23.0), auto_txt, HORIZONTAL_ALIGNMENT_LEFT, tw + 6.0, 13, Color("#94A3B8"))
-	else:
-		_next_btn_rect = Rect2(w - 28.0 - 112.0, bar_y, 112.0, 36.0)
-		var nx_hov := _card_hover_key == "next"
-		GameDB.draw_pill(_coach_card, _next_btn_rect, Color("#3B82B6") if nx_hov else Color("#286684"), Color("#7DD3FC"), 1, 9)
-		_coach_card.draw_string(GameDB.font_bold, Vector2(_next_btn_rect.position.x, _next_btn_rect.position.y + 23.5), "下一步 ▸", HORIZONTAL_ALIGNMENT_CENTER, _next_btn_rect.size.x, 14, Color("#F8FAFC"))
 
-
-# ==================== 统一模态框家族语言：退出新手教学确认框 (440×192px) ====================
+# ==================== 统一模态框家族语言：退出新手教学确认框 (448×178px) ====================
 
 func _draw_confirm_exit_modal() -> void:
 	if GameDB == null or GameDB.font_bold == null or GameDB.font_sans == null:

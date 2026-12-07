@@ -1189,7 +1189,10 @@ func get_card_spotlight_global_rect(card_id: String) -> Rect2:
 			if is_table_spread_mode():
 				var pose := _compute_table_spread_pose(vis_i, -1, slot)
 				var g_center := _local_to_global_pt(pose["center"] as Vector2)
-				return Rect2(g_center - Vector2(CARD_W * 0.5, CARD_H * 0.5), Vector2(CARD_W, CARD_H)).grow_individual(8.0, 16.0, 8.0, 8.0)
+				var base_r := Rect2(g_center - Vector2(CARD_W * 0.5, CARD_H * 0.5), Vector2(CARD_W, CARD_H))
+				if card_id == _selected_card_id:
+					return base_r.grow_individual(6.0, 16.0, 6.0, 6.0)
+				return base_r.grow(6.0)
 			return _compute_slot_global_aabb(slot).grow_individual(3.0, 5.0, 3.0, 5.0)
 	return Rect2(Vector2(CORRIDOR_CENTER_X - CARD_W * 0.5, 760.0), Vector2(CARD_W, CARD_H))
 

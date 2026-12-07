@@ -153,9 +153,9 @@ func get_current_pod_rect() -> Rect2:
 	return Rect2()
 
 func compute_pod_rect(anchor_rect: Rect2, pod_h: float, safe_top_y: float = 76.0) -> Rect2:
-	var px := anchor_rect.end.x + 12.0
+	var px := anchor_rect.end.x + 18.0
 	if px + POD_WIDTH > 1904.0:
-		px = anchor_rect.position.x - 12.0 - POD_WIDTH
+		px = anchor_rect.position.x - 18.0 - POD_WIDTH
 	px = clampf(px, 16.0, 1904.0 - POD_WIDTH)
 	var max_y := maxf(safe_top_y, 1064.0 - pod_h)
 	var py := clampf(anchor_rect.position.y + 8.0, safe_top_y, max_y)

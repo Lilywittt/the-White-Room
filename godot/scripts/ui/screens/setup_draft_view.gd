@@ -297,7 +297,7 @@ func _sync_vitals_feedback() -> void:
 		var ov := int(_prev_vitals[vk])
 		if ov != -9999 and nv != ov:
 			_vital_pulse[vk] = 1.0
-			_vital_delta[vk] = {"val": nv - ov, "t": 0.80}
+			_vital_delta[vk] = {"val": nv - ov, "t": 1.15}
 		_prev_vitals[vk] = nv
 
 
@@ -1003,7 +1003,7 @@ func _draw_draft_chrome(w: float, _h: float) -> void:
 	var pill_txt := "选 1 张牌"
 	var unpicked_txt := "点选 1 张牌"
 	var picked_txt := "收入候选池 ▸"
-	var draft_tip_txt := "每轮从当前牌包挑 1 张加入候选池且暂不扣体力，全部轮抽结束后再统一挑选留牌。"
+	var draft_tip_txt := "每次挑 1 张牌收入候选池，此时暂不扣体力，余牌会传给对手。"
 
 	if phase == "setup_draft_hand_2":
 		title_str = "开局轮抽 · 第 2 / 4 轮 · 手牌包二"
@@ -1014,7 +1014,7 @@ func _draw_draft_chrome(w: float, _h: float) -> void:
 		pill_txt = "选 1 项天赋"
 		unpicked_txt = "点选 1 项天赋"
 		picked_txt = "留下此天赋 ▸"
-		draft_tip_txt = "从当前天赋包挑 1 项收入候选池，余下传给对手，稍后从候选天赋中任选 2 项启用。"
+		draft_tip_txt = "每次挑 1 项天赋收入候选池，余下传给对手，稍后从候选池任选 2 项。"
 	elif phase == "setup_draft_role":
 		title_str = "开局轮抽 · 第 4 / 4 轮 · 角色"
 		var init_r_cnt := (context_pools.get("initial_roles", []) as Array).size()
@@ -1022,7 +1022,7 @@ func _draw_draft_chrome(w: float, _h: float) -> void:
 		pill_txt = "选 1 名角色"
 		unpicked_txt = "点选 1 名角色"
 		picked_txt = "留下此角色 ▸"
-		draft_tip_txt = "从当前角色包挑 1 名收入候选池，余下传给对手，稍后正式选定出战身份与起手牌。"
+		draft_tip_txt = "每次挑 1 名角色收入候选池，余下传给对手，稍后选定出战角色与起手牌。"
 
 	draw_string(GameDB.font_bold, Vector2(136.0, 42.0), title_str, HORIZONTAL_ALIGNMENT_LEFT, 480.0, 20, Color("#F8FAFC"))
 
@@ -1049,7 +1049,7 @@ func _draw_draft_chrome(w: float, _h: float) -> void:
 		var min_tx := status_pill.end.x + 16.0
 		var max_tend := 1708.0 - 16.0
 		var d_txt_w := GameDB.font_sans.get_string_size(draft_tip_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-		var d_tip_w := clampf(34.0 + d_txt_w + 46.0, 480.0, maxf(480.0, max_tend - min_tx))
+		var d_tip_w := clampf(34.0 + d_txt_w + 46.0, 420.0, maxf(420.0, max_tend - min_tx))
 		var d_tip_x := clampf(roundf((w - d_tip_w) * 0.5), min_tx, maxf(min_tx, max_tend - d_tip_w))
 		var tip_r := Rect2(d_tip_x, 13.0, d_tip_w, 42.0)
 		GameDB.draw_pill(self, tip_r, Color("#1E293B"), Color("#38BDF8"), 1, 21)
@@ -1259,8 +1259,8 @@ func _draw_focused_select_chrome(w: float, _h: float) -> void:
 		var dt := float(dd["t"])
 		var dv := int(dd["val"])
 		if dt > 0.01 and dv != 0 and GameDB.font_num != null:
-			var prog := 1.0 - (dt / 0.80)
-			var alpha := clampf(dt / 0.35, 0.0, 1.0)
+			var prog := 1.0 - (dt / 1.15)
+			var alpha := clampf(dt / 0.38, 0.0, 1.0)
 			var d_str := ("+%d" % dv) if dv > 0 else str(dv)
 			var d_col := Color("#4ADE80", alpha) if dv > 0 else Color("#FB7185", alpha)
 			draw_string(
@@ -1285,18 +1285,18 @@ func _draw_focused_select_chrome(w: float, _h: float) -> void:
 		if select_step == 1:
 			badge_col = Color("#10B981")
 			if dual_role_mode:
-				tip_txt = "点选 2 名病患身份组合专属技能，起始体力为两人之和减 42，起始理智取两人均值。"
+				tip_txt = "选择 2 名病患身份组合专属技能，起始体力为两人之和减 42，理智取两人均值。"
 			else:
-				tip_txt = "点选 1 名病患身份决定起始体力、理智与专属技能，右上角会实时预览开局数值。"
+				tip_txt = "选择 1 名病患身份，决定本局的起始体力、理智与专属技能。"
 		elif select_step == 2:
 			badge_col = Color("#8B5CF6")
-			tip_txt = "勾选 2 项天赋补充起始属性与资源，选好后点击右上角下一步挑选起手牌。"
+			tip_txt = "勾选 2 项天赋，为开局补充起始属性、资源或特殊效果。"
 		else:
 			badge_col = Color("#D97706")
-			tip_txt = "每留 1 张起手牌花 3 体力，请留足第 1 天打牌体力，未留的牌进弃牌堆，选好点右上角进入病房。"
+			tip_txt = "每留 1 张起手牌花 3 点体力，未留下的牌会进入弃牌堆，请留足第 1 天打牌体力。"
 
 		var txt_w := GameDB.font_bold.get_string_size(tip_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		var tip_w := clampf(50.0 + txt_w + 52.0, 520.0, 880.0)
+		var tip_w := clampf(50.0 + txt_w + 52.0, 440.0, 880.0)
 		var tip_x := roundf((w - tip_w) * 0.5)
 		var tip_r := Rect2(tip_x, 188.0, tip_w, 44.0)
 		GameDB.draw_panel_pod(self, tip_r, Color("#FFFFFF", 0.95), Color("#CBD5E1"), 22, 8, 0.08, 1)

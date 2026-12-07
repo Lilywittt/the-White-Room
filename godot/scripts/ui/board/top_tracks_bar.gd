@@ -388,15 +388,17 @@ func _draw() -> void:
 	GameDB.draw_pill(self, Rect2(20, 17, 4, 34), Color("#60A5FA"), Color(0, 0, 0, 0), 0, 2)
 
 	var day_txt := ("第 %d/%d 天" % [day, max_days]) if mode == "solo" else ("第 %d 天" % day)
-	draw_string(GameDB.font_bold, Vector2(31, 42), day_txt, HORIZONTAL_ALIGNMENT_LEFT, 132, 19, Color("#F8FAFC"))
+	var day_txt_w := 164.0 if mode == "solo" else 132.0
+	draw_string(GameDB.font_bold, Vector2(31, 42), day_txt, HORIZONTAL_ALIGNMENT_LEFT, day_txt_w, 19, Color("#F8FAFC"))
 
-	for di in range(2):
-		var dpt := Vector2(day_pod.end.x - 36.0 + float(di) * 19.0, day_pod.get_center().y)
-		if di < actions_remaining_dots:
-			draw_circle(dpt, 6.0, Color("#34D399"))
-			draw_circle(dpt, 9.6, Color("#34D399", 0.24))
-		else:
-			draw_arc(dpt, 5.5, 0.0, TAU, 20, Color("#475569"), 1.8, true)
+	if mode != "solo":
+		for di in range(2):
+			var dpt := Vector2(day_pod.end.x - 36.0 + float(di) * 19.0, day_pod.get_center().y)
+			if di < actions_remaining_dots:
+				draw_circle(dpt, 6.0, Color("#34D399"))
+				draw_circle(dpt, 9.6, Color("#34D399", 0.24))
+			else:
+				draw_arc(dpt, 5.5, 0.0, TAU, 20, Color("#475569"), 1.8, true)
 
 	# 2. 因果力大数字胶囊（x: 220..364）
 	_score_rect = Rect2(220, 9, 144, 50)

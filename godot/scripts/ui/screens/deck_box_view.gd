@@ -44,6 +44,7 @@ var _stage_blend: float = 0.0
 var _custom_anim: float = 0.0
 var _online_anim: float = 0.0
 var _first_prompt_anim: float = 0.0
+var _first_prompt_guard_t: float = 0.0
 var _copy_flash: float = 0.0
 
 var _port_input: LineEdit = null
@@ -145,13 +146,14 @@ func mark_first_enter_prompt_seen() -> void:
 func _open_first_enter_prompt() -> void:
 	_first_prompt_open = true
 	_first_prompt_anim = 1.0 if DisplayServer.get_name() == "headless" else 0.0
+	_first_prompt_guard_t = 0.0 if DisplayServer.get_name() == "headless" else 0.35
 	var w := size.x if size.x > 400.0 else 1920.0
 	var h := size.y if size.y > 300.0 else 1080.0
-	var x := (w - 480.0) * 0.5
-	var y := (h - 200.0) * 0.5
-	_first_prompt_box_rect = Rect2(x, y, 480.0, 200.0)
-	_first_skip_rect = Rect2(x + 168.0, y + 142.0, 116.0, 38.0)
-	_first_tut_rect = Rect2(x + 296.0, y + 142.0, 156.0, 38.0)
+	var x := (w - 448.0) * 0.5
+	var y := (h - 164.0) * 0.5
+	_first_prompt_box_rect = Rect2(x, y, 448.0, 164.0)
+	_first_skip_rect = Rect2(x + 144.0, y + 108.0, 116.0, 36.0)
+	_first_tut_rect = Rect2(x + 270.0, y + 108.0, 154.0, 36.0)
 
 
 func reset_to_root() -> void:
@@ -163,6 +165,7 @@ func reset_to_root() -> void:
 	_custom_anim = 0.0
 	_online_anim = 0.0
 	_first_prompt_anim = 0.0
+	_first_prompt_guard_t = 0.0
 	_hover_id = ""
 	_sync_online_input_visibility()
 	queue_redraw()
@@ -217,6 +220,8 @@ func _process(delta: float) -> void:
 		_first_prompt_anim = minf(1.0, _first_prompt_anim + delta / 0.18)
 	elif _first_prompt_anim > 0.0:
 		_first_prompt_anim = maxf(0.0, _first_prompt_anim - delta / 0.14)
+	if _first_prompt_guard_t > 0.0:
+		_first_prompt_guard_t = maxf(0.0, _first_prompt_guard_t - delta)
 	if _copy_flash > 0.0:
 		_copy_flash = maxf(0.0, _copy_flash - delta)
 
@@ -335,10 +340,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		if _first_prompt_open:
-			Sfx.play_button()
-			_first_prompt_open = false
 			get_viewport().set_input_as_handled()
-			queue_redraw()
+			if _first_prompt_guard_t <= 0.0:
+				Sfx.play_button()
+				_first_prompt_open = false
+				queue_redraw()
 		elif _online_modal_open:
 			Sfx.play_button()
 			_close_online_modal()
@@ -368,9 +374,10 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			if _first_prompt_open:
-				Sfx.play_button()
-				_first_prompt_open = false
-				queue_redraw()
+				if _first_prompt_guard_t <= 0.0:
+					Sfx.play_button()
+					_first_prompt_open = false
+					queue_redraw()
 			elif _online_modal_open:
 				Sfx.play_button()
 				_close_online_modal()
@@ -389,6 +396,8 @@ func _gui_input(event: InputEvent) -> void:
 		var mpos: Vector2 = event.position
 
 		if _first_prompt_open:
+			if _first_prompt_guard_t > 0.0:
+				return
 			if _first_tut_rect.has_point(mpos):
 				Sfx.play_stamp()
 				mark_first_enter_prompt_seen()
@@ -951,32 +960,32 @@ func _draw_first_enter_prompt(w: float, h: float, raw_anim: float) -> void:
 	var y_off := (1.0 - a) * 10.0
 	draw_rect(Rect2(0, 0, w, h), Color(0.04, 0.06, 0.09, 0.68 * a), true)
 
-	var x := (w - 480.0) * 0.5
-	var y := (h - 200.0) * 0.5 + y_off
-	_first_prompt_box_rect = Rect2(x, y, 480.0, 200.0)
-	_first_skip_rect = Rect2(x + 168.0, y + 142.0, 116.0, 38.0)
-	_first_tut_rect = Rect2(x + 296.0, y + 142.0, 156.0, 38.0)
+	var x := (w - 448.0) * 0.5
+	var y := (h - 164.0) * 0.5 + y_off
+	_first_prompt_box_rect = Rect2(x, y, 448.0, 164.0)
+	_first_skip_rect = Rect2(x + 144.0, y + 108.0, 116.0, 36.0)
+	_first_tut_rect = Rect2(x + 270.0, y + 108.0, 154.0, 36.0)
 
 	var center := _first_prompt_box_rect.get_center()
 	draw_set_transform(center * (1.0 - sc), 0.0, Vector2(sc, sc))
 
 	GameDB.draw_panel_pod(self, _first_prompt_box_rect, Color("#161B24", 0.97 * a), Color("#3B82B6", a), 16, 24, 0.46 * a, 2)
-	GameDB.draw_pill(self, Rect2(x + 28.0, y + 22.0, 4.0, 18.0), Color("#38BDF8", a), Color.TRANSPARENT, 0, 2)
-	draw_string(GameDB.font_bold, Vector2(x + 42.0, y + 38.5), "初次来到圣心医院？", HORIZONTAL_ALIGNMENT_LEFT, 410.0, 20, Color("#F8FAFC", a))
+	GameDB.draw_pill(self, Rect2(x + 24.0, y + 20.0, 4.0, 18.0), Color("#38BDF8", a), Color.TRANSPARENT, 0, 2)
+	draw_string(GameDB.font_bold, Vector2(x + 38.0, y + 36.5), "初次来到圣心医院？", HORIZONTAL_ALIGNMENT_LEFT, 386.0, 20, Color("#F8FAFC", a))
 
 	var body_tp := TextParagraph.new()
-	body_tp.width = 424.0
+	body_tp.width = 400.0
 	body_tp.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
-	body_tp.add_string("建议先花 3 分钟体验新手教学，亲手走完第一个白天的核心操作。熟悉卡牌规则的玩家也可以直接开始正式对局。", GameDB.font_sans, 15)
-	body_tp.draw(get_canvas_item(), Vector2(x + 28.0, y + 60.0), Color("#CBD5E1", a))
+	body_tp.add_string(PhysicalCard.bind_cjk_punctuation_static("建议先花 3 分钟体验新手教学，走完第一天的核心流程。"), GameDB.font_sans, 15)
+	body_tp.draw(get_canvas_item(), Vector2(x + 24.0, y + 58.0), Color("#CBD5E1", a))
 
 	var skip_hov := _hover_id == "fp_skip"
 	GameDB.draw_pill(self, _first_skip_rect, (Color("#2B3548") if skip_hov else Color("#202736")) * Color(1, 1, 1, a), Color("#475569", a), 1, 10)
-	draw_string(GameDB.font_bold, Vector2(_first_skip_rect.position.x, _first_skip_rect.position.y + 25.0), "直接开始", HORIZONTAL_ALIGNMENT_CENTER, 116.0, 15, Color("#F8FAFC", a) if skip_hov else Color("#CBD5E1", a))
+	draw_string(GameDB.font_bold, Vector2(_first_skip_rect.position.x, _first_skip_rect.position.y + 24.0), "直接开始", HORIZONTAL_ALIGNMENT_CENTER, 116.0, 15, Color("#F8FAFC", a) if skip_hov else Color("#CBD5E1", a))
 
 	var tut_hov := _hover_id == "fp_tut"
 	GameDB.draw_pill(self, _first_tut_rect, (Color("#327B9E") if tut_hov else Color("#286684")) * Color(1, 1, 1, a), Color("#7DD3FC", a), 1, 10)
-	draw_string(GameDB.font_bold, Vector2(_first_tut_rect.position.x, _first_tut_rect.position.y + 25.0), "开始新手教学 ▸", HORIZONTAL_ALIGNMENT_CENTER, 156.0, 15, Color("#FFFFFF", a))
+	draw_string(GameDB.font_bold, Vector2(_first_tut_rect.position.x, _first_tut_rect.position.y + 24.0), "开始新手教学 ▸", HORIZONTAL_ALIGNMENT_CENTER, 154.0, 15, Color("#FFFFFF", a))
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
