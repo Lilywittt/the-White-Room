@@ -17,12 +17,27 @@ var force_enable_in_headless: bool = false
 var _active_record: Dictionary = {}
 var _card_funnel: Dictionary = {}
 var _current_day_ledger: Dictionary = {}
+var _has_dev_dir_cached: int = -1
+var _live_dirty: bool = false
+var _live_flush_timer: float = 0.0
+var _io_mutex: Mutex = Mutex.new()
+var _worker_task_id: int = -1
 
 
 func _ready() -> void:
+	set_process(false)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(USER_TELEMETRY_DIR))
 	if _has_dev_workspace():
 		DirAccess.make_dir_recursive_absolute(DEV_WORKSPACE_TELEMETRY_DIR)
+
+
+func _exit_tree() -> void:
+	flush_pending_writes()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		flush_pending_writes()
 
 
 func _is_recording_allowed() -> bool:
@@ -40,7 +55,56 @@ func _is_recording_allowed() -> bool:
 
 
 func _has_dev_workspace() -> bool:
-	return DirAccess.dir_exists_absolute("F:/苍白有瑕的囚笼/godot")
+	if _has_dev_dir_cached < 0:
+		_has_dev_dir_cached = 1 if DirAccess.dir_exists_absolute("F:/苍白有瑕的囚笼/godot") else 0
+	return _has_dev_dir_cached == 1
+
+
+func _wait_worker_if_needed() -> void:
+	if _worker_task_id >= 0:
+		WorkerThreadPool.wait_for_task_completion(_worker_task_id)
+		_worker_task_id = -1
+
+
+func flush_pending_writes() -> void:
+	_wait_worker_if_needed()
+	if _live_dirty and not _active_record.is_empty():
+		_live_dirty = false
+		_flush_live_snapshot_now()
+
+
+func _process(delta: float) -> void:
+	if _worker_task_id >= 0 and WorkerThreadPool.is_task_completed(_worker_task_id):
+		WorkerThreadPool.wait_for_task_completion(_worker_task_id)
+		_worker_task_id = -1
+	if not _live_dirty:
+		if _worker_task_id < 0:
+			set_process(false)
+		return
+	_live_flush_timer -= delta
+	if _live_flush_timer > 0.0 or _worker_task_id >= 0:
+		return
+	_live_dirty = false
+	if _active_record.is_empty():
+		return
+	_active_record["card_funnel"] = _card_funnel.duplicate(true)
+	var txt := JSON.stringify(_active_record)
+	var user_live := ProjectSettings.globalize_path(USER_TELEMETRY_DIR.path_join("live_current_match.json"))
+	var has_dev := _has_dev_workspace()
+	if OS.has_feature("web"):
+		_write_live_dual_sync(user_live, txt, has_dev)
+	else:
+		_worker_task_id = WorkerThreadPool.add_task(func() -> void:
+			_write_live_dual_sync(user_live, txt, has_dev)
+		)
+
+
+func _write_live_dual_sync(user_live_path: String, txt: String, has_dev: bool) -> void:
+	_io_mutex.lock()
+	_write_text_atomic(user_live_path, txt)
+	if has_dev:
+		_write_text_atomic(DEV_WORKSPACE_TELEMETRY_DIR.path_join("live_current_match.json"), txt)
+	_io_mutex.unlock()
 
 
 func has_active_match() -> bool:
@@ -51,7 +115,7 @@ func begin_match(engine: WhiteRoomEngine) -> void:
 	if not _is_recording_allowed() or engine == null:
 		return
 	if not _active_record.is_empty():
-		finalize_match(engine, "restarted")
+		finalize_match(null, "restarted")
 
 	var s: Dictionary = engine.state
 	var now_iso := Time.get_datetime_string_from_system(false, true)
@@ -297,9 +361,12 @@ func record_action(engine: WhiteRoomEngine, action_type: String, detail: Diction
 func finalize_match(engine: WhiteRoomEngine, end_reason: String) -> void:
 	if _active_record.is_empty() or not _is_recording_allowed():
 		return
+	_live_dirty = false
+	_wait_worker_if_needed()
 	var s: Dictionary = engine.state if engine != null else {}
 	var p1: Dictionary = engine.get_player("p1") if engine != null else {}
-	var final_day := int(s.get("day", 1))
+	var fallback_day := maxi(1, int(_current_day_ledger.get("day", 1)))
+	var final_day := int(s.get("day", fallback_day))
 
 	for raw_cid in p1.get("hand", []):
 		_touch_card_funnel(String(raw_cid), "stuck_in_hand_at_end", final_day)
@@ -404,12 +471,22 @@ func _touch_card_funnel(card_id: String, stage_key: String, day_num: int) -> voi
 func _flush_live_snapshot() -> void:
 	if _active_record.is_empty():
 		return
+	_live_dirty = true
+	_live_flush_timer = 1.2
+	set_process(true)
+
+
+func _flush_live_snapshot_now() -> void:
+	if _active_record.is_empty():
+		return
 	_active_record["card_funnel"] = _card_funnel.duplicate(true)
-	var txt := JSON.stringify(_active_record, "  ")
+	var txt := JSON.stringify(_active_record)
+	_io_mutex.lock()
 	_write_text_atomic(ProjectSettings.globalize_path(USER_TELEMETRY_DIR.path_join("live_current_match.json")), txt)
 	if _has_dev_workspace():
 		DirAccess.make_dir_recursive_absolute(DEV_WORKSPACE_TELEMETRY_DIR)
 		_write_text_atomic(DEV_WORKSPACE_TELEMETRY_DIR.path_join("live_current_match.json"), txt)
+	_io_mutex.unlock()
 
 
 func _write_text_atomic(abs_path: String, content: String) -> void:
@@ -429,12 +506,17 @@ func _write_text_atomic(abs_path: String, content: String) -> void:
 
 
 func _append_line(abs_path: String, line: String) -> void:
-	var existing := ""
 	if FileAccess.file_exists(abs_path):
-		existing = FileAccess.get_file_as_string(abs_path)
+		var fa := FileAccess.open(abs_path, FileAccess.READ_WRITE)
+		if fa != null:
+			fa.seek_end()
+			fa.store_string(line)
+			fa.flush()
+			fa.close()
+			return
 	var f := FileAccess.open(abs_path, FileAccess.WRITE)
 	if f != null:
-		f.store_string(existing + line)
+		f.store_string(line)
 		f.flush()
 		f.close()
 

@@ -49,6 +49,11 @@ var _drag_start_pos: Vector2 = Vector2.ZERO
 var _drag_started_emitted: bool = false
 var _pulse_time: float = 0.0
 var _slot_pop: Dictionary = {}
+var _pulse_redraw_accum: float = 0.0
+var _role_skill_can_act_cached: bool = false
+var _cached_head_sb: StyleBoxFlat = null
+var _cached_head_bg: Color = Color(0, 0, 0, 0)
+var _cached_head_bd: Color = Color(0, 0, 0, 0)
 
 var _preview_payable_tags: Dictionary = {}
 var _preview_pay_plan: Dictionary = {}
@@ -266,25 +271,38 @@ func resolve_float_slot(world_pos: Vector2) -> Dictionary:
 
 
 func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
 	_pulse_time += delta
-	var dirty := (
-		not _preview_payable_tags.is_empty()
-		or not _preview_pay_plan.is_empty()
-		or selected_tag_filter != ""
-		or _active_filter_target != ""
-		or _hero_skill_filter_highlight
-	)
-	if bool(action_hints.get("can_scout_clue", false)) or bool(action_hints.get("can_chaos_hazard", false)) or not _role_skill_rects.is_empty():
-		dirty = true
+	var has_pop := false
 	for k in _slot_pop.keys():
 		var v := float(_slot_pop[k]) - delta * 4.2
 		if v <= 0.0:
 			_slot_pop.erase(k)
 		else:
 			_slot_pop[k] = v
-		dirty = true
-	if dirty:
+		has_pop = true
+	if has_pop:
+		_pulse_redraw_accum = 0.0
 		queue_redraw()
+		return
+	var opp_val := int((player_data.get("resources", {}) as Dictionary).get("opp", 0))
+	var has_pulse := (
+		not _preview_payable_tags.is_empty()
+		or not _preview_pay_plan.is_empty()
+		or selected_tag_filter != ""
+		or _active_filter_target != ""
+		or _hero_skill_filter_highlight
+		or bool(action_hints.get("can_scout_clue", false))
+		or bool(action_hints.get("can_chaos_hazard", false))
+		or (bool(action_hints.get("can_visit_any", false)) and opp_val > 0)
+		or _role_skill_can_act_cached
+	)
+	if has_pulse:
+		_pulse_redraw_accum += delta
+		if _pulse_redraw_accum >= 0.042:
+			_pulse_redraw_accum = fmod(_pulse_redraw_accum, 0.042)
+			queue_redraw()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -707,14 +725,18 @@ func _draw() -> void:
 
 	# 1. 顶部角色专属涂装头栏（104px）
 	var head_h := 104.0
-	var head_sb := StyleBoxFlat.new()
-	head_sb.bg_color = role_dark
-	head_sb.corner_radius_top_left = 16
-	head_sb.corner_radius_top_right = 16
-	head_sb.border_width_bottom = 3
-	head_sb.border_color = role_prim
-	head_sb.anti_aliasing = true
-	draw_style_box(head_sb, Rect2(0, 0, w, head_h))
+	if _cached_head_sb == null or _cached_head_bg != role_dark or _cached_head_bd != role_prim:
+		if _cached_head_sb == null:
+			_cached_head_sb = StyleBoxFlat.new()
+			_cached_head_sb.corner_radius_top_left = 16
+			_cached_head_sb.corner_radius_top_right = 16
+			_cached_head_sb.border_width_bottom = 3
+			_cached_head_sb.anti_aliasing = true
+		_cached_head_sb.bg_color = role_dark
+		_cached_head_sb.border_color = role_prim
+		_cached_head_bg = role_dark
+		_cached_head_bd = role_prim
+	draw_style_box(_cached_head_sb, Rect2(0, 0, w, head_h))
 
 	GameDB.draw_role_crest(self, Vector2(w - 48.0, 50.0), 30.0, primary_rid, 0.15)
 
@@ -768,6 +790,7 @@ func _draw() -> void:
 	# 2. 独立全宽【角色技能与核心能力舱】
 	var active_sk := _find_active_role_skill_entry(role_ids)
 	var has_active_sk := bool(active_sk.get("has_active", false))
+	_role_skill_can_act_cached = has_active_sk and bool(active_sk.get("can_activate", false))
 	var pod_h := 48.0 if has_active_sk else 42.0
 	_role_pod_rect = Rect2(10.0, y, w - 20.0, pod_h)
 	var pulse_sk := 0.5 + 0.5 * sin(_pulse_time * 5.2)

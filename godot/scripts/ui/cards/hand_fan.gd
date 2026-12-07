@@ -156,6 +156,12 @@ var _is_dragging: bool = false
 var _is_targeting: bool = false
 var _targeting_anchor_local: Vector2 = Vector2.ZERO
 
+var _springs_at_rest: bool = false
+var _hover_poll_dirty: bool = true
+var _last_polled_mouse_global: Vector2 = Vector2(-99999.0, -99999.0)
+var _last_polled_self_global: Vector2 = Vector2(-99999.0, -99999.0)
+var _chrome_pulse_accum: float = 0.0
+
 
 func _init() -> void:
 	custom_minimum_size = Vector2(CONTENT_WIDTH, FAN_WIDGET_HEIGHT)
@@ -239,6 +245,8 @@ func _is_input_active() -> bool:
 
 
 func _request_all_redraws() -> void:
+	_springs_at_rest = false
+	_hover_poll_dirty = true
 	queue_redraw()
 	if _fan_scrim_layer != null:
 		_fan_scrim_layer.queue_redraw()
@@ -932,7 +940,7 @@ func set_hand(card_models: Array) -> void:
 			slot.card_data = cdata
 			slot.state_info = sinfo
 			slot.original_seq = i
-			slot.node.setup_card(cdata, sinfo)
+			slot.node.set_state_info(sinfo)
 		else:
 			slot = _create_slot_entry(cid, cdata, sinfo, default_spawn, i)
 			new_slots.append(slot)
@@ -1428,6 +1436,8 @@ func _snap_all_slots_to_rest() -> void:
 # ==================== 逐帧物理推进 ====================
 
 func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
 	var dt := minf(delta, 0.05)
 	if dt <= 0.0:
 		return
@@ -1438,7 +1448,10 @@ func _process(delta: float) -> void:
 		if _chrome_bar != null:
 			_chrome_bar.queue_redraw()
 
-	_pointer_velocity = _pointer_velocity.lerp(Vector2.ZERO, minf(1.0, dt * 14.0))
+	if _pointer_velocity.length_squared() > 0.001:
+		_pointer_velocity = _pointer_velocity.lerp(Vector2.ZERO, minf(1.0, dt * 14.0))
+	else:
+		_pointer_velocity = Vector2.ZERO
 
 	var active_in := _is_input_active()
 	if not active_in:
@@ -1446,8 +1459,36 @@ func _process(delta: float) -> void:
 			cancel_interaction()
 		if _hover_idx >= 0:
 			_set_hover_index(-1)
-	elif _pressed_idx < 0 and is_visible_in_tree():
-		_refresh_hover_from_pointer()
+	elif _pressed_idx < 0:
+		if DisplayServer.get_name() != "headless" and is_inside_tree():
+			var cur_m := get_global_mouse_position()
+			var cur_self_g := global_position
+			if _hover_poll_dirty or cur_m.distance_squared_to(_last_polled_mouse_global) > 0.25 or cur_self_g.distance_squared_to(_last_polled_self_global) > 0.25:
+				_hover_poll_dirty = false
+				_last_polled_mouse_global = cur_m
+				_last_polled_self_global = cur_self_g
+				_refresh_hover_from_pointer()
+
+	if _target_filter != "" or _inline_discard_mode:
+		_chrome_pulse_accum += dt
+		if _chrome_pulse_accum >= 0.042:
+			_chrome_pulse_accum = fmod(_chrome_pulse_accum, 0.042)
+			if _chrome_bar != null:
+				_chrome_bar.queue_redraw()
+
+	if _pressed_idx >= 0 or _is_dragging:
+		_springs_at_rest = false
+
+	if _springs_at_rest:
+		if _hover_idx >= 0 and _hover_idx < _entries.size() and DisplayServer.get_name() != "headless" and is_inside_tree():
+			var h_node := _entries[_hover_idx].node
+			if h_node != null and is_instance_valid(h_node) and h_node.visible:
+				if h_node.has_method("set_pointer_uv"):
+					var card_lp0 := h_node.get_local_mouse_position()
+					var csz0 := h_node.size
+					var uv0 := Vector2(clampf(card_lp0.x / maxf(1.0, csz0.x), 0.0, 1.0), clampf(card_lp0.y / maxf(1.0, csz0.y), 0.0, 1.0))
+					h_node.call("set_pointer_uv", uv0)
+		return
 
 	var in_spread := is_table_spread_mode()
 	var total_vis := _visible_entry_indices.size()
@@ -1463,6 +1504,8 @@ func _process(delta: float) -> void:
 	if effective_hover_entry >= 0 and effective_hover_entry < _entry_to_vis_slot.size():
 		hover_vis = _entry_to_vis_slot[effective_hover_entry]
 
+	var any_moving := false
+
 	for vis_i in range(total_vis):
 		var entry_i := _visible_entry_indices[vis_i]
 		var slot := _entries[entry_i]
@@ -1471,8 +1514,10 @@ func _process(delta: float) -> void:
 
 		if slot.flip_protect_timer > 0.0:
 			slot.flip_protect_timer = maxf(0.0, slot.flip_protect_timer - dt)
+			any_moving = true
 
 		if not slot.flipped_on_deal:
+			any_moving = true
 			slot.deal_wait -= delta
 			if slot.deal_wait <= 0.0:
 				slot.flipped_on_deal = true
@@ -1491,6 +1536,7 @@ func _process(delta: float) -> void:
 		var target_z: int
 
 		if entry_i == _pressed_idx and _is_dragging and not _batch_select_mode:
+			any_moving = true
 			var local_mouse := get_local_mouse_position()
 			var global_mouse := get_global_mouse_position()
 			if _is_targeting:
@@ -1511,12 +1557,7 @@ func _process(delta: float) -> void:
 					slot.node.modulate = Color.WHITE
 				target_z = 92
 			slot.node.set_elevated(true)
-			if slot.node.has_method("set_elevation_amount"):
-				slot.node.call("set_elevation_amount", 1.0)
-			if slot.node.has_method("set_pointer_uv"):
-				slot.node.call("set_pointer_uv", Vector2(0.5, 0.5))
-			elif "_pointer_uv" in slot.node:
-				slot.node.set("_pointer_uv", Vector2(0.5, 0.5))
+			slot.node.elevation = 1.0
 			slot.node.set_hovered_visual(false)
 			slot.node.set_spine_occluded(false)
 		else:
@@ -1530,33 +1571,10 @@ func _process(delta: float) -> void:
 			var is_sel_any := (_inline_discard_mode and _inline_discard_selected.has(slot.card_id)) or (_batch_select_mode and _batch_selected_map.has(slot.card_id))
 			slot.node.set_hovered_visual(is_hov)
 			slot.node.set_elevated(is_hov or is_sel_any)
-			if slot.node.has_method("set_elevation_amount"):
-				var rest_elev := 0.22 if in_spread else 0.62
-				var hov_elev := 0.92 if in_spread else 1.0
-				var sel_elev := 0.58 if in_spread else 0.78
-				var elev := hov_elev if is_hov else (sel_elev if is_sel_any else rest_elev)
-				slot.node.call("set_elevation_amount", elev)
-			if slot.node.has_method("set_pointer_uv"):
-				if is_hov and is_inside_tree() and DisplayServer.get_name() != "headless":
-					var card_lp := slot.node.get_local_mouse_position()
-					var csz := slot.node.size
-					var uv := Vector2(clampf(card_lp.x / maxf(1.0, csz.x), 0.0, 1.0), clampf(card_lp.y / maxf(1.0, csz.y), 0.0, 1.0))
-					slot.node.call("set_pointer_uv", uv)
-				else:
-					slot.node.call("set_pointer_uv", Vector2(0.5, 0.5))
-			elif "_pointer_uv" in slot.node:
-				var target_uv := Vector2(0.5, 0.5)
-				if is_hov and is_inside_tree() and DisplayServer.get_name() != "headless":
-					var card_lp2 := slot.node.get_local_mouse_position()
-					var csz2 := slot.node.size
-					target_uv = Vector2(clampf(card_lp2.x / maxf(1.0, csz2.x), 0.0, 1.0), clampf(card_lp2.y / maxf(1.0, csz2.y), 0.0, 1.0))
-				var prev_uv: Variant = slot.node.get("_pointer_uv")
-				if typeof(prev_uv) == TYPE_VECTOR2:
-					var puv := prev_uv as Vector2
-					var next_uv := target_uv if is_hov else puv.lerp(target_uv, minf(1.0, dt * 10.0))
-					if puv.distance_to(next_uv) > 0.004:
-						slot.node.set("_pointer_uv", next_uv)
-						slot.node.queue_redraw()
+			var rest_elev := 0.22 if in_spread else 0.62
+			var hov_elev := 0.92 if in_spread else 1.0
+			var sel_elev := 0.58 if in_spread else 0.78
+			slot.node.elevation = hov_elev if is_hov else (sel_elev if is_sel_any else rest_elev)
 			slot.node.set_spine_occluded(false)
 
 			if _target_filter != "":
@@ -1579,11 +1597,29 @@ func _process(delta: float) -> void:
 		slot.vel_scale += force_s * dt
 		slot.cur_scale += slot.vel_scale * dt
 
+		var pos_settled := slot.cur_center.distance_squared_to(target_center) < 0.02 and slot.vel_center.length_squared() < 0.12
+		var rot_settled := absf(wrapf(target_rot - slot.cur_rot, -PI, PI)) < 0.0008 and absf(slot.vel_rot) < 0.004
+		var scl_settled := slot.cur_scale.distance_squared_to(target_scl) < 0.000016 and slot.vel_scale.length_squared() < 0.0001
+		if pos_settled and rot_settled and scl_settled:
+			slot.cur_center = target_center
+			slot.vel_center = Vector2.ZERO
+			slot.cur_rot = target_rot
+			slot.vel_rot = 0.0
+			slot.cur_scale = target_scl
+			slot.vel_scale = Vector2.ZERO
+		else:
+			any_moving = true
+
 		slot.node.visible = true
 		_apply_slot_transform(slot, target_z)
 
-	if _is_dragging or sort_key == "tag" or _target_filter != "" or _inline_discard_mode:
-		_request_all_redraws()
+	if _is_dragging:
+		queue_redraw()
+	if not in_spread and sort_key == "tag" and any_moving and _cluster_overlay != null:
+		_cluster_overlay.queue_redraw()
+	if not any_moving and _pressed_idx < 0 and not _is_dragging:
+		_springs_at_rest = true
+		_hover_poll_dirty = true
 
 
 func _apply_slot_transform(slot: CardSlotEntry, z_val: int) -> void:
@@ -1796,12 +1832,16 @@ func _input(event: InputEvent) -> void:
 			if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_LEFT:
 				var max_pan := maxf(0.0, float(_visible_entry_indices.size() - 16) * 32.0)
 				_pan_offset_x = clampf(_pan_offset_x + 72.0, -max_pan, max_pan)
+				_springs_at_rest = false
+				_hover_poll_dirty = true
 				if is_inside_tree():
 					get_viewport().set_input_as_handled()
 				return
 			elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN or mb.button_index == MOUSE_BUTTON_WHEEL_RIGHT:
 				var max_pan2 := maxf(0.0, float(_visible_entry_indices.size() - 16) * 32.0)
 				_pan_offset_x = clampf(_pan_offset_x - 72.0, -max_pan2, max_pan2)
+				_springs_at_rest = false
+				_hover_poll_dirty = true
 				if is_inside_tree():
 					get_viewport().set_input_as_handled()
 				return
@@ -1979,6 +2019,9 @@ func _set_hover_index(new_idx: int) -> void:
 	if _hover_idx == new_idx:
 		return
 	_hover_idx = new_idx
+	_springs_at_rest = false
+	if _cluster_overlay != null and sort_key == "tag":
+		_cluster_overlay.queue_redraw()
 	if _hover_idx >= 0 and _hover_idx < _entries.size():
 		if _sfx() != null:
 			_sfx().play_card_hover(randf_range(-0.035, 0.035))

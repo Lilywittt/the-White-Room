@@ -129,6 +129,21 @@ var _quote_box_size: Vector2 = Vector2.ZERO
 var _blue_btn_rect: Rect2 = Rect2()
 var _redeem_btn_rect: Rect2 = Rect2()
 
+var _layout_sig: String = ""
+var _hover_paragraphs_built: bool = false
+var _hover_paragraphs_tokens: int = -999
+var _cached_vp_plaque_w: float = -1.0
+var _cached_vp_formula: String = ""
+var _was_off_screen: bool = false
+var _ambient_accum: float = 0.0
+var _last_shader_uv: Vector2 = Vector2(-1.0, -1.0)
+var _last_shader_hover: float = -1.0
+var _last_shader_elev: float = -1.0
+var _last_shader_newly_drawn: int = -1
+var _last_drawn_hover: float = -1.0
+var _last_drawn_elev: float = -1.0
+var _last_drawn_uv: Vector2 = Vector2(-1.0, -1.0)
+
 func _db() -> GameDBType:
 	if _cached_db != null and is_instance_valid(_cached_db):
 		return _cached_db
@@ -152,6 +167,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = false
 	_anim_time = randf() * 10.0
+	_ambient_accum = randf() * 0.125
 	_init_foil_overlay()
 
 func _ready() -> void:
@@ -165,7 +181,9 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		_sync_geometry()
-		_rebuild_text_layout()
+		var next_sig := _compute_layout_sig()
+		if next_sig == "" or next_sig != _layout_sig:
+			_rebuild_text_layout()
 		queue_redraw()
 
 func _init_foil_overlay() -> void:
@@ -184,6 +202,7 @@ func _init_foil_overlay() -> void:
 	_foil_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_foil_overlay.material = foil_material
 	_foil_overlay.size = STANDARD_SIZE
+	_foil_overlay.visible = false
 	add_child(_foil_overlay)
 
 	_tag_tip_overlay = Control.new()
@@ -205,10 +224,100 @@ func _sync_geometry() -> void:
 func _effective_elevation() -> float:
 	return clampf(maxf(elevation, _hover_amount if (_hovered or _elevated) else 0.0), 0.0, 1.0)
 
+func _compute_layout_sig() -> String:
+	if _card_id == "":
+		return ""
+	var db_mt := _db()._last_data_mtime if _db() != null else 0
+	return "%s|%s|%d|%d|%d|%d|%d" % [
+		_card_kind,
+		_card_id,
+		1 if _compact_mode else 0,
+		1 if _in_play_mode else 0,
+		int(round(size.x)),
+		int(round(size.y)),
+		db_mt
+	]
+
+func _is_within_viewport_bounds() -> bool:
+	if not is_inside_tree():
+		return false
+	var vp_sz := get_viewport_rect().size
+	var gr := get_global_rect_transformed()
+	return (
+		gr.end.x >= -48.0
+		and gr.position.x <= vp_sz.x + 48.0
+		and gr.end.y >= -48.0
+		and gr.position.y <= vp_sz.y + 48.0
+	)
+
+func _has_active_card_pulse() -> bool:
+	if _hovered or _selected or _newly_drawn or _synergy_resonance or _discard_mark_active or _filter_highlighted:
+		return true
+	if _highlighted_tag_key != "" and has_tag(_highlighted_tag_key):
+		return true
+	if _compact_mode:
+		var has_blue_act := _data.has("blueAction") and typeof(_data["blueAction"]) == TYPE_DICTIONARY and not (_data["blueAction"] as Dictionary).is_empty()
+		var st_can_act := has_blue_act and _blue_ready and not _blue_used
+		var st_redeem_only := (not st_can_act) and _can_redeem
+		return st_can_act or st_redeem_only
+	if _spine_occluded and _card_kind == "card" and is_vp_finisher():
+		return true
+	return false
+
+func _has_ambient_art_motion() -> bool:
+	if _face_down or _compact_mode:
+		return false
+	return _card_kind == "card" or _card_kind == "talent"
+
+func _sync_foil_shader_state(eff_elev: float, force_sync: bool = false) -> void:
+	var lift := maxf(_hover_amount, eff_elev)
+	var want_foil_vis := (not _face_down) and (lift > 0.005 or _newly_drawn)
+	if _foil_overlay != null and _foil_overlay.visible != want_foil_vis:
+		_foil_overlay.visible = want_foil_vis
+	if foil_material == null or not want_foil_vis:
+		return
+	if force_sync or _pointer_uv.distance_squared_to(_last_shader_uv) > 0.000009:
+		_last_shader_uv = _pointer_uv
+		foil_material.set_shader_parameter("pointer_uv", _pointer_uv)
+	if force_sync or absf(_hover_amount - _last_shader_hover) > 0.001:
+		_last_shader_hover = _hover_amount
+		foil_material.set_shader_parameter("hover_amount", _hover_amount)
+	if force_sync or absf(eff_elev - _last_shader_elev) > 0.001:
+		_last_shader_elev = eff_elev
+		foil_material.set_shader_parameter("elevation", eff_elev)
+	var nd_i := 1 if _newly_drawn else 0
+	if force_sync or nd_i != _last_shader_newly_drawn:
+		_last_shader_newly_drawn = nd_i
+		foil_material.set_shader_parameter("newly_drawn", 1.0 if _newly_drawn else 0.0)
+	if _newly_drawn:
+		foil_material.set_shader_parameter("time_sec", _anim_time)
+
 func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		if _foil_overlay != null and _foil_overlay.visible:
+			_foil_overlay.visible = false
+		return
+
 	_anim_time += delta
+
+	var on_screen := _is_within_viewport_bounds()
+	if not on_screen and not _hovered and not _elevated and not _selected:
+		_was_off_screen = true
+		_hover_amount = 0.0
+		_pointer_uv = Vector2(0.5, 0.5)
+		if _hovered_tag_key != "":
+			_hovered_tag_key = ""
+			if _tag_tip_overlay != null:
+				_tag_tip_overlay.queue_redraw()
+		if _foil_overlay != null and _foil_overlay.visible:
+			_foil_overlay.visible = false
+		return
+
 	var want_hover := 1.0 if (_hovered or _elevated or _selected) else 0.0
-	_hover_amount = lerpf(_hover_amount, want_hover, minf(1.0, delta * 12.0))
+	if absf(_hover_amount - want_hover) > 0.0005:
+		_hover_amount = lerpf(_hover_amount, want_hover, minf(1.0, delta * 12.0))
+	else:
+		_hover_amount = want_hover
 
 	if (_hovered or _elevated) and size.x > 1.0 and size.y > 1.0:
 		var lm := get_local_mouse_position()
@@ -228,21 +337,60 @@ func _process(delta: float) -> void:
 			if _tag_tip_overlay != null:
 				_tag_tip_overlay.queue_redraw()
 	else:
-		_pointer_uv = _pointer_uv.lerp(Vector2(0.5, 0.5), minf(1.0, delta * 5.0))
+		if _pointer_uv.distance_squared_to(Vector2(0.5, 0.5)) > 0.000004:
+			_pointer_uv = _pointer_uv.lerp(Vector2(0.5, 0.5), minf(1.0, delta * 5.0))
+		else:
+			_pointer_uv = Vector2(0.5, 0.5)
 		if _hovered_tag_key != "":
 			_hovered_tag_key = ""
 			if _tag_tip_overlay != null:
 				_tag_tip_overlay.queue_redraw()
 
-	if foil_material != null:
-		foil_material.set_shader_parameter("pointer_uv", _pointer_uv)
-		foil_material.set_shader_parameter("hover_amount", _hover_amount)
-		foil_material.set_shader_parameter("elevation", _effective_elevation())
-		foil_material.set_shader_parameter("newly_drawn", 1.0 if _newly_drawn else 0.0)
-		foil_material.set_shader_parameter("time_sec", _anim_time)
+	var eff_elev := _effective_elevation()
+	var force_reenter := _was_off_screen
+	_was_off_screen = false
+	_sync_foil_shader_state(eff_elev, force_reenter)
 
-	if is_visible_in_tree() and not _face_down:
+	if _face_down:
+		if force_reenter or absf(eff_elev - _last_drawn_elev) > 0.002 or absf(_hover_amount - _last_drawn_hover) > 0.002:
+			_last_drawn_elev = eff_elev
+			_last_drawn_hover = _hover_amount
+			_last_drawn_uv = _pointer_uv
+			queue_redraw()
+		return
+
+	var shadow_dirty := (
+		force_reenter
+		or absf(_hover_amount - _last_drawn_hover) > 0.0015
+		or absf(eff_elev - _last_drawn_elev) > 0.0015
+		or (_hover_amount > 0.002 and _pointer_uv.distance_squared_to(_last_drawn_uv) > 0.000016)
+	)
+	if shadow_dirty or _hovered:
+		_ambient_accum = 0.0
+		_last_drawn_hover = _hover_amount
+		_last_drawn_elev = eff_elev
+		_last_drawn_uv = _pointer_uv
 		queue_redraw()
+		return
+
+	if _has_active_card_pulse():
+		_ambient_accum += delta
+		if _ambient_accum >= 0.042:
+			_ambient_accum = fmod(_ambient_accum, 0.042)
+			_last_drawn_hover = _hover_amount
+			_last_drawn_elev = eff_elev
+			_last_drawn_uv = _pointer_uv
+			queue_redraw()
+		return
+
+	if _has_ambient_art_motion():
+		_ambient_accum += delta
+		if _ambient_accum >= 0.125:
+			_ambient_accum = fmod(_ambient_accum, 0.125)
+			_last_drawn_hover = _hover_amount
+			_last_drawn_elev = eff_elev
+			_last_drawn_uv = _pointer_uv
+			queue_redraw()
 
 # ==================== 公共装配接口 ====================
 
@@ -268,8 +416,12 @@ func setup_card(card_data: Dictionary, state_info: Dictionary = {}) -> void:
 	_synergy_resonance = false
 	_in_play_mode = false
 	_apply_state_info(state_info)
-	_update_foil_tint()
-	_rebuild_text_layout()
+	if _hover_paragraphs_built and _tokens != _hover_paragraphs_tokens:
+		_hover_paragraphs_built = false
+	var next_sig := _compute_layout_sig()
+	if next_sig == "" or next_sig != _layout_sig:
+		_update_foil_tint()
+		_rebuild_text_layout()
 	queue_redraw()
 
 func setup_role_card(role_data: Dictionary, selected: bool = false) -> void:
@@ -350,7 +502,11 @@ func setup_talent_card(talent_data: Dictionary, selected: bool = false) -> void:
 
 func set_state_info(state_info: Dictionary) -> void:
 	_apply_state_info(state_info)
-	_rebuild_text_layout()
+	if _hover_paragraphs_built and _tokens != _hover_paragraphs_tokens:
+		_hover_paragraphs_built = false
+	var next_sig := _compute_layout_sig()
+	if next_sig == "" or next_sig != _layout_sig:
+		_rebuild_text_layout()
 	queue_redraw()
 
 static func _card_uses_self_tokens(d: Dictionary) -> bool:
@@ -497,8 +653,10 @@ func has_synergy_resonance() -> bool:
 
 func set_face_down(down: bool) -> void:
 	_face_down = down
-	if _foil_overlay != null:
-		_foil_overlay.visible = not _face_down
+	if _foil_overlay != null and _face_down:
+		_foil_overlay.visible = false
+	else:
+		_sync_foil_shader_state(_effective_elevation(), true)
 	queue_redraw()
 
 func is_face_down() -> bool:
@@ -2278,8 +2436,11 @@ func _rebuild_hover_paragraphs(db: GameDBType) -> void:
 	_quote_text_cache = ""
 	_detail_box_size = Vector2.ZERO
 	_quote_box_size = Vector2.ZERO
+	_hover_paragraphs_built = false
 	if _data.is_empty() or db == null:
 		return
+	_hover_paragraphs_built = true
+	_hover_paragraphs_tokens = _tokens
 
 	var spec := PhysicalCard.build_hover_detail_spec_for_data(
 		_card_kind,
@@ -2324,11 +2485,23 @@ func _rebuild_text_layout() -> void:
 	_compact_paragraph = null
 	_blue_btn_rect = Rect2()
 	_redeem_btn_rect = Rect2()
+	_detail_paragraph = null
+	_quote_paragraph = null
+	_detail_lines_cache.clear()
+	_quote_text_cache = ""
+	_hover_paragraphs_built = false
+	_cached_vp_plaque_w = -1.0
+	_cached_vp_formula = ""
+	_layout_sig = _compute_layout_sig()
 
 	var db := _db()
-	_rebuild_hover_paragraphs(db)
+	if not use_external_hover_overlay:
+		_rebuild_hover_paragraphs(db)
 	if _data.is_empty() or db == null:
 		return
+	if _data.has("vp") and typeof(_data["vp"]) == TYPE_DICTIONARY:
+		_cached_vp_formula = _format_vp_plaque_formula(_data["vp"])
+	_cached_vp_plaque_w = _compute_vp_plaque_width()
 
 	if _compact_mode:
 		var c_chips: Array[Dictionary] = _extract_action_chips(_data.get("blueAction", {}), true)
@@ -2530,11 +2703,10 @@ func _draw() -> void:
 	if _db() == null:
 		return
 	if not _data.is_empty():
-		if _compact_mode and _compact_chip_rows.is_empty() and _compact_paragraph == null:
+		var cur_sig := _compute_layout_sig()
+		if _layout_sig == "" or (cur_sig != "" and cur_sig != _layout_sig):
 			_rebuild_text_layout()
-		elif not _compact_mode and _rule_blocks.is_empty():
-			_rebuild_text_layout()
-		elif _detail_paragraph == null and _detail_lines_cache.is_empty():
+		elif not use_external_hover_overlay and (_hovered or _show_quote) and not _hover_paragraphs_built:
 			_rebuild_hover_paragraphs(_db())
 	if _face_down:
 		_draw_card_back()
@@ -3988,11 +4160,17 @@ func _format_vp_plaque_formula(vp_d: Dictionary) -> String:
 
 
 func _measure_vp_plaque_width() -> float:
+	if _cached_vp_plaque_w >= 0.0:
+		return _cached_vp_plaque_w
+	_cached_vp_plaque_w = _compute_vp_plaque_width()
+	return _cached_vp_plaque_w
+
+func _compute_vp_plaque_width() -> float:
 	if not _data.has("vp") or typeof(_data["vp"]) != TYPE_DICTIONARY:
 		return 0.0
 	var vp_d: Dictionary = _data["vp"]
 	var fnt: Font = _db().font_num if _db().font_num != null else _db().font_bold
-	var formula := _format_vp_plaque_formula(vp_d)
+	var formula := _cached_vp_formula if _cached_vp_formula != "" else _format_vp_plaque_formula(vp_d)
 	if formula != "":
 		var tw := fnt.get_string_size(formula, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x if fnt != null else 30.0
 		if vp_d.has("perTag") and vp_d.has("perSelfToken"):
@@ -4018,7 +4196,7 @@ func _draw_tm_vp_plaque(vp_rect: Rect2) -> void:
 		_draw_rrect_filled(vp_rect, 11.0, Color("#181C24"))
 		_draw_rrect_stroke(vp_rect, 11.0, Color("#EAB308", 0.88), 1.1)
 
-	var formula := _format_vp_plaque_formula(vp_d)
+	var formula := _cached_vp_formula if _cached_vp_formula != "" else _format_vp_plaque_formula(vp_d)
 	if formula != "":
 		if vp_d.has("perTag") and vp_d.has("perSelfToken"):
 			if fnt != null:
@@ -4361,6 +4539,8 @@ func _resolve_side_status_bar() -> Dictionary:
 func _draw_side_detail_pod(w: float) -> void:
 	if use_external_hover_overlay:
 		return
+	if not _hover_paragraphs_built:
+		_rebuild_hover_paragraphs(_db())
 	var status_bar := _resolve_side_status_bar()
 	var has_status := not status_bar.is_empty() and (_db().font_bold != null)
 	var has_detail := _detail_paragraph != null
@@ -4439,14 +4619,7 @@ func _draw_tag_hover_tooltip() -> void:
 		if gy < 12.0:
 			by = 40.0
 	var r := Rect2(bx, by, bw, bh)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("#12161F", 0.98)
-	sb.border_color = tcol.lightened(0.15)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(8)
-	sb.shadow_color = Color(0, 0, 0, 0.42)
-	sb.shadow_size = 10
-	sb.anti_aliasing = true
+	var sb := GameDBType.get_cached_pod_box(Color("#12161F", 0.98), tcol.lightened(0.15), 8, 10, 0.42, 2)
 	_tag_tip_overlay.draw_style_box(sb, r)
 
 	var tic := _db().get_tag_icon(tk)
@@ -4507,19 +4680,14 @@ func _draw_centered_num(center: Vector2, txt: String, fsz: int, fg: Color, outli
 func _draw_rrect_filled(rect: Rect2, radius: float, col: Color) -> void:
 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = col
-	sb.set_corner_radius_all(int(round(clampf(radius, 0.0, minf(rect.size.x, rect.size.y) * 0.5))))
-	sb.anti_aliasing = true
+	var rad_i := int(round(clampf(radius, 0.0, minf(rect.size.x, rect.size.y) * 0.5)))
+	var sb := GameDBType.get_cached_rrect_box(col, Color(0, 0, 0, 0), 0, rad_i)
 	draw_style_box(sb, rect)
 
 func _draw_rrect_stroke(rect: Rect2, radius: float, col: Color, width: float = 1.0) -> void:
 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0, 0, 0, 0)
-	sb.border_color = col
-	sb.set_border_width_all(maxi(1, int(round(width))))
-	sb.set_corner_radius_all(int(round(clampf(radius, 0.0, minf(rect.size.x, rect.size.y) * 0.5))))
-	sb.anti_aliasing = true
+	var rad_i := int(round(clampf(radius, 0.0, minf(rect.size.x, rect.size.y) * 0.5)))
+	var bw_i := maxi(1, int(round(width)))
+	var sb := GameDBType.get_cached_rrect_box(Color(0, 0, 0, 0), col, bw_i, rad_i)
 	draw_style_box(sb, rect)

@@ -65,6 +65,8 @@ var _hover_menu_item: String = ""
 var _hover_score: bool = false
 var _pulse_t: float = 0.0
 var _pop_overlay: Control = null
+var _pulse_redraw_accum: float = 0.0
+var _cached_bar_sb: StyleBoxFlat = null
 
 
 func _ready() -> void:
@@ -177,18 +179,26 @@ func _process(delta: float) -> void:
 		_undo_feedback_timer = maxf(0.0, _undo_feedback_timer - delta)
 		pop_dirty = true
 
-	var bar_dirty := (
+	var anim_moving := (
 		absf(_display_route - prev_r) > 0.004
 		or absf(_display_auth - prev_a) > 0.004
 		or absf(_display_chaos - prev_c) > 0.004
-		or can_scout_clue
+		or _undo_grace_ratio > 0.0
+	)
+	var pulse_active := (
+		can_scout_clue
 		or can_chaos_hazard
 		or claimable_milestone_count > 0
 		or _active_filter_target != ""
-		or _undo_grace_ratio > 0.0
 	)
-	if bar_dirty:
+	if anim_moving:
+		_pulse_redraw_accum = 0.0
 		queue_redraw()
+	elif pulse_active:
+		_pulse_redraw_accum += delta
+		if _pulse_redraw_accum >= 0.042:
+			_pulse_redraw_accum = fmod(_pulse_redraw_accum, 0.042)
+			queue_redraw()
 	if pop_dirty and _pop_overlay != null:
 		_pop_overlay.queue_redraw()
 
@@ -341,10 +351,7 @@ func _draw_undo_button(brect: Rect2) -> void:
 	elif hov:
 		bg = Color("#B45309")
 
-	var sb_fill := StyleBoxFlat.new()
-	sb_fill.bg_color = bg
-	sb_fill.set_corner_radius_all(rad)
-	sb_fill.anti_aliasing = true
+	var sb_fill := GameDB.get_cached_rrect_box(bg, Color(0, 0, 0, 0), 0, rad)
 	draw_style_box(sb_fill, brect)
 
 	if is_grace:
@@ -355,12 +362,7 @@ func _draw_undo_button(brect: Rect2) -> void:
 			var prog_r := Rect2(brect.position.x + 8.0, brect.end.y - 5.0, prog_w, 3.0)
 			GameDB.draw_pill(self, prog_r, Color("#FDE047"), Color(0, 0, 0, 0), 0, 2)
 
-	var sb_stroke := StyleBoxFlat.new()
-	sb_stroke.bg_color = Color(0, 0, 0, 0)
-	sb_stroke.border_color = bd
-	sb_stroke.set_border_width_all(2)
-	sb_stroke.set_corner_radius_all(rad)
-	sb_stroke.anti_aliasing = true
+	var sb_stroke := GameDB.get_cached_rrect_box(Color(0, 0, 0, 0), bd, 2, rad)
 	draw_style_box(sb_stroke, brect)
 
 	var text_y := brect.position.y + (28.5 if is_grace else 30.0)
@@ -373,14 +375,15 @@ func _draw() -> void:
 	_track_rects.clear()
 	_btn_rects.clear()
 
-	var bar_sb := StyleBoxFlat.new()
-	bar_sb.bg_color = GameDB.COL_SLATE_DARK
-	bar_sb.border_width_bottom = 1
-	bar_sb.border_color = Color("#323A49")
-	bar_sb.shadow_size = 12
-	bar_sb.shadow_color = Color(0.02, 0.03, 0.05, 0.30)
-	bar_sb.shadow_offset = Vector2(0, 3)
-	draw_style_box(bar_sb, Rect2(0, 0, w, h))
+	if _cached_bar_sb == null:
+		_cached_bar_sb = StyleBoxFlat.new()
+		_cached_bar_sb.bg_color = GameDB.COL_SLATE_DARK
+		_cached_bar_sb.border_width_bottom = 1
+		_cached_bar_sb.border_color = Color("#323A49")
+		_cached_bar_sb.shadow_size = 12
+		_cached_bar_sb.shadow_color = Color(0.02, 0.03, 0.05, 0.30)
+		_cached_bar_sb.shadow_offset = Vector2(0, 3)
+	draw_style_box(_cached_bar_sb, Rect2(0, 0, w, h))
 
 	# 1. 左侧：大字号天数舱 + 行动圆点（x: 14..212）
 	var day_pod := Rect2(14, 9, 198, 50)

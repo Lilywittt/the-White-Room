@@ -11,6 +11,15 @@ const MAX_HISTORY_CASES: int = 100
 var base_dir: String = "user://saves"
 var last_notice: String = ""
 
+var _dirs_ensured_for: String = ""
+var _io_mutex: Mutex = Mutex.new()
+var _worker_task_id: int = -1
+var _pending_live_dirty: bool = false
+var _pending_live_timer: float = 0.0
+var _pending_live_match_id: String = ""
+var _pending_live_engine: WhiteRoomEngine = null
+var _pending_live_ui_ctx: Dictionary = {}
+
 
 func _init(custom_base_dir: String = "") -> void:
 	if not custom_base_dir.is_empty():
@@ -18,19 +27,34 @@ func _init(custom_base_dir: String = "") -> void:
 
 
 func _ready() -> void:
+	set_process(false)
 	ensure_directories()
 
 
+func _exit_tree() -> void:
+	flush_pending_writes()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		flush_pending_writes()
+
+
 func set_base_dir_for_test(custom_dir: String) -> void:
+	flush_pending_writes()
 	base_dir = custom_dir
+	_dirs_ensured_for = ""
 	ensure_directories()
 
 
 func ensure_directories() -> void:
+	if _dirs_ensured_for == base_dir and DirAccess.dir_exists_absolute(base_dir):
+		return
 	DirAccess.make_dir_recursive_absolute(base_dir)
 	DirAccess.make_dir_recursive_absolute(base_dir.path_join("morning"))
 	DirAccess.make_dir_recursive_absolute(base_dir.path_join("manual"))
 	DirAccess.make_dir_recursive_absolute(base_dir.path_join("history"))
+	_dirs_ensured_for = base_dir
 
 
 func _flush_web_fs_if_needed() -> void:
@@ -42,10 +66,80 @@ func _flush_web_fs_if_needed() -> void:
 
 # ==================== 原子写入（.tmp 校验 + .bak 轮换）与三级损坏自愈 ====================
 
-func _write_json_atomic(target_path: String, dict_data: Dictionary) -> bool:
+func _wait_worker_if_needed() -> void:
+	if _worker_task_id >= 0:
+		WorkerThreadPool.wait_for_task_completion(_worker_task_id)
+		_worker_task_id = -1
+
+
+func flush_pending_writes() -> void:
+	_wait_worker_if_needed()
+	if _pending_live_dirty:
+		_pending_live_dirty = false
+		var eng := _pending_live_engine
+		var mid := _pending_live_match_id
+		var uctx := _pending_live_ui_ctx
+		_pending_live_engine = null
+		if eng != null:
+			save_live_autosave(mid, eng, uctx)
+
+
+func schedule_live_autosave(match_id: String, engine: WhiteRoomEngine, ui_ctx: Dictionary = {}, delay_sec: float = 0.45) -> void:
+	if engine == null:
+		return
+	var ph := engine.get_phase()
+	if ph == "deck_box" or ph == "game_over":
+		return
+	_pending_live_match_id = match_id
+	_pending_live_engine = engine
+	_pending_live_ui_ctx = ui_ctx
+	_pending_live_dirty = true
+	_pending_live_timer = maxf(0.05, delay_sec)
+	set_process(true)
+
+
+func _process(delta: float) -> void:
+	if _worker_task_id >= 0 and WorkerThreadPool.is_task_completed(_worker_task_id):
+		WorkerThreadPool.wait_for_task_completion(_worker_task_id)
+		_worker_task_id = -1
+	if not _pending_live_dirty:
+		if _worker_task_id < 0:
+			set_process(false)
+		return
+	_pending_live_timer -= delta
+	if _pending_live_timer > 0.0 or _worker_task_id >= 0:
+		return
+	_pending_live_dirty = false
+	var eng := _pending_live_engine
+	var mid := _pending_live_match_id
+	var uctx := _pending_live_ui_ctx
+	_pending_live_engine = null
+	if eng == null:
+		return
+	var ph := eng.get_phase()
+	if ph == "deck_box" or ph == "game_over":
+		return
 	ensure_directories()
-	var json_text := JSON.stringify(dict_data, "\t")
-	var raw_bytes := json_text.to_utf8_buffer()
+	var env := build_envelope("autosave_live", mid, eng, uctx, "离开前自动记录", false, 3)
+	var raw_bytes := JSON.stringify(env).to_utf8_buffer()
+	var target := _live_path()
+	if OS.has_feature("web"):
+		_write_bytes_atomic_sync(target, raw_bytes, false)
+		_flush_web_fs_if_needed()
+	else:
+		_worker_task_id = WorkerThreadPool.add_task(func() -> void:
+			_write_bytes_atomic_sync(target, raw_bytes, false)
+		)
+
+
+func _write_bytes_atomic_sync(target_path: String, raw_bytes: PackedByteArray, verify_readback: bool) -> bool:
+	_io_mutex.lock()
+	var ok := _write_bytes_atomic_unlocked(target_path, raw_bytes, verify_readback)
+	_io_mutex.unlock()
+	return ok
+
+
+func _write_bytes_atomic_unlocked(target_path: String, raw_bytes: PackedByteArray, verify_readback: bool) -> bool:
 	var tmp_path := target_path + ".tmp"
 	var bak_path := target_path + ".bak"
 
@@ -54,16 +148,21 @@ func _write_json_atomic(target_path: String, dict_data: Dictionary) -> bool:
 		return false
 	f.store_buffer(raw_bytes)
 	f.flush()
+	var write_err := f.get_error()
 	f.close()
+	if write_err != OK:
+		DirAccess.remove_absolute(tmp_path)
+		return false
 
-	var verify_bytes := FileAccess.get_file_as_bytes(tmp_path)
-	if verify_bytes.size() != raw_bytes.size():
-		DirAccess.remove_absolute(tmp_path)
-		return false
-	var verify_parsed: Variant = JSON.parse_string(verify_bytes.get_string_from_utf8())
-	if typeof(verify_parsed) != TYPE_DICTIONARY:
-		DirAccess.remove_absolute(tmp_path)
-		return false
+	if verify_readback:
+		var verify_bytes := FileAccess.get_file_as_bytes(tmp_path)
+		if verify_bytes.size() != raw_bytes.size():
+			DirAccess.remove_absolute(tmp_path)
+			return false
+		var verify_parsed: Variant = JSON.parse_string(verify_bytes.get_string_from_utf8())
+		if typeof(verify_parsed) != TYPE_DICTIONARY:
+			DirAccess.remove_absolute(tmp_path)
+			return false
 
 	if FileAccess.file_exists(target_path):
 		if FileAccess.file_exists(bak_path):
@@ -83,13 +182,22 @@ func _write_json_atomic(target_path: String, dict_data: Dictionary) -> bool:
 		var mf := FileAccess.open(target_path, FileAccess.WRITE)
 		if mf == null:
 			return false
-		mf.store_buffer(verify_bytes)
+		mf.store_buffer(raw_bytes)
 		mf.flush()
 		mf.close()
 		DirAccess.remove_absolute(tmp_path)
-
-	_flush_web_fs_if_needed()
 	return true
+
+
+func _write_json_atomic(target_path: String, dict_data: Dictionary, verify_readback: bool = true, compact_json: bool = false) -> bool:
+	_wait_worker_if_needed()
+	ensure_directories()
+	var json_text := JSON.stringify(dict_data) if compact_json else JSON.stringify(dict_data, "\t")
+	var raw_bytes := json_text.to_utf8_buffer()
+	var ok := _write_bytes_atomic_sync(target_path, raw_bytes, verify_readback)
+	if ok:
+		_flush_web_fs_if_needed()
+	return ok
 
 
 func _read_raw_envelope_file(file_path: String) -> Dictionary:
@@ -127,6 +235,7 @@ func _read_raw_envelope_file(file_path: String) -> Dictionary:
 
 
 func _read_envelope_with_recovery(target_path: String, allow_morning_fallback: bool = false) -> Dictionary:
+	flush_pending_writes()
 	last_notice = ""
 	var primary := _read_raw_envelope_file(target_path)
 	if bool(primary.get("ok", false)):
@@ -326,11 +435,13 @@ func build_envelope(
 # ==================== 四层存取核心公共 API ====================
 
 func save_live_autosave(match_id: String, engine: WhiteRoomEngine, ui_ctx: Dictionary = {}) -> bool:
+	_pending_live_dirty = false
+	_pending_live_engine = null
 	var ph := engine.get_phase()
 	if ph == "deck_box" or ph == "game_over":
 		return false
-	var env := build_envelope("autosave_live", match_id, engine, ui_ctx, "离开前自动记录", false, 6)
-	return _write_json_atomic(_live_path(), env)
+	var env := build_envelope("autosave_live", match_id, engine, ui_ctx, "离开前自动记录", false, 4)
+	return _write_json_atomic(_live_path(), env, false, true)
 
 
 func save_before_load_backup(match_id: String, engine: WhiteRoomEngine, ui_ctx: Dictionary = {}) -> bool:
@@ -342,6 +453,9 @@ func save_before_load_backup(match_id: String, engine: WhiteRoomEngine, ui_ctx: 
 
 
 func clear_live_autosave() -> void:
+	_pending_live_dirty = false
+	_pending_live_engine = null
+	_wait_worker_if_needed()
 	for p in [_live_path(), _live_path() + ".bak"]:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)

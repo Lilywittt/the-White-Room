@@ -108,6 +108,10 @@ var _last_match_config: Dictionary = {"mode": "solo", "chapters": [], "dual": fa
 var _hint_title: String = ""
 var _hint_cancelable: bool = false
 var _hint_cancel_rect: Rect2 = Rect2()
+var _last_synced_scroll_y: float = -9999.0
+var _last_hover_poll_mouse: Vector2 = Vector2(-9999.0, -9999.0)
+var _last_hover_poll_scroll: int = -9999
+var _can_auto_hot_reload: int = -1
 
 
 func _ready() -> void:
@@ -208,6 +212,8 @@ func _persist_before_leave(reason: String) -> void:
 			SaveManager.save_live_autosave(_current_match_id, engine, _build_ui_context())
 		if MatchTelemetry.has_active_match():
 			MatchTelemetry.finalize_match(engine, reason)
+	SaveManager.flush_pending_writes()
+	MatchTelemetry.flush_pending_writes()
 
 
 func _save_live_if_offline() -> void:
@@ -217,7 +223,7 @@ func _save_live_if_offline() -> void:
 		return
 	var ph := engine.get_phase()
 	if ph != "deck_box" and ph != "game_over":
-		SaveManager.save_live_autosave(_current_match_id, engine, _build_ui_context())
+		SaveManager.schedule_live_autosave(_current_match_id, engine, _build_ui_context(), 0.45)
 
 
 func _style_tabletop_scrollbar() -> void:
@@ -814,8 +820,10 @@ func _sync_scroll_parallax_and_active_section() -> void:
 	if tabletop_scroll == null:
 		return
 	var sy := float(tabletop_scroll.scroll_vertical)
-	if bg_mat != null:
-		bg_mat.set_shader_parameter("scroll_y", sy)
+	if absf(sy - _last_synced_scroll_y) > 0.01:
+		_last_synced_scroll_y = sy
+		if bg_mat != null:
+			bg_mat.set_shader_parameter("scroll_y", sy)
 	if top_bar != null:
 		var sec := "board"
 		if hand_fan != null and hand_fan.is_table_spread_mode():
@@ -850,6 +858,15 @@ func _poll_global_hovered_physical_card() -> void:
 			if card_hover_overlay.get_tracked_card() != hc:
 				card_hover_overlay.show_for_card(hc, 76.0)
 			return
+
+	var cur_m := get_global_mouse_position()
+	var cur_scr := tabletop_scroll.scroll_vertical if tabletop_scroll != null else 0
+	var tracked_prev := card_hover_overlay.get_tracked_card()
+	var tracked_invalid := tracked_prev != null and (not is_instance_valid(tracked_prev) or not tracked_prev.is_visible_in_tree())
+	if not tracked_invalid and cur_scr == _last_hover_poll_scroll and cur_m.distance_squared_to(_last_hover_poll_mouse) < 0.25:
+		return
+	_last_hover_poll_mouse = cur_m
+	_last_hover_poll_scroll = cur_scr
 
 	var vp := get_viewport()
 	if vp == null:
@@ -1074,13 +1091,16 @@ func _process(delta: float) -> void:
 	_sync_scroll_parallax_and_active_section()
 	_poll_global_hovered_physical_card()
 
-	_hot_reload_timer += delta
-	if _hot_reload_timer >= 0.8:
-		_hot_reload_timer = 0.0
-		if GameDB.poll_hot_reload():
-			engine.reload_definitions_from_db()
-			_sync_all_views(false)
-			vfx.spawn_floating_text(Vector2(960, 108), "已热更新卡牌数据", GameDB.COL_TEAL_BRIGHT)
+	if _can_auto_hot_reload < 0:
+		_can_auto_hot_reload = 1 if GameDB.has_external_hotfix_candidate() else 0
+	if _can_auto_hot_reload == 1:
+		_hot_reload_timer += delta
+		if _hot_reload_timer >= 2.5:
+			_hot_reload_timer = 0.0
+			if GameDB.poll_hot_reload():
+				engine.reload_definitions_from_db()
+				_sync_all_views(false)
+				vfx.spawn_floating_text(Vector2(960, 108), "已热更新卡牌数据", GameDB.COL_TEAL_BRIGHT)
 
 	if sticky_deck_pod != null and hand_fan != null:
 		var srect := sticky_deck_pod.get_shred_global_rect()

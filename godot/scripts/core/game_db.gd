@@ -319,6 +319,58 @@ static func draw_role_crest(canvas: CanvasItem, center: Vector2, rad: float, rol
 			])
 			canvas.draw_polyline(nib, col, 2.0, true)
 
+static var _rrect_sb_cache: Dictionary = {}
+static var _pod_sb_cache: Dictionary = {}
+
+static func _rgba_to_s32(c: Color) -> int:
+	var u: int = c.to_rgba32()
+	if u >= 0x80000000:
+		return u - 0x100000000
+	return u
+
+static func get_cached_rrect_box(bg: Color, border: Color, border_w: int, radius: int) -> StyleBoxFlat:
+	var bw := maxi(0, border_w) if border.a > 0.001 else 0
+	var rad := maxi(0, radius)
+	var bg_i := _rgba_to_s32(bg) if bg.a > 0.0005 else 0
+	var bd_i := _rgba_to_s32(border) if bw > 0 else 0
+	var key := Vector3i(bg_i, bd_i, (mini(rad, 4095) << 8) | mini(bw, 255))
+	if _rrect_sb_cache.has(key):
+		return _rrect_sb_cache[key] as StyleBoxFlat
+	if _rrect_sb_cache.size() >= 2048:
+		_rrect_sb_cache.clear()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg if bg.a > 0.0005 else Color(0, 0, 0, 0)
+	sb.set_corner_radius_all(rad)
+	if bw > 0:
+		sb.border_color = border
+		sb.set_border_width_all(bw)
+	sb.anti_aliasing = true
+	_rrect_sb_cache[key] = sb
+	return sb
+
+static func get_cached_pod_box(bg: Color, border: Color, radius: int, shadow_size: int, shadow_alpha: float, border_w: int) -> StyleBoxFlat:
+	var rad := maxi(0, radius)
+	var bw := maxi(0, border_w)
+	var sh_sz := maxi(0, shadow_size) if shadow_alpha > 0.001 else 0
+	var sh_a := clampi(int(round(shadow_alpha * 255.0)), 0, 255) if sh_sz > 0 else 0
+	var key := Vector4i(_rgba_to_s32(bg), _rgba_to_s32(border), (mini(rad, 2047) << 16) | (mini(bw, 255) << 8) | mini(sh_sz, 255), sh_a)
+	if _pod_sb_cache.has(key):
+		return _pod_sb_cache[key] as StyleBoxFlat
+	if _pod_sb_cache.size() >= 1024:
+		_pod_sb_cache.clear()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(bw)
+	sb.set_corner_radius_all(rad)
+	sb.anti_aliasing = true
+	if sh_sz > 0:
+		sb.shadow_size = sh_sz
+		sb.shadow_color = Color(0.04, 0.05, 0.08, float(sh_a) / 255.0)
+		sb.shadow_offset = Vector2(0, 4)
+	_pod_sb_cache[key] = sb
+	return sb
+
 static func make_box(bg: Color, border: Color, border_w: int = 1, radius: int = 8, pad_h: int = 10, pad_v: int = 6) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
@@ -334,16 +386,7 @@ static func make_box(bg: Color, border: Color, border_w: int = 1, radius: int = 
 
 static func draw_panel_pod(canvas: CanvasItem, rect: Rect2, bg: Color, border: Color, radius: int = 12, shadow_size: int = 12, shadow_alpha: float = 0.30, border_w: int = 1) -> void:
 	var r_aligned := Rect2(rect.position.round(), rect.size.round())
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(border_w)
-	sb.set_corner_radius_all(radius)
-	sb.anti_aliasing = true
-	if shadow_size > 0 and shadow_alpha > 0.001:
-		sb.shadow_size = shadow_size
-		sb.shadow_color = Color(0.04, 0.05, 0.08, shadow_alpha)
-		sb.shadow_offset = Vector2(0, 4)
+	var sb := get_cached_pod_box(bg, border, radius, shadow_size, shadow_alpha, border_w)
 	canvas.draw_style_box(sb, r_aligned)
 	if r_aligned.size.x > float(radius * 2 + 8):
 		var hi_col := Color(1.0, 1.0, 1.0, 0.08 if bg.get_luminance() < 0.35 else 0.70)
@@ -356,14 +399,8 @@ static func draw_panel_pod(canvas: CanvasItem, rect: Rect2, bg: Color, border: C
 
 static func draw_pill(canvas: CanvasItem, rect: Rect2, bg: Color, border: Color = Color(0, 0, 0, 0), border_w: int = 1, radius: int = -1) -> void:
 	var r_aligned := Rect2(rect.position.round(), rect.size.round())
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
 	var rad := int(r_aligned.size.y * 0.5) if radius < 0 else radius
-	sb.set_corner_radius_all(rad)
-	if border.a > 0.001 and border_w > 0:
-		sb.border_color = border
-		sb.set_border_width_all(border_w)
-	sb.anti_aliasing = true
+	var sb := get_cached_rrect_box(bg, border, border_w, rad)
 	canvas.draw_style_box(sb, r_aligned)
 
 static func draw_octagon_badge(canvas: CanvasItem, rect: Rect2, fill_col: Color, border_col: Color, border_w: float = 1.8) -> void:
@@ -480,6 +517,14 @@ func _apply_hotfix_pcks() -> bool:
 				_loaded_pck_map[full_pck] = mt
 				any_new = true
 	return any_new
+
+func has_external_hotfix_candidate() -> bool:
+	if OS.has_feature("editor"):
+		return true
+	var exe_dir := OS.get_executable_path().get_base_dir()
+	if exe_dir == "":
+		return false
+	return DirAccess.dir_exists_absolute(exe_dir.path_join("hotfix")) or FileAccess.file_exists(exe_dir.path_join("data/game_data.json"))
 
 func poll_hot_reload(force: bool = false) -> bool:
 	var pck_updated := _apply_hotfix_pcks()

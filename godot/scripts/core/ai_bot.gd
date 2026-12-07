@@ -9,7 +9,29 @@ extends RefCounted
 ## 4. 单日五阶段严格先后手排序（免费过牌与净赚体力仪式 -> 减费触发蓝核与早访木屋补牌 -> 产能与高分大牌 -> 线索隐患转分与锁奖 -> 尾盘控速推轨收官）
 
 
+var _cache_active: bool = false
+var _eval_cache: Dictionary = {}
+
+
+func _is_live_player(engine: WhiteRoomEngine, player: Dictionary) -> bool:
+	if not _cache_active:
+		return false
+	var pid: String = String(player.get("id", ""))
+	if pid.is_empty():
+		return false
+	return is_same(player, engine.get_player(pid))
+
+
 func step_ai(engine: WhiteRoomEngine, ai_player_id: String = "p2") -> Dictionary:
+	_eval_cache.clear()
+	_cache_active = true
+	var out: Dictionary = _step_ai_inner(engine, ai_player_id)
+	_cache_active = false
+	_eval_cache.clear()
+	return out
+
+
+func _step_ai_inner(engine: WhiteRoomEngine, ai_player_id: String = "p2") -> Dictionary:
 	var phase: String = engine.get_phase()
 	if phase == "game_over" or phase == "deck_box":
 		return {
@@ -83,6 +105,8 @@ func step_ai(engine: WhiteRoomEngine, ai_player_id: String = "p2") -> Dictionary
 # ==================== 态势感知与全局路线工具 ====================
 
 func _expected_remaining_nights(engine: WhiteRoomEngine) -> float:
+	if _cache_active and _eval_cache.has("nights"):
+		return float(_eval_cache["nights"])
 	var cur_day: int = int(engine.state.get("day", 1))
 	var tracks: Dictionary = engine.state.get("tracks", {})
 	var route_max: int = int(engine._balance.get("routeMax", 12))
@@ -90,16 +114,24 @@ func _expected_remaining_nights(engine: WhiteRoomEngine) -> float:
 	var chaos_max: int = int(engine._balance.get("chaosMax", 14))
 	var rem_steps: int = maxi(0, route_max - int(tracks.get("route", 0))) + maxi(0, auth_max - int(tracks.get("authority", 0))) + maxi(0, chaos_max - int(tracks.get("chaos", 0)))
 	if rem_steps <= 0:
+		if _cache_active:
+			_eval_cache["nights"] = 0.0
 		return 0.0
 	var is_solo: bool = String(engine.state.get("mode", "solo")) == "solo"
 	var pace_div: float = 4.2 if is_solo else 5.2
 	var est_by_tracks: float = clampf(float(rem_steps) / pace_div, 0.45, 8.5)
 	var max_d: float = float(engine._balance.get("soloMaxDays", 10)) if is_solo else 11.0
 	var est_by_day: float = maxf(0.0, max_d - float(cur_day))
-	return minf(est_by_tracks, est_by_day)
+	var res_n: float = minf(est_by_tracks, est_by_day)
+	if _cache_active:
+		_eval_cache["nights"] = res_n
+	return res_n
 
 
 func _count_person_relations(engine: WhiteRoomEngine, pid: String) -> int:
+	var ckey: String = "rels:" + pid
+	if _cache_active and _eval_cache.has(ckey):
+		return int(_eval_cache[ckey])
 	var cnt: int = 0
 	var pans_st: Dictionary = engine.state.get("autonomyPanels", {})
 	for pan_def in engine._balance.get("autonomyPanels", []):
@@ -108,6 +140,8 @@ func _count_person_relations(engine: WhiteRoomEngine, pid: String) -> int:
 			var pst: Dictionary = pans_st.get(pan_id, {})
 			if engine._count_pid_in_seats(pst.get("seats", []), pid) > 0:
 				cnt += 1
+	if _cache_active:
+		_eval_cache[ckey] = cnt
 	return cnt
 
 
@@ -128,13 +162,24 @@ func _has_open_person_seat_for(engine: WhiteRoomEngine, player: Dictionary) -> b
 
 
 func _is_award_funded(engine: WhiteRoomEngine, award_id: String) -> bool:
+	var ckey: String = "aw:" + award_id
+	if _cache_active and _eval_cache.has(ckey):
+		return bool(_eval_cache[ckey])
+	var funded := false
 	for fa in engine.state.get("fundedAwards", []):
 		if typeof(fa) == TYPE_DICTIONARY and String((fa as Dictionary).get("awardId", "")) == award_id:
-			return true
-	return false
+			funded = true
+			break
+	if _cache_active:
+		_eval_cache[ckey] = funded
+	return funded
 
 
 func _get_bond_vp_mult(engine: WhiteRoomEngine, player: Dictionary) -> float:
+	var live := _is_live_player(engine, player)
+	var ckey: String = "bmult:" + String(player.get("id", ""))
+	if live and _eval_cache.has(ckey):
+		return float(_eval_cache[ckey])
 	var bond_vp_mult: float = 0.0
 	var all_pool: Array = (player.get("inPlayGreens", []) as Array) + (player.get("inPlayBlues", []) as Array) + (player.get("hand", []) as Array) + (player.get("draftedCards", []) as Array)
 	for b_cid in all_pool:
@@ -146,25 +191,39 @@ func _get_bond_vp_mult(engine: WhiteRoomEngine, player: Dictionary) -> float:
 				bond_vp_mult += float(vp_d.get("multiplier", 1)) / float(maxi(1, per_b))
 	if _is_award_funded(engine, "aw_bond"):
 		bond_vp_mult += 0.08
+	if live:
+		_eval_cache[ckey] = bond_vp_mult
 	return bond_vp_mult
 
 
 func _determine_bond_strategy(engine: WhiteRoomEngine, player: Dictionary) -> String:
+	var live := _is_live_player(engine, player)
+	var ckey: String = "bstrat:" + String(player.get("id", ""))
+	if live and _eval_cache.has(ckey):
+		return String(_eval_cache[ckey])
 	var cur_bond: int = int(player.get("bond", 30))
 	var bond_mult: float = _get_bond_vp_mult(engine, player)
 	var nights: float = _expected_remaining_nights(engine)
+	var strat := "flexible"
 	if bond_mult >= 0.08:
-		return "high_bond"
-	for raw_cid in (player.get("hand", []) as Array) + (player.get("draftedCards", []) as Array):
-		var cdef: Dictionary = engine._cards_by_id.get(String(raw_cid), {})
-		var req: Dictionary = cdef.get("requirements", {}) if cdef.get("requirements") != null else {}
-		if int(req.get("minBond", 0)) >= 45 and cur_bond >= 25:
-			return "high_bond"
-	if cur_bond >= 58 and nights <= 4.5:
-		return "high_bond"
-	if cur_bond <= 12 and bond_mult <= 0.01 and nights <= 5.0:
-		return "zero_bond"
-	return "flexible"
+		strat = "high_bond"
+	else:
+		var has_hi_req := false
+		for raw_cid in (player.get("hand", []) as Array) + (player.get("draftedCards", []) as Array):
+			var cdef: Dictionary = engine._cards_by_id.get(String(raw_cid), {})
+			var req: Dictionary = cdef.get("requirements", {}) if cdef.get("requirements") != null else {}
+			if int(req.get("minBond", 0)) >= 45 and cur_bond >= 25:
+				has_hi_req = true
+				break
+		if has_hi_req:
+			strat = "high_bond"
+		elif cur_bond >= 58 and nights <= 4.5:
+			strat = "high_bond"
+		elif cur_bond <= 12 and bond_mult <= 0.01 and nights <= 5.0:
+			strat = "zero_bond"
+	if live:
+		_eval_cache[ckey] = strat
+	return strat
 
 
 func _get_player_has_sanity_vp_card(engine: WhiteRoomEngine, player: Dictionary) -> bool:
@@ -187,6 +246,9 @@ func _get_opponent_player(engine: WhiteRoomEngine, my_pid: String) -> Dictionary
 func _get_live_vp_lead(engine: WhiteRoomEngine, my_pid: String) -> int:
 	if String(engine.state.get("mode", "solo")) == "solo":
 		return 0
+	var ckey: String = "lead:" + my_pid
+	if _cache_active and _eval_cache.has(ckey):
+		return int(_eval_cache[ckey])
 	var all_sc: Array[Dictionary] = engine.compute_all_scores()
 	var my_vp: int = 0
 	var opp_vp: int = 0
@@ -195,7 +257,10 @@ func _get_live_vp_lead(engine: WhiteRoomEngine, my_pid: String) -> int:
 			my_vp = int(sc.get("total_vp", 0))
 		else:
 			opp_vp = maxi(opp_vp, int(sc.get("total_vp", 0)))
-	return my_vp - opp_vp
+	var diff: int = my_vp - opp_vp
+	if _cache_active:
+		_eval_cache[ckey] = diff
+	return diff
 
 
 func _count_tag_in_card_list(engine: WhiteRoomEngine, card_ids: Array, tag_name: String) -> int:
@@ -210,8 +275,12 @@ func _count_tag_in_card_list(engine: WhiteRoomEngine, card_ids: Array, tag_name:
 
 
 func _get_player_affinity_tags(engine: WhiteRoomEngine, player: Dictionary) -> Dictionary:
-	var aff: Dictionary = {}
+	var live := _is_live_player(engine, player)
 	var pid: String = String(player.get("id", "p2"))
+	var ckey: String = "aff:" + pid
+	if live and _eval_cache.has(ckey):
+		return _eval_cache[ckey] as Dictionary
+	var aff: Dictionary = {}
 	var r_list: Array = player.get("roleIds", [])
 	if r_list.is_empty():
 		r_list = player.get("draftedRoles", [])
@@ -240,17 +309,29 @@ func _get_player_affinity_tags(engine: WhiteRoomEngine, player: Dictionary) -> D
 			for tg_t in (trig as Dictionary).get("tags", []):
 				aff[String(tg_t)] = true
 	var p_tags: Dictionary = engine.count_player_tags(pid)
-	var hand_ids: Array = player.get("hand", [])
+	var hand_tag_map: Dictionary = {}
+	for raw_hid in player.get("hand", []):
+		var h_cid: String = String(raw_hid)
+		if engine._cards_by_id.has(h_cid):
+			for h_tg in engine._cards_by_id[h_cid].get("tags", []):
+				var h_tgs: String = String(h_tg)
+				hand_tag_map[h_tgs] = int(hand_tag_map.get(h_tgs, 0)) + 1
 	for tk_chk in p_tags.keys():
 		var t_s: String = String(tk_chk)
-		if int(p_tags[tk_chk]) + _count_tag_in_card_list(engine, hand_ids, t_s) >= 3:
+		if int(p_tags[tk_chk]) + int(hand_tag_map.get(t_s, 0)) >= 3:
 			aff[t_s] = true
+	if live:
+		_eval_cache[ckey] = aff
 	return aff
 
 
 func _get_needed_prereq_tags_in_pool(engine: WhiteRoomEngine, player: Dictionary) -> Dictionary:
-	var needed: Dictionary = {}
+	var live := _is_live_player(engine, player)
 	var pid: String = String(player.get("id", "p2"))
+	var ckey: String = "prereq:" + pid
+	if live and _eval_cache.has(ckey):
+		return _eval_cache[ckey] as Dictionary
+	var needed: Dictionary = {}
 	var p_tags: Dictionary = engine.count_player_tags(pid)
 	var pool: Array = (player.get("hand", []) as Array) + (player.get("draftedCards", []) as Array)
 	for raw_cid in pool:
@@ -270,6 +351,8 @@ func _get_needed_prereq_tags_in_pool(engine: WhiteRoomEngine, player: Dictionary
 				var pt_tag: String = String((raw_pt as Dictionary).get("tag", "")) if typeof(raw_pt) == TYPE_DICTIONARY else String(raw_pt)
 				if not pt_tag.is_empty():
 					needed[pt_tag] = true
+	if live:
+		_eval_cache[ckey] = needed
 	return needed
 
 

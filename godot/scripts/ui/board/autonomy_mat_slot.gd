@@ -93,8 +93,10 @@ func _notification(what: int) -> void:
 		queue_redraw()
 
 func _process(delta: float) -> void:
-	_anim_time += delta
-	if is_visible_in_tree() and (_highlight_mode != "none" or _filter_highlighted or _hovered or _visited_today_by != ""):
+	if not is_visible_in_tree():
+		return
+	if _highlight_mode == "selectable" or _filter_highlighted:
+		_anim_time += delta
 		queue_redraw()
 
 # ==================== 公共装配与状态更新接口 ====================
@@ -590,21 +592,16 @@ func _draw_empty_dashed_diamond(center: Vector2, rad: float) -> void:
 		draw_line(a.lerp(b, 0.58), a.lerp(b, 0.92), dash_col, 1.2, true)
 
 func _draw_rrect_filled(rect: Rect2, radius: float, col: Color) -> void:
-	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+	if rect.size.x <= 0.0 or rect.size.y <= 0.0 or _db() == null:
 		return
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = col
-	sb.set_corner_radius_all(int(round(clampf(radius, 0.0, minf(rect.size.x, rect.size.y) * 0.5))))
-	sb.anti_aliasing = true
+	var rad_i := int(round(clampf(radius, 0.0, minf(rect.size.x, rect.size.y) * 0.5)))
+	var sb := GameDBType.get_cached_rrect_box(col, Color(0, 0, 0, 0), 0, rad_i)
 	draw_style_box(sb, rect)
 
 func _draw_rrect_stroke(rect: Rect2, radius: float, col: Color, width: float) -> void:
-	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+	if rect.size.x <= 0.0 or rect.size.y <= 0.0 or _db() == null:
 		return
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0, 0, 0, 0)
-	sb.border_color = col
-	sb.set_border_width_all(maxi(1, int(round(width))))
-	sb.set_corner_radius_all(int(round(clampf(radius, 0.0, minf(rect.size.x, rect.size.y) * 0.5))))
-	sb.anti_aliasing = true
+	var rad_i := int(round(clampf(radius, 0.0, minf(rect.size.x, rect.size.y) * 0.5)))
+	var bw_i := maxi(1, int(round(width)))
+	var sb := GameDBType.get_cached_rrect_box(Color(0, 0, 0, 0), col, bw_i, rad_i)
 	draw_style_box(sb, rect)

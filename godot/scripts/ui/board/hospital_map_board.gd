@@ -69,6 +69,7 @@ var _claimed_chaos_steps: Dictionary = {}
 var _hovered_node_id: String = ""
 var _anim_time: float = 0.0
 var _unlock_ripples: Dictionary = {}
+var _idle_redraw_accum: float = 0.0
 
 func _init() -> void:
 	custom_minimum_size = Vector2(560.0, 372.0)
@@ -86,9 +87,30 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		queue_redraw()
 
+func _has_animated_board_elements() -> bool:
+	if not _unlock_ripples.is_empty() or not _selectable_set.is_empty() or _can_afford_scout or _last_opp_nid != "":
+		return true
+	for pair in _edges:
+		var na: Dictionary = pair[0]
+		var nb: Dictionary = pair[1]
+		var own_a := _effective_node_owner(na)
+		if own_a != "" and own_a == _effective_node_owner(nb):
+			return true
+	return false
+
+func _is_board_within_viewport() -> bool:
+	if not is_inside_tree():
+		return false
+	var vp_sz := get_viewport_rect().size
+	var gr := get_global_rect()
+	return gr.end.y >= -20.0 and gr.position.y <= vp_sz.y + 20.0 and gr.end.x >= -20.0 and gr.position.x <= vp_sz.x + 20.0
+
 func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
 	_anim_time += delta
-	if not _unlock_ripples.is_empty():
+	var has_ripples := not _unlock_ripples.is_empty()
+	if has_ripples:
 		var finished: Array[String] = []
 		for rk in _unlock_ripples.keys():
 			var rem := float(_unlock_ripples[rk]) - delta * 1.75
@@ -98,8 +120,17 @@ func _process(delta: float) -> void:
 				_unlock_ripples[rk] = rem
 		for fk in finished:
 			_unlock_ripples.erase(fk)
-	if is_visible_in_tree():
+	if not _is_board_within_viewport():
+		return
+	if has_ripples or not _selectable_set.is_empty():
+		_idle_redraw_accum = 0.0
 		queue_redraw()
+		return
+	if _has_animated_board_elements():
+		_idle_redraw_accum += delta
+		if _idle_redraw_accum >= 0.042:
+			_idle_redraw_accum = fmod(_idle_redraw_accum, 0.042)
+			queue_redraw()
 
 func _load_topology_from_db() -> void:
 	_nodes.clear()

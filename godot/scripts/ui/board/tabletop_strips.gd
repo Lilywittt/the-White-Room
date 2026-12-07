@@ -100,6 +100,7 @@ class StickyTurnDeckPod extends Control:
 	var _hover_key: String = ""
 	var _pulse_t: float = 0.0
 	var _discard_pulse: float = 0.0
+	var _pulse_accum: float = 0.0
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(344.0, 192.0)
@@ -169,6 +170,11 @@ class StickyTurnDeckPod extends Control:
 		if not is_visible_in_tree():
 			return
 		_pulse_t += delta
+		if _discard_pulse > 0.0:
+			_discard_pulse = maxf(0.0, _discard_pulse - delta * 3.8)
+			_pulse_accum = 0.0
+			queue_redraw()
+			return
 		var dirty := (
 			shred_hovered
 			or batch_discard_active
@@ -178,11 +184,11 @@ class StickyTurnDeckPod extends Control:
 			or not _highlighted_actions.is_empty()
 			or _active_filter_target == "card"
 		)
-		if _discard_pulse > 0.0:
-			_discard_pulse = maxf(0.0, _discard_pulse - delta * 3.8)
-			dirty = true
 		if dirty:
-			queue_redraw()
+			_pulse_accum += delta
+			if _pulse_accum >= 0.042:
+				_pulse_accum = fmod(_pulse_accum, 0.042)
+				queue_redraw()
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_MOUSE_EXIT:
@@ -392,9 +398,11 @@ class StandardActionStrip extends Control:
 	func _process(delta: float) -> void:
 		if not is_visible_in_tree():
 			return
+		var prev_t := _pulse_t
 		_pulse_t += delta
 		if madness_active or breakout_ready or not _highlighted_actions.is_empty():
-			queue_redraw()
+			if int(prev_t * 24.0) != int(_pulse_t * 24.0):
+				queue_redraw()
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_MOUSE_EXIT:
@@ -1193,9 +1201,16 @@ class MilestonesAwardsPlaqueStrip extends Control:
 			draw_string(GameDB.font_num, Vector2(br.position.x + 22.5, cy + 4.8), "+4", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#FEF08A"))
 
 	func _process(delta: float) -> void:
-		if not is_visible_in_tree():
+		if not is_visible_in_tree() or not is_inside_tree():
 			return
+		var prev_t := _pulse_t
 		_pulse_t += delta
+		if int(prev_t * 24.0) == int(_pulse_t * 24.0):
+			return
+		var vp_sz := get_viewport_rect().size
+		var gr := get_global_rect()
+		if gr.end.y < -16.0 or gr.position.y > vp_sz.y + 16.0:
+			return
 		for m in milestones_data:
 			if bool((m as Dictionary).get("can_claim", false)) and String((m as Dictionary).get("claimed_by", "")).is_empty():
 				queue_redraw()
