@@ -13,6 +13,7 @@ const TutorialOverlayScript := preload("res://scripts/ui/screens/tutorial_overla
 const OpponentHudLib := preload("res://scripts/ui/hud/opponent_overview_hud.gd")
 const TabletopShader := preload("res://shaders/tabletop_bg.gdshader")
 const HoverOverlayScript := preload("res://scripts/ui/cards/card_hover_detail_overlay.gd")
+const HardPlannerLib := preload("res://scripts/core/ai_hard_planner.gd")
 
 const UI_PREFS_PATH := "user://whiteroom_ui_prefs.cfg"
 const LEFT_PANEL_IDS: Array[String] = ["nurse", "kishimoto", "yangdai", "teacher_ye"]
@@ -100,11 +101,15 @@ var _ai_cooldown: float = 0.0
 var _ai_undo_grace_total: float = 2.2
 var _ai_undo_grace_active: bool = false
 var _prev_active_player_id: String = "p1"
+var _ai_worker_bot: WhiteRoomAiBot = null
+var _ai_worker_task_id: int = -1
+var _ai_worker_sig: String = ""
+var _ai_worker_box: Dictionary = {}
 var _hot_reload_timer: float = 0.0
 var _current_match_id: String = ""
 var _history_replay_mode: bool = false
 var _last_opp_lit_node_id: String = ""
-var _last_match_config: Dictionary = {"mode": "solo", "chapters": [], "dual": false}
+var _last_match_config: Dictionary = {"mode": "solo", "chapters": [], "dual": false, "ai_difficulty": "hard"}
 var _hint_title: String = ""
 var _hint_cancelable: bool = false
 var _hint_cancel_rect: Rect2 = Rect2()
@@ -123,6 +128,8 @@ func _ready() -> void:
 
 	engine = WhiteRoomEngine.new()
 	ai_bot = WhiteRoomAiBot.new()
+	_ai_worker_bot = WhiteRoomAiBot.new()
+	_ai_worker_bot.difficulty_override = "hard"
 	net_mgr = NetMatchManager.new()
 	net_mgr.name = "NetMatchManager"
 	add_child(net_mgr)
@@ -142,8 +149,13 @@ func _ready() -> void:
 		call_deferred("_run_screenshot_capture_tour", capture_dir)
 
 
+func _exit_tree() -> void:
+	_wait_and_reset_ai_worker()
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_wait_and_reset_ai_worker()
 		_persist_before_leave("window_closed")
 		if net_mgr != null:
 			net_mgr.stop_session()
@@ -680,6 +692,8 @@ func _connect_all_signals() -> void:
 		_history_replay_mode = false
 		if net_mgr != null and net_mgr.is_online():
 			net_mgr.stop_session()
+		if _last_match_config.has("ai_difficulty") and deck_box_view != null:
+			deck_box_view.ai_difficulty = "hard" if String(_last_match_config["ai_difficulty"]) == "hard" else "normal"
 		_on_start_match_requested(
 			String(_last_match_config["mode"]),
 			_last_match_config["chapters"],
@@ -1276,6 +1290,7 @@ func _open_case_archive(default_tab: String = "") -> void:
 
 
 func _load_and_enter_record(record_key: String) -> void:
+	_wait_and_reset_ai_worker()
 	var loaded := SaveManager.load_record_bundle(record_key)
 	if not bool(loaded.get("ok", false)):
 		Sfx.play_error()
@@ -1316,8 +1331,11 @@ func _load_and_enter_record(record_key: String) -> void:
 		_last_match_config = {
 			"mode": String(engine.state.get("mode", "solo")),
 			"chapters": (loaded.get("meta", {}) as Dictionary).get("enabled_chapter_keys", []),
-			"dual": bool(engine.state.get("dualRoleMode", false))
+			"dual": bool(engine.state.get("dualRoleMode", false)),
+			"ai_difficulty": String(engine.state.get("aiDifficulty", "normal"))
 		}
+	if not _last_match_config.has("ai_difficulty"):
+		_last_match_config["ai_difficulty"] = String(engine.state.get("aiDifficulty", "normal"))
 	if u_ctx.has("hand_view_mode"):
 		var rec_mode := String(u_ctx["hand_view_mode"])
 		_preferred_hand_mode = "fan" if rec_mode == "fan" else "table_spread"
@@ -1537,6 +1555,7 @@ func _dispatch_engine_action(pid: String, action_name: String, payload: Dictiona
 # ==================== 开局、苏醒演出与病房门转场 ====================
 
 func _start_interactive_tutorial_match() -> void:
+	_wait_and_reset_ai_worker()
 	if not deck_box_view.visible and not _in_tutorial_match:
 		_persist_before_leave("enter_tutorial")
 	if net_mgr != null and net_mgr.is_online():
@@ -1619,6 +1638,7 @@ func _start_interactive_tutorial_match() -> void:
 
 
 func _on_start_match_requested(mode: String, selected_chapters: Array, dual_role: bool) -> void:
+	_wait_and_reset_ai_worker()
 	if net_mgr != null and net_mgr.is_online() and mode != "pvp":
 		net_mgr.stop_session()
 	if tutorial_overlay != null and tutorial_overlay.visible:
@@ -1630,10 +1650,12 @@ func _on_start_match_requested(mode: String, selected_chapters: Array, dual_role
 		autonomy_popover.set("tutorial_restrict_seat_stamina_only", false)
 	if prompt_tray != null and "tutorial_lock_minimize_and_require_pick" in prompt_tray:
 		prompt_tray.set("tutorial_lock_minimize_and_require_pick", false)
+	var chosen_ai_diff: String = deck_box_view.ai_difficulty if deck_box_view != null else "normal"
 	_last_match_config = {
 		"mode": mode,
 		"chapters": selected_chapters.duplicate(),
-		"dual": dual_role
+		"dual": dual_role,
+		"ai_difficulty": chosen_ai_diff
 	}
 	_history_replay_mode = false
 	viewed_player_id = "p1"
@@ -1657,7 +1679,7 @@ func _on_start_match_requested(mode: String, selected_chapters: Array, dual_role
 		if start_seq != _match_session_seq:
 			return
 		SaveManager.clear_morning_checkpoints_for_new_match()
-		engine.start_new_match(mode, selected_chapters, dual_role)
+		engine.start_new_match(mode, selected_chapters, dual_role, -1, chosen_ai_diff)
 		if mode == "vs_ai":
 			ai_bot.step_ai(engine, "p2")
 		engine.pop_visual_events()
@@ -1677,6 +1699,7 @@ func _on_start_match_requested(mode: String, selected_chapters: Array, dual_role
 
 func _on_back_to_box() -> void:
 	Sfx.play_button()
+	_wait_and_reset_ai_worker()
 	_persist_before_leave("returned_to_menu")
 	_match_session_seq += 1
 	if net_mgr != null and net_mgr.is_online():
@@ -3003,6 +3026,7 @@ func _on_undo_pressed() -> void:
 		return
 	_exit_batch_discard_mode()
 	_clear_selection_and_targeting()
+	_wait_and_reset_ai_worker()
 	var res := engine.undo()
 	if bool(res.get("ok", false)):
 		Sfx.play_undo()
@@ -3029,6 +3053,63 @@ func _on_toggle_mute() -> void:
 
 
 # ==================== AI 自动推进控制 ====================
+
+func _compute_ai_state_sig() -> String:
+	if engine == null or engine.state.is_empty():
+		return ""
+	var p2: Dictionary = engine.get_player("p2")
+	var logs_sz: int = (engine.state.get("logs", []) as Array).size()
+	var pr: Variant = engine.get_pending_prompt()
+	var pr_tag: String = String((pr as Dictionary).get("kind", "pr")) if typeof(pr) == TYPE_DICTIONARY else "none"
+	return "%d|%d|%s|%s|%d|%d|%d|%s" % [
+		_match_session_seq,
+		int(engine.state.get("day", 1)),
+		engine.get_phase(),
+		engine.get_active_player_id(),
+		int(p2.get("actionsTakenThisTurn", 0)),
+		logs_sz,
+		engine.get_undo_depth(),
+		pr_tag
+	]
+
+
+func _wait_and_reset_ai_worker() -> void:
+	if _ai_worker_task_id >= 0:
+		WorkerThreadPool.wait_for_task_completion(_ai_worker_task_id)
+		_ai_worker_task_id = -1
+	_ai_worker_sig = ""
+	_ai_worker_box = {}
+
+
+func _can_use_async_hard_worker() -> bool:
+	if engine == null or _ai_worker_bot == null:
+		return false
+	if String(engine.state.get("aiDifficulty", "normal")) != "hard":
+		return false
+	if OS.has_feature("web") or DisplayServer.get_name() == "headless":
+		return false
+	return true
+
+
+func _dispatch_ai_worker_if_idle(cur_sig: String) -> void:
+	if _ai_worker_task_id >= 0:
+		if _ai_worker_sig == cur_sig:
+			return
+		if not WorkerThreadPool.is_task_completed(_ai_worker_task_id):
+			return
+		WorkerThreadPool.wait_for_task_completion(_ai_worker_task_id)
+		_ai_worker_task_id = -1
+	if not _ai_worker_box.is_empty() and _ai_worker_sig == cur_sig and _ai_worker_box.has("decision"):
+		return
+	var sim_eng: WhiteRoomEngine = HardPlannerLib.make_worker_redacted_engine(engine, "p2")
+	var box := {}
+	var worker_ref: WhiteRoomAiBot = _ai_worker_bot
+	_ai_worker_sig = cur_sig
+	_ai_worker_box = box
+	_ai_worker_task_id = WorkerThreadPool.add_task(func() -> void:
+		box["decision"] = worker_ref.compute_decision(sim_eng, "p2")
+	)
+
 
 func _flush_ai_simultaneous_steps() -> void:
 	var guard := 0
@@ -3066,10 +3147,18 @@ func _step_ai_if_needed(delta: float) -> void:
 			_sync_all_views(true)
 		return
 
+	var pr_now: Variant = engine.get_pending_prompt()
+	var pr_belongs_other := false
+	if pr_now != null and typeof(pr_now) == TYPE_DICTIONARY:
+		var pr_pid_chk := String((pr_now as Dictionary).get("player_id", (pr_now as Dictionary).get("playerId", "")))
+		if pr_pid_chk != "p2":
+			pr_belongs_other = true
+
 	var cur_act := engine.get_active_player_id()
-	if cur_act != "p2":
-		_prev_active_player_id = cur_act
-		_ai_undo_grace_active = false
+	if cur_act != "p2" or pr_belongs_other:
+		if not pr_belongs_other:
+			_prev_active_player_id = cur_act
+			_ai_undo_grace_active = false
 		return
 
 	if _prev_active_player_id != "p2":
@@ -3080,6 +3169,11 @@ func _step_ai_if_needed(delta: float) -> void:
 		else:
 			_ai_cooldown = 0.65
 			_ai_undo_grace_active = false
+
+	var use_async_worker := _can_use_async_hard_worker()
+	var cur_sig := _compute_ai_state_sig() if use_async_worker else ""
+	if use_async_worker:
+		_dispatch_ai_worker_if_idle(cur_sig)
 
 	_ai_cooldown -= delta
 	if _ai_cooldown > 0.0:
@@ -3093,6 +3187,26 @@ func _step_ai_if_needed(delta: float) -> void:
 				clampf(_ai_cooldown / _ai_undo_grace_total, 0.0, 1.0)
 			)
 		return
+
+	var async_decision: Dictionary = {}
+	var has_async_decision := false
+	if use_async_worker:
+		if _ai_worker_task_id >= 0:
+			if not WorkerThreadPool.is_task_completed(_ai_worker_task_id):
+				return
+			WorkerThreadPool.wait_for_task_completion(_ai_worker_task_id)
+			_ai_worker_task_id = -1
+		if _ai_worker_sig == cur_sig and _ai_worker_box.has("decision") and typeof(_ai_worker_box["decision"]) == TYPE_DICTIONARY:
+			async_decision = _ai_worker_box["decision"]
+			has_async_decision = true
+			_ai_worker_sig = ""
+			_ai_worker_box = {}
+		else:
+			_ai_worker_sig = ""
+			_ai_worker_box = {}
+			_dispatch_ai_worker_if_idle(cur_sig)
+			return
+
 	_ai_undo_grace_active = false
 	_ai_cooldown = 0.75
 
@@ -3102,7 +3216,7 @@ func _step_ai_if_needed(delta: float) -> void:
 		var pre_blues: Array = (p2_pre.get("inPlayBlues", []) as Array).duplicate()
 		var pre_reds: Array = (p2_pre.get("settledEvents", []) as Array).duplicate()
 
-		var res := ai_bot.step_ai(engine, "p2")
+		var res: Dictionary = ai_bot.apply_decision(engine, "p2", async_decision) if has_async_decision else ai_bot.step_ai(engine, "p2")
 		if bool(res.get("acted", false)):
 			var p2_post := engine.get_player("p2")
 			var opp_origin := opponent_pod.global_position + Vector2(172, 60)

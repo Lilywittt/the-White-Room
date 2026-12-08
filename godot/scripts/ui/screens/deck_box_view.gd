@@ -20,8 +20,10 @@ signal launch_online_match_requested()
 
 const TUTORIAL_DONE_PATH := "user://whiteroom_tutorial_v23.cfg"
 const FIRST_ENTER_PROMPT_PATH := "user://whiteroom_first_enter_v23.cfg"
+const AI_DIFF_PREF_PATH := "user://whiteroom_ai_diff.cfg"
 
 var selected_mode: String = "solo"
+var ai_difficulty: String = "hard"
 var dual_role_mode: bool = false
 var show_story_mode_entry: bool = false
 var active_preset: String = "s1_standard"
@@ -52,6 +54,7 @@ var _join_addr_input: LineEdit = null
 
 var _root_btn_rects: Dictionary = {}
 var _mode_card_rects: Dictionary = {}
+var _ai_diff_rects: Dictionary = {}
 var _win_mode_rect: Rect2 = Rect2()
 var _back_rect: Rect2 = Rect2()
 var _custom_btn_rect: Rect2 = Rect2()
@@ -81,9 +84,23 @@ var _dust_motes: Array[Dictionary] = []
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_load_ai_diff_pref()
 	_apply_preset("s1_standard")
 	_init_dust_motes()
 	_init_online_inputs()
+
+
+func _load_ai_diff_pref() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(AI_DIFF_PREF_PATH) == OK:
+		var saved := String(cfg.get_value("ai", "difficulty", "hard"))
+		ai_difficulty = "normal" if saved == "normal" else "hard"
+
+
+func _save_ai_diff_pref() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("ai", "difficulty", ai_difficulty)
+	cfg.save(AI_DIFF_PREF_PATH)
 
 
 func _init_online_inputs() -> void:
@@ -238,8 +255,10 @@ func _process(delta: float) -> void:
 		m["y"] = ny
 
 	for k in ["continue", "story", "enter", "tutorial", "archive", "codex", "guide", "quit", "solo", "vs_ai", "pvp"]:
-		var want := 1.0 if _hover_id == k else 0.0
-		_hover_lifts[k] = lerpf(float(_hover_lifts.get(k, 0.0)), want, minf(1.0, delta * 14.0))
+		var ks: String = String(k)
+		var is_hov: bool = (_hover_id == ks) or (ks == "vs_ai" and _hover_id.begins_with("diff:"))
+		var want: float = 1.0 if is_hov else 0.0
+		_hover_lifts[ks] = lerpf(float(_hover_lifts.get(ks, 0.0)), want, minf(1.0, delta * 14.0))
 
 	queue_redraw()
 
@@ -506,6 +525,15 @@ func _gui_input(event: InputEvent) -> void:
 				mark_first_enter_prompt_seen()
 				start_tutorial_requested.emit()
 				return
+			for dk in _ai_diff_rects.keys():
+				if (_ai_diff_rects[dk] as Rect2).has_point(mpos):
+					var next_diff := "normal" if String(dk) == "normal" else "hard"
+					if ai_difficulty != next_diff:
+						ai_difficulty = next_diff
+						_save_ai_diff_pref()
+					Sfx.play_button()
+					queue_redraw()
+					return
 			for mk in _mode_card_rects.keys():
 				if _mode_card_rects[mk].has_point(mpos):
 					selected_mode = String(mk)
@@ -626,6 +654,9 @@ func _hit_test(mpos: Vector2) -> String:
 			return "custom"
 		if _mode_tut_rect.has_point(mpos):
 			return "mode_tut"
+		for dk in _ai_diff_rects.keys():
+			if (_ai_diff_rects[dk] as Rect2).has_point(mpos):
+				return "diff:" + String(dk)
 		for mk in _mode_card_rects.keys():
 			if _mode_card_rects[mk].has_point(mpos):
 				return String(mk)
@@ -637,6 +668,7 @@ func _draw() -> void:
 	var h := size.y if size.y > 300.0 else 1080.0
 	_root_btn_rects.clear()
 	_mode_card_rects.clear()
+	_ai_diff_rects.clear()
 	_preset_rects.clear()
 	_chap_rects.clear()
 	_online_tab_rects.clear()
@@ -887,6 +919,36 @@ func _draw_mode_cards_stage(w: float, _h: float, alpha: float) -> void:
 			draw_texture_rect(ic, Rect2(center_pt - Vector2(36, 36), Vector2(72, 72)), false, Color(1, 1, 1, alpha))
 
 		draw_string(GameDB.font_bold, Vector2(rect.position.x, rect.position.y + 266.0), String(c["title"]), HORIZONTAL_ALIGNMENT_CENTER, cw, 32, Color(1.0, 1.0, 1.0, alpha))
+
+		if mid == "vs_ai":
+			var track_w := 172.0
+			var track_h := 32.0
+			var track_x := rect.position.x + (cw - track_w) * 0.5
+			var track_y := rect.position.y + 281.0
+			var track_r := Rect2(track_x, track_y, track_w, track_h)
+			GameDB.draw_pill(self, track_r, Color(0.06, 0.08, 0.12, 0.92 * alpha), Color(0.24, 0.31, 0.42, 0.84 * alpha), 1, 16)
+
+			var pill_w := (track_w - 10.0) * 0.5
+			var pill_h := 26.0
+			var pill_y := track_y + 3.0
+			var diff_defs := [
+				{"id": "normal", "label": "常规", "px": track_x + 3.0, "hx": track_x},
+				{"id": "hard", "label": "高难", "px": track_x + 3.0 + pill_w + 4.0, "hx": track_x + track_w * 0.5}
+			]
+			for dd in diff_defs:
+				var dk := String(dd["id"])
+				var p_rect := Rect2(float(dd["px"]), pill_y, pill_w, pill_h)
+				var h_rect := Rect2(float(dd["hx"]), track_y, track_w * 0.5, track_h)
+				if _stage == "mode_select" and not _custom_modal_open and not _online_modal_open:
+					_ai_diff_rects[dk] = h_rect
+				var is_sel := ai_difficulty == dk
+				var is_dhov := _hover_id == ("diff:" + dk)
+				var p_bg := (Color("#327B9E", alpha) if is_dhov else Color("#286684", 0.98 * alpha)) if is_sel else (Color("#1B2433", 0.92 * alpha) if is_dhov else Color("#111620", 0.55 * alpha))
+				var p_bd := Color("#7DD3FC", alpha) if is_sel else (Color("#475569", 0.78 * alpha) if is_dhov else Color.TRANSPARENT)
+				var p_bw := 1 if (is_sel or is_dhov) else 0
+				GameDB.draw_pill(self, p_rect, p_bg, p_bd, p_bw, 13)
+				var t_col := Color("#FFFFFF", alpha) if is_sel else (Color("#E2E8F0", alpha) if is_dhov else Color("#94A3B8", 0.90 * alpha))
+				draw_string(GameDB.font_bold, Vector2(p_rect.position.x, p_rect.position.y + 18.5), String(dd["label"]), HORIZONTAL_ALIGNMENT_CENTER, pill_w, 15, t_col)
 
 		var act_hint := "创建或加入房间 ▸" if mid == "pvp" else "进入 ▸"
 		draw_string(

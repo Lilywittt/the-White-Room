@@ -340,8 +340,12 @@ static func sanitize_canonical_state(raw: Variant) -> Dictionary:
 	if rng_u32 == 0:
 		rng_u32 = 0x6d2b79f5
 
+	var raw_diff := String(s.get("aiDifficulty", "normal"))
+	var clean_diff := "hard" if raw_diff == "hard" else "normal"
+
 	var clean_state: Dictionary = {
 		"mode": String(s.get("mode", "solo")),
+		"aiDifficulty": clean_diff,
 		"dualRoleMode": bool(s.get("dualRoleMode", false)),
 		"isSetupResolution": bool(s.get("isSetupResolution", false)),
 		"seed": int(round(float(s.get("seed", 20260520)))) & 0xffffffff,

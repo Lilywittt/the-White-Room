@@ -226,6 +226,10 @@ func _read_raw_envelope_file(file_path: String) -> Dictionary:
 	if not expected_crc.is_empty():
 		var state_bytes := JSON.stringify(clean_state).to_utf8_buffer()
 		var actual_crc := SerializerScript.compute_crc32_hex(state_bytes)
+		if actual_crc != expected_crc and not (raw_state as Dictionary).has("aiDifficulty"):
+			var legacy_state: Dictionary = clean_state.duplicate()
+			legacy_state.erase("aiDifficulty")
+			actual_crc = SerializerScript.compute_crc32_hex(JSON.stringify(legacy_state).to_utf8_buffer())
 		if actual_crc != expected_crc:
 			return {"ok": false, "reason": "病历 CRC32 校验和不匹配"}
 

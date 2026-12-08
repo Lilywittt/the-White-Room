@@ -52,6 +52,10 @@ var state: Dictionary = {}
 var visual_events: Array[Dictionary] = []
 var max_undo_depth: int = 24
 var _undo_stack: Array[Dictionary] = []
+var sim_blind_mode: bool = false
+var sim_blind_deck_avail: int = 0
+var sim_blind_discard_avail: int = 0
+var sim_blind_events: Array[Dictionary] = []
 
 var _balance: Dictionary = {}
 var _labels: Dictionary = {}
@@ -106,10 +110,35 @@ class SeededRng extends RefCounted:
 		return arr
 
 
-func _init() -> void:
-	_bind_database()
-	var init_s: Dictionary = _create_deck_box_state("solo", [], false, 20261130)
-	_set_state(init_s)
+func _init(auto_init_state: bool = true) -> void:
+	if auto_init_state:
+		_bind_database()
+		var init_s: Dictionary = _create_deck_box_state("solo", [], false, 20261130)
+		_set_state(init_s)
+
+
+func fork_for_simulation(custom_canonical_state: Dictionary, blind_mode: bool = false, blind_deck_avail: int = 0, blind_discard_avail: int = 0) -> WhiteRoomEngine:
+	var sim := WhiteRoomEngine.new(false)
+	sim._balance = _balance
+	sim._labels = _labels
+	sim._memory_chapters = _memory_chapters
+	sim._cards_list = _cards_list
+	sim._cards_by_id = _cards_by_id
+	sim._roles_list = _roles_list
+	sim._roles_by_id = _roles_by_id
+	sim._talents_list = _talents_list
+	sim._talents_by_id = _talents_by_id
+	sim._map_nodes_by_id = _map_nodes_by_id
+	sim._panels_by_id = _panels_by_id
+	sim._milestones_by_id = _milestones_by_id
+	sim._awards_by_id = _awards_by_id
+	sim.max_undo_depth = 0
+	sim.sim_blind_mode = blind_mode
+	sim.sim_blind_deck_avail = blind_deck_avail
+	sim.sim_blind_discard_avail = blind_discard_avail
+	sim._attach_state_aliases(custom_canonical_state)
+	sim.state = custom_canonical_state
+	return sim
 
 
 func reload_definitions_from_db() -> void:
@@ -258,6 +287,7 @@ func _clone_canonical_state(s: Dictionary) -> Dictionary:
 
 	return {
 		"mode": String(s["mode"]),
+		"aiDifficulty": "hard" if String(s.get("aiDifficulty", "normal")) == "hard" else "normal",
 		"dualRoleMode": bool(s["dualRoleMode"]),
 		"isSetupResolution": bool(s.get("isSetupResolution", false)),
 		"seed": int(s["seed"]),
@@ -322,6 +352,8 @@ func _attach_player_aliases(p: Dictionary, is_first_p: bool = false) -> void:
 
 
 func _attach_state_aliases(s: Dictionary) -> void:
+	s["aiDifficulty"] = "hard" if String(s.get("aiDifficulty", "normal")) == "hard" else "normal"
+	s["ai_difficulty"] = s["aiDifficulty"]
 	s["dual_role"] = s["dualRoleMode"]
 	s["dual_role_mode"] = s["dualRoleMode"]
 	s["rng_state"] = s["rngState"]
@@ -406,6 +438,13 @@ func _can_safely_undo_transition(anchor_s: Dictionary, next_s: Dictionary) -> bo
 
 
 func _commit_day_mutation(prev_canonical: Dictionary, next_canonical: Dictionary, step_events: Array[Dictionary]) -> void:
+	if max_undo_depth <= 0:
+		_undo_stack.clear()
+		_attach_state_aliases(next_canonical)
+		state = next_canonical
+		if not sim_blind_mode:
+			_push_step_events(step_events)
+		return
 	if String(prev_canonical["phase"]) != "day_action" or String(next_canonical["phase"]) != "day_action":
 		_undo_stack.clear()
 		_last_undo_block_reason = "当前不在日间可撤回阶段"
@@ -687,10 +726,11 @@ func _resolve_enabled_memory_ids(selected_chapters: Array) -> Array[String]:
 	return result
 
 
-func _create_deck_box_state(mode: String, selected_chapters: Array, dual_role: bool, seed_val: int) -> Dictionary:
+func _create_deck_box_state(mode: String, selected_chapters: Array, dual_role: bool, seed_val: int, ai_difficulty: String = "normal") -> Dictionary:
 	var norm_mode: String = mode
 	if norm_mode != "solo" and norm_mode != "vs_ai" and norm_mode != "pvp":
 		norm_mode = "solo"
+	var norm_diff: String = "hard" if ai_difficulty == "hard" else "normal"
 
 	var enabled_mems: Array[String] = _resolve_enabled_memory_ids(selected_chapters)
 	var init_exp: int = int(_balance.get("soloInitialExpValue", _balance.get("initialExpValue", 20))) if norm_mode == "solo" else int(_balance.get("initialExpValue", 20))
@@ -723,6 +763,7 @@ func _create_deck_box_state(mode: String, selected_chapters: Array, dual_role: b
 
 	return {
 		"mode": norm_mode,
+		"aiDifficulty": norm_diff,
 		"dualRoleMode": dual_role,
 		"isSetupResolution": false,
 		"seed": seed_val,
@@ -757,6 +798,17 @@ func _create_deck_box_state(mode: String, selected_chapters: Array, dual_role: b
 
 func _draw_cards_mutable(s: Dictionary, count: int, receiver_pid: String = "", step_events: Array[Dictionary] = []) -> Array[String]:
 	var drawn: Array[String] = []
+	if sim_blind_mode:
+		if count > 0 and sim_blind_deck_avail > 0:
+			var actual_cnt: int = mini(count, sim_blind_deck_avail)
+			sim_blind_deck_avail -= actual_cnt
+			if receiver_pid != "":
+				sim_blind_events.append({
+					"pid": receiver_pid,
+					"kind": "draw",
+					"count": actual_cnt
+				})
+		return drawn
 	var rng := SeededRng.new(int(s["rngState"]))
 	var draw_pile: Array = s["drawPile"]
 	var discard_pile: Array = s["discardPile"]
@@ -785,7 +837,7 @@ func _draw_cards_mutable(s: Dictionary, count: int, receiver_pid: String = "", s
 	return drawn
 
 
-func start_new_match(mode: String, selected_chapters: Array = [], dual_role: bool = false, seed_val: int = -1) -> void:
+func start_new_match(mode: String, selected_chapters: Array = [], dual_role: bool = false, seed_val: int = -1, ai_difficulty: String = "normal") -> void:
 	_bind_database()
 	_undo_stack.clear()
 	visual_events.clear()
@@ -796,7 +848,7 @@ func start_new_match(mode: String, selected_chapters: Array = [], dual_role: boo
 		if actual_seed <= 0:
 			actual_seed = 20261130
 
-	var s: Dictionary = _create_deck_box_state(mode, selected_chapters, dual_role, actual_seed)
+	var s: Dictionary = _create_deck_box_state(mode, selected_chapters, dual_role, actual_seed, ai_difficulty)
 	var rng := SeededRng.new(actual_seed)
 
 	var enabled_set: Dictionary = {}
@@ -1594,7 +1646,30 @@ func _get_player_roles(player: Dictionary) -> Array:
 	return out
 
 
+func _get_player_passive_cache_sig(player: Dictionary) -> String:
+	var blues: Array = player.get("inPlayBlues", [])
+	var r_ids: Array = player.get("roleIds", [])
+	var last_b: String = String(blues[blues.size() - 1]) if not blues.is_empty() else ""
+	var raw_rid: Variant = player.get("roleId", null)
+	var first_r: String = String(r_ids[0]) if not r_ids.is_empty() else ("" if raw_rid == null else String(raw_rid))
+	return "%d|%s|%d|%s" % [blues.size(), last_b, r_ids.size(), first_r]
+
+
+func _get_player_tag_cache_sig(player: Dictionary) -> String:
+	var greens: Array = player.get("inPlayGreens", [])
+	var blues: Array = player.get("inPlayBlues", [])
+	var bonus: Array = player.get("bonusTags", [])
+	var tals: Array = player.get("talentIds", [])
+	var r_ids: Array = player.get("roleIds", [])
+	var last_g: String = String(greens[greens.size() - 1]) if not greens.is_empty() else ""
+	var last_b: String = String(blues[blues.size() - 1]) if not blues.is_empty() else ""
+	return "%d|%s|%d|%s|%d|%d|%d" % [greens.size(), last_g, blues.size(), last_b, bonus.size(), tals.size(), r_ids.size()]
+
+
 func _get_player_passive_entries(player: Dictionary) -> Array[Dictionary]:
+	var sig: String = _get_player_passive_cache_sig(player)
+	if player.has("_pasCacheSig") and String(player["_pasCacheSig"]) == sig and player.has("_pasCacheList"):
+		return player["_pasCacheList"]
 	var entries: Array[Dictionary] = []
 	for r in _get_player_roles(player):
 		if r.has("passive") and typeof(r["passive"]) == TYPE_DICTIONARY:
@@ -1605,10 +1680,15 @@ func _get_player_passive_entries(player: Dictionary) -> Array[Dictionary]:
 			var c: Dictionary = _cards_by_id[cs]
 			if c.has("passive") and typeof(c["passive"]) == TYPE_DICTIONARY:
 				entries.append({"passive": c["passive"], "sourceCardId": cs})
+	player["_pasCacheSig"] = sig
+	player["_pasCacheList"] = entries
 	return entries
 
 
 func _count_player_in_play_tags(player: Dictionary) -> Dictionary:
+	var sig: String = _get_player_tag_cache_sig(player)
+	if player.has("_tagCacheSig") and String(player["_tagCacheSig"]) == sig and player.has("_tagCacheDict"):
+		return player["_tagCacheDict"]
 	var counts: Dictionary = {}
 	for tk in ALL_TAG_KEYS:
 		counts[tk] = 0
@@ -1643,6 +1723,8 @@ func _count_player_in_play_tags(player: Dictionary) -> Dictionary:
 		var ts5: String = String(tg)
 		counts[ts5] = int(counts.get(ts5, 0)) + 1
 
+	player["_tagCacheSig"] = sig
+	player["_tagCacheDict"] = counts
 	return counts
 
 
@@ -3004,6 +3086,12 @@ func _drain_deferred_queue_mutable(s: Dictionary, step_events: Array[Dictionary]
 
 		if t_kind == "look_top_pick_one":
 			var look_cnt: int = int(task.get("amount", 2))
+			if sim_blind_mode:
+				if sim_blind_deck_avail > 0 and look_cnt > 0:
+					var actual_look: int = mini(look_cnt, sim_blind_deck_avail)
+					sim_blind_deck_avail -= actual_look
+					sim_blind_events.append({"pid": pid, "kind": "look_top", "count": actual_look})
+				continue
 			var drawn_look: Array[String] = _draw_cards_mutable(s, look_cnt)
 			if drawn_look.is_empty():
 				continue
@@ -3029,6 +3117,12 @@ func _drain_deferred_queue_mutable(s: Dictionary, step_events: Array[Dictionary]
 
 		if t_kind == "salvage_discard":
 			var sal_cnt: int = int(task.get("amount", 1))
+			if sim_blind_mode:
+				if sim_blind_discard_avail > 0 and sal_cnt > 0:
+					var actual_sal: int = mini(sal_cnt, sim_blind_discard_avail)
+					sim_blind_discard_avail = maxi(0, sim_blind_discard_avail - 1)
+					sim_blind_events.append({"pid": pid, "kind": "salvage", "count": actual_sal})
+				continue
 			var disc: Array = s["discardPile"]
 			if disc.is_empty() or sal_cnt <= 0:
 				(s["logs"] as Array).append("%s 翻找公共弃牌堆，但当前弃牌堆为空" % String(player["name"]))
@@ -3077,6 +3171,12 @@ func _drain_deferred_queue_mutable(s: Dictionary, step_events: Array[Dictionary]
 				else:
 					scan_i += 1
 			var merged_src_lbl: String = " · ".join(src_parts) if not src_parts.is_empty() else src_lbl
+			if sim_blind_mode:
+				if sim_blind_deck_avail > 0 and d_cnt > 0:
+					var actual_loot: int = mini(d_cnt, sim_blind_deck_avail)
+					sim_blind_deck_avail -= actual_loot
+					sim_blind_events.append({"pid": pid, "kind": "looting", "count": actual_loot})
+				continue
 			var dr_cards: Array[String] = _draw_cards_mutable(s, d_cnt, pid, step_events)
 			var hand_arr: Array = player["hand"]
 			hand_arr.append_array(dr_cards)
@@ -3106,6 +3206,12 @@ func _drain_deferred_queue_mutable(s: Dictionary, step_events: Array[Dictionary]
 
 		if t_kind == "peek_buy_top":
 			var buy_cnt: int = int(task.get("amount", 1))
+			if sim_blind_mode:
+				if sim_blind_deck_avail > 0 and buy_cnt > 0:
+					var actual_peek: int = mini(buy_cnt, sim_blind_deck_avail)
+					sim_blind_deck_avail -= actual_peek
+					sim_blind_events.append({"pid": pid, "kind": "peek_buy", "count": actual_peek})
+				continue
 			var dr_buy: Array[String] = _draw_cards_mutable(s, buy_cnt)
 			if dr_buy.is_empty():
 				continue
@@ -3172,7 +3278,7 @@ func resolve_pending_prompt(choice_payload: Dictionary) -> Dictionary:
 	if state["pendingPrompt"] == null:
 		return {"ok": false, "reason": "当前没有待决选择"}
 
-	var prev_s: Dictionary = _clone_canonical_state(state)
+	var prev_s: Dictionary = {} if max_undo_depth <= 0 else _clone_canonical_state(state)
 	var s: Dictionary = _clone_canonical_state(state)
 	var prompt: Dictionary = s["pendingPrompt"]
 	var p_kind: String = String(prompt["kind"])
@@ -3388,7 +3494,7 @@ func play_card(player_id: String, card_id: String, payment_plan: Dictionary = {}
 	if not bool(check["ok"]):
 		return {"ok": false, "reason": String(check["reason"])}
 
-	var prev_s: Dictionary = _clone_canonical_state(state)
+	var prev_s: Dictionary = {} if max_undo_depth <= 0 else _clone_canonical_state(state)
 	var s: Dictionary = _clone_canonical_state(state)
 	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
 	var card: Dictionary = _cards_by_id[card_id]
@@ -3623,7 +3729,8 @@ func _check_role_action_usable(s: Dictionary, player: Dictionary, role_id: Strin
 		for rk in sp.keys():
 			if int(p_res.get(String(rk), 0)) < int(sp[rk]):
 				return {"ok": false, "reason": "发动技能所需资源不足"}
-	if int(act.get("lookTopPickOne", 0)) > 0 and (s["drawPile"] as Array).size() + (s["discardPile"] as Array).size() == 0:
+	var deck_avail_cnt: int = maxi((s["drawPile"] as Array).size() + (s["discardPile"] as Array).size(), sim_blind_deck_avail)
+	if int(act.get("lookTopPickOne", 0)) > 0 and deck_avail_cnt == 0:
 		return {"ok": false, "reason": "牌堆与弃牌堆均已抽空"}
 	return {"ok": true, "reason": ""}
 
@@ -3673,7 +3780,8 @@ func _check_blue_card_usable(s: Dictionary, player: Dictionary, card_id: String)
 		var cur_br: int = int((player["resources"] as Dictionary).get(b_rk, 0))
 		if cur_br < int(bs["min"]):
 			return {"ok": false, "reason": "爆发所需资源未达最低数量", "missing_res": b_rk, "missing_amt": int(bs["min"]) - cur_br}
-	if int(act.get("lookTopPickOne", 0)) > 0 and (s["drawPile"] as Array).size() + (s["discardPile"] as Array).size() == 0:
+	var deck_avail_cnt: int = maxi((s["drawPile"] as Array).size() + (s["discardPile"] as Array).size(), sim_blind_deck_avail)
+	if int(act.get("lookTopPickOne", 0)) > 0 and deck_avail_cnt == 0:
 		return {"ok": false, "reason": "牌堆与弃牌堆均已抽空"}
 	return {"ok": true, "reason": ""}
 
@@ -3842,7 +3950,7 @@ func activate_role_action(player_id: String, role_id: String = "") -> Dictionary
 	if get_active_player_id() != player_id:
 		return {"ok": false, "reason": "当前未轮到该玩家行动"}
 
-	var prev_s: Dictionary = _clone_canonical_state(state)
+	var prev_s: Dictionary = {} if max_undo_depth <= 0 else _clone_canonical_state(state)
 	var s: Dictionary = _clone_canonical_state(state)
 	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
 	if bool(player["passedToday"]):
@@ -3882,7 +3990,7 @@ func activate_blue_card(player_id: String, card_id: String) -> Dictionary:
 	if get_active_player_id() != player_id:
 		return {"ok": false, "reason": "当前未轮到该玩家行动"}
 
-	var prev_s: Dictionary = _clone_canonical_state(state)
+	var prev_s: Dictionary = {} if max_undo_depth <= 0 else _clone_canonical_state(state)
 	var s: Dictionary = _clone_canonical_state(state)
 	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
 	if bool(player["passedToday"]):
@@ -3910,7 +4018,7 @@ func redeem_item_tokens(player_id: String, card_id: String) -> Dictionary:
 	if get_active_player_id() != player_id:
 		return {"ok": false, "reason": "当前未轮到该玩家行动"}
 
-	var prev_s: Dictionary = _clone_canonical_state(state)
+	var prev_s: Dictionary = {} if max_undo_depth <= 0 else _clone_canonical_state(state)
 	var s: Dictionary = _clone_canonical_state(state)
 	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
 	if bool(player["passedToday"]):
@@ -4122,7 +4230,7 @@ func visit_autonomy_panel(player_id: String, panel_id: String, pay_mode: String 
 		else:
 			return {"ok": false, "reason": String(info["visit_reason"])}
 
-	var prev_s: Dictionary = _clone_canonical_state(state)
+	var prev_s: Dictionary = {} if max_undo_depth <= 0 else _clone_canonical_state(state)
 	var s: Dictionary = _clone_canonical_state(state)
 	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
 	var pan_def: Dictionary = _panels_by_id[panel_id]
@@ -4232,7 +4340,7 @@ func build_panel_seat(player_id: String, panel_id: String, pay_mode: String = "a
 	else:
 		use_stamina = not bool(info.get("can_build_seat_primary", false))
 
-	var prev_s: Dictionary = _clone_canonical_state(state)
+	var prev_s: Dictionary = {} if max_undo_depth <= 0 else _clone_canonical_state(state)
 	var s: Dictionary = _clone_canonical_state(state)
 	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
 	var pan_def: Dictionary = _panels_by_id[panel_id]
@@ -4312,7 +4420,7 @@ func advance_route_with_clues(player_id: String, target_node_id: String = "") ->
 	if not bool(chk["ok"]):
 		return {"ok": false, "reason": String(chk["reason"])}
 
-	var prev_s: Dictionary = _clone_canonical_state(state)
+	var prev_s: Dictionary = {} if max_undo_depth <= 0 else _clone_canonical_state(state)
 	var s: Dictionary = _clone_canonical_state(state)
 	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
 	var step_events: Array[Dictionary] = []
@@ -4361,7 +4469,7 @@ func advance_chaos_with_hazards(player_id: String) -> Dictionary:
 	if not bool(chk["ok"]):
 		return {"ok": false, "reason": String(chk["reason"])}
 
-	var prev_s: Dictionary = _clone_canonical_state(state)
+	var prev_s: Dictionary = {} if max_undo_depth <= 0 else _clone_canonical_state(state)
 	var s: Dictionary = _clone_canonical_state(state)
 	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
 	var step_events: Array[Dictionary] = []
@@ -4478,7 +4586,7 @@ func perform_batch_discard_cards(player_id: String, card_ids: Array) -> Dictiona
 	if not can_disc:
 		return {"ok": false, "reason": fail_reason}
 
-	var prev_s: Dictionary = _clone_canonical_state(state)
+	var prev_s: Dictionary = {} if max_undo_depth <= 0 else _clone_canonical_state(state)
 	var s: Dictionary = _clone_canonical_state(state)
 	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
 	var hand_arr: Array = player["hand"]
@@ -4527,7 +4635,7 @@ func perform_standard_action(player_id: String, action_key: String, discard_card
 	if not bool(target_st["ok"]):
 		return {"ok": false, "reason": String(target_st["reason"])}
 
-	var prev_s: Dictionary = _clone_canonical_state(state)
+	var prev_s: Dictionary = {} if max_undo_depth <= 0 else _clone_canonical_state(state)
 	var s: Dictionary = _clone_canonical_state(state)
 	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
 	var sa: Dictionary = _balance.get("standardActions", {})
@@ -4762,7 +4870,7 @@ func claim_milestone(player_id: String, milestone_id: String) -> Dictionary:
 	if not bool(target_m["ok"]):
 		return {"ok": false, "reason": String(target_m["reason"])}
 
-	var prev_s: Dictionary = _clone_canonical_state(state)
+	var prev_s: Dictionary = {} if max_undo_depth <= 0 else _clone_canonical_state(state)
 	var s: Dictionary = _clone_canonical_state(state)
 	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
 	var cost: int = int(_balance.get("milestoneClaimStaminaCost", 8))
@@ -4871,7 +4979,7 @@ func fund_award(player_id: String, award_id: String) -> Dictionary:
 	if not bool(target_a["ok"]):
 		return {"ok": false, "reason": String(target_a["reason"])}
 
-	var prev_s: Dictionary = _clone_canonical_state(state)
+	var prev_s: Dictionary = {} if max_undo_depth <= 0 else _clone_canonical_state(state)
 	var s: Dictionary = _clone_canonical_state(state)
 	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
 	var cost: int = _get_next_award_fund_cost(s)
@@ -4902,7 +5010,7 @@ func pass_turn(player_id: String) -> Dictionary:
 	if get_active_player_id() != player_id:
 		return {"ok": false, "reason": "当前未轮到该玩家行动"}
 
-	var prev_s: Dictionary = _clone_canonical_state(state)
+	var prev_s: Dictionary = {} if max_undo_depth <= 0 else _clone_canonical_state(state)
 	var s: Dictionary = _clone_canonical_state(state)
 	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
 	if bool(player["passedToday"]):
