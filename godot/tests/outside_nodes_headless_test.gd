@@ -270,7 +270,9 @@ func _test_system_isolation_boundaries() -> void:
 	var eng := _prepare_day_action_engine("solo", four_nodes)
 	var s: Dictionary = eng._clone_canonical_state(eng.state)
 	(s["tracks"] as Dictionary)["route"] = 5
-	# 开启核心渗透奖项用于验证隔离
+	# 激活全量里程碑与奖项池并锁定核心渗透奖项用于验证关联与边界
+	s["activeMilestoneIds"] = eng._get_all_milestone_ids()
+	s["activeAwardIds"] = eng._get_all_award_ids()
 	s["fundedAwards"] = [{"awardId": "aw_inner", "fundedByPlayerId": "p1"}]
 	var p1: Dictionary = (s["players"] as Array)[0]
 	# 放入蓝牌 C57 监控死角（onLightMapNode: +2 体力，内圈 +1 线索）
@@ -305,17 +307,21 @@ func _test_system_isolation_boundaries() -> void:
 	for tk in tags_before.keys():
 		_assert_eq(int(tags_after.get(tk, 0)), int(tags_before[tk]), "探明后不额外赠送 %s 常驻标志" % String(tk))
 
-	# 隔离断言 4：摸清外围里程碑（lit_nodes >= 3）与核心渗透奖项（inner_lit_nodes）均为 0
+	# 隔离与 v2.4.2 合流指标断言 4：院内房间计数仍为 0，且 3 处院外坐标计入摸清外围（3/6 未达单人门槛）与核心渗透地图总分（7/9）
+	_assert_eq(eng._get_milestone_metric_value(eng.state, eng.get_player("p1"), "lit_nodes"), 0, "院内点亮房间数 lit_nodes 仍为 0")
+	_assert_eq(eng._get_milestone_metric_value(eng.state, eng.get_player("p1"), "inner_lit_nodes"), 0, "院内内圈房间数 inner_lit_nodes 仍为 0")
 	var ms_list := eng.get_milestones_status("p1")
 	for m in ms_list:
 		if String(m.get("id", "")) == "ms_route":
-			_assert_eq(int(m.get("current_value", -1)), 0, "院外坐标不计入摸清外围里程碑房间数")
-			_assert_eq(bool(m.get("can_claim", true)), false, "探明 3 处院外坐标不可宣告摸清外围")
+			_assert_eq(int(m.get("current_value", -1)), 3, "摸清外围 total_lit_and_outside_nodes 计入 3 处已探明院外坐标")
+			_assert_eq(int(m.get("target_value", -1)), 6, "单人模式摸清外围门槛为 6")
+			_assert_eq(bool(m.get("can_claim", true)), false, "仅探明 3 处院外坐标不可宣告摸清外围")
 
 	var aw_list := eng.get_awards_status("p1")
 	for a in aw_list:
 		if String(a.get("id", "")) == "aw_inner":
-			_assert_eq(int(a.get("current_value", -1)), 0, "院外坐标不计入核心渗透奖项房间数")
+			_assert_eq(int(a.get("current_value", -1)), 7, "核心渗透 map_total_vp 准确计入 7 点院外探明因果力")
+			_assert_eq(int(a.get("solo_threshold", -1)), 9, "核心渗透单人达标门槛为 9")
 
 	# 计分断言：3 + 2 + 2 = 7 分并入 map_vp 与 total_vp
 	var sc := eng.compute_score_breakdown("p1")

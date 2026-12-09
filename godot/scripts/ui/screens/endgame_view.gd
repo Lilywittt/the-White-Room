@@ -312,7 +312,7 @@ func _build_enriched_scores() -> void:
 				if typeof(cm) == TYPE_DICTIONARY and String(cm.get("playerId", "")) == pid:
 					var mid := String(cm.get("milestoneId", ""))
 					var mdef: Dictionary = GameDB.milestones_by_id.get(mid, {})
-					m_details.append({"id": mid, "name": String(mdef.get("name", mid)), "vp": int(mdef.get("vp", 4))})
+					m_details.append({"id": mid, "name": String(mdef.get("name", mid)), "vp": int(mdef.get("vp", 6))})
 			sc["milestone_details"] = m_details
 
 		if not sc.has("award_details"):
@@ -981,7 +981,7 @@ func _build_hero_subtitle(mode: String, escaped: bool) -> String:
 
 
 func _get_solo_thresholds() -> Dictionary:
-	var out := {"B": 84, "A": 98, "S": 112}
+	var out := {"B": 92, "A": 108, "S": 124}
 	var raw_th = GameDB.balance.get("soloRankThresholds", [])
 	if typeof(raw_th) == TYPE_ARRAY:
 		for item in raw_th:

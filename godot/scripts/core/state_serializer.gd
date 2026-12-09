@@ -32,6 +32,14 @@ const STAT_KEYS: Array[String] = [
 const PROMPT_INT_KEYS: Array[String] = [
 	"count", "min", "max", "stamina_per_unit", "bonus_draw_at_least", "tokens_to_add", "buy_cost"
 ]
+const LEGACY_ALL_MILESTONE_IDS: Array[String] = [
+	"ms_route", "ms_truth", "ms_social", "ms_cards",
+	"ms_bond", "ms_sanity", "ms_stock", "ms_exp"
+]
+const LEGACY_ALL_AWARD_IDS: Array[String] = [
+	"aw_truth", "aw_seats", "aw_bond", "aw_events",
+	"aw_attrs", "aw_inner", "aw_sanity", "aw_items"
+]
 
 static var _crc_table: PackedInt64Array = PackedInt64Array()
 
@@ -249,6 +257,13 @@ static func sanitize_canonical_state(raw: Variant) -> Dictionary:
 		if oov != null and not String(oov).is_empty():
 			clean_out_owners[String(onk)] = String(oov)
 
+	var active_ms_clean: Array = _to_str_array(s.get("activeMilestoneIds", []))
+	if active_ms_clean.is_empty():
+		active_ms_clean = LEGACY_ALL_MILESTONE_IDS.duplicate()
+	var active_aw_clean: Array = _to_str_array(s.get("activeAwardIds", []))
+	if active_aw_clean.is_empty():
+		active_aw_clean = LEGACY_ALL_AWARD_IDS.duplicate()
+
 	var panels_in: Dictionary = s.get("autonomyPanels", {}) if typeof(s.get("autonomyPanels")) == TYPE_DICTIONARY else {}
 	var clean_panels: Dictionary = {}
 	for pid in panels_in.keys():
@@ -371,6 +386,8 @@ static func sanitize_canonical_state(raw: Variant) -> Dictionary:
 		"mapNodeOwners": clean_owners,
 		"activeOutsideNodeIds": out_ids_clean,
 		"outsideNodeOwners": clean_out_owners,
+		"activeMilestoneIds": active_ms_clean,
+		"activeAwardIds": active_aw_clean,
 		"autonomyPanels": clean_panels,
 		"claimedMilestones": clean_ms,
 		"fundedAwards": clean_aw,

@@ -1491,21 +1491,25 @@ class MilestonesAndArchiveDrawer extends Control:
 				_draw_card_pagination(box, _current_card_list())
 
 	const METRIC_LABELS := {
+		"total_lit_and_outside_nodes": "点亮房间与院外坐标",
 		"lit_nodes": "点亮房间",
 		"truth_tags": "真相标志",
 		"autonomy_seats": "常驻标记",
 		"in_play_cards": "在场绿牌与蓝牌",
-		"bond_value": "羁绊",
-		"sanity_value": "理智",
-		"sub_resources_stock": "除体力外五项资源",
+		"bond_value": "羁绊值",
+		"bond_tags": "在场羁绊标志",
+		"sanity_value": "理智值",
+		"sanity_freedom_tags": "在场理智与自由标志",
+		"sub_resources_stock": "四项副资源库存",
 		"exp_value": "实验价值",
 		"settled_events": "已打出红牌",
 		"algebraic_attributes": "六项属性总和",
 		"inner_lit_nodes": "中环与中枢房间",
+		"map_total_vp": "房间与院外坐标因果力",
 		"item_outside_tags": "物品与外界标志"
 	}
 
-	func _draw_karma_plus4_badge(x: float, cy: float) -> void:
+	func _draw_karma_vp_badge(x: float, cy: float, vp_gain: int = 6) -> void:
 		var br := Rect2(x, cy - 11.5, 54.0, 23.0)
 		GameDB.draw_pill(self, br, Color("#341B08"), Color("#F59E0B"), 1, 11)
 		var km_ic := GameDB.get_res_icon("karma")
@@ -1513,7 +1517,7 @@ class MilestonesAndArchiveDrawer extends Control:
 			km_ic = GameDB.get_icon("tree_emblem")
 		if km_ic != null:
 			draw_texture_rect(km_ic, Rect2(br.position.x + 6.5, cy - 7.5, 15.0, 15.0), false)
-		draw_string(GameDB.font_num, Vector2(br.position.x + 23.5, cy + 5.0), "+4", HORIZONTAL_ALIGNMENT_LEFT, 26.0, 13, Color("#FEF08A"))
+		draw_string(GameDB.font_num, Vector2(br.position.x + 23.5, cy + 5.0), "+%d" % vp_gain, HORIZONTAL_ALIGNMENT_LEFT, 26.0, 13, Color("#FEF08A"))
 
 	func _draw_ms_and_awards(box: Rect2) -> void:
 		var claimed_cnt := 0
@@ -1525,19 +1529,31 @@ class MilestonesAndArchiveDrawer extends Control:
 			if not String((a_chk as Dictionary).get("funded_by", "")).is_empty():
 				funded_cnt += 1
 
+		var ms_vp_disp := int((milestones_data[0] as Dictionary).get("vp", 6)) if not milestones_data.is_empty() else 6
+		var aw_vp_disp := int((awards_data[0] as Dictionary).get("first_place_vp", 6)) if not awards_data.is_empty() else 6
+		var inner_w := box.size.x - 64.0
+
 		var y := box.position.y + 84.0
 		var ms_hdr_txt := "里程碑 · %d/3" % claimed_cnt
 		var ms_hdr_w := GameDB.font_bold.get_string_size(ms_hdr_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		draw_string(GameDB.font_bold, Vector2(box.position.x + 32.0, y + 16.0), ms_hdr_txt, HORIZONTAL_ALIGNMENT_LEFT, ms_hdr_w + 10.0, 16, GameDB.COL_INK)
-		_draw_karma_plus4_badge(box.position.x + 42.0 + ms_hdr_w, y + 10.0)
+		_draw_karma_vp_badge(box.position.x + 42.0 + ms_hdr_w, y + 10.0, ms_vp_disp)
 		y += 32.0
-		var cols := 3
-		var cw := (box.size.x - 64.0 - 16.0 * 2.0) / 3.0
-		for i in range(milestones_data.size()):
+		var ms_cnt := milestones_data.size()
+		var ms_row0_cnt := 3 if ms_cnt == 5 else mini(3, maxi(1, ms_cnt))
+		if ms_cnt > 6:
+			ms_row0_cnt = int(ceil(float(ms_cnt) / 3.0))
+			ms_row0_cnt = 3
+		for i in range(ms_cnt):
+			var row_i := i / 3
+			var col_i := i % 3
+			var cols_here := mini(3, ms_cnt - row_i * 3)
+			var cw := (inner_w - 16.0 * float(maxi(0, cols_here - 1))) / float(maxi(1, cols_here))
 			var m: Dictionary = milestones_data[i]
 			var mid := String(m.get("id", ""))
-			var rx := box.position.x + 32.0 + float(i % cols) * (cw + 16.0)
-			var ry := y + float(i / cols) * 118.0
+			var m_cost := int(m.get("stamina_cost", 8))
+			var rx := box.position.x + 32.0 + float(col_i) * (cw + 16.0)
+			var ry := y + float(row_i) * 118.0
 			var mr := Rect2(rx, ry, cw, 106)
 			var owner_s := String(m.get("claimed_by", ""))
 			var is_self_ms := _is_self_owner(owner_s)
@@ -1563,38 +1579,43 @@ class MilestonesAndArchiveDrawer extends Control:
 				var brect := Rect2(mr.end.x - 122, ry + 58, 108, 34)
 				_action_rects["ms:" + mid] = brect
 				GameDB.draw_pill(self, brect, Color("#1F7A5C"), Color("#6EE7B7"), 1, 10)
-				draw_string(GameDB.font_bold, Vector2(brect.position.x, brect.position.y + 22), "8体力宣告", HORIZONTAL_ALIGNMENT_CENTER, 108, 13, Color("#FFFFFF"))
+				draw_string(GameDB.font_bold, Vector2(brect.position.x, brect.position.y + 22), "%d体力宣告" % m_cost, HORIZONTAL_ALIGNMENT_CENTER, 108, 13, Color("#FFFFFF"))
 
-		y += ceil(float(maxi(1, milestones_data.size())) / 3.0) * 118.0 + 28.0
+		y += ceil(float(maxi(1, ms_cnt)) / 3.0) * 118.0 + 28.0
 		var aw_hdr_txt := "奖项 · %d/3" % funded_cnt
 		var aw_hdr_w := GameDB.font_bold.get_string_size(aw_hdr_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		draw_string(GameDB.font_bold, Vector2(box.position.x + 32.0, y + 16.0), aw_hdr_txt, HORIZONTAL_ALIGNMENT_LEFT, aw_hdr_w + 10.0, 16, GameDB.COL_INK)
-		_draw_karma_plus4_badge(box.position.x + 42.0 + aw_hdr_w, y + 10.0)
+		_draw_karma_vp_badge(box.position.x + 42.0 + aw_hdr_w, y + 10.0, aw_vp_disp)
 		y += 32.0
-		for i in range(awards_data.size()):
+		var aw_cnt := awards_data.size()
+		for i in range(aw_cnt):
+			var row_a := i / 3
+			var col_a := i % 3
+			var cols_a := mini(3, aw_cnt - row_a * 3)
+			var cw_a := (inner_w - 16.0 * float(maxi(0, cols_a - 1))) / float(maxi(1, cols_a))
 			var a: Dictionary = awards_data[i]
 			var aid := String(a.get("id", ""))
-			var rx := box.position.x + 32.0 + float(i % cols) * (cw + 16.0)
-			var ry := y + float(i / cols) * 118.0
-			var ar := Rect2(rx, ry, cw, 106)
+			var rx := box.position.x + 32.0 + float(col_a) * (cw_a + 16.0)
+			var ry := y + float(row_a) * 118.0
+			var ar := Rect2(rx, ry, cw_a, 106)
 			var f_by := String(a.get("funded_by", ""))
 			var is_self_aw := _is_self_owner(f_by)
 			var own_col_aw := Color("#2563EB") if is_self_aw else Color("#EA580C")
 			var can_f := bool(a.get("can_fund", false))
 			var f_cost := int(a.get("next_cost", 6))
 			GameDB.draw_pill(self, ar, Color("#FFFFFF"), own_col_aw if not f_by.is_empty() else Color("#CBD5E1"), 2 if not f_by.is_empty() else 1, 12)
-			draw_string(GameDB.font_bold, Vector2(rx + 16, ry + 30), String(a.get("name", aid)), HORIZONTAL_ALIGNMENT_LEFT, cw - 124, 16, GameDB.COL_INK)
+			draw_string(GameDB.font_bold, Vector2(rx + 16, ry + 30), String(a.get("name", aid)), HORIZONTAL_ALIGNMENT_LEFT, cw_a - 124, 16, GameDB.COL_INK)
 			var a_lbl := String(METRIC_LABELS.get(String(a.get("metric", "")), ""))
 			var a_desc := (a_lbl + " · " if not a_lbl.is_empty() else "") + String(a.get("desc", "数值：%d" % int(a.get("current", 0))))
-			draw_string(GameDB.font_sans, Vector2(rx + 16, ry + 58), a_desc, HORIZONTAL_ALIGNMENT_LEFT, cw - 144, 13, GameDB.COL_TEXT)
+			draw_string(GameDB.font_sans, Vector2(rx + 16, ry + 58), a_desc, HORIZONTAL_ALIGNMENT_LEFT, cw_a - 144, 13, GameDB.COL_TEXT)
 			if not f_by.is_empty():
 				_draw_owner_badge(Vector2(ar.end.x - 68.0, ry + 25.0), is_self_aw)
-				draw_string(GameDB.font_bold, Vector2(ar.end.x - 56, ry + 30), "已开启", HORIZONTAL_ALIGNMENT_RIGHT, 42, 12, own_col_aw)
+				draw_string(GameDB.font_bold, Vector2(ar.end.x - 56, ry + 30), "已锁定", HORIZONTAL_ALIGNMENT_RIGHT, 42, 12, own_col_aw)
 			elif can_f:
 				var brect2 := Rect2(ar.end.x - 128, ry + 58, 114, 34)
 				_action_rects["aw:" + aid] = brect2
 				GameDB.draw_pill(self, brect2, Color("#D97706"), Color("#FDE68A"), 1, 10)
-				draw_string(GameDB.font_bold, Vector2(brect2.position.x, brect2.position.y + 22), "%d体力开启" % f_cost, HORIZONTAL_ALIGNMENT_CENTER, 114, 13, Color("#FFFFFF"))
+				draw_string(GameDB.font_bold, Vector2(brect2.position.x, brect2.position.y + 22), "%d体力锁定" % f_cost, HORIZONTAL_ALIGNMENT_CENTER, 114, 13, Color("#FFFFFF"))
 
 	func _draw_card_pagination(box: Rect2, list: Array) -> void:
 		if list.is_empty():

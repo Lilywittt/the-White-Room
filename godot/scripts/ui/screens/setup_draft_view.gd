@@ -39,6 +39,7 @@ var hand_sort_key: String = "default"
 var _pick_selected_id: String = ""
 var _card_container: Control
 var _badge_overlay: Control
+var _peek_return_hit: Control
 var _spawned_cards: Array = []
 var _hand_card_nodes: Dictionary = {}
 
@@ -84,6 +85,38 @@ func _ready() -> void:
 	_badge_overlay.draw.connect(_draw_top_badges)
 	add_child(_badge_overlay)
 
+	_peek_return_hit = Control.new()
+	_peek_return_hit.position = Vector2(1716.0, 11.0)
+	_peek_return_hit.size = Vector2(176.0, 46.0)
+	_peek_return_hit.mouse_filter = Control.MOUSE_FILTER_STOP
+	_peek_return_hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_peek_return_hit.z_index = 85
+	_peek_return_hit.visible = false
+	_peek_return_hit.gui_input.connect(_on_peek_return_gui_input)
+	add_child(_peek_return_hit)
+
+
+func _apply_peek_mouse_filter() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE if peeking_board else Control.MOUSE_FILTER_STOP
+	if _peek_return_hit != null:
+		var w := size.x if size.x > 400.0 else 1920.0
+		_peek_return_hit.position = Vector2(w - 204.0, 11.0)
+		_peek_return_hit.size = Vector2(176.0, 46.0)
+		_peek_return_hit.visible = peeking_board
+
+
+func _on_peek_return_gui_input(event: InputEvent) -> void:
+	if not peeking_board:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		Sfx.play_button()
+		peeking_board = false
+		_apply_peek_mouse_filter()
+		_rebuild_physical_cards(false)
+		peek_board_toggled.emit(false)
+		queue_redraw()
+		accept_event()
+
 
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
@@ -125,9 +158,11 @@ func show_draft_step(
 	summary_str: String,
 	p_context_pools: Dictionary = {}
 ) -> void:
+	var was_visible := visible
 	visible = true
-	peeking_board = false
-	mouse_filter = Control.MOUSE_FILTER_STOP
+	if not was_visible or phase != p_phase:
+		peeking_board = false
+	_apply_peek_mouse_filter()
 	if not FileAccess.file_exists(SETUP_TIP_CFG_PATH):
 		_show_setup_tip = true
 	phase = p_phase
@@ -158,7 +193,7 @@ func show_final_select(
 	visible = true
 	peeking_board = false
 	waiting_opponent = false
-	mouse_filter = Control.MOUSE_FILTER_STOP
+	_apply_peek_mouse_filter()
 	if not FileAccess.file_exists(SETUP_TIP_CFG_PATH):
 		_show_setup_tip = true
 	phase = "setup_select"
@@ -860,6 +895,7 @@ func _gui_input(event: InputEvent) -> void:
 		if _peek_rect.size.x > 0.0 and _peek_rect.has_point(mpos):
 			Sfx.play_button()
 			peeking_board = not peeking_board
+			_apply_peek_mouse_filter()
 			_rebuild_physical_cards(false)
 			peek_board_toggled.emit(peeking_board)
 			queue_redraw()

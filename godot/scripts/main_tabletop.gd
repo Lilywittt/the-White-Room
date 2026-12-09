@@ -91,6 +91,8 @@ var _saved_scroll_before_target: int = -1
 var _last_inline_discard_sig: String = ""
 var _last_item_target_sig: String = ""
 var _preferred_hand_mode: String = "table_spread"
+var _plaques_expanded_before_peek: bool = false
+var _setup_peek_active: bool = false
 
 var _night_animating: bool = false
 var _endgame_transitioning: bool = false
@@ -535,7 +537,17 @@ func _connect_all_signals() -> void:
 	setup_view.draft_card_picked.connect(_on_setup_draft_picked)
 	setup_view.loadout_changed.connect(_on_setup_loadout_changed)
 	setup_view.loadout_confirmed.connect(_on_setup_loadout_confirmed)
-	setup_view.peek_board_toggled.connect(func(_p: bool): _sync_all_views(false))
+	setup_view.peek_board_toggled.connect(func(peeking: bool):
+		if plaques_strip != null:
+			if peeking and not _setup_peek_active:
+				_plaques_expanded_before_peek = plaques_strip.expanded
+				_setup_peek_active = true
+				plaques_strip.set_expanded(true)
+			elif not peeking and _setup_peek_active:
+				_setup_peek_active = false
+				plaques_strip.set_expanded(_plaques_expanded_before_peek)
+		_sync_all_views(false)
+	)
 	setup_view.back_to_title_requested.connect(_on_back_to_box)
 	setup_view.open_archive_requested.connect(func(): _open_case_archive())
 
@@ -3040,10 +3052,9 @@ func _on_milestone_claim_requested(ms_id: String) -> void:
 		net_mgr.send_action_to_host("claim_milestone", {"ms_id": ms_id})
 		return
 
-	var origin := plaques_strip.global_position + Vector2(360.0, 72.0)
+	var origin := plaques_strip.get_milestone_global_pos(ms_id) if plaques_strip != null else Vector2(860.0, 940.0)
 	var res := engine.claim_milestone(pid, ms_id)
 	if bool(res.get("ok", false)):
-		Sfx.play_stamp()
 		var evs := engine.pop_visual_events()
 		if net_mgr != null and net_mgr.is_host():
 			net_mgr.broadcast_state_from_host(engine, evs, res)
@@ -3064,10 +3075,9 @@ func _on_award_fund_requested(aw_id: String) -> void:
 		net_mgr.send_action_to_host("fund_award", {"aw_id": aw_id})
 		return
 
-	var origin := plaques_strip.global_position + Vector2(1100.0, 72.0)
+	var origin := plaques_strip.get_award_global_pos(aw_id) if plaques_strip != null else Vector2(1140.0, 940.0)
 	var res := engine.fund_award(pid, aw_id)
 	if bool(res.get("ok", false)):
-		Sfx.play_stamp()
 		var evs := engine.pop_visual_events()
 		if net_mgr != null and net_mgr.is_host():
 			net_mgr.broadcast_state_from_host(engine, evs, res)
@@ -3463,7 +3473,61 @@ func _play_event_list(evs: Array, origin_hint: Vector2 = Vector2(960, 420)) -> v
 					var orip_col := Color("#3B82B6") if (olit_by.is_empty() or olit_by == local_id) else Color("#F97316")
 					vfx.spawn_ripple(o_pos, orip_col, 92.0, 0.48)
 					if ovp_gained > 0 and top_bar != null:
-						vfx.spawn_chip_flight("karma", ovp_gained, o_pos, top_bar.global_position + Vector2(top_bar.size.x * 0.5, 34.0), 0.05)
+						var sc_pos_out := top_bar.get_score_global_pos()
+						vfx.spawn_chip_flight("karma", ovp_gained, o_pos, sc_pos_out, 0.05, func() -> void:
+							if top_bar != null and top_bar.has_method("pulse_score_capsule"):
+								top_bar.pulse_score_capsule()
+						)
+
+			"milestone_claimed":
+				var ms_id_ev := String(ev.get("milestone_id", ""))
+				var ms_pid_ev := String(ev.get("player_id", ""))
+				var ms_vp_ev := maxi(1, int(ev.get("vp", 6)))
+				if GameDB.milestones_by_id.has(ms_id_ev):
+					ms_vp_ev = maxi(1, int((GameDB.milestones_by_id[ms_id_ev] as Dictionary).get("vp", ms_vp_ev)))
+				Sfx.play_stamp()
+				var ms_launch := Vector2(860.0, 940.0)
+				if plaques_strip != null:
+					var cand_ms_pos := plaques_strip.get_milestone_global_pos(ms_id_ev)
+					if cand_ms_pos.y >= 72.0 and cand_ms_pos.y <= 1068.0:
+						ms_launch = cand_ms_pos
+					elif ms_pid_ev != local_id and opponent_pod != null and opponent_pod.visible:
+						ms_launch = opponent_pod.global_position + Vector2(172.0, 58.0)
+				var ms_rip_col := Color("#10B981") if (ms_pid_ev.is_empty() or ms_pid_ev == local_id) else Color("#F97316")
+				vfx.spawn_ripple(ms_launch, Color("#F59E0B"), 106.0, 0.46, 3.6)
+				vfx.spawn_ripple(ms_launch, ms_rip_col, 66.0, 0.32, 2.4)
+				var sc_dest_ms := top_bar.get_score_global_pos() if top_bar != null else Vector2(292.0, 34.0)
+				vfx.spawn_chip_flight("karma", ms_vp_ev, ms_launch, sc_dest_ms, 0.04, func() -> void:
+					if top_bar != null and top_bar.has_method("pulse_score_capsule"):
+						top_bar.pulse_score_capsule()
+					vfx.spawn_ripple(sc_dest_ms, Color("#FBBF24"), 78.0, 0.42, 3.2)
+					vfx.spawn_ripple(sc_dest_ms, Color("#FEF08A"), 46.0, 0.28, 2.2)
+				)
+
+			"award_funded":
+				var aw_id_ev := String(ev.get("award_id", ""))
+				var aw_pid_ev := String(ev.get("player_id", ""))
+				var aw_vp_ev := maxi(1, int(ev.get("vp", 6)))
+				if GameDB.awards_by_id.has(aw_id_ev):
+					aw_vp_ev = maxi(1, int((GameDB.awards_by_id[aw_id_ev] as Dictionary).get("firstPlaceVp", aw_vp_ev)))
+				Sfx.play_stamp()
+				var aw_launch := Vector2(1140.0, 940.0)
+				if plaques_strip != null:
+					var cand_aw_pos := plaques_strip.get_award_global_pos(aw_id_ev)
+					if cand_aw_pos.y >= 72.0 and cand_aw_pos.y <= 1068.0:
+						aw_launch = cand_aw_pos
+					elif aw_pid_ev != local_id and opponent_pod != null and opponent_pod.visible:
+						aw_launch = opponent_pod.global_position + Vector2(172.0, 58.0)
+				var aw_rip_col := Color("#3B82F6") if (aw_pid_ev.is_empty() or aw_pid_ev == local_id) else Color("#F97316")
+				vfx.spawn_ripple(aw_launch, Color("#F59E0B"), 106.0, 0.46, 3.6)
+				vfx.spawn_ripple(aw_launch, aw_rip_col, 66.0, 0.32, 2.4)
+				var sc_dest_aw := top_bar.get_score_global_pos() if top_bar != null else Vector2(292.0, 34.0)
+				vfx.spawn_chip_flight("karma", aw_vp_ev, aw_launch, sc_dest_aw, 0.04, func() -> void:
+					if top_bar != null and top_bar.has_method("pulse_score_capsule"):
+						top_bar.pulse_score_capsule()
+					vfx.spawn_ripple(sc_dest_aw, Color("#FBBF24"), 78.0, 0.42, 3.2)
+					vfx.spawn_ripple(sc_dest_aw, Color("#FEF08A"), 46.0, 0.28, 2.2)
+				)
 
 			"night_transition":
 				var summary: Dictionary = ev.get("summary", {})
@@ -3975,6 +4039,9 @@ func _sync_all_views(animate_deals: bool = false) -> void:
 		_update_hand_input_gate()
 		return
 
+	if _setup_peek_active and plaques_strip != null:
+		_setup_peek_active = false
+		plaques_strip.set_expanded(_plaques_expanded_before_peek)
 	setup_view.visible = false
 	hand_fan.visible = true
 	floating_hand_layer.visible = not hand_fan.is_table_spread_mode()

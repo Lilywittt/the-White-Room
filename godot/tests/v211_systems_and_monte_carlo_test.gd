@@ -185,18 +185,19 @@ func _test_truth_pyramid_and_score_details() -> void:
 	_ok(zero_truth >= 15, "常驻无门槛真相基石牌不少于 15 张 (实际=%d/%d)" % [zero_truth, perm_truth])
 	_ok(max_truth_req <= 7, "最高真相门槛封顶不超过 7 (实际=%d)" % max_truth_req)
 
-	# 校验单人未达标奖项绝不假报 +4 分
+	# 校验单人未达标奖项绝不假报 +6 分
 	engine.start_new_match("solo", ["all"], false, 9003)
 	var p0: Dictionary = engine.get_player("p1")
 	engine.confirm_setup_loadout("p1", ["R01"], ["T01", "T02"], [])
-	var first_aw_id: String = String(engine._awards_by_id.keys()[0])
-	(engine.state["fundedAwards"] as Array).append({"awardId": first_aw_id, "fundedBy": "p1"})
+	var first_aw_id: String = String((engine.state["activeAwardIds"] as Array)[0])
+	(engine.state["fundedAwards"] as Array).append({"awardId": first_aw_id, "fundedByPlayerId": "p1", "fundedBy": "p1"})
 	var p1: Dictionary = engine.get_player("p1")
 	p1["bond"] = 0
 	p1["inPlayGreens"] = ["C19"]
 	var sc: Dictionary = engine.compute_score_breakdown("p1")
 	_ok(sc.has("card_details") and (sc["card_details"] as Array).size() >= 1, "compute_all_scores 返回非零得分牌明细")
-	_ok(sc.has("award_details") and (sc["award_details"] as Array).size() == 1, "compute_all_scores 返回已开启奖项明细")
+	_ok(sc.has("award_details") and (sc["award_details"] as Array).size() == 1, "compute_all_scores 返回已锁定奖项明细")
+	_eq(int((sc["award_details"] as Array)[0]["vp"]), 0, "单人未达标奖项得分为 0")
 	_ok(sc.has("track_steps"), "compute_all_scores 返回三轨推进贡献统计")
 
 

@@ -142,6 +142,14 @@ func fork_for_simulation(custom_canonical_state: Dictionary, blind_mode: bool = 
 	sim.sim_blind_mode = blind_mode
 	sim.sim_blind_deck_avail = blind_deck_avail
 	sim.sim_blind_discard_avail = blind_discard_avail
+	if not custom_canonical_state.has("activeMilestoneIds") and state.has("activeMilestoneIds"):
+		custom_canonical_state["activeMilestoneIds"] = (state["activeMilestoneIds"] as Array).duplicate()
+	if not custom_canonical_state.has("activeAwardIds") and state.has("activeAwardIds"):
+		custom_canonical_state["activeAwardIds"] = (state["activeAwardIds"] as Array).duplicate()
+	if not custom_canonical_state.has("activeOutsideNodeIds") and state.has("activeOutsideNodeIds"):
+		custom_canonical_state["activeOutsideNodeIds"] = (state["activeOutsideNodeIds"] as Array).duplicate()
+	if not custom_canonical_state.has("outsideNodeOwners") and state.has("outsideNodeOwners"):
+		custom_canonical_state["outsideNodeOwners"] = (state["outsideNodeOwners"] as Dictionary).duplicate(true)
 	sim._attach_state_aliases(custom_canonical_state)
 	sim.state = custom_canonical_state
 	return sim
@@ -319,6 +327,8 @@ func _clone_canonical_state(s: Dictionary) -> Dictionary:
 		"mapNodeOwners": (s["mapNodeOwners"] as Dictionary).duplicate(true),
 		"activeOutsideNodeIds": (s.get("activeOutsideNodeIds", []) as Array).duplicate(),
 		"outsideNodeOwners": (s.get("outsideNodeOwners", {}) as Dictionary).duplicate(true),
+		"activeMilestoneIds": (s["activeMilestoneIds"] as Array).duplicate() if (s.has("activeMilestoneIds") and typeof(s["activeMilestoneIds"]) == TYPE_ARRAY and not (s["activeMilestoneIds"] as Array).is_empty()) else _get_all_milestone_ids(),
+		"activeAwardIds": (s["activeAwardIds"] as Array).duplicate() if (s.has("activeAwardIds") and typeof(s["activeAwardIds"]) == TYPE_ARRAY and not (s["activeAwardIds"] as Array).is_empty()) else _get_all_award_ids(),
 		"autonomyPanels": cloned_panels,
 		"claimedMilestones": (s["claimedMilestones"] as Array).duplicate(true),
 		"fundedAwards": (s["fundedAwards"] as Array).duplicate(true),
@@ -383,10 +393,16 @@ func _attach_state_aliases(s: Dictionary) -> void:
 		s["activeOutsideNodeIds"] = []
 	if not s.has("outsideNodeOwners"):
 		s["outsideNodeOwners"] = {}
+	if not s.has("activeMilestoneIds") or typeof(s["activeMilestoneIds"]) != TYPE_ARRAY or (s["activeMilestoneIds"] as Array).is_empty():
+		s["activeMilestoneIds"] = _get_all_milestone_ids()
+	if not s.has("activeAwardIds") or typeof(s["activeAwardIds"]) != TYPE_ARRAY or (s["activeAwardIds"] as Array).is_empty():
+		s["activeAwardIds"] = _get_all_award_ids()
 	s["claimed_chaos_steps"] = s["claimedChaosSteps"]
 	s["map_node_owners"] = s["mapNodeOwners"]
 	s["active_outside_node_ids"] = s["activeOutsideNodeIds"]
 	s["outside_node_owners"] = s["outsideNodeOwners"]
+	s["active_milestone_ids"] = s["activeMilestoneIds"]
+	s["active_award_ids"] = s["activeAwardIds"]
 	s["autonomy_panels"] = s["autonomyPanels"]
 	s["claimed_milestones"] = s["claimedMilestones"]
 	s["funded_awards"] = s["fundedAwards"]
@@ -750,6 +766,52 @@ func _resolve_enabled_memory_ids(selected_chapters: Array) -> Array[String]:
 	return result
 
 
+func _get_all_milestone_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for m in _balance.get("milestones", []):
+		if typeof(m) == TYPE_DICTIONARY:
+			var mid: String = String((m as Dictionary).get("id", ""))
+			if not mid.is_empty():
+				ids.append(mid)
+	return ids
+
+
+func _get_all_award_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for a in _balance.get("awards", []):
+		if typeof(a) == TYPE_DICTIONARY:
+			var aid: String = String((a as Dictionary).get("id", ""))
+			if not aid.is_empty():
+				ids.append(aid)
+	return ids
+
+
+func _sample_active_objectives_for_seed(seed_val: int) -> Dictionary:
+	var all_ms: Array[String] = _get_all_milestone_ids()
+	var all_aw: Array[String] = _get_all_award_ids()
+	var ms_cnt: int = mini(maxi(1, int(_balance.get("activeMilestonesPerMatch", 5))), all_ms.size())
+	var aw_cnt: int = mini(maxi(1, int(_balance.get("activeAwardsPerMatch", 5))), all_aw.size())
+
+	var sub_seed: int = (seed_val ^ 0x3C7E91A5) & 0xffffffff
+	if sub_seed == 0:
+		sub_seed = 0x3C7E91A5
+	var obj_rng := SeededRng.new(sub_seed)
+	var shuf_ms: Array = obj_rng.shuffle(all_ms)
+	var shuf_aw: Array = obj_rng.shuffle(all_aw)
+
+	var picked_ms: Array[String] = []
+	for i in range(ms_cnt):
+		picked_ms.append(String(shuf_ms[i]))
+	var picked_aw: Array[String] = []
+	for j in range(aw_cnt):
+		picked_aw.append(String(shuf_aw[j]))
+
+	return {
+		"milestones": picked_ms,
+		"awards": picked_aw
+	}
+
+
 func _create_deck_box_state(mode: String, selected_chapters: Array, dual_role: bool, seed_val: int, ai_difficulty: String = "normal") -> Dictionary:
 	var norm_mode: String = mode
 	if norm_mode != "solo" and norm_mode != "vs_ai" and norm_mode != "pvp":
@@ -785,6 +847,8 @@ func _create_deck_box_state(mode: String, selected_chapters: Array, dual_role: b
 		stats["p1"] = _create_empty_stats()
 		stats["p2"] = _create_empty_stats()
 
+	var sampled_objs: Dictionary = _sample_active_objectives_for_seed(seed_val)
+
 	return {
 		"mode": norm_mode,
 		"aiDifficulty": norm_diff,
@@ -808,6 +872,8 @@ func _create_deck_box_state(mode: String, selected_chapters: Array, dual_role: b
 		"mapNodeOwners": {},
 		"activeOutsideNodeIds": [],
 		"outsideNodeOwners": {},
+		"activeMilestoneIds": sampled_objs["milestones"],
+		"activeAwardIds": sampled_objs["awards"],
 		"autonomyPanels": panels,
 		"claimedMilestones": [],
 		"fundedAwards": [],
@@ -4977,6 +5043,16 @@ func _get_milestone_metric_value(s: Dictionary, player: Dictionary, metric: Stri
 				if String(owners[k]) == pid:
 					cnt += 1
 			return cnt
+		"total_lit_and_outside_nodes":
+			var cnt_all: int = 0
+			for k_in in owners.keys():
+				if String(owners[k_in]) == pid:
+					cnt_all += 1
+			var out_owners_all: Dictionary = s.get("outsideNodeOwners", {})
+			for k_out in out_owners_all.keys():
+				if String(out_owners_all[k_out]) == pid:
+					cnt_all += 1
+			return cnt_all
 		"inner_lit_nodes":
 			var cnt_in: int = 0
 			for k2 in owners.keys():
@@ -4985,8 +5061,23 @@ func _get_milestone_metric_value(s: Dictionary, player: Dictionary, metric: Stri
 					if r == 2 or r == 3:
 						cnt_in += 1
 			return cnt_in
+		"map_total_vp":
+			var m_vp_sum: int = 0
+			for k_mv in owners.keys():
+				if String(owners[k_mv]) == pid and _map_nodes_by_id.has(String(k_mv)):
+					m_vp_sum += int(_map_nodes_by_id[String(k_mv)].get("vp", 0))
+			var out_owners_mv: Dictionary = s.get("outsideNodeOwners", {})
+			for k_ov in out_owners_mv.keys():
+				if String(out_owners_mv[k_ov]) == pid and _outside_nodes_by_id.has(String(k_ov)):
+					m_vp_sum += int(_outside_nodes_by_id[String(k_ov)].get("vp", 0))
+			return m_vp_sum
 		"truth_tags":
 			return int(_count_player_in_play_tags(player).get("truth", 0))
+		"bond_tags":
+			return int(_count_player_in_play_tags(player).get("bond", 0))
+		"sanity_freedom_tags":
+			var sf_tgs: Dictionary = _count_player_in_play_tags(player)
+			return int(sf_tgs.get("sanity", 0)) + int(sf_tgs.get("freedom", 0))
 		"autonomy_seats":
 			var s_cnt: int = 0
 			var pans: Dictionary = s["autonomyPanels"]
@@ -5044,7 +5135,17 @@ func get_milestones_status(player_id: String) -> Array[Dictionary]:
 	var turn_ok: bool = String(state["phase"]) == "day_action" and state["pendingPrompt"] == null and get_active_player_id() == player_id and not bool(p["passedToday"])
 	var p_sta: int = int((p["resources"] as Dictionary)["stamina"])
 
-	for m_def in _balance.get("milestones", []):
+	var active_ms_raw: Variant = state.get("activeMilestoneIds", [])
+	var ms_defs_to_iter: Array = []
+	if typeof(active_ms_raw) == TYPE_ARRAY and not (active_ms_raw as Array).is_empty():
+		for raw_mid in (active_ms_raw as Array):
+			var mid_s: String = String(raw_mid)
+			if _milestones_by_id.has(mid_s):
+				ms_defs_to_iter.append(_milestones_by_id[mid_s])
+	if ms_defs_to_iter.is_empty():
+		ms_defs_to_iter = _balance.get("milestones", [])
+
+	for m_def in ms_defs_to_iter:
 		var mid: String = String(m_def["id"])
 		var cur_val: int = _get_milestone_metric_value(state, p, String(m_def["metric"]))
 		var target_val: int = _get_milestone_target(state, m_def)
@@ -5083,8 +5184,9 @@ func get_milestones_status(player_id: String) -> Array[Dictionary]:
 			"target": target_val,
 			"current_value": cur_val,
 			"target_value": target_val,
+			"requirement_met": claimed_by == "" and cur_val >= target_val,
 			"desc": "当前进度 %d / %d" % [cur_val, target_val],
-			"vp": int(m_def.get("vp", 4)),
+			"vp": int(m_def.get("vp", 6)),
 			"stamina_cost": claim_cost,
 			"claimed_by": claimed_by,
 			"ok": ok_flag,
@@ -5120,7 +5222,8 @@ func claim_milestone(player_id: String, milestone_id: String) -> Dictionary:
 	step_events.append({
 		"type": "milestone_claimed",
 		"player_id": player_id,
-		"milestone_id": milestone_id
+		"milestone_id": milestone_id,
+		"vp": int(target_m.get("vp", 6))
 	})
 	_record_moment(s, player_id, "milestone", "宣告里程碑【%s】" % String(target_m["name"]))
 	(s["logs"] as Array).append("%s 花 %d 点体力宣告里程碑【%s】" % [String(player["name"]), cost, String(target_m["name"])])
@@ -5131,7 +5234,7 @@ func claim_milestone(player_id: String, milestone_id: String) -> Dictionary:
 
 
 func _get_next_award_fund_cost(s: Dictionary) -> int:
-	var costs: Array = _balance.get("awardFundStaminaCosts", [6, 12, 18])
+	var costs: Array = _balance.get("awardFundStaminaCosts", [6, 9, 12])
 	if costs.is_empty():
 		return 6
 	var idx: int = mini((s["fundedAwards"] as Array).size(), costs.size() - 1)
@@ -5150,7 +5253,17 @@ func get_awards_status(player_id: String) -> Array[Dictionary]:
 	var turn_ok: bool = String(state["phase"]) == "day_action" and state["pendingPrompt"] == null and get_active_player_id() == player_id and not bool(p["passedToday"])
 	var p_sta: int = int((p["resources"] as Dictionary)["stamina"])
 
-	for a_def in _balance.get("awards", []):
+	var active_aw_raw: Variant = state.get("activeAwardIds", [])
+	var aw_defs_to_iter: Array = []
+	if typeof(active_aw_raw) == TYPE_ARRAY and not (active_aw_raw as Array).is_empty():
+		for raw_aid in (active_aw_raw as Array):
+			var aid_s: String = String(raw_aid)
+			if _awards_by_id.has(aid_s):
+				aw_defs_to_iter.append(_awards_by_id[aid_s])
+	if aw_defs_to_iter.is_empty():
+		aw_defs_to_iter = _balance.get("awards", [])
+
+	for a_def in aw_defs_to_iter:
 		var aid: String = String(a_def["id"])
 		var metric: String = String(a_def["metric"])
 		var cur_val: int = _get_milestone_metric_value(state, p, metric)
@@ -5167,7 +5280,7 @@ func get_awards_status(player_id: String) -> Array[Dictionary]:
 		var ok_flag: bool = false
 		var reason: String = ""
 		if funded_by != "":
-			reason = "该奖项已被开启"
+			reason = "该奖项已被锁定"
 		elif funded_list.size() >= max_funded:
 			reason = "本局奖项名额已满"
 		elif not turn_ok:
@@ -5188,7 +5301,7 @@ func get_awards_status(player_id: String) -> Array[Dictionary]:
 			"icon_tag": String(a_def.get("iconTag", "")),
 			"metric": metric,
 			"solo_threshold": solo_th,
-			"first_place_vp": int(a_def.get("firstPlaceVp", 4)),
+			"first_place_vp": int(a_def.get("firstPlaceVp", 6)),
 			"current": cur_val,
 			"current_value": cur_val,
 			"desc": aw_desc,
@@ -5229,10 +5342,11 @@ func fund_award(player_id: String, award_id: String) -> Dictionary:
 	step_events.append({
 		"type": "award_funded",
 		"player_id": player_id,
-		"award_id": award_id
+		"award_id": award_id,
+		"vp": int(target_a.get("first_place_vp", 6))
 	})
-	_record_moment(s, player_id, "award", "开启奖项【%s】" % String(target_a["name"]))
-	(s["logs"] as Array).append("%s 花 %d 点体力开启奖项【%s】" % [String(player["name"]), cost, String(target_a["name"])])
+	_record_moment(s, player_id, "award", "锁定奖项【%s】" % String(target_a["name"]))
+	(s["logs"] as Array).append("%s 花 %d 点体力锁定奖项【%s】" % [String(player["name"]), cost, String(target_a["name"])])
 
 	_finalize_single_day_action_if_idle(s)
 	_commit_day_mutation(prev_s, s, step_events)
@@ -5594,10 +5708,10 @@ func _calculate_scores_for_state(s: Dictionary) -> Array[Dictionary]:
 		for cm in s["claimedMilestones"]:
 			if String(cm["playerId"]) == pid:
 				var mid: String = String(cm["milestoneId"])
-				var m_vp_i: int = 4
+				var m_vp_i: int = 6
 				var m_name_s: String = mid
 				if _milestones_by_id.has(mid):
-					m_vp_i = int(_milestones_by_id[mid].get("vp", 4))
+					m_vp_i = int(_milestones_by_id[mid].get("vp", 6))
 					m_name_s = String(_milestones_by_id[mid].get("name", mid))
 				ms_vp += m_vp_i
 				milestone_details.append({"id": mid, "name": m_name_s, "vp": m_vp_i})
@@ -5610,7 +5724,7 @@ func _calculate_scores_for_state(s: Dictionary) -> Array[Dictionary]:
 				continue
 			var a_def: Dictionary = _awards_by_id[aid]
 			var metric: String = String(a_def["metric"])
-			var first_vp: int = int(a_def.get("firstPlaceVp", 4))
+			var first_vp: int = int(a_def.get("firstPlaceVp", 6))
 			var my_val: int = _get_milestone_metric_value(s, p, metric)
 
 			if String(s["mode"]) == "solo":
@@ -5642,8 +5756,17 @@ func _calculate_scores_for_state(s: Dictionary) -> Array[Dictionary]:
 							winners.append(String(item["id"]))
 					if winners.has(pid):
 						if winners.size() > 1:
-							got_vp_2p = int(floor(float(first_vp) / 2.0))
-							rk_lbl = "并列"
+							var funded_by_pid: String = String(fa.get("fundedByPlayerId", fa.get("fundedBy", "")))
+							if winners.has(funded_by_pid):
+								if pid == funded_by_pid:
+									got_vp_2p = first_vp
+									rk_lbl = "守擂"
+								else:
+									got_vp_2p = 0
+									rk_lbl = "未超"
+							else:
+								got_vp_2p = int(floor(float(first_vp) / 2.0))
+								rk_lbl = "并列"
 						else:
 							got_vp_2p = first_vp
 							rk_lbl = "第一"

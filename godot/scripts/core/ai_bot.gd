@@ -215,8 +215,6 @@ func _get_bond_vp_mult(engine: WhiteRoomEngine, player: Dictionary) -> float:
 			var per_b: int = int(vp_d.get("perBond", 0))
 			if per_b > 0:
 				bond_vp_mult += float(vp_d.get("multiplier", 1)) / float(maxi(1, per_b))
-	if _is_award_funded(engine, "aw_bond"):
-		bond_vp_mult += 0.08
 	if live:
 		_eval_cache[ckey] = bond_vp_mult
 	return bond_vp_mult
@@ -564,7 +562,7 @@ func _score_effect_value(engine: WhiteRoomEngine, player: Dictionary, eff: Dicti
 
 	if eff.has("sanityGain"):
 		var san_need: float = 1.05 if cur_san < 30 else (0.50 if cur_san < 62 else 0.16)
-		if _is_award_funded(engine, "aw_sanity") or _get_player_has_sanity_vp_card(engine, player):
+		if _get_player_has_sanity_vp_card(engine, player):
 			san_need = maxf(san_need, 0.48)
 		score += float(eff["sanityGain"]) * san_need
 
@@ -1677,13 +1675,19 @@ func _score_play_card_now(engine: WhiteRoomEngine, player: Dictionary, card_id: 
 	var c_tags: Array = card.get("tags", [])
 	var c_type: String = String(card.get("type", "green"))
 	if c_type != "red" and c_tags.has("truth") and _is_award_funded(engine, "aw_truth"):
-		score += 6.5
+		score += 7.5
+		has_closing_vp_gain = true
+	if c_type != "red" and c_tags.has("bond") and _is_award_funded(engine, "aw_bond"):
+		score += 7.5
+		has_closing_vp_gain = true
+	if c_type != "red" and (c_tags.has("sanity") or c_tags.has("freedom")) and _is_award_funded(engine, "aw_sanity"):
+		score += 7.0
 		has_closing_vp_gain = true
 	if c_type != "red" and (c_tags.has("item") or c_tags.has("outside")) and _is_award_funded(engine, "aw_items"):
-		score += 6.0
+		score += 7.0
 		has_closing_vp_gain = true
 	if c_type == "red" and _is_award_funded(engine, "aw_events"):
-		score += 6.5
+		score += 7.5
 		has_closing_vp_gain = true
 
 	if is_final_closing and not has_closing_vp_gain:
@@ -1931,7 +1935,7 @@ func _step_day_action(engine: WhiteRoomEngine, player: Dictionary) -> Dictionary
 			if rew_type == "sanity":
 				if cur_san < 50:
 					vis_sc = 52.0 + float(rew_val) * 1.0
-				elif cur_san >= 86 and not _is_award_funded(engine, "aw_sanity"):
+				elif cur_san >= 86 and not _get_player_has_sanity_vp_card(engine, player):
 					vis_sc = 8.0
 			elif rew_type == "draw":
 				var deck_left: int = (engine.state.get("drawPile", []) as Array).size() + (engine.state.get("discardPile", []) as Array).size()
@@ -2121,7 +2125,7 @@ func _step_day_action(engine: WhiteRoomEngine, player: Dictionary) -> Dictionary
 						opp_v = maxi(opp_v, int(p_vals[op_k]))
 				var base_margin: int = 16 if String(aw["metric"]) == "bond_value" else 2
 				if rem_total_tracks == 0 and opp_passed:
-					base_margin = 1
+					base_margin = 0
 				elif rem_total_tracks > 10:
 					base_margin += (8 if String(aw["metric"]) == "bond_value" else 1)
 				wins_aw = (my_v >= opp_v + base_margin and my_v > 0)
@@ -2151,7 +2155,16 @@ func _step_day_action(engine: WhiteRoomEngine, player: Dictionary) -> Dictionary
 	var late_push: bool = (mode == "solo" and cur_day >= 5) or pvp_lethal_push or pvp_stall_overflow
 	var cuddle_cost_cfg: int = int((engine._balance.get("standardActions", {}) as Dictionary).get("cuddleStaminaCost", 10))
 	var cuddle_gain_cfg: int = int((engine._balance.get("standardActions", {}) as Dictionary).get("cuddleBondGain", 15))
-	var bond_aw_funded: bool = _is_award_funded(engine, "aw_bond")
+	var active_ms_list_for_end: Array[Dictionary] = engine.get_milestones_status(pid)
+	var ms_bond_open: bool = false
+	var ms_bond_target: int = 75
+	var ms_bond_vp: int = 6
+	for ms_e in active_ms_list_for_end:
+		if String(ms_e.get("id", "")) == "ms_bond" and String(ms_e.get("claimed_by", "")).is_empty():
+			ms_bond_open = true
+			ms_bond_target = int(ms_e.get("target", 75))
+			ms_bond_vp = int(ms_e.get("vp", 6))
+			break
 
 	if rem_total_tracks == 0 and int(player["bond"]) < 100 and cur_sta < cuddle_cost_cfg:
 		var unplayable_end_cards: Array = []
@@ -2169,8 +2182,6 @@ func _step_day_action(engine: WhiteRoomEngine, player: Dictionary) -> Dictionary
 				if int(pb_vp.get("perBond", 0)) > 0:
 					var div_pb: int = int(pb_vp["perBond"])
 					gain_vp_c += (int(b1 / div_pb) - int(b0 / div_pb)) * int(pb_vp.get("multiplier", 1))
-			if bond_aw_funded and mode == "solo" and b0 < 75 and b1 >= 75:
-				gain_vp_c += 4
 			if gain_vp_c >= 1:
 				var sell_c: Array = []
 				for si_c in range(need_for_cuddle):
@@ -2196,26 +2207,8 @@ func _step_day_action(engine: WhiteRoomEngine, player: Dictionary) -> Dictionary
 					var mult_pb2: int = int(pb_vp2.get("multiplier", 1))
 					vp_delta += (int(b_after / div_pb2) - int(b_before / div_pb2)) * mult_pb2
 					vp_delta_two += (int(b_after_two / div_pb2) - int(b_before / div_pb2)) * mult_pb2
-			if bond_aw_funded:
-				if mode == "solo":
-					if b_before < 75 and b_after >= 75:
-						vp_delta += 4
-					elif b_before < 75 and b_after_two >= 75:
-						vp_delta_two += 4
-				else:
-					var opp_b: int = int(_get_opponent_player(engine, pid).get("bond", 0))
-					if b_before <= opp_b and b_after > opp_b:
-						vp_delta += 4
-					elif b_before <= opp_b and b_after_two > opp_b:
-						vp_delta_two += 4
-			if claimed_cnt < 3 and b_before < 55 and b_after >= 55 and cur_sta >= s_cost + 8:
-				var ms_bond_free: bool = true
-				for cm_raw in engine.state.get("claimedMilestones", []):
-					if typeof(cm_raw) == TYPE_DICTIONARY and String((cm_raw as Dictionary).get("milestoneId", "")) == "ms_bond":
-						ms_bond_free = false
-						break
-				if ms_bond_free:
-					vp_delta += 4
+			if claimed_cnt < 3 and ms_bond_open and b_before < ms_bond_target and b_after >= ms_bond_target and cur_sta >= s_cost + 8:
+				vp_delta += ms_bond_vp
 			if vp_delta >= 1:
 				candidates.append({"score": 34.0 + float(vp_delta) * 16.5, "kind": "standard_action", "id": "cuddle"})
 			elif vp_delta_two >= 1 and cur_sta >= s_cost * 2:
@@ -2233,7 +2226,7 @@ func _step_day_action(engine: WhiteRoomEngine, player: Dictionary) -> Dictionary
 				candidates.append({"score": 68.0, "kind": "standard_action", "id": "meditate"})
 			elif unlocks_hand_san:
 				candidates.append({"score": 46.0, "kind": "standard_action", "id": "meditate"})
-			elif rem_total_tracks == 0 and cur_san < 100 and (_is_award_funded(engine, "aw_sanity") or _get_player_has_sanity_vp_card(engine, player)):
+			elif rem_total_tracks == 0 and cur_san < 100 and _get_player_has_sanity_vp_card(engine, player):
 				candidates.append({"score": 30.0, "kind": "standard_action", "id": "meditate"})
 		elif s_key == "cooperate_exp":
 			var cur_auth: int = int(tracks["authority"])

@@ -1,5 +1,5 @@
 {
-  "version": "2.4.1",
+  "version": "2.4.2",
   "labels": {
     "tags": {
       "psy": "异能",
@@ -114,12 +114,14 @@
       "cuddleStaminaCost": 10,
       "cuddleBondGain": 15
     },
+    "activeMilestonesPerMatch": 5,
+    "activeAwardsPerMatch": 5,
     "milestoneClaimStaminaCost": 8,
     "maxClaimedMilestones": 3,
     "awardFundStaminaCosts": [
       6,
-      12,
-      18
+      9,
+      12
     ],
     "maxFundedAwards": 3,
     "setupDraftHandRounds": 2,
@@ -133,17 +135,17 @@
     "soloRankThresholds": [
       {
         "rank": "S",
-        "minVp": 112,
+        "minVp": 124,
         "title": "完美破局"
       },
       {
         "rank": "A",
-        "minVp": 98,
+        "minVp": 108,
         "title": "生死同心"
       },
       {
         "rank": "B",
-        "minVp": 84,
+        "minVp": 92,
         "title": "险境脱身"
       },
       {
@@ -652,65 +654,67 @@
         "id": "ms_route",
         "name": "摸清外围",
         "iconTag": "place",
-        "metric": "lit_nodes",
-        "targetValue": 3,
-        "vp": 4
+        "metric": "total_lit_and_outside_nodes",
+        "targetValue": 5,
+        "soloTargetValue": 6,
+        "vp": 6
       },
       {
         "id": "ms_truth",
         "name": "拼凑秘密",
         "iconTag": "truth",
         "metric": "truth_tags",
-        "targetValue": 3,
-        "vp": 4
+        "targetValue": 7,
+        "vp": 6
       },
       {
         "id": "ms_social",
         "name": "熟稔院内",
         "iconTag": "trust",
         "metric": "autonomy_seats",
-        "targetValue": 3,
-        "vp": 4
+        "targetValue": 5,
+        "vp": 6
       },
       {
         "id": "ms_cards",
         "name": "筹码齐备",
         "iconTag": "item",
         "metric": "in_play_cards",
-        "targetValue": 6,
-        "vp": 4
+        "targetValue": 15,
+        "vp": 6
       },
       {
         "id": "ms_bond",
         "name": "隔墙交心",
         "iconTag": "bond",
         "metric": "bond_value",
-        "targetValue": 55,
-        "vp": 4
+        "targetValue": 75,
+        "vp": 6
       },
       {
         "id": "ms_sanity",
         "name": "清醒防线",
         "iconTag": "sanity",
         "metric": "sanity_value",
-        "targetValue": 85,
-        "vp": 4
+        "targetValue": 90,
+        "vp": 6
       },
       {
         "id": "ms_stock",
         "name": "暗藏机锋",
         "iconTag": "clue",
         "metric": "sub_resources_stock",
-        "targetValue": 8,
-        "vp": 4
+        "targetValue": 14,
+        "vp": 6
       },
       {
         "id": "ms_exp",
         "name": "重点样本",
         "iconTag": "outside",
         "metric": "exp_value",
-        "targetValue": 26,
-        "vp": 4
+        "targetValue": 31,
+        "soloTargetValue": 38,
+        "vp": 6
       }
     ],
     "awards": [
@@ -719,64 +723,64 @@
         "name": "揭开黑幕",
         "iconTag": "truth",
         "metric": "truth_tags",
-        "soloThreshold": 5,
-        "firstPlaceVp": 4
+        "soloThreshold": 12,
+        "firstPlaceVp": 6
       },
       {
         "id": "aw_seats",
         "name": "长袖善舞",
         "iconTag": "trust",
         "metric": "autonomy_seats",
-        "soloThreshold": 4,
-        "firstPlaceVp": 4
+        "soloThreshold": 5,
+        "firstPlaceVp": 6
       },
       {
         "id": "aw_bond",
         "name": "生死相托",
         "iconTag": "bond",
-        "metric": "bond_value",
-        "soloThreshold": 75,
-        "firstPlaceVp": 4
+        "metric": "bond_tags",
+        "soloThreshold": 9,
+        "firstPlaceVp": 6
       },
       {
         "id": "aw_events",
         "name": "风波推手",
         "iconTag": "event",
         "metric": "settled_events",
-        "soloThreshold": 4,
-        "firstPlaceVp": 4
+        "soloThreshold": 12,
+        "firstPlaceVp": 6
       },
       {
         "id": "aw_attrs",
         "name": "潜能开发",
         "iconTag": "psy",
         "metric": "algebraic_attributes",
-        "soloThreshold": 10,
-        "firstPlaceVp": 4
+        "soloThreshold": 28,
+        "firstPlaceVp": 6
       },
       {
         "id": "aw_inner",
         "name": "核心渗透",
         "iconTag": "place",
-        "metric": "inner_lit_nodes",
-        "soloThreshold": 4,
-        "firstPlaceVp": 4
+        "metric": "map_total_vp",
+        "soloThreshold": 9,
+        "firstPlaceVp": 6
       },
       {
         "id": "aw_sanity",
         "name": "精神砥柱",
         "iconTag": "sanity",
-        "metric": "sanity_value",
-        "soloThreshold": 80,
-        "firstPlaceVp": 4
+        "metric": "sanity_freedom_tags",
+        "soloThreshold": 12,
+        "firstPlaceVp": 6
       },
       {
         "id": "aw_items",
         "name": "器物巧思",
         "iconTag": "item",
         "metric": "item_outside_tags",
-        "soloThreshold": 5,
-        "firstPlaceVp": 4
+        "soloThreshold": 14,
+        "firstPlaceVp": 6
       }
     ],
     "talkStaminaCost": 8,

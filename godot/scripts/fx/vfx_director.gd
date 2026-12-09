@@ -538,7 +538,7 @@ func _cascade_shift_desktop_float_texts(new_pos: Vector2) -> void:
 
 
 func spawn_floating_text(pos: Vector2, text: String, color: Color, delay: float = 0.0) -> void:
-	if pos.x <= 360.0 and hud_target != null and is_instance_valid(hud_target) and hud_target.has_method("resolve_float_slot"):
+	if pos.x <= 360.0 and pos.y >= 72.0 and hud_target != null and is_instance_valid(hud_target) and hud_target.has_method("resolve_float_slot"):
 		var slot_info: Dictionary = hud_target.call("resolve_float_slot", pos)
 		var slot_id := String(slot_info.get("slot_id", "left_misc:0"))
 		var align_mode := String(slot_info.get("align", "right"))
@@ -847,7 +847,7 @@ func _process(delta: float) -> void:
 				_sfx().play_chip_clink(int(c["step"]))
 			spawn_ripple(dest, c["color"], 28.0, 0.22)
 			if bool(c["is_last"]):
-				var ft_anchor := dest if dest.x <= 360.0 else (dest + Vector2(0.0, -16.0))
+				var ft_anchor := dest if (dest.x <= 360.0 and dest.y >= 72.0) else Vector2(dest.x, maxf(54.0, dest.y - 16.0))
 				spawn_floating_text(ft_anchor, String(c["label_text"]), c["color"])
 				var cb: Callable = c["on_arrive"]
 				if cb.is_valid():

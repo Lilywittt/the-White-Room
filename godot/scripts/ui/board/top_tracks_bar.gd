@@ -63,6 +63,7 @@ var _hover_btn: String = ""
 var _hover_track: String = ""
 var _hover_menu_item: String = ""
 var _hover_score: bool = false
+var _score_pulse: float = 0.0
 var _pulse_t: float = 0.0
 var _pop_overlay: Control = null
 var _pulse_redraw_accum: float = 0.0
@@ -165,6 +166,17 @@ func get_track_global_pos(track_key: String) -> Vector2:
 	return global_position + Vector2(size.x * 0.5, 34.0)
 
 
+func get_score_global_pos() -> Vector2:
+	if _score_rect.size.x > 1.0:
+		return global_position + _score_rect.get_center()
+	return global_position + Vector2(292.0, 34.0)
+
+
+func pulse_score_capsule() -> void:
+	_score_pulse = 1.0
+	queue_redraw()
+
+
 func _process(delta: float) -> void:
 	_pulse_t += delta
 	var prev_r := _display_route
@@ -178,12 +190,17 @@ func _process(delta: float) -> void:
 	if _undo_feedback_timer > 0.0:
 		_undo_feedback_timer = maxf(0.0, _undo_feedback_timer - delta)
 		pop_dirty = true
+	var score_pulsing := false
+	if _score_pulse > 0.0:
+		_score_pulse = maxf(0.0, _score_pulse - delta * 2.8)
+		score_pulsing = true
 
 	var anim_moving := (
 		absf(_display_route - prev_r) > 0.004
 		or absf(_display_auth - prev_a) > 0.004
 		or absf(_display_chaos - prev_c) > 0.004
 		or _undo_grace_ratio > 0.0
+		or score_pulsing
 	)
 	var pulse_active := (
 		can_scout_clue
@@ -405,9 +422,11 @@ func _draw() -> void:
 
 	# 2. 因果力大数字胶囊（x: 220..364）
 	_score_rect = Rect2(220, 9, 144, 50)
-	var sc_bg := Color("#263042") if _hover_score else GameDB.COL_SLATE_MID
-	var sc_bd := Color("#FBBF24") if _hover_score else Color("#3B4557")
-	GameDB.draw_pill(self, _score_rect, sc_bg, sc_bd, 1, 12)
+	if _score_pulse > 0.01:
+		GameDB.draw_pill(self, Rect2(_score_rect.position - Vector2(4.0, 4.0), _score_rect.size + Vector2(8.0, 8.0)), Color("#F59E0B", 0.30 * _score_pulse), Color("#FDE047", 0.72 * _score_pulse), 2, 15)
+	var sc_bg := GameDB.COL_SLATE_MID.lerp(Color("#45270A"), _score_pulse * 0.65) if _score_pulse > 0.01 else (Color("#263042") if _hover_score else GameDB.COL_SLATE_MID)
+	var sc_bd := Color("#FDE047") if (_hover_score or _score_pulse > 0.15) else Color("#3B4557")
+	GameDB.draw_pill(self, _score_rect, sc_bg, sc_bd, 2 if _score_pulse > 0.15 else 1, 12)
 
 	var karma_ic := GameDB.get_res_icon("karma")
 	if karma_ic != null:
@@ -644,17 +663,17 @@ func _draw_undo_micro_tag(undo_rect: Rect2) -> void:
 
 
 func _draw_score_breakdown_popover() -> void:
-	var th_b := 75
-	var th_a := 86
-	var th_s := 96
+	var th_b := 92
+	var th_a := 108
+	var th_s := 124
 	var raw_th = GameDB.balance.get("soloRankThresholds", [])
 	if typeof(raw_th) == TYPE_ARRAY:
 		for item in raw_th:
 			if typeof(item) == TYPE_DICTIONARY:
 				var rk := String(item.get("rank", ""))
-				if rk == "S": th_s = int(item.get("minVp", 96))
-				elif rk == "A": th_a = int(item.get("minVp", 86))
-				elif rk == "B": th_b = int(item.get("minVp", 75))
+				if rk == "S": th_s = int(item.get("minVp", 124))
+				elif rk == "A": th_a = int(item.get("minVp", 108))
+				elif rk == "B": th_b = int(item.get("minVp", 92))
 	var pop := Rect2(_score_rect.position.x, h_bottom() + 8.0, 428.0, 184.0 if mode == "solo" else 214.0)
 	GameDB.draw_panel_pod(_pop_overlay, pop, Color("#161A22", 0.98), Color("#60A5FA"), 14, 18, 0.45, 2)
 	_pop_overlay.draw_string(GameDB.font_bold, Vector2(pop.position.x + 18, pop.position.y + 32), "因果力构成", HORIZONTAL_ALIGNMENT_LEFT, 320, 18, Color("#93C5FD"))

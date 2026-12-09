@@ -806,6 +806,7 @@ func res_label(res_key: String) -> String:
 		"route": return "路线"
 		"authority": return "权限"
 		"chaos": return "混乱"
+		"karma": return "因果力"
 	return res_key
 
 func attr_label(attr_key: String) -> String:
@@ -836,4 +837,5 @@ func res_color(res_key: String) -> Color:
 		"authority": return Color("#2B72B8")
 		"chaos": return COL_HAZARD
 		"expValue": return COL_TEAL_PRIMARY
+		"karma": return Color("#F59E0B")
 	return COL_SLATE_MID

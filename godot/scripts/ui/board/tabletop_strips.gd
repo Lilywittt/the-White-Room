@@ -1067,17 +1067,21 @@ class MilestonesAwardsPlaqueStrip extends Control:
 	const EXPANDED_H := 124.0
 
 	const METRIC_LABELS := {
+		"total_lit_and_outside_nodes": "点亮房间与院外坐标",
 		"lit_nodes": "点亮房间",
 		"truth_tags": "真相标志",
 		"autonomy_seats": "常驻标记",
 		"in_play_cards": "在场绿牌与蓝牌",
 		"bond_value": "羁绊值",
+		"bond_tags": "在场羁绊标志",
 		"sanity_value": "理智值",
-		"sub_resources_stock": "除体力外五项资源",
+		"sanity_freedom_tags": "在场理智与自由标志",
+		"sub_resources_stock": "四项副资源库存",
 		"exp_value": "实验价值",
 		"settled_events": "已打出红牌",
 		"algebraic_attributes": "六项属性总和",
 		"inner_lit_nodes": "中环与中枢房间",
+		"map_total_vp": "房间与院外坐标因果力",
 		"item_outside_tags": "物品与外界标志"
 	}
 
@@ -1152,12 +1156,29 @@ class MilestonesAwardsPlaqueStrip extends Control:
 			draw_colored_polygon(PackedVector2Array([center + Vector2(0, -ro), center + Vector2(ro, 0), center + Vector2(0, ro), center + Vector2(-ro, 0)]), Color("#FFFFFF"))
 			draw_colored_polygon(PackedVector2Array([center + Vector2(0, -ri), center + Vector2(ri, 0), center + Vector2(0, ri), center + Vector2(-ri, 0)]), Color("#F97316"))
 
+	func get_milestone_global_pos(ms_id: String) -> Vector2:
+		if expanded and _ms_rects.has(ms_id):
+			return global_position + (_ms_rects[ms_id] as Rect2).get_center()
+		return global_position + Vector2(size.x * 0.25, size.y * 0.5)
+
+	func get_award_global_pos(aw_id: String) -> Vector2:
+		if expanded and _aw_rects.has(aw_id):
+			return global_position + (_aw_rects[aw_id] as Rect2).get_center()
+		return global_position + Vector2(size.x * 0.75, size.y * 0.5)
+
 	func _metric_icon_tex(metric_key: String) -> Texture2D:
 		match metric_key:
-			"lit_nodes", "inner_lit_nodes":
+			"total_lit_and_outside_nodes", "lit_nodes", "inner_lit_nodes":
 				return GameDB.get_res_icon("route")
+			"map_total_vp":
+				var km_ic := GameDB.get_res_icon("karma")
+				return km_ic if km_ic != null else GameDB.get_res_icon("route")
 			"truth_tags":
 				return GameDB.get_tag_icon("truth")
+			"bond_tags":
+				return GameDB.get_tag_icon("bond")
+			"sanity_freedom_tags":
+				return GameDB.get_tag_icon("sanity")
 			"item_outside_tags":
 				return GameDB.get_tag_icon("item")
 			"autonomy_seats":
@@ -1179,11 +1200,12 @@ class MilestonesAwardsPlaqueStrip extends Control:
 		var fallback := GameDB.get_res_icon("karma")
 		return fallback if fallback != null else GameDB.get_icon("tree_emblem")
 
-	func _draw_cost_to_karma_badge(right_x: float, cy: float, sta_cost: int, show_cost: bool) -> void:
+	func _draw_cost_to_karma_badge(right_x: float, cy: float, sta_cost: int, vp_gain: int, show_cost: bool) -> void:
 		var sta_tex := GameDB.get_res_icon("stamina")
 		var km_tex := GameDB.get_res_icon("karma")
 		if km_tex == null:
 			km_tex = GameDB.get_icon("tree_emblem")
+		var vp_txt := "+%d" % vp_gain
 		var bw := 98.0 if show_cost else 48.0
 		var br := Rect2(right_x - bw, cy - 11.0, bw, 22.0)
 		GameDB.draw_pill(self, br, Color("#131922"), Color("#3B4759"), 1, 11)
@@ -1194,11 +1216,11 @@ class MilestonesAwardsPlaqueStrip extends Control:
 			draw_string(GameDB.font_bold, Vector2(br.position.x + 38.5, cy + 4.2), "➔", HORIZONTAL_ALIGNMENT_CENTER, -1, 11, Color("#94A3B8"))
 			if km_tex != null:
 				draw_texture_rect(km_tex, Rect2(br.position.x + 53.5, cy - 7.0, 14.0, 14.0), false)
-			draw_string(GameDB.font_num, Vector2(br.position.x + 69.5, cy + 4.8), "+4", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#FEF08A"))
+			draw_string(GameDB.font_num, Vector2(br.position.x + 69.5, cy + 4.8), vp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#FEF08A"))
 		else:
 			if km_tex != null:
 				draw_texture_rect(km_tex, Rect2(br.position.x + 6.5, cy - 7.0, 14.0, 14.0), false)
-			draw_string(GameDB.font_num, Vector2(br.position.x + 22.5, cy + 4.8), "+4", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#FEF08A"))
+			draw_string(GameDB.font_num, Vector2(br.position.x + 22.5, cy + 4.8), vp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#FEF08A"))
 
 	func _process(delta: float) -> void:
 		if not is_visible_in_tree() or not is_inside_tree():
@@ -1260,7 +1282,6 @@ class MilestonesAwardsPlaqueStrip extends Control:
 				var mid := String((m as Dictionary).get("id", ""))
 				if _ms_rects.has(mid) and (_ms_rects[mid] as Rect2).has_point(mpos):
 					if bool((m as Dictionary).get("can_claim", false)) and String((m as Dictionary).get("claimed_by", "")).is_empty():
-						Sfx.play_stamp()
 						milestone_claim_requested.emit(mid)
 					else:
 						Sfx.play_button()
@@ -1271,7 +1292,6 @@ class MilestonesAwardsPlaqueStrip extends Control:
 				var aid := String((a as Dictionary).get("id", ""))
 				if _aw_rects.has(aid) and (_aw_rects[aid] as Rect2).has_point(mpos):
 					if bool((a as Dictionary).get("can_fund", false)) and String((a as Dictionary).get("funded_by", "")).is_empty():
-						Sfx.play_stamp()
 						award_fund_requested.emit(aid)
 					else:
 						Sfx.play_button()
@@ -1357,24 +1377,32 @@ class MilestonesAwardsPlaqueStrip extends Control:
 		_ms_hdr_rect = Rect2(ms_box.position, Vector2(half_w, 32.0))
 		_aw_hdr_rect = Rect2(aw_box.position, Vector2(half_w, 32.0))
 
+		var ms_vp_disp := int((milestones_data[0] as Dictionary).get("vp", 6)) if not milestones_data.is_empty() else 6
+		var ms_cost_disp := int((milestones_data[0] as Dictionary).get("stamina_cost", 8)) if not milestones_data.is_empty() else 8
+		var aw_vp_disp := int((awards_data[0] as Dictionary).get("first_place_vp", 6)) if not awards_data.is_empty() else 6
+
 		# 1. 左侧：里程碑深钢匣
 		GameDB.draw_panel_pod(self, ms_box, Color("#1E2532"), Color("#3B4759"), 12, 10, 0.24, 1)
 		draw_string(GameDB.font_bold, Vector2(ms_box.position.x + 14.0, ms_box.position.y + 22.0), "里程碑 · %d/3" % claimed_owners.size(), HORIZONTAL_ALIGNMENT_LEFT, 160.0, 14, Color("#F1F5F9"))
-		_draw_cost_to_karma_badge(ms_box.end.x - 10.0, 16.5, 8, claimed_owners.size() < 3)
+		_draw_cost_to_karma_badge(ms_box.end.x - 10.0, 16.5, ms_cost_disp, ms_vp_disp, claimed_owners.size() < 3)
 		draw_line(Vector2(ms_box.position.x + 10.0, 31.5), Vector2(ms_box.end.x - 10.0, 31.5), Color("#323E52"), 1.0)
 
 		var ms_cnt := milestones_data.size()
 		if ms_cnt > 0:
-			var m_cols := maxi(3, int(ceil(float(ms_cnt) / 2.0)))
-			var m_rows := maxi(1, int(ceil(float(ms_cnt) / float(m_cols))))
+			var single_row_ms := ms_cnt <= 5
+			var m_rows := 1 if single_row_ms else 2
+			var row0_ms_cnt := ms_cnt if single_row_ms else int(ceil(float(ms_cnt) / 2.0))
 			var gx := 7.0
 			var gy := 6.0
-			var tw := (half_w - 20.0 - gx * float(m_cols - 1)) / float(m_cols)
 			var th := (h - 42.0 - gy * float(m_rows - 1)) / float(m_rows)
 			for i in range(ms_cnt):
+				var row_idx := 0 if (single_row_ms or i < row0_ms_cnt) else 1
+				var col_idx := i if row_idx == 0 else (i - row0_ms_cnt)
+				var cols_in_row := row0_ms_cnt if row_idx == 0 else maxi(1, ms_cnt - row0_ms_cnt)
+				var tw := (half_w - 20.0 - gx * float(maxi(0, cols_in_row - 1))) / float(cols_in_row)
 				var m: Dictionary = milestones_data[i]
 				var mid := String(m.get("id", ""))
-				var mr := Rect2(ms_box.position.x + 10.0 + float(i % m_cols) * (tw + gx), 36.0 + float(i / m_cols) * (th + gy), tw, th)
+				var mr := Rect2(ms_box.position.x + 10.0 + float(col_idx) * (tw + gx), 36.0 + float(row_idx) * (th + gy), tw, th)
 				_ms_rects[mid] = mr
 				var own_s := String(m.get("claimed_by", ""))
 				var can_c := bool(m.get("can_claim", false)) and own_s.is_empty()
@@ -1386,21 +1414,38 @@ class MilestonesAwardsPlaqueStrip extends Control:
 
 				var cur_v := int(m.get("current", 0))
 				var tgt_v := maxi(1, int(m.get("target", 1)))
-				draw_string(GameDB.font_bold, Vector2(mr.position.x + 9.0, mr.position.y + 20.0), String(m.get("name", mid)), HORIZONTAL_ALIGNMENT_LEFT, tw - 58.0, 13, Color("#F8FAFC"))
-				if not own_s.is_empty():
-					_draw_owner_piece(Vector2(mr.end.x - 15.0, mr.position.y + 15.5), own_s)
-				elif can_c:
-					var cp := Rect2(mr.end.x - 45.0, mr.position.y + 5.5, 37.0, 19.0)
-					GameDB.draw_pill(self, cp, Color("#10B981"), Color(0, 0, 0, 0), 0, 9)
-					draw_string(GameDB.font_bold, Vector2(cp.position.x, cp.position.y + 14.0), "宣告", HORIZONTAL_ALIGNMENT_CENTER, 37.0, 11, Color("#FFFFFF"))
+				var m_tex_ms := _metric_icon_tex(String(m.get("metric", "")))
+				if single_row_ms:
+					draw_string(GameDB.font_bold, Vector2(mr.position.x + 9.0, mr.position.y + 23.0), String(m.get("name", mid)), HORIZONTAL_ALIGNMENT_LEFT, tw - (28.0 if not own_s.is_empty() else 16.0), 13, Color("#F8FAFC"))
+					if not own_s.is_empty():
+						_draw_owner_piece(Vector2(mr.end.x - 14.0, mr.position.y + 18.0), own_s)
+					var mid_cy := mr.position.y + 49.0
+					if m_tex_ms != null:
+						draw_texture_rect(m_tex_ms, Rect2(mr.position.x + 9.0, mid_cy - 7.5, 15.0, 15.0), false)
+					if can_c:
+						draw_string(GameDB.font_num, Vector2(mr.position.x + 27.0, mid_cy + 5.0), "%d/%d" % [cur_v, tgt_v], HORIZONTAL_ALIGNMENT_LEFT, tw - 76.0, 13, Color("#6EE7B7"))
+						var cp := Rect2(mr.end.x - 45.0, mid_cy - 9.5, 37.0, 19.0)
+						GameDB.draw_pill(self, cp, Color("#10B981"), Color(0, 0, 0, 0), 0, 9)
+						draw_string(GameDB.font_bold, Vector2(cp.position.x, cp.position.y + 14.0), "宣告", HORIZONTAL_ALIGNMENT_CENTER, 37.0, 11, Color("#FFFFFF"))
+					else:
+						var prog_col := Color("#6EE7B7") if cur_v >= tgt_v else Color("#CBD5E1")
+						draw_string(GameDB.font_num, Vector2(mr.end.x - 62.0, mid_cy + 5.0), "%d/%d" % [cur_v, tgt_v], HORIZONTAL_ALIGNMENT_RIGHT, 53.0, 13, prog_col)
 				else:
-					draw_string(GameDB.font_num, Vector2(mr.end.x - 52.0, mr.position.y + 20.0), "%d/%d" % [cur_v, tgt_v], HORIZONTAL_ALIGNMENT_RIGHT, 44.0, 12, Color("#CBD5E1"))
+					draw_string(GameDB.font_bold, Vector2(mr.position.x + 9.0, mr.position.y + 20.0), String(m.get("name", mid)), HORIZONTAL_ALIGNMENT_LEFT, tw - 58.0, 13, Color("#F8FAFC"))
+					if not own_s.is_empty():
+						_draw_owner_piece(Vector2(mr.end.x - 15.0, mr.position.y + 15.5), own_s)
+					elif can_c:
+						var cp2 := Rect2(mr.end.x - 45.0, mr.position.y + 5.5, 37.0, 19.0)
+						GameDB.draw_pill(self, cp2, Color("#10B981"), Color(0, 0, 0, 0), 0, 9)
+						draw_string(GameDB.font_bold, Vector2(cp2.position.x, cp2.position.y + 14.0), "宣告", HORIZONTAL_ALIGNMENT_CENTER, 37.0, 11, Color("#FFFFFF"))
+					else:
+						draw_string(GameDB.font_num, Vector2(mr.end.x - 52.0, mr.position.y + 20.0), "%d/%d" % [cur_v, tgt_v], HORIZONTAL_ALIGNMENT_RIGHT, 44.0, 12, Color("#CBD5E1"))
 
-				var pb := Rect2(mr.position.x + 9.0, mr.end.y - 7.5, tw - 18.0, 3.5)
+				var pb := Rect2(mr.position.x + 9.0, mr.end.y - (9.0 if single_row_ms else 7.5), tw - 18.0, 4.0 if single_row_ms else 3.5)
 				GameDB.draw_pill(self, pb, Color("#151B26"), Color(0, 0, 0, 0), 0, 2)
 				var ratio := clampf(float(cur_v) / float(tgt_v), 0.0, 1.0)
 				if ratio > 0.01:
-					GameDB.draw_pill(self, Rect2(pb.position, Vector2(maxf(4.0, pb.size.x * ratio), 3.5)), own_col if not own_s.is_empty() else Color("#10B981"), Color(0, 0, 0, 0), 0, 2)
+					GameDB.draw_pill(self, Rect2(pb.position, Vector2(maxf(4.0, pb.size.x * ratio), pb.size.y)), own_col if not own_s.is_empty() else Color("#10B981"), Color(0, 0, 0, 0), 0, 2)
 
 		# 2. 右侧：奖项深钢匣
 		GameDB.draw_panel_pod(self, aw_box, Color("#1E2532"), Color("#3B4759"), 12, 10, 0.24, 1)
@@ -1408,21 +1453,26 @@ class MilestonesAwardsPlaqueStrip extends Control:
 		var col_btn := Rect2(aw_box.end.x - 68.0, 5.5, 58.0, 22.0)
 		GameDB.draw_pill(self, col_btn, Color("#286684") if _hover_key == "hdr" else Color("#283244"), Color("#60A5FA") if _hover_key == "hdr" else Color("#475569"), 1, 8)
 		draw_string(GameDB.font_bold, Vector2(col_btn.position.x, col_btn.position.y + 15.2), "▴ 收起", HORIZONTAL_ALIGNMENT_CENTER, 58.0, 11, Color("#F8FAFC"))
-		_draw_cost_to_karma_badge(col_btn.position.x - 8.0, 16.5, next_aw_cost, funded_owners.size() < 3)
+		_draw_cost_to_karma_badge(col_btn.position.x - 8.0, 16.5, next_aw_cost, aw_vp_disp, funded_owners.size() < 3)
 		draw_line(Vector2(aw_box.position.x + 10.0, 31.5), Vector2(aw_box.end.x - 10.0, 31.5), Color("#323E52"), 1.0)
 
 		var aw_cnt := awards_data.size()
 		if aw_cnt > 0:
-			var a_cols := maxi(3, int(ceil(float(aw_cnt) / 2.0)))
-			var a_rows := maxi(1, int(ceil(float(aw_cnt) / float(a_cols))))
+			var single_row_aw := aw_cnt <= 5
+			var a_rows := 1 if single_row_aw else 2
+			var row0_aw_cnt := aw_cnt if single_row_aw else int(ceil(float(aw_cnt) / 2.0))
 			var gx2 := 7.0
 			var gy2 := 6.0
-			var tw2 := (half_w - 20.0 - gx2 * float(a_cols - 1)) / float(a_cols)
 			var th2 := (h - 42.0 - gy2 * float(a_rows - 1)) / float(a_rows)
+			var opp_pid := "p2" if local_player_id == "p1" else "p1"
 			for j in range(aw_cnt):
+				var row_idx2 := 0 if (single_row_aw or j < row0_aw_cnt) else 1
+				var col_idx2 := j if row_idx2 == 0 else (j - row0_aw_cnt)
+				var cols_in_row2 := row0_aw_cnt if row_idx2 == 0 else maxi(1, aw_cnt - row0_aw_cnt)
+				var tw2 := (half_w - 20.0 - gx2 * float(maxi(0, cols_in_row2 - 1))) / float(cols_in_row2)
 				var a: Dictionary = awards_data[j]
 				var aid := String(a.get("id", ""))
-				var ar := Rect2(aw_box.position.x + 10.0 + float(j % a_cols) * (tw2 + gx2), 36.0 + float(j / a_cols) * (th2 + gy2), tw2, th2)
+				var ar := Rect2(aw_box.position.x + 10.0 + float(col_idx2) * (tw2 + gx2), 36.0 + float(row_idx2) * (th2 + gy2), tw2, th2)
 				_aw_rects[aid] = ar
 				var f_by := String(a.get("funded_by", ""))
 				var can_f := bool(a.get("can_fund", false)) and f_by.is_empty()
@@ -1432,25 +1482,78 @@ class MilestonesAwardsPlaqueStrip extends Control:
 				var bd_a := own_col2 if not f_by.is_empty() else (Color("#F59E0B") if (is_hov2 and can_f) else (Color("#60A5FA") if is_hov2 else Color("#3E4C63")))
 				GameDB.draw_pill(self, ar, bg_a, bd_a, 2 if (not f_by.is_empty() or is_hov2) else 1, 8)
 
-				var cy_a := ar.position.y + ar.size.y * 0.5
-				draw_string(GameDB.font_bold, Vector2(ar.position.x + 9.0, cy_a + 5.0), String(a.get("name", aid)), HORIZONTAL_ALIGNMENT_LEFT, tw2 - 82.0, 13, Color("#F8FAFC"))
-
 				var cur_aw := int(a.get("current", 0))
+				var solo_th := maxi(1, int(a.get("solo_threshold", 1)))
+				var p_vals: Dictionary = a.get("player_values", {})
+				var my_v := int(p_vals.get(local_player_id, cur_aw))
+				var opp_v := int(p_vals.get(opp_pid, 0))
 				var m_tex := _metric_icon_tex(String(a.get("metric", "")))
-				if can_f and is_hov2:
-					var fp := Rect2(ar.end.x - 45.0, cy_a - 9.5, 37.0, 19.0)
-					GameDB.draw_pill(self, fp, Color("#D97706"), Color(0, 0, 0, 0), 0, 9)
-					draw_string(GameDB.font_bold, Vector2(fp.position.x, fp.position.y + 14.0), "开启", HORIZONTAL_ALIGNMENT_CENTER, 37.0, 11, Color("#FFFFFF"))
-				else:
-					var num_s := str(cur_aw)
-					var num_w := GameDB.font_num.get_string_size(num_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-					var right_cur := ar.end.x - 9.0
+
+				if single_row_aw:
+					var title_right_pad := 48.0 if (can_f and is_hov2) else (26.0 if not f_by.is_empty() else 14.0)
+					draw_string(GameDB.font_bold, Vector2(ar.position.x + 9.0, ar.position.y + 23.0), String(a.get("name", aid)), HORIZONTAL_ALIGNMENT_LEFT, tw2 - title_right_pad, 13, Color("#F8FAFC"))
 					if not f_by.is_empty():
-						_draw_owner_piece(Vector2(right_cur - 5.5, cy_a), f_by)
-						right_cur -= 16.0
-					draw_string(GameDB.font_num, Vector2(right_cur - num_w, cy_a + 5.2), num_s, HORIZONTAL_ALIGNMENT_LEFT, num_w + 4.0, 14, Color("#FDE68A"))
+						_draw_owner_piece(Vector2(ar.end.x - 14.0, ar.position.y + 18.0), f_by)
+					elif can_f and is_hov2:
+						var fp_top := Rect2(ar.end.x - 43.0, ar.position.y + 8.5, 35.0, 19.0)
+						GameDB.draw_pill(self, fp_top, Color("#D97706"), Color(0, 0, 0, 0), 0, 9)
+						draw_string(GameDB.font_bold, Vector2(fp_top.position.x, fp_top.position.y + 14.0), "锁定", HORIZONTAL_ALIGNMENT_CENTER, 35.0, 11, Color("#FFFFFF"))
+
+					var sc_cy := ar.position.y + 55.0
 					if m_tex != null:
-						draw_texture_rect(m_tex, Rect2(right_cur - num_w - 18.0, cy_a - 7.5, 15.0, 15.0), false)
+						draw_texture_rect(m_tex, Rect2(ar.position.x + 9.0, sc_cy - 7.5, 15.0, 15.0), false)
+					if is_two_player:
+						var my_s := str(my_v)
+						var sep_s := ":"
+						var opp_s := str(opp_v)
+						var fsz_sc := 15
+						var w_my := GameDB.font_num.get_string_size(my_s, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz_sc).x
+						var w_sep := GameDB.font_bold.get_string_size(sep_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+						var w_opp := GameDB.font_num.get_string_size(opp_s, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz_sc).x
+						var gap_sc := 3.5
+						var rx_opp := ar.end.x - 9.0 - w_opp
+						var rx_sep := rx_opp - gap_sc - w_sep
+						var rx_my := rx_sep - gap_sc - w_my
+						draw_string(GameDB.font_num, Vector2(rx_my, sc_cy + 5.5), my_s, HORIZONTAL_ALIGNMENT_LEFT, w_my + 4.0, fsz_sc, Color("#60A5FA"))
+						draw_string(GameDB.font_bold, Vector2(rx_sep, sc_cy + 4.8), sep_s, HORIZONTAL_ALIGNMENT_LEFT, w_sep + 4.0, 13, Color("#94A3B8"))
+						draw_string(GameDB.font_num, Vector2(rx_opp, sc_cy + 5.5), opp_s, HORIZONTAL_ALIGNMENT_LEFT, w_opp + 4.0, fsz_sc, Color("#FB923C"))
+					else:
+						var solo_s := "%d/%d" % [cur_aw, solo_th]
+						var solo_w := GameDB.font_num.get_string_size(solo_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+						var solo_col := Color("#6EE7B7") if cur_aw >= solo_th else Color("#FDE68A")
+						draw_string(GameDB.font_num, Vector2(ar.end.x - 9.0 - solo_w, sc_cy + 5.2), solo_s, HORIZONTAL_ALIGNMENT_LEFT, solo_w + 4.0, 14, solo_col)
+				else:
+					var cy_a := ar.position.y + ar.size.y * 0.5
+					draw_string(GameDB.font_bold, Vector2(ar.position.x + 9.0, cy_a + 5.0), String(a.get("name", aid)), HORIZONTAL_ALIGNMENT_LEFT, tw2 - 86.0, 13, Color("#F8FAFC"))
+					if can_f and is_hov2:
+						var fp := Rect2(ar.end.x - 45.0, cy_a - 9.5, 37.0, 19.0)
+						GameDB.draw_pill(self, fp, Color("#D97706"), Color(0, 0, 0, 0), 0, 9)
+						draw_string(GameDB.font_bold, Vector2(fp.position.x, fp.position.y + 14.0), "锁定", HORIZONTAL_ALIGNMENT_CENTER, 37.0, 11, Color("#FFFFFF"))
+					else:
+						var right_cur := ar.end.x - 9.0
+						if not f_by.is_empty():
+							_draw_owner_piece(Vector2(right_cur - 5.5, cy_a), f_by)
+							right_cur -= 16.0
+						if is_two_player:
+							var my_s2 := str(my_v)
+							var opp_s2 := str(opp_v)
+							var w_my2 := GameDB.font_num.get_string_size(my_s2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+							var w_sep2 := GameDB.font_bold.get_string_size(":", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+							var w_opp2 := GameDB.font_num.get_string_size(opp_s2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+							var rx_opp2 := right_cur - w_opp2
+							var rx_sep2 := rx_opp2 - 2.5 - w_sep2
+							var rx_my2 := rx_sep2 - 2.5 - w_my2
+							draw_string(GameDB.font_num, Vector2(rx_my2, cy_a + 5.2), my_s2, HORIZONTAL_ALIGNMENT_LEFT, w_my2 + 4.0, 14, Color("#60A5FA"))
+							draw_string(GameDB.font_bold, Vector2(rx_sep2, cy_a + 4.5), ":", HORIZONTAL_ALIGNMENT_LEFT, w_sep2 + 4.0, 12, Color("#94A3B8"))
+							draw_string(GameDB.font_num, Vector2(rx_opp2, cy_a + 5.2), opp_s2, HORIZONTAL_ALIGNMENT_LEFT, w_opp2 + 4.0, 14, Color("#FB923C"))
+							if m_tex != null:
+								draw_texture_rect(m_tex, Rect2(rx_my2 - 18.0, cy_a - 7.5, 15.0, 15.0), false)
+						else:
+							var num_s := "%d/%d" % [cur_aw, solo_th]
+							var num_w := GameDB.font_num.get_string_size(num_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+							draw_string(GameDB.font_num, Vector2(right_cur - num_w, cy_a + 5.0), num_s, HORIZONTAL_ALIGNMENT_LEFT, num_w + 4.0, 13, Color("#6EE7B7") if cur_aw >= solo_th else Color("#FDE68A"))
+							if m_tex != null:
+								draw_texture_rect(m_tex, Rect2(right_cur - num_w - 18.0, cy_a - 7.5, 15.0, 15.0), false)
 
 		if _tip_overlay != null:
 			_tip_overlay.queue_redraw()
@@ -1471,8 +1574,10 @@ class MilestonesAwardsPlaqueStrip extends Control:
 				if String(m.get("id", "")) == mid:
 					title = "里程碑 · " + String(m.get("name", mid))
 					var m_lbl := String(METRIC_LABELS.get(String(m.get("metric", "")), "达成条件"))
+					var m_cost := int(m.get("stamina_cost", 8))
+					var m_vp := int(m.get("vp", 6))
 					lines.append("条件：%s达到 %d（当前 %d / %d）" % [m_lbl, int(m.get("target", 1)), int(m.get("current", 0)), int(m.get("target", 1))])
-					lines.append("奖励：花费 8 体力宣告，终局稳定获得 +4 因果力（全场限 3 项）。")
+					lines.append("奖励：花费 %d 体力宣告，终局稳定获得 +%d 因果力（全场限 3 项）。" % [m_cost, m_vp])
 					var cb := String(m.get("claimed_by", ""))
 					if not cb.is_empty():
 						lines.append("状态：已被宣告。")
@@ -1489,14 +1594,18 @@ class MilestonesAwardsPlaqueStrip extends Control:
 				if String(a.get("id", "")) == aid:
 					title = "奖项 · " + String(a.get("name", aid))
 					var a_lbl := String(METRIC_LABELS.get(String(a.get("metric", "")), "比拼项"))
+					var a_vp := int(a.get("first_place_vp", 6))
 					var desc_s := String(a.get("desc", "")).replace(String.chr(0xFF1B), "，").replace(String.chr(0x003B), "，")
 					lines.append("比拼项：%s（%s）" % [a_lbl, desc_s if not desc_s.is_empty() else ("当前 %d" % int(a.get("current", 0)))])
-					lines.append("奖励：终局该项排名第一获得 +4 因果力（单人模式达到目标线即可拿满）。")
+					if is_two_player:
+						lines.append("奖励：终局该项第一名获得 +%d 因果力，若并列第一则由锁定该奖项的一方独得。" % a_vp)
+					else:
+						lines.append("奖励：终局达到目标线获得 +%d 因果力。" % a_vp)
 					var fb := String(a.get("funded_by", ""))
 					if not fb.is_empty():
-						lines.append("状态：已开启资助。")
+						lines.append("状态：已锁定。")
 					elif bool(a.get("can_fund", false)):
-						lines.append("状态：左键点击可花 %d 体力直接开启资助。" % int(a.get("next_cost", 6)))
+						lines.append("状态：左键点击可花 %d 体力锁定奖项。" % int(a.get("next_cost", 6)))
 					break
 
 		if title.is_empty() or lines.is_empty():

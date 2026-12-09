@@ -395,9 +395,11 @@ func _test_text_discipline_rules() -> void:
 		"res://scripts/main_tabletop.gd",
 		"res://scripts/core/game_db.gd",
 		"res://scripts/core/game_engine.gd",
+		"res://scripts/core/ai_bot.gd",
 		"res://scripts/core/ai_hard_planner.gd",
 		"res://scripts/core/match_telemetry.gd",
 		"res://scripts/core/state_serializer.gd",
+		"res://scripts/fx/vfx_director.gd",
 		"res://scripts/ui/cards/physical_card.gd",
 		"res://scripts/ui/cards/hand_fan.gd",
 		"res://scripts/ui/cards/bezier_arrow.gd",
@@ -406,6 +408,7 @@ func _test_text_discipline_rules() -> void:
 		"res://scripts/ui/board/autonomy_mat_slot.gd",
 		"res://scripts/ui/board/right_tactical_rail.gd",
 		"res://scripts/ui/board/top_tracks_bar.gd",
+		"res://scripts/ui/board/tabletop_strips.gd",
 		"res://scripts/ui/board/tabletop_trays.gd",
 		"res://scripts/ui/hud/player_monitor_hud.gd",
 		"res://scripts/ui/screens/deck_box_view.gd",
@@ -418,3 +421,11 @@ func _test_text_discipline_rules() -> void:
 	for p in gd_paths:
 		var src := FileAccess.get_file_as_string(p)
 		_assert_true(src.find(String.chr(0xFF1B)) < 0 and src.find(String.chr(0x003B)) < 0, p + " 源码零分号")
+	var strips_src := FileAccess.get_file_as_string("res://scripts/ui/board/tabletop_strips.gd")
+	var trays_src := FileAccess.get_file_as_string("res://scripts/ui/board/tabletop_trays.gd")
+	var main_src := FileAccess.get_file_as_string("res://scripts/main_tabletop.gd")
+	_assert_true(strips_src.contains("const COLLAPSED_H := 42.0"), "MilestonesAwardsPlaqueStrip 折叠高度严格锁定 42.0")
+	_assert_true(strips_src.contains("const EXPANDED_H := 124.0"), "MilestonesAwardsPlaqueStrip 展开高度严格锁定 124.0")
+	_assert_true(not strips_src.contains("开启资助") and not trays_src.contains("开启资助"), "全面清除出戏的开启资助字样")
+	_assert_true(strips_src.contains("四项副资源库存") and trays_src.contains("四项副资源库存"), "sub_resources_stock 指标标签准确修正为四项副资源库存")
+	_assert_true(main_src.contains("\"milestone_claimed\":") and main_src.contains("\"award_funded\":"), "main_tabletop 已实装里程碑与奖项点击飞分动画事件处理")
