@@ -1,5 +1,5 @@
 {
-  "version": "2.4.0",
+  "version": "2.4.1",
   "labels": {
     "tags": {
       "psy": "异能",
@@ -783,6 +783,120 @@
     "allowBondZeroSacrifice": true,
     "idleOpportunitySanityRate": 3
   },
+  "outsideNodes": [
+    {
+      "id": "out_wangyou_bridge",
+      "name": "忘忧大桥",
+      "group": "A",
+      "reqTag": "truth",
+      "reqCount": 5,
+      "clueCost": 8,
+      "vp": 3,
+      "reward": {},
+      "motif": "bridge",
+      "accentColor": "#C9B98A",
+      "loreText": "横跨月亮河的漫长车流之下，东桥头焦黑的机箱仍残留着四月那场车祸的真正起因。将借来的身份抛入江水，才能找回自己。"
+    },
+    {
+      "id": "out_yueting_customs",
+      "name": "月庭海关",
+      "group": "A",
+      "reqTag": "psy",
+      "reqCount": 5,
+      "clueCost": 8,
+      "vp": 3,
+      "reward": {},
+      "motif": "customs",
+      "accentColor": "#58B2B8",
+      "loreText": "踏入辉夜赐福之城的边境门户。在心感力场最深处浮起的气泡里，年轻的父母曾抱着两个婴儿在此散尽横财，只为换取安宁。"
+    },
+    {
+      "id": "out_qianling_city",
+      "name": "阡陵城",
+      "group": "A",
+      "reqTag": "outside",
+      "reqCount": 4,
+      "clueCost": 7,
+      "vp": 2,
+      "reward": {
+        "sanityGain": 4
+      },
+      "motif": "bonfire",
+      "accentColor": "#C85A48",
+      "loreText": "辉夜宪章未曾照亮的遥远战乱城邦。在地图边缘之外的旷野夜色里，迁徙的部落正围着暗红篝火唱响深沉而热烈的民谣。"
+    },
+    {
+      "id": "out_chaohai_tower",
+      "name": "朝海大厦",
+      "group": "A",
+      "reqTag": "scheme",
+      "reqCount": 4,
+      "clueCost": 7,
+      "vp": 2,
+      "reward": {
+        "resourcesGain": {
+          "stamina": 2
+        }
+      },
+      "motif": "rooftop",
+      "accentColor": "#A86B9C",
+      "loreText": "俯瞰中心城区全景的摩天大楼天台。只要把受困者的身影推向全城瞩目的高处，就能在舆论风波中撕开封锁黑幕的缺口。"
+    },
+    {
+      "id": "out_baiye_garden",
+      "name": "白夜花园",
+      "group": "B",
+      "reqTag": "bond",
+      "reqCount": 4,
+      "clueCost": 7,
+      "vp": 2,
+      "reward": {
+        "bondGain": 5
+      },
+      "motif": "apartment",
+      "accentColor": "#E09F5A",
+      "loreText": "月亮河大区二十八楼亮着灯的窗。纵使过去的记忆在手术台上被洗成白纸，指纹门锁后依然留着一句久违的欢迎回家。"
+    },
+    {
+      "id": "out_wutong_ridge",
+      "name": "梧桐岭",
+      "group": "B",
+      "reqTag": "freedom",
+      "reqCount": 3,
+      "clueCost": 6,
+      "vp": 2,
+      "reward": {},
+      "motif": "ridge",
+      "accentColor": "#5E9E7E",
+      "loreText": "不见天日的病房深埋在自然保护区的山体之下。只要顺着甬道一直向上，就能撞见山林间裹着泥土与青草气息的夏夜风雨。"
+    },
+    {
+      "id": "out_xingluo_pier",
+      "name": "星落码头",
+      "group": "B",
+      "reqTag": "sanity",
+      "reqCount": 3,
+      "clueCost": 6,
+      "vp": 2,
+      "reward": {},
+      "motif": "pier",
+      "accentColor": "#5B8EC9",
+      "loreText": "远离圣心医院公开分部的雪梨大区边缘渡口。穿过雨夜长街搭上跨海轮渡，天上的星星再远也不会砸痛逃亡的孩子。"
+    },
+    {
+      "id": "out_qicai_house",
+      "name": "七彩之家",
+      "group": "B",
+      "reqTag": "trust",
+      "reqCount": 3,
+      "clueCost": 6,
+      "vp": 2,
+      "reward": {},
+      "motif": "orphanage",
+      "accentColor": "#D9A76A",
+      "loreText": "月亮河大区收留无依孩童的安静院落。门框下挂着叮当作响的夏夜风铃，从未见过外面的实验体也能在这里折起小小的纸船。"
+    }
+  ],
   "memoryChapters": [
     {
       "key": "Episode-01",

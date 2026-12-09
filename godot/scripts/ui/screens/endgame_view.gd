@@ -560,12 +560,18 @@ func _rebuild_sub_views() -> void:
 		_recap_map.set_player_roles(p1_r, p2_r)
 
 		var trks: Dictionary = full_engine_state.get("tracks", match_state.get("tracks", {}))
+		var is_2p := (String(full_engine_state.get("mode", match_state.get("mode", "solo"))) != "solo") or (full_engine_state.get("players", []) as Array).size() >= 2
+		_recap_map.set_perspective("p1", is_2p, "")
 		_recap_map.sync_board_state(
 			full_engine_state.get("mapNodeOwners", {}),
 			int(trks.get("route", 0)),
 			int(trks.get("authority", 0)),
 			int(trks.get("chaos", 0)),
 			full_engine_state.get("claimedChaosSteps", [])
+		)
+		_recap_map.sync_outside_from_raw_state(
+			full_engine_state.get("activeOutsideNodeIds", []),
+			full_engine_state.get("outsideNodeOwners", {})
 		)
 		_recap_map.set_frontier_nodes([], false)
 
@@ -610,7 +616,7 @@ func _gui_input(event: InputEvent) -> void:
 		var mpos: Vector2 = event.position
 		_hover_mouse = mpos
 		var h := _hit_test(mpos)
-		if h != _hover_id or _vp_chart_rect.has_point(mpos) or _track_chart_rect.has_point(mpos):
+		if h != _hover_id or _vp_chart_rect.has_point(mpos) or _track_chart_rect.has_point(mpos) or (active_tab == "overview" and mpos.y < 520.0):
 			_hover_id = h
 			queue_redraw()
 
@@ -1188,6 +1194,21 @@ func _draw_overview_tab(box: Rect2, mode: String, escaped: bool) -> void:
 	_track_chart_rect = Rect2(c2_box.position.x + 48.0, c2_box.position.y + 38.0, c2_box.size.x - 68.0, c2_box.size.y - 66.0)
 	_draw_tracks_progress_chart(c2_box, _track_chart_rect)
 
+	var map_col_x := left_x + 14.0 + 176.0 + 92.0
+	for r_ih in range(row_cnt):
+		var map_cell := Rect2(map_col_x, tbl1_y + 36.0 + float(r_ih) * 44.0, 76.0, 44.0)
+		if map_cell.has_point(_hover_mouse):
+			var sch: Dictionary = _enriched_scores[r_ih]
+			var in_vp := int(sch.get("inner_map_vp", int(sch.get("map_vp", 0)) - int(sch.get("outside_vp", 0))))
+			var out_vp := int(sch.get("outside_vp", 0))
+			if in_vp > 0 or out_vp > 0:
+				var tip_s := "院内房间 %d + 院外探明 %d" % [in_vp, out_vp]
+				var tw_m := GameDB.font_sans.get_string_size(tip_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 22.0
+				var tip_r := Rect2(map_cell.get_center().x - tw_m * 0.5, map_cell.position.y - 28.0, tw_m, 24.0)
+				GameDB.draw_pill(self, tip_r, Color("#141923", 0.96), Color("#38BDF8"), 1, 7)
+				draw_string(GameDB.font_sans, Vector2(tip_r.position.x, tip_r.position.y + 16.5), tip_s, HORIZONTAL_ALIGNMENT_CENTER, tw_m, 12, Color("#F8FAFC"))
+			break
+
 
 func _build_player_detail_rows(sc: Dictionary) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
@@ -1200,6 +1221,14 @@ func _build_player_detail_rows(sc: Dictionary) -> Array[Dictionary]:
 				"title": String(cd.get("name", "")),
 				"sub": String(cd.get("basis", "")),
 				"dot": t_col
+			})
+	for od in sc.get("outside_details", []):
+		if typeof(od) == TYPE_DICTIONARY:
+			rows.append({
+				"vp": int(od.get("vp", 2)),
+				"title": "院外 · " + String(od.get("name", "")),
+				"sub": "",
+				"dot": Color("#0EA5E9")
 			})
 	for md in sc.get("milestone_details", []):
 		if typeof(md) == TYPE_DICTIONARY:
@@ -1236,12 +1265,13 @@ func _draw_vp_details_columns(r: Rect2, mode: String) -> void:
 	var left_rows: Array[Dictionary] = []
 	var right_rows: Array[Dictionary] = []
 	var left_hdr := "卡牌得分"
-	var right_hdr := "里程碑与奖项"
+	var right_hdr := "院外 · 里程碑 · 奖项"
 
 	if mode == "solo" or _enriched_scores.size() < 2:
 		var sc0 := _enriched_scores[0] if not _enriched_scores.is_empty() else {}
 		for r_it in _build_player_detail_rows(sc0):
-			if String(r_it["title"]).begins_with("里程碑") or String(r_it["title"]).begins_with("奖项"):
+			var rt_s := String(r_it["title"])
+			if rt_s.begins_with("院外") or rt_s.begins_with("里程碑") or rt_s.begins_with("奖项"):
 				right_rows.append(r_it)
 			else:
 				left_rows.append(r_it)
@@ -1264,7 +1294,7 @@ func _draw_vp_details_columns(r: Rect2, mode: String) -> void:
 		draw_string(GameDB.font_sans, Vector2(r.end.x - 120.0, r.position.y + 23.0), "滚轮翻看 %d/%d" % [detail_scroll + 1, max_scroll + 1], HORIZONTAL_ALIGNMENT_RIGHT, 106.0, 11, Color("#64748B"))
 
 	_draw_single_detail_list(left_rows, left_col_x, r.position.y + 32.0, col_w, vis_rows, detail_scroll, "暂无卡牌得分")
-	_draw_single_detail_list(right_rows, right_col_x, r.position.y + 32.0, col_w, vis_rows, detail_scroll, "未宣告里程碑或开启奖项")
+	_draw_single_detail_list(right_rows, right_col_x, r.position.y + 32.0, col_w, vis_rows, detail_scroll, "未探明院外、宣告里程碑或开启奖项")
 
 
 func _draw_single_detail_list(rows: Array[Dictionary], x: float, y0: float, w: float, vis_cnt: int, scroll_off: int, empty_txt: String) -> void:
@@ -1651,10 +1681,14 @@ func _draw_deck_showcase_tab(box: Rect2, mode: String, role_prim: Color) -> void
 
 func _draw_map_and_logs_tab(box: Rect2) -> void:
 	var owners: Dictionary = full_engine_state.get("mapNodeOwners", {})
+	var out_owners: Dictionary = full_engine_state.get("outsideNodeOwners", {})
+	var active_out: Array = full_engine_state.get("activeOutsideNodeIds", [])
 	var p1_sc := _get_score_for_pid("p1")
 	var lit_cnt := owners.size()
 	var map_hdr := "三环地图  ·  点亮 %d 处  ·  地图 %d 分" % [lit_cnt, int(p1_sc.get("map_vp", 0))]
-	draw_string(GameDB.font_bold, Vector2(104.0, 266.0), map_hdr, HORIZONTAL_ALIGNMENT_LEFT, 520.0, 18, Color("#F8FAFC"))
+	if not active_out.is_empty():
+		map_hdr = "三环地图  ·  点亮 %d 处  ·  院外 %d 处  ·  地图 %d 分" % [lit_cnt, out_owners.size(), int(p1_sc.get("map_vp", 0))]
+	draw_string(GameDB.font_bold, Vector2(104.0, 266.0), map_hdr, HORIZONTAL_ALIGNMENT_LEFT, 580.0, 18, Color("#F8FAFC"))
 
 	var log_x := 912.0
 	var log_w := box.end.x - log_x - 28.0
@@ -1687,7 +1721,7 @@ func _draw_map_and_logs_tab(box: Rect2) -> void:
 		else:
 			for raw_item in full_engine_state.get("logs", []):
 				var s_txt := String(raw_item) if typeof(raw_item) != TYPE_DICTIONARY else String(raw_item.get("text", ""))
-				if s_txt.find("里程碑") >= 0 or s_txt.find("奖项") >= 0 or s_txt.find("推进") >= 0 or s_txt.find("点亮") >= 0 or s_txt.find("第 ") == 0:
+				if s_txt.find("里程碑") >= 0 or s_txt.find("奖项") >= 0 or s_txt.find("推进") >= 0 or s_txt.find("点亮") >= 0 or s_txt.find("院外坐标") >= 0 or s_txt.find("第 ") == 0:
 					entries.append(raw_item)
 	else:
 		entries = (full_engine_state.get("logs", []) as Array).duplicate()

@@ -14,6 +14,8 @@ var roles_list: Array = []
 var talents_by_id: Dictionary = {}
 var talents_list: Array = []
 var map_nodes_by_id: Dictionary = {}
+var outside_nodes_list: Array = []
+var outside_nodes_by_id: Dictionary = {}
 var panels_by_id: Dictionary = {}
 var milestones_by_id: Dictionary = {}
 var awards_by_id: Dictionary = {}
@@ -447,6 +449,8 @@ func _populate_from_parsed_dict(parsed: Dictionary) -> void:
 	roles_by_id.clear()
 	talents_by_id.clear()
 	map_nodes_by_id.clear()
+	outside_nodes_list = []
+	outside_nodes_by_id.clear()
 	panels_by_id.clear()
 	milestones_by_id.clear()
 	awards_by_id.clear()
@@ -465,6 +469,11 @@ func _populate_from_parsed_dict(parsed: Dictionary) -> void:
 
 	for n in balance.get("mapNodes", []):
 		map_nodes_by_id[String(n["id"])] = n
+
+	outside_nodes_list = raw_data.get("outsideNodes", balance.get("outsideNodes", []))
+	for on_item in outside_nodes_list:
+		if typeof(on_item) == TYPE_DICTIONARY:
+			outside_nodes_by_id[String((on_item as Dictionary).get("id", ""))] = on_item
 
 	for p in balance.get("autonomyPanels", []):
 		panels_by_id[String(p["id"])] = p

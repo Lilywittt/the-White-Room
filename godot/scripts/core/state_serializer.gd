@@ -5,7 +5,7 @@ extends RefCounted
 
 const SAVE_MAGIC: String = "WHITEROOM_SAVE"
 const SCHEMA_VERSION: int = 1
-const APP_VERSION: String = "2.1.1"
+const APP_VERSION: String = "2.4.0"
 const CODE_PREFIX: String = "WR21."
 const MAX_DECOMPRESS_BYTES: int = 2097152
 
@@ -26,7 +26,8 @@ const ATTR_KEYS: Array[String] = ["physique", "compute", "charm", "freedom", "pe
 const RES_KEYS: Array[String] = ["stamina", "psy", "trust", "opp", "clue", "hazard"]
 const STAT_KEYS: Array[String] = [
 	"actionsTaken", "routeSteps", "authoritySteps", "chaosSteps",
-	"autonomyVisits", "relationsBuilt", "staminaSpent", "sanityLost", "madnessCount"
+	"autonomyVisits", "relationsBuilt", "staminaSpent", "sanityLost", "madnessCount",
+	"outsideExplored"
 ]
 const PROMPT_INT_KEYS: Array[String] = [
 	"count", "min", "max", "stamina_per_unit", "bonus_draw_at_least", "tokens_to_add", "buy_cost"
@@ -240,6 +241,14 @@ static func sanitize_canonical_state(raw: Variant) -> Dictionary:
 		if ov != null and not String(ov).is_empty():
 			clean_owners[String(nk)] = String(ov)
 
+	var out_ids_clean: Array = _to_str_array(s.get("activeOutsideNodeIds", []))
+	var out_owners_in: Dictionary = s.get("outsideNodeOwners", {}) if typeof(s.get("outsideNodeOwners")) == TYPE_DICTIONARY else {}
+	var clean_out_owners: Dictionary = {}
+	for onk in out_owners_in.keys():
+		var oov: Variant = out_owners_in[onk]
+		if oov != null and not String(oov).is_empty():
+			clean_out_owners[String(onk)] = String(oov)
+
 	var panels_in: Dictionary = s.get("autonomyPanels", {}) if typeof(s.get("autonomyPanels")) == TYPE_DICTIONARY else {}
 	var clean_panels: Dictionary = {}
 	for pid in panels_in.keys():
@@ -360,6 +369,8 @@ static func sanitize_canonical_state(raw: Variant) -> Dictionary:
 		"tracks": clean_tracks,
 		"claimedChaosSteps": _to_int_array(s.get("claimedChaosSteps", [])),
 		"mapNodeOwners": clean_owners,
+		"activeOutsideNodeIds": out_ids_clean,
+		"outsideNodeOwners": clean_out_owners,
 		"autonomyPanels": clean_panels,
 		"claimedMilestones": clean_ms,
 		"fundedAwards": clean_aw,

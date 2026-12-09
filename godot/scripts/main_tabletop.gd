@@ -586,6 +586,7 @@ func _connect_all_signals() -> void:
 	)
 
 	map_board.map_node_clicked.connect(_on_map_node_clicked)
+	map_board.map_node_hovered.connect(_on_map_node_hovered)
 
 	std_action_strip.standard_action_clicked.connect(_on_standard_action_clicked)
 
@@ -1529,6 +1530,8 @@ func _dispatch_engine_action(pid: String, action_name: String, payload: Dictiona
 			return engine.play_card(pid, String(payload.get("card_id", "")), payload.get("plan", {}))
 		"advance_route_with_clues":
 			return engine.advance_route_with_clues(pid, String(payload.get("node_id", "")))
+		"explore_outside_node":
+			return engine.explore_outside_node(pid, String(payload.get("node_id", "")))
 		"advance_chaos_with_hazards":
 			return engine.advance_chaos_with_hazards(pid)
 		"visit_autonomy_panel":
@@ -2374,7 +2377,8 @@ func _execute_play_card(pid: String, card_id: String, plan: Dictionary, from_pos
 	var base_cost := int(cdef.get("cost", 0))
 	var eff_cost := int(pre_chk.get("effective_cost", base_cost))
 	var pre_syn_ids := engine.get_synergy_blue_card_ids_for_hand_card(pid, card_id)
-	var over_v := int(current_payment_plan.get("overpaid", 0))
+	var sub_cov := int(plan.get("psy", 0)) * int(pre_chk.get("psy_rate", 2)) + int(plan.get("trust", 0)) * int(pre_chk.get("trust_rate", 3))
+	var over_v := maxi(0, sub_cov - eff_cost)
 	_saved_scroll_before_target = -1
 	_clear_selection_and_targeting()
 	hand_fan.clear_newly_drawn_cards()
@@ -2483,6 +2487,9 @@ func _on_map_node_clicked(node_id: String) -> void:
 	if _board_pick_mode == "clue_scout":
 		_board_pick_mode = "none"
 		map_hint_bar.visible = false
+		if engine.is_outside_node_id(node_id):
+			_execute_explore_outside_node(pid, node_id)
+			return
 		if net_mgr != null and net_mgr.is_client():
 			net_mgr.send_action_to_host("advance_route_with_clues", {"node_id": node_id})
 			return
@@ -2501,6 +2508,9 @@ func _on_map_node_clicked(node_id: String) -> void:
 		return
 
 	if _board_pick_mode == "card_target" and not selected_hand_card_id.is_empty():
+		if engine.is_outside_node_id(node_id):
+			Sfx.play_error()
+			return
 		var plan: Dictionary = current_payment_plan.get("plan", {}).duplicate()
 		plan["target_node_id"] = node_id
 		var from_pt := hand_fan.get_card_global_pos(selected_hand_card_id)
@@ -2508,6 +2518,9 @@ func _on_map_node_clicked(node_id: String) -> void:
 		return
 
 	if engine.get_phase() == "day_action" and engine.get_pending_prompt() == null:
+		if engine.is_outside_node_id(node_id):
+			_execute_explore_outside_node(pid, node_id)
+			return
 		var legal := engine.get_legal_map_nodes(pid, false)
 		if legal.has(node_id):
 			if bool(engine.can_advance_route_with_clues(pid).get("ok", false)):
@@ -2540,13 +2553,60 @@ func _on_map_node_clicked(node_id: String) -> void:
 				_sync_all_views(true)
 
 
+func _on_map_node_hovered(node_id: String, _global_pos: Vector2) -> void:
+	if hud == null:
+		return
+	if node_id != "" and engine != null and engine.is_outside_node_id(node_id):
+		var nd: Dictionary = engine.get_outside_node_def(node_id)
+		hud.set_external_hint_tag(String(nd.get("reqTag", "")))
+	else:
+		hud.set_external_hint_tag("")
+
+
+func _execute_explore_outside_node(pid: String, node_id: String) -> void:
+	var chk := engine.can_explore_outside_node(pid, node_id)
+	if not bool(chk.get("ok", false)):
+		Sfx.play_error()
+		vfx.spawn_floating_text(map_board.get_node_global_pos(node_id), String(chk.get("reason", "条件未满足")), GameDB.COL_HAZARD)
+		return
+	if net_mgr != null and net_mgr.is_client():
+		net_mgr.send_action_to_host("explore_outside_node", {"node_id": node_id})
+		return
+	var res := engine.explore_outside_node(pid, node_id)
+	if bool(res.get("ok", false)):
+		var evs := engine.pop_visual_events()
+		if net_mgr != null and net_mgr.is_host():
+			net_mgr.broadcast_state_from_host(engine, evs, res)
+		MatchTelemetry.record_outside_explored(engine, pid, node_id)
+		_save_live_if_offline()
+		_play_event_list(evs, map_board.get_node_global_pos(node_id))
+		_sync_all_views(true)
+	else:
+		Sfx.play_error()
+		_sync_all_views(false)
+
+
+func _collect_combined_clue_targets(pid: String) -> Array[String]:
+	var combined: Array[String] = []
+	var route_chk := engine.can_advance_route_with_clues(pid)
+	if bool(route_chk.get("ok", false)):
+		for nid in engine.get_legal_map_nodes(pid, false):
+			combined.append(String(nid))
+	var out_chk := engine.can_explore_any_outside_node(pid)
+	if bool(out_chk.get("ok", false)):
+		for oid in out_chk.get("valid_node_ids", []):
+			combined.append(String(oid))
+	return combined
+
+
 func _on_quick_clue_scout_pressed() -> void:
 	var pid := _current_human_turn_player_id()
 	if pid.is_empty():
 		Sfx.play_error()
 		return
 	var chk := engine.can_advance_route_with_clues(pid)
-	if not bool(chk.get("ok", false)):
+	var out_chk := engine.can_explore_any_outside_node(pid)
+	if not bool(chk.get("ok", false)) and not bool(out_chk.get("ok", false)):
 		Sfx.play_error()
 		vfx.spawn_floating_text(hud.get_res_slot_global_pos("clue"), String(chk.get("reason", "线索不足")), GameDB.COL_HAZARD)
 		return
@@ -2556,7 +2616,7 @@ func _on_quick_clue_scout_pressed() -> void:
 		_saved_scroll_before_target = tabletop_scroll.scroll_vertical
 		_smooth_scroll_to(0.0, 0.20)
 	_board_pick_mode = "clue_scout"
-	var legal := engine.get_legal_map_nodes(pid, false)
+	var legal := _collect_combined_clue_targets(pid)
 	map_board.set_selectable_nodes(legal, int(engine.state["tracks"]["authority"]))
 	_show_map_hint("探路", true)
 
@@ -2605,11 +2665,11 @@ func _on_resource_chip_drag_started(res_key: String, global_pos: Vector2) -> voi
 	if tabletop_scroll.scroll_vertical > 80 and (res_key == "clue" or res_key == "opp" or res_key == "trust" or res_key == "stamina"):
 		_smooth_scroll_to(0.0, 0.18)
 	if res_key == "clue":
-		if not bool(engine.can_advance_route_with_clues(pid).get("ok", false)):
+		var combined_clue := _collect_combined_clue_targets(pid)
+		if combined_clue.is_empty():
 			return
 		_dragging_chip_res = "clue"
-		var legal := engine.get_legal_map_nodes(pid, false)
-		map_board.set_selectable_nodes(legal, int(engine.state["tracks"]["authority"]))
+		map_board.set_selectable_nodes(combined_clue, int(engine.state["tracks"]["authority"]))
 		bezier_arrow.show_arrow(hud.get_res_slot_global_pos("clue"), global_pos, false, "")
 	elif res_key == "opp" or res_key == "trust" or res_key == "stamina":
 		_dragging_chip_res = res_key
@@ -2667,6 +2727,9 @@ func _on_resource_chip_drag_released(_res_key: String, global_pos: Vector2) -> v
 		var hit_nid := map_board.get_node_at_global_pos(global_pos)
 		map_board.clear_selectable_nodes()
 		if not hit_nid.is_empty():
+			if engine.is_outside_node_id(hit_nid):
+				_execute_explore_outside_node(pid, hit_nid)
+				return
 			if net_mgr != null and net_mgr.is_client():
 				net_mgr.send_action_to_host("advance_route_with_clues", {"node_id": hit_nid})
 				return
@@ -3387,6 +3450,21 @@ func _play_event_list(evs: Array, origin_hint: Vector2 = Vector2(960, 420)) -> v
 					var rip_col := Color("#10B981") if (lit_by.is_empty() or lit_by == local_id) else Color("#F97316")
 					vfx.spawn_ripple(map_board.get_node_global_pos(nid), rip_col, 82.0, 0.45)
 
+			"outside_lit":
+				var onid := String(ev.get("node_id", ""))
+				var olit_by := String(ev.get("player_id", ""))
+				var ovp_gained := int(ev.get("vp", 2))
+				if not onid.is_empty():
+					if not olit_by.is_empty() and olit_by != local_id:
+						_last_opp_lit_node_id = onid
+					Sfx.play_stamp()
+					map_board.play_outside_expose_fx(onid)
+					var o_pos := map_board.get_node_global_pos(onid)
+					var orip_col := Color("#3B82B6") if (olit_by.is_empty() or olit_by == local_id) else Color("#F97316")
+					vfx.spawn_ripple(o_pos, orip_col, 92.0, 0.48)
+					if ovp_gained > 0 and top_bar != null:
+						vfx.spawn_chip_flight("karma", ovp_gained, o_pos, top_bar.global_position + Vector2(top_bar.size.x * 0.5, 34.0), 0.05)
+
 			"night_transition":
 				var summary: Dictionary = ev.get("summary", {})
 				var f_day := int(ev.get("from_day", 1))
@@ -3486,7 +3564,9 @@ func _sync_board_and_hud_only(animate_deals: bool = false) -> void:
 	var c_cur := int(tracks.get("chaos", 0))
 	var breakout_ready := (r_cur >= r_max and a_cur >= a_max and c_cur >= c_max)
 
-	var can_clue := bool(engine.can_advance_route_with_clues(local_id).get("ok", false)) and act_id == local_id
+	var can_clue_inner := bool(engine.can_advance_route_with_clues(local_id).get("ok", false)) and act_id == local_id
+	var can_clue_outside := bool(engine.can_explore_any_outside_node(local_id).get("ok", false)) and act_id == local_id
+	var can_clue := can_clue_inner or can_clue_outside
 	var can_haz := bool(engine.can_advance_chaos_with_hazards(local_id).get("ok", false)) and act_id == local_id
 	var ms_list := engine.get_milestones_status(local_id)
 	var aw_list := engine.get_awards_status(local_id)
@@ -3623,8 +3703,12 @@ func _sync_board_and_hud_only(animate_deals: bool = false) -> void:
 		c_cur,
 		s.get("claimedChaosSteps", [])
 	)
+	map_board.sync_outside_nodes(
+		engine.get_outside_nodes_status(local_id),
+		s.get("outsideNodeOwners", {})
+	)
 	var frontier_nodes := engine.get_legal_map_nodes(local_id, false)
-	map_board.set_frontier_nodes(frontier_nodes, ph == "day_action" and act_id == local_id and (can_clue or can_std_scout))
+	map_board.set_frontier_nodes(frontier_nodes, ph == "day_action" and act_id == local_id and (can_clue_inner or can_std_scout))
 	if tutorial_overlay != null and tutorial_overlay.visible and tutorial_overlay.get_required_map_node() != "":
 		var req_map_nid := tutorial_overlay.get_required_map_node()
 		map_board.set_selectable_nodes([req_map_nid], a_cur)
@@ -3850,6 +3934,7 @@ func _sync_all_views(animate_deals: bool = false) -> void:
 		var actor_p := engine.get_player(actor_id)
 		var p_name := String(actor_p.get("name", "51号病患"))
 		var ctx_pools := _build_setup_context_pools(actor_p)
+		setup_view.set_outside_preview_nodes(engine.get_outside_nodes_status(actor_id))
 
 		if ph == "setup_select":
 			var r_objs: Array = ctx_pools["roles"]

@@ -97,9 +97,9 @@ func _verify_card_conservation(engine: WhiteRoomEngine, expected_total: int, tag
 
 
 func _test_database_and_chapters() -> void:
-	print("-> [1/6] 校验 176 张模块化卡池、角色、天赋与面板加载...")
+	print("-> [1/6] 校验 204 张模块化卡池、角色、天赋与面板加载...")
 	var engine := WhiteRoomEngine.new()
-	_assert_eq(engine._cards_list.size(), 176, "总卡牌数应为 176")
+	_assert_eq(engine._cards_list.size(), 204, "总卡牌数应为 204")
 	_assert_eq(engine._roles_list.size(), 8, "总角色数应为 8")
 	_assert_eq(engine._talents_list.size(), 14, "总天赋数应为 14")
 	_assert_eq(engine._map_nodes_by_id.size(), 16, "地图节点总数应为 16")
@@ -108,15 +108,15 @@ func _test_database_and_chapters() -> void:
 
 	engine.start_new_match("solo", [], false, 42)
 	var base_total: int = (engine.get_player("p1")["draftedCards"] as Array).size() + (engine.state["drawPile"] as Array).size()
-	_assert_eq(base_total, 88, "仅基础包卡池应为 88 张")
+	_assert_eq(base_total, 92, "仅基础包卡池应为 92 张")
 
 	engine.start_new_match("solo", ["s1_standard"], false, 42)
 	var s1_total: int = (engine.get_player("p1")["draftedCards"] as Array).size() + (engine.state["drawPile"] as Array).size()
-	_assert_eq(s1_total, 136, "第一卷六幕标准卡池应为 136 张")
+	_assert_eq(s1_total, 164, "第一卷六幕标准卡池应为 164 张")
 
 	engine.start_new_match("solo", ["all"], false, 42)
 	var full_total: int = (engine.get_player("p1")["draftedCards"] as Array).size() + (engine.state["drawPile"] as Array).size()
-	_assert_eq(full_total, 176, "全扩展卡池应为 176 张")
+	_assert_eq(full_total, 204, "全扩展卡池应为 204 张")
 
 
 func _test_dual_role_and_preview_parity() -> void:
@@ -134,9 +134,9 @@ func _test_dual_role_and_preview_parity() -> void:
 	var fail_single: Dictionary = engine.confirm_setup_loadout("p1", ["R01"], ["T01", "T02"], [])
 	_assert_eq(bool(fail_single["ok"]), false, "双角色模式只选 1 名角色应被拒绝")
 
-	# R01(理智55) + R02(理智64) = 119 / 2 = 59.5 -> 四舍五入为 60
+	# R01(理智62) + R02(理智70) = 132 / 2 = 66
 	var prev_odd: Dictionary = engine.preview_setup_loadout("p1", ["R01", "R02"], ["T02", "T03"], [])
-	_assert_eq(int(prev_odd["sanity"]), 60, "双角色奇数和理智平均应四舍五入为 60")
+	_assert_eq(int(prev_odd["sanity"]), 66, "双角色理智算术平均应为 66")
 
 	p1["draftedRoles"] = ["R01", "R02", "R03", "R04", "R08"]
 	# R04(体质-1) + R08(体质+1) 正反顺序代数和均应为 0
@@ -238,12 +238,14 @@ func _test_roles_cards_panels_and_madness() -> void:
 	(engine.get_player("p1")["resources"] as Dictionary)["trust"] = 20
 	(engine.get_player("p2")["resources"] as Dictionary)["trust"] = 20
 
-	_assert_eq(bool(engine.build_panel_seat("p1", "teacher_ye")["ok"]), true, "P1 抢占叶老师独占席位成功")
+	_assert_eq(bool(engine.build_panel_seat("p1", "teacher_ye")["ok"]), true, "P1 建立叶老师常驻席位成功")
+	var dup_ye: Dictionary = engine.build_panel_seat("p1", "teacher_ye")
+	_assert_eq(bool(dup_ye["ok"]), false, "无双席被动时拒绝同玩家重复放置叶老师第 2 席")
 	_assert_eq(bool(engine.build_panel_seat("p1", "kishimoto")["ok"]), true, "P1 建立岸本关系成功")
 	_assert_eq(engine.get_active_player_id(), "p2", "P1 满 2 动后应自动切换至 P2")
 
-	var block_ye: Dictionary = engine.build_panel_seat("p2", "teacher_ye")
-	_assert_eq(bool(block_ye["ok"]), false, "叶老师 1 席已满应拒绝 P2 挤占")
+	var share_ye: Dictionary = engine.build_panel_seat("p2", "teacher_ye")
+	_assert_eq(bool(share_ye["ok"]), true, "叶老师 3 席开放允许 P2 共享建立关系")
 	_assert_eq(bool(engine.build_panel_seat("p2", "kishimoto")["ok"]), true, "岸本第 2 席允许 P2 共享建立关系")
 
 	# 验证疯狂状态限制与冥想恢复

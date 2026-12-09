@@ -10,7 +10,7 @@ extends Node
 
 const USER_TELEMETRY_DIR := "user://saves/telemetry"
 const DEV_WORKSPACE_TELEMETRY_DIR := "F:/苍白有瑕的囚笼/match_telemetry"
-const APP_VERSION := "2.1.1"
+const APP_VERSION := "2.4.0"
 
 var enabled: bool = true
 var force_enable_in_headless: bool = false
@@ -111,6 +111,17 @@ func has_active_match() -> bool:
 	return not _active_record.is_empty()
 
 
+func _get_app_version() -> String:
+	if is_inside_tree():
+		var gdb := get_node_or_null("/root/GameDB")
+		if gdb != null and gdb.get("raw_data") != null and typeof(gdb.get("raw_data")) == TYPE_DICTIONARY:
+			var raw_d: Dictionary = gdb.get("raw_data")
+			var v := String(raw_d.get("version", "")).strip_edges()
+			if not v.is_empty():
+				return v
+	return APP_VERSION
+
+
 func begin_match(engine: WhiteRoomEngine) -> void:
 	if not _is_recording_allowed() or engine == null:
 		return
@@ -122,6 +133,9 @@ func begin_match(engine: WhiteRoomEngine) -> void:
 	var unix_ts := int(Time.get_unix_time_from_system())
 	var seed_v := int(s.get("seed", 0))
 	var match_id := "M_%d_%d" % [unix_ts, absi(seed_v % 100000)]
+	var mode_str := String(s.get("mode", "solo"))
+	var ai_diff := String(s.get("aiDifficulty", "normal")) if mode_str == "vs_ai" else ""
+	var app_ver := _get_app_version()
 
 	_card_funnel.clear()
 	_current_day_ledger = _make_day_ledger(1, engine)
@@ -133,18 +147,20 @@ func begin_match(engine: WhiteRoomEngine) -> void:
 		_touch_card_funnel(String(cid2), "seen_setup", 0)
 
 	_active_record = {
-		"schema": "whiteroom.telemetry.v211",
-		"app_version": APP_VERSION,
+		"schema": "whiteroom.telemetry.v240",
+		"app_version": app_ver,
 		"match_id": match_id,
 		"started_at": now_iso,
 		"updated_at": now_iso,
 		"ended_at": "",
 		"status": "in_progress",
 		"end_reason": "",
-		"mode": String(s.get("mode", "solo")),
+		"mode": mode_str,
+		"ai_difficulty": ai_diff,
 		"seed": seed_v,
 		"dual_role_mode": bool(s.get("dualRoleMode", false)),
 		"enabled_memory_count": (s.get("enabledMemoryIds", []) as Array).size(),
+		"active_outside_nodes": (s.get("activeOutsideNodeIds", []) as Array).duplicate(),
 		"setup_Choices": {
 			"initial_roles": (p1.get("initialDealtRoles", []) as Array).duplicate(),
 			"initial_talents": (p1.get("initialDealtTalents", []) as Array).duplicate(),
@@ -280,6 +296,25 @@ func record_cards_discarded_for_stamina(engine: WhiteRoomEngine, player_id: Stri
 	})
 
 
+func record_outside_explored(engine: WhiteRoomEngine, player_id: String, node_id: String) -> void:
+	if _active_record.is_empty() or not _is_recording_allowed() or engine == null:
+		return
+	var nd: Dictionary = engine.get_outside_node_def(node_id)
+	if player_id == "p1":
+		if not _current_day_ledger.has("outside_explored"):
+			_current_day_ledger["outside_explored"] = []
+		(_current_day_ledger["outside_explored"] as Array).append(node_id)
+	record_action(engine, "explore_outside", {
+		"player_id": player_id,
+		"node_id": node_id,
+		"node_name": String(nd.get("name", node_id)),
+		"req_tag": String(nd.get("reqTag", "")),
+		"req_count": int(nd.get("reqCount", 0)),
+		"clue_cost": int(nd.get("clueCost", 0)),
+		"vp": int(nd.get("vp", 0))
+	})
+
+
 func capture_hand_diagnosis(engine: WhiteRoomEngine, player_id: String, pre_pass_hand: Array) -> Array:
 	var stuck_cards: Array = []
 	for raw_cid in pre_pass_hand:
@@ -363,8 +398,26 @@ func finalize_match(engine: WhiteRoomEngine, end_reason: String) -> void:
 		return
 	_live_dirty = false
 	_wait_worker_if_needed()
+
+	var is_completed := end_reason in ["escaped", "day_limit_failed", "multiplayer_finished"]
+	if not is_completed:
+		var substantive_actions := 0
+		for raw_act in _active_record.get("action_stream", []):
+			if typeof(raw_act) == TYPE_DICTIONARY and String((raw_act as Dictionary).get("action", "")) != "load_save":
+				substantive_actions += 1
+				break
+		if substantive_actions == 0:
+			_remove_file_if_exists(ProjectSettings.globalize_path(USER_TELEMETRY_DIR.path_join("live_current_match.json")))
+			if _has_dev_workspace():
+				_remove_file_if_exists(DEV_WORKSPACE_TELEMETRY_DIR.path_join("live_current_match.json"))
+			_active_record.clear()
+			_card_funnel.clear()
+			_current_day_ledger.clear()
+			return
+
 	var s: Dictionary = engine.state if engine != null else {}
 	var p1: Dictionary = engine.get_player("p1") if engine != null else {}
+	var p2: Dictionary = engine.get_player("p2") if engine != null else {}
 	var fallback_day := maxi(1, int(_current_day_ledger.get("day", 1)))
 	var final_day := int(s.get("day", fallback_day))
 
@@ -372,23 +425,54 @@ func finalize_match(engine: WhiteRoomEngine, end_reason: String) -> void:
 		_touch_card_funnel(String(raw_cid), "stuck_in_hand_at_end", final_day)
 
 	var scores: Array = engine.compute_all_scores() if engine != null else []
-	var p1_score: Dictionary = scores[0] if not scores.is_empty() else {}
-	var esc_flag: bool = (s.get("escapeSucceeded") == true)
+	var p1_score: Dictionary = {}
+	var p2_score: Dictionary = {}
+	for raw_sc in scores:
+		if typeof(raw_sc) == TYPE_DICTIONARY:
+			var sc_d: Dictionary = raw_sc
+			var sc_pid := String(sc_d.get("player_id", sc_d.get("playerId", "")))
+			if sc_pid == "p1":
+				p1_score = sc_d
+			elif sc_pid == "p2":
+				p2_score = sc_d
+	if p1_score.is_empty() and not scores.is_empty():
+		p1_score = scores[0]
 
+	var winner_id := String(scores[0].get("winner_id", "")) if not scores.is_empty() else ""
+	var esc_flag: bool = (s.get("escapeSucceeded") == true)
+	var mode_now := String(s.get("mode", _active_record.get("mode", "solo")))
+	var ai_diff_now := String(s.get("aiDifficulty", _active_record.get("ai_difficulty", "normal"))) if mode_now == "vs_ai" else String(_active_record.get("ai_difficulty", ""))
+	var app_ver := _get_app_version()
+
+	_active_record["app_version"] = app_ver
+	_active_record["ai_difficulty"] = ai_diff_now
 	_active_record["ended_at"] = Time.get_datetime_string_from_system(false, true)
 	_active_record["updated_at"] = _active_record["ended_at"]
-	_active_record["status"] = "completed" if end_reason in ["escaped", "day_limit_failed", "multiplayer_finished"] else "abandoned"
+	_active_record["status"] = "completed" if is_completed else "abandoned"
 	_active_record["end_reason"] = end_reason
 	_active_record["card_funnel"] = _card_funnel.duplicate(true)
 	_active_record["summary_metrics"] = {
 		"final_day": final_day,
 		"escaped": esc_flag,
+		"ai_difficulty": ai_diff_now,
+		"winner_id": winner_id,
 		"total_vp": int(p1_score.get("total_vp", 0)),
+		"p2_total_vp": int(p2_score.get("total_vp", 0)),
 		"rank": String(p1_score.get("rank", "")),
 		"score_breakdown": p1_score.duplicate(true),
+		"p2_score_breakdown": p2_score.duplicate(true),
+		"all_scores": scores.duplicate(true),
 		"final_tracks": (s.get("tracks", {}) as Dictionary).duplicate(),
-		"p1_stats": (s.get("playerStats", {}).get("p1", {}) as Dictionary).duplicate(),
+		"active_outside_nodes": (s.get("activeOutsideNodeIds", []) as Array).duplicate(),
+		"outside_node_owners": (s.get("outsideNodeOwners", {}) as Dictionary).duplicate(true),
+		"p1_outside_vp": int(p1_score.get("outside_vp", 0)),
+		"p2_outside_vp": int(p2_score.get("outside_vp", 0)),
+		"p1_remaining_clues": int((p1.get("resources", {}) as Dictionary).get("clue", 0)),
+		"p2_remaining_clues": int((p2.get("resources", {}) as Dictionary).get("clue", 0)),
+		"p1_stats": ((s.get("playerStats", {}) as Dictionary).get("p1", {}) as Dictionary).duplicate(),
+		"p2_stats": ((s.get("playerStats", {}) as Dictionary).get("p2", {}) as Dictionary).duplicate(),
 		"total_cards_played": (p1.get("inPlayGreens", []) as Array).size() + (p1.get("inPlayBlues", []) as Array).size() + (p1.get("settledEvents", []) as Array).size(),
+		"p2_total_cards_played": (p2.get("inPlayGreens", []) as Array).size() + (p2.get("inPlayBlues", []) as Array).size() + (p2.get("settledEvents", []) as Array).size(),
 		"greens_played": (p1.get("inPlayGreens", []) as Array).size(),
 		"blues_played": (p1.get("inPlayBlues", []) as Array).size(),
 		"reds_played": (p1.get("settledEvents", []) as Array).size(),
@@ -409,15 +493,18 @@ func finalize_match(engine: WhiteRoomEngine, end_reason: String) -> void:
 
 	var index_line := JSON.stringify({
 		"match_id": match_id,
-		"app_version": APP_VERSION,
+		"app_version": app_ver,
 		"ended_at": _active_record["ended_at"],
 		"mode": _active_record["mode"],
+		"ai_difficulty": ai_diff_now,
 		"roles": _active_record["setup_Choices"].get("chosen_roles", []),
 		"talents": _active_record["setup_Choices"].get("chosen_talents", []),
 		"end_reason": end_reason,
 		"final_day": final_day,
 		"escaped": esc_flag,
+		"winner_id": winner_id,
 		"total_vp": int(p1_score.get("total_vp", 0)),
+		"p2_vp": int(p2_score.get("total_vp", 0)),
 		"total_cards_played": _active_record["summary_metrics"]["total_cards_played"],
 		"tracks": _active_record["summary_metrics"]["final_tracks"],
 		"file": fname
@@ -446,6 +533,7 @@ func _make_day_ledger(day_num: int, engine: WhiteRoomEngine) -> Dictionary:
 		"morning_bought": [],
 		"morning_skipped": [],
 		"cards_played": [],
+		"outside_explored": [],
 		"cards_sold_count": 0,
 		"end_day_unspent_resources": {},
 		"end_day_hand_diagnosis": [],

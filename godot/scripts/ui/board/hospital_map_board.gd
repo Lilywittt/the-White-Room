@@ -50,6 +50,12 @@ const RING_STROKE := {
 var _nodes: Array[Dictionary] = []
 var _nodes_by_id: Dictionary = {}
 var _edges: Array[Array] = []
+var _outside_defs_by_id: Dictionary = {}
+var _active_outside_ids: Array[String] = []
+var _outside_owners: Dictionary = {}
+var _outside_status_by_id: Dictionary = {}
+var _outside_expose_flashes: Dictionary = {}
+const OUTSIDE_CARD_SIZE := Vector2(152.0, 94.0)
 
 var _node_owners: Dictionary = {}
 var _selectable_set: Dictionary = {}
@@ -88,8 +94,12 @@ func _notification(what: int) -> void:
 		queue_redraw()
 
 func _has_animated_board_elements() -> bool:
-	if not _unlock_ripples.is_empty() or not _selectable_set.is_empty() or _can_afford_scout or _last_opp_nid != "":
+	if not _unlock_ripples.is_empty() or not _outside_expose_flashes.is_empty() or not _selectable_set.is_empty() or _can_afford_scout or _last_opp_nid != "":
 		return true
+	for oid in _active_outside_ids:
+		var ost: Dictionary = _outside_status_by_id.get(oid, {})
+		if bool(ost.get("can_explore", false)):
+			return true
 	for pair in _edges:
 		var na: Dictionary = pair[0]
 		var nb: Dictionary = pair[1]
@@ -120,9 +130,20 @@ func _process(delta: float) -> void:
 				_unlock_ripples[rk] = rem
 		for fk in finished:
 			_unlock_ripples.erase(fk)
+	var has_flashes := not _outside_expose_flashes.is_empty()
+	if has_flashes:
+		var fin_fl: Array[String] = []
+		for ok_f in _outside_expose_flashes.keys():
+			var rem_f := float(_outside_expose_flashes[ok_f]) - delta * 2.08
+			if rem_f <= 0.0:
+				fin_fl.append(String(ok_f))
+			else:
+				_outside_expose_flashes[ok_f] = rem_f
+		for fk_f in fin_fl:
+			_outside_expose_flashes.erase(fk_f)
 	if not _is_board_within_viewport():
 		return
-	if has_ripples or not _selectable_set.is_empty():
+	if has_ripples or has_flashes or not _selectable_set.is_empty():
 		_idle_redraw_accum = 0.0
 		queue_redraw()
 		return
@@ -136,6 +157,14 @@ func _load_topology_from_db() -> void:
 	_nodes.clear()
 	_nodes_by_id.clear()
 	_edges.clear()
+	_outside_defs_by_id.clear()
+
+	for raw_on in _db().outside_nodes_list:
+		if typeof(raw_on) == TYPE_DICTIONARY:
+			var ond: Dictionary = raw_on
+			var onid := String(ond.get("id", ""))
+			if onid != "":
+				_outside_defs_by_id[onid] = ond
 
 	var raw_nodes: Array = _db().balance.get("mapNodes", [])
 	for item in raw_nodes:
@@ -245,15 +274,106 @@ func sync_board_state(owners: Dictionary, route_val: int, authority_val: int, ch
 	set_node_owners(owners)
 	set_tracks(route_val, authority_val, chaos_val, claimed_chaos)
 
+func sync_outside_nodes(status_list: Array, outside_owners: Dictionary = {}) -> void:
+	if _outside_defs_by_id.is_empty():
+		_load_topology_from_db()
+	for ok_k in outside_owners.keys():
+		var oks := String(ok_k)
+		if not _outside_owners.has(oks) and String(outside_owners[ok_k]) != "":
+			_outside_expose_flashes[oks] = 1.0
+	_outside_owners = outside_owners.duplicate(false)
+	_active_outside_ids.clear()
+	_outside_status_by_id.clear()
+	for raw_st in status_list:
+		if typeof(raw_st) == TYPE_DICTIONARY:
+			var st_d: Dictionary = raw_st
+			var oid := String(st_d.get("id", ""))
+			if oid != "":
+				_active_outside_ids.append(oid)
+				_outside_status_by_id[oid] = st_d
+				var own_s := String(st_d.get("owner_id", ""))
+				if own_s != "" and not _outside_owners.has(oid):
+					_outside_owners[oid] = own_s
+	queue_redraw()
+
+func sync_outside_from_raw_state(active_ids: Array, outside_owners: Dictionary = {}) -> void:
+	if _outside_defs_by_id.is_empty():
+		_load_topology_from_db()
+	_outside_owners = outside_owners.duplicate(false)
+	_active_outside_ids.clear()
+	_outside_status_by_id.clear()
+	for idx in range(active_ids.size()):
+		var oid := String(active_ids[idx])
+		if not _outside_defs_by_id.has(oid):
+			continue
+		var nd: Dictionary = _outside_defs_by_id[oid]
+		var own_id := String(_outside_owners.get(oid, ""))
+		_active_outside_ids.append(oid)
+		_outside_status_by_id[oid] = {
+			"id": oid,
+			"name": String(nd.get("name", oid)),
+			"req_tag": String(nd.get("reqTag", "outside")),
+			"req_count": int(nd.get("reqCount", 3)),
+			"current_tag_count": int(nd.get("reqCount", 3)) if own_id != "" else 0,
+			"tag_met": own_id != "",
+			"clue_cost": int(nd.get("clueCost", 6)),
+			"clue_met": false,
+			"can_explore": false,
+			"vp": int(nd.get("vp", 2)),
+			"reward": nd.get("reward", {}),
+			"owner_id": own_id,
+			"motif": String(nd.get("motif", "")),
+			"accent_color": String(nd.get("accentColor", "#58B2B8")),
+			"lore_text": String(nd.get("loreText", "")),
+			"slot_index": idx
+		}
+	queue_redraw()
+
+func play_outside_expose_fx(node_id: String) -> void:
+	if node_id != "":
+		_outside_expose_flashes[node_id] = 1.0
+		queue_redraw()
+
+func _get_outside_slot_index(node_id: String) -> int:
+	return _active_outside_ids.find(node_id)
+
+func _get_outside_slot_rect(slot_idx: int) -> Rect2:
+	var cw := OUTSIDE_CARD_SIZE.x
+	var ch := OUTSIDE_CARD_SIZE.y
+	var pad_x := 22.0
+	var top_y := 54.0
+	var bot_y := maxf(top_y + ch + 24.0, size.y - ch - 20.0)
+	match slot_idx:
+		0:
+			return Rect2(pad_x, top_y, cw, ch)
+		1:
+			return Rect2(pad_x, bot_y, cw, ch)
+		2:
+			return Rect2(maxf(pad_x + cw + 40.0, size.x - cw - pad_x), top_y, cw, ch)
+		_:
+			return Rect2(maxf(pad_x + cw + 40.0, size.x - cw - pad_x), bot_y, cw, ch)
+
+func is_outside_node(node_id: String) -> bool:
+	return _outside_defs_by_id.has(node_id)
+
 func get_node_global_pos(node_id: String) -> Vector2:
 	if _nodes_by_id.is_empty():
 		_load_topology_from_db()
+	var out_slot := _get_outside_slot_index(node_id)
+	if out_slot >= 0:
+		var orect := _get_outside_slot_rect(out_slot)
+		return get_global_transform() * orect.get_center()
 	if not _nodes_by_id.has(node_id):
 		return global_position + size * 0.5
 	var local_pt := _node_local_pos(_nodes_by_id[node_id])
 	return get_global_transform() * local_pt
 
 func get_node_global_rect(node_id: String) -> Rect2:
+	var out_slot := _get_outside_slot_index(node_id)
+	if out_slot >= 0:
+		var orect := _get_outside_slot_rect(out_slot)
+		var g_tl := get_global_transform() * orect.position
+		return Rect2(g_tl, orect.size)
 	var g_pos := get_node_global_pos(node_id)
 	if node_id == "o_n":
 		return Rect2(g_pos - Vector2(38.0, 48.0), Vector2(76.0, 86.0))
@@ -263,12 +383,24 @@ func get_node_at_global_pos(gpos: Vector2) -> String:
 	if _nodes_by_id.is_empty():
 		_load_topology_from_db()
 	var local_pt := get_global_transform().affine_inverse() * gpos
+	var filter_active := not _selectable_set.is_empty()
+
+	for s_idx in range(_active_outside_ids.size()):
+		var oid := _active_outside_ids[s_idx]
+		var orect := _get_outside_slot_rect(s_idx)
+		if filter_active:
+			if _selectable_set.has(oid) and orect.grow(6.0).has_point(local_pt):
+				return oid
+		else:
+			var ost: Dictionary = _outside_status_by_id.get(oid, {})
+			if bool(ost.get("can_explore", false)) and orect.has_point(local_pt):
+				return oid
+
 	var k := _get_scale_k()
 	var snap_radius := 30.0 * k
 	var best_id := ""
 	var best_dist := snap_radius
 
-	var filter_active := not _selectable_set.is_empty()
 	for nd in _nodes:
 		var nid := String(nd.get("id", ""))
 		if filter_active and not _selectable_set.has(nid):
@@ -287,6 +419,10 @@ func get_any_node_at_global_pos(gpos: Vector2) -> String:
 	if _nodes_by_id.is_empty():
 		_load_topology_from_db()
 	var local_pt := get_global_transform().affine_inverse() * gpos
+	for s_idx in range(_active_outside_ids.size()):
+		var oid := _active_outside_ids[s_idx]
+		if _get_outside_slot_rect(s_idx).has_point(local_pt):
+			return oid
 	var k := _get_scale_k()
 	var best_id := ""
 	var best_dist := 24.0 * k
@@ -301,6 +437,16 @@ func get_any_node_at_global_pos(gpos: Vector2) -> String:
 func get_node_summary_text(node_id: String) -> String:
 	if _nodes_by_id.is_empty():
 		_load_topology_from_db()
+	if _outside_defs_by_id.has(node_id):
+		var ond: Dictionary = _outside_defs_by_id[node_id]
+		var oname := String(ond.get("name", node_id))
+		var oparts: Array[String] = []
+		oparts.append("线索 -" + str(int(ond.get("clueCost", 6))))
+		oparts.append("因果力 +" + str(int(ond.get("vp", 2))))
+		var orw := _describe_reward_short(ond.get("reward", {}))
+		if orw != "":
+			oparts.append(orw)
+		return oname + "\n" + " · ".join(oparts)
 	if not _nodes_by_id.has(node_id):
 		return ""
 	var nd: Dictionary = _nodes_by_id[node_id]
@@ -349,8 +495,11 @@ func _gui_input(event: InputEvent) -> void:
 			var gpos2 := get_global_transform() * mb.position
 			var hit_click := get_node_at_global_pos(gpos2)
 			if hit_click != "":
-				var ring_i := int(_nodes_by_id[hit_click].get("ring", 1))
-				_sfx().play_map_unlock(ring_i)
+				if _outside_defs_by_id.has(hit_click):
+					_sfx().play_stamp()
+				else:
+					var ring_i := int(_nodes_by_id[hit_click].get("ring", 1))
+					_sfx().play_map_unlock(ring_i)
 				map_node_clicked.emit(hit_click)
 				accept_event()
 
@@ -398,6 +547,10 @@ func _has_any_opp_node() -> bool:
 	for k in _node_owners.keys():
 		var np := _normalize_pid(String(_node_owners[k]))
 		if np != "" and np != _local_pid:
+			return true
+	for ok_i in _outside_owners.keys():
+		var np2 := _normalize_pid(String(_outside_owners[ok_i]))
+		if np2 != "" and np2 != _local_pid:
 			return true
 	return false
 
@@ -497,13 +650,20 @@ func _draw() -> void:
 	# 5. 16 枚医院房间节点（强三态对比渲染 + 敌我圆/菱形区分）
 	_draw_all_nodes(k, active_frontier)
 
+	# 5.5 四角卫星位：回形针夹附的切角暗房黑白银盐相纸（院外真实世界坐标）
+	if not _active_outside_ids.is_empty():
+		_draw_outside_photo_nodes(center, k)
+
 	# 6. 双人模式左上角纯图形阵营对比图例（钴蓝圆章 + 角色 + 房间数 vs 朱红橙菱形章 + 角色 + 房间数）
 	if _two_player or _has_any_opp_node():
 		_draw_faction_legend(k)
 
-	# 7. 悬停房间详情独立检查浮层
-	if _hovered_node_id != "" and _nodes_by_id.has(_hovered_node_id):
-		_draw_hovered_node_inspector(_nodes_by_id[_hovered_node_id], active_frontier.has(_hovered_node_id))
+	# 7. 悬停房间或院外相纸详情独立检查浮层
+	if _hovered_node_id != "":
+		if _outside_defs_by_id.has(_hovered_node_id):
+			_draw_hovered_outside_inspector(_hovered_node_id)
+		elif _nodes_by_id.has(_hovered_node_id):
+			_draw_hovered_node_inspector(_nodes_by_id[_hovered_node_id], active_frontier.has(_hovered_node_id))
 
 func _draw_blueprint_corners(w: float, h: float) -> void:
 	var c_col := Color("#64748B", 0.62)
@@ -996,15 +1156,24 @@ func _draw_hovered_node_inspector(nd: Dictionary, is_frontier: bool) -> void:
 		if vp_num > 0:
 			lines.append("因果力 +" + str(vp_num))
 
-	var box_w := 196.0
+	var box_w := 192.0
 	for ln in lines:
-		var lw := _db().font_sans.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 24.0
+		var lw := _db().font_sans.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 22.0
 		box_w = maxf(box_w, lw)
-	var box_h := 34.0 + float(lines.size()) * 17.5
+	if not _active_outside_ids.is_empty():
+		box_w = minf(box_w, 194.0)
+	var box_h := 34.0 + float(lines.size()) * 16.5
 
-	var box_pos := Vector2(maxf(10.0, size.x - box_w - 10.0), 10.0) if (_two_player or _has_any_opp_node()) else Vector2(10.0, 10.0)
 	var npos := _node_local_pos(nd)
-	if npos.distance_to(box_pos + Vector2(box_w, box_h) * 0.5) < box_w * 0.58:
+	var box_pos := Vector2(maxf(8.0, size.x - box_w - 8.0), 10.0) if (_two_player or _has_any_opp_node()) else Vector2(8.0, 10.0)
+	if not _active_outside_ids.is_empty():
+		var prefer_right := npos.x < size.x * 0.5
+		var bx_in := maxf(8.0, size.x - box_w - 8.0) if prefer_right else 8.0
+		var top_lim_in := 152.0
+		var bot_lim_in := maxf(top_lim_in, size.y - 118.0 - box_h)
+		var by_in := clampf((top_lim_in + bot_lim_in) * 0.5, top_lim_in, maxf(top_lim_in, size.y - box_h - 12.0))
+		box_pos = Vector2(bx_in, by_in)
+	elif npos.distance_to(box_pos + Vector2(box_w, box_h) * 0.5) < box_w * 0.58:
 		box_pos.x = 10.0 if box_pos.x > 40.0 else maxf(10.0, size.x - box_w - 10.0)
 
 	var rect := Rect2(box_pos, Vector2(box_w, box_h))
@@ -1039,6 +1208,9 @@ func _describe_reward_short(rw: Dictionary) -> String:
 	var sg := int(rw.get("sanityGain", 0))
 	if sg > 0:
 		items.append("理智 +" + str(sg))
+	var bg := int(rw.get("bondGain", 0))
+	if bg > 0:
+		items.append("羁绊 +" + str(bg))
 	var rg: Dictionary = rw.get("resourcesGain", {})
 	for rk in rg.keys():
 		var amt := int(rg[rk])
@@ -1100,3 +1272,605 @@ func _draw_rrect_stroke(rect: Rect2, radius: float, col: Color, width: float) ->
 	sb.set_corner_radius_all(int(round(clampf(radius, 0.0, minf(rect.size.x, rect.size.y) * 0.5))))
 	sb.anti_aliasing = true
 	draw_style_box(sb, rect)
+
+
+# ==================== 四角卫星位：切角暗房黑白银盐相纸（院外真实坐标） ====================
+
+func _build_chamfer_points(rect: Rect2, cut: float) -> PackedVector2Array:
+	var c := clampf(cut, 0.0, minf(rect.size.x, rect.size.y) * 0.45)
+	return PackedVector2Array([
+		Vector2(rect.position.x + c, rect.position.y),
+		Vector2(rect.end.x - c, rect.position.y),
+		Vector2(rect.end.x, rect.position.y + c),
+		Vector2(rect.end.x, rect.end.y - c),
+		Vector2(rect.end.x - c, rect.end.y),
+		Vector2(rect.position.x + c, rect.end.y),
+		Vector2(rect.position.x, rect.end.y - c),
+		Vector2(rect.position.x, rect.position.y + c)
+	])
+
+
+func _draw_chamfer_rect(rect: Rect2, cut: float, fill_col: Color, stroke_col: Color, stroke_w: float, dashed: bool = false) -> void:
+	var pts := _build_chamfer_points(rect, cut)
+	if fill_col.a > 0.001:
+		draw_colored_polygon(pts, fill_col)
+	if stroke_col.a > 0.001 and stroke_w > 0.05:
+		if dashed:
+			for i in range(pts.size()):
+				var p0 := pts[i]
+				var p1 := pts[(i + 1) % pts.size()]
+				_draw_dashed_line(p0, p1, stroke_col, stroke_w, 4.5, 3.5)
+		else:
+			var closed := pts.duplicate()
+			closed.append(pts[0])
+			draw_polyline(closed, stroke_col, stroke_w, true)
+
+
+func _draw_surgical_paperclip(card_rect: Rect2, on_left: bool, alpha: float) -> void:
+	var cy := card_rect.position.y + 25.0
+	var dir_x := 1.0 if on_left else -1.0
+	var edge_x := card_rect.position.x if on_left else card_rect.end.x
+	var outer_x := edge_x - 5.2 * dir_x
+	var inner_x := edge_x + 8.2 * dir_x
+	var mid_x := edge_x + 4.2 * dir_x
+	var sh_col := Color(0.04, 0.06, 0.10, 0.24 * alpha)
+	var rim_col := Color("#0F172A", 0.52 * alpha)
+	var steel_col := Color("#B4C0CE", 0.98 * alpha)
+	var hi_col := Color("#FFFFFF", 0.90 * alpha)
+
+	var pts := PackedVector2Array([
+		Vector2(mid_x, cy - 4.5),
+		Vector2(inner_x, cy - 4.5),
+		Vector2(inner_x, cy + 6.2),
+		Vector2(outer_x, cy + 6.2),
+		Vector2(outer_x, cy - 8.2),
+		Vector2(inner_x + 2.8 * dir_x, cy - 8.2),
+		Vector2(inner_x + 2.8 * dir_x, cy + 2.2)
+	])
+	var sh_pts := PackedVector2Array()
+	for p in pts:
+		sh_pts.append(p + Vector2(1.0, 1.6))
+	draw_polyline(sh_pts, sh_col, 2.4, true)
+	draw_polyline(pts, rim_col, 2.8, true)
+	draw_polyline(pts, steel_col, 1.75, true)
+	draw_line(pts[3] + Vector2(0.0, -0.5), pts[4] + Vector2(0.0, 0.5), hi_col, 1.0, true)
+
+
+func _draw_vector_padlock(center: Vector2, col: Color) -> void:
+	draw_arc(center + Vector2(0.0, -2.6), 3.4, PI, TAU, 12, col, 1.5, true)
+	var body_r := Rect2(center.x - 5.2, center.y - 2.2, 10.4, 7.8)
+	_draw_rrect_filled(body_r, 2.0, col)
+	draw_circle(center + Vector2(0.0, 1.5), 1.2, Color("#F1F5F9"))
+
+
+func _extract_single_micro_reward(rw: Dictionary) -> Dictionary:
+	if rw.is_empty():
+		return {}
+	if int(rw.get("sanityGain", 0)) > 0:
+		return {"icon_key": "sanity", "text": "+" + str(int(rw["sanityGain"])), "col": Color("#0D9488")}
+	if int(rw.get("bondGain", 0)) > 0:
+		return {"icon_key": "bond", "text": "+" + str(int(rw["bondGain"])), "col": Color("#DB2777")}
+	var rg: Dictionary = rw.get("resourcesGain", {})
+	for rk in ["stamina", "psy", "trust", "opp", "clue", "hazard"]:
+		if int(rg.get(rk, 0)) > 0:
+			return {"icon_key": rk, "text": "+" + str(int(rg[rk])), "col": _db().res_color(rk)}
+	return {}
+
+
+func _draw_outside_motif_scene(win_r: Rect2, motif: String, accent: Color, mode_state: String) -> void:
+	# mode_state: "fog" (未显影银盐灰) | "ready" (石板半显影) | "developed" (破晓微光显影成片)
+	var sky_col := Color("#CED7E2", 0.72)
+	var glow_col := Color("#DDE5EE", 0.30)
+	var sil_far := Color("#9AA7B8", 0.52)
+	var sil_near := Color("#7B899B", 0.62)
+	var detail_col := Color("#B8C4D2", 0.65)
+
+	if mode_state == "ready":
+		sky_col = Color("#C9D6E4", 0.94)
+		glow_col = Color(accent.r, accent.g, accent.b, 0.22)
+		sil_far = Color("#475569", 0.78)
+		sil_near = Color("#1E293B", 0.90)
+		detail_col = Color("#E2E8F0", 0.85)
+	elif mode_state == "developed":
+		sky_col = Color("#162130").lerp(accent, 0.24)
+		glow_col = Color(accent.r, accent.g, accent.b, 0.56)
+		sil_far = Color("#243346").lerp(accent, 0.16)
+		sil_near = Color("#0F1724")
+		detail_col = accent.lightened(0.32)
+
+	_draw_chamfer_rect(win_r, 4.0, sky_col, Color.TRANSPARENT, 0.0)
+
+	var x0 := win_r.position.x
+	var y0 := win_r.position.y
+	var ww := win_r.size.x
+	var wh := win_r.size.y
+	var y_bot := win_r.end.y
+
+	# 天际破晓柔光层
+	draw_rect(Rect2(x0 + 2.0, y0 + wh * 0.36, ww - 4.0, wh * 0.42), Color(glow_col.r, glow_col.g, glow_col.b, glow_col.a * 0.55), true)
+
+	match motif:
+		"bridge":
+			# 忘忧大桥：月亮河水面金波、主斜拉桥塔、扇形钢索与东桥头临街旧楼
+			draw_rect(Rect2(x0 + 1.0, y0 + wh * 0.68, ww - 2.0, wh * 0.32 - 1.0), sil_far.darkened(0.12), true)
+			var tower_x := x0 + ww * 0.60
+			var deck_y := y0 + wh * 0.60
+			for ci in range(5):
+				var tx_l := tower_x - 12.0 - float(ci) * 12.5
+				var tx_r := tower_x + 10.0 + float(ci) * 10.5
+				var ty_t := y0 + 9.0 + float(ci) * 2.2
+				if tx_l > x0 + 4.0:
+					draw_line(Vector2(tower_x, ty_t), Vector2(tx_l, deck_y), detail_col, 1.0, true)
+				if tx_r < x0 + ww - 4.0:
+					draw_line(Vector2(tower_x, ty_t), Vector2(tx_r, deck_y), detail_col, 1.0, true)
+			draw_rect(Rect2(tower_x - 2.2, y0 + 7.0, 4.4, wh * 0.72), sil_near, true)
+			draw_rect(Rect2(x0 + 1.0, deck_y, ww - 2.0, 3.2), sil_near, true)
+			draw_rect(Rect2(x0 + ww - 24.0, deck_y - 13.0, 18.0, 13.0), sil_far, true)
+			for wi in range(4):
+				var wx := x0 + 20.0 + float(wi) * 26.0
+				draw_line(Vector2(wx, y0 + wh * 0.78 + float(wi % 2) * 4.0), Vector2(wx + 13.0, y0 + wh * 0.78 + float(wi % 2) * 4.0), detail_col, 1.1, true)
+
+		"customs":
+			# 月庭海关：高耸拱形海关廊柱闸门、远港薄雾与穹顶斜落天光束
+			if mode_state != "fog":
+				var beam := PackedVector2Array([
+					Vector2(x0 + ww * 0.68, y0 + 1.0),
+					Vector2(x0 + ww * 0.84, y0 + 1.0),
+					Vector2(x0 + ww * 0.52, y_bot - 1.0),
+					Vector2(x0 + ww * 0.30, y_bot - 1.0)
+				])
+				draw_colored_polygon(beam, Color(detail_col.r, detail_col.g, detail_col.b, 0.24 if mode_state == "developed" else 0.12))
+			draw_rect(Rect2(x0 + 1.0, y_bot - 9.0, ww - 2.0, 8.0), sil_near, true)
+			for pi in range(3):
+				var px := x0 + 34.0 + float(pi) * 28.0
+				draw_rect(Rect2(px, y0 + 12.0, 6.5, wh - 20.0), sil_near, true)
+				if pi < 2:
+					draw_arc(Vector2(px + 17.2, y0 + 18.0), 10.8, PI, TAU, 14, sil_near, 3.5, true)
+			draw_rect(Rect2(x0 + 28.0, y0 + 8.0, 72.0, 4.5), sil_far, true)
+
+		"bonfire":
+			# 阡陵城：苍茫旷野地平线、残垣与迁徙营帐、夜风中跃动的暗红篝火与火星
+			var hill := PackedVector2Array([
+				Vector2(x0 + 1.0, y_bot - 1.0),
+				Vector2(x0 + 1.0, y0 + wh * 0.66),
+				Vector2(x0 + ww * 0.36, y0 + wh * 0.58),
+				Vector2(x0 + ww * 0.72, y0 + wh * 0.64),
+				Vector2(x0 + ww - 1.0, y0 + wh * 0.56),
+				Vector2(x0 + ww - 1.0, y_bot - 1.0)
+			])
+			draw_colored_polygon(hill, sil_near)
+			var tent := PackedVector2Array([
+				Vector2(x0 + 34.0, y0 + wh * 0.62),
+				Vector2(x0 + 45.0, y0 + wh * 0.44),
+				Vector2(x0 + 56.0, y0 + wh * 0.62)
+			])
+			draw_colored_polygon(tent, sil_far)
+			var fx := x0 + ww * 0.62
+			var fy := y0 + wh * 0.64
+			if mode_state == "developed":
+				draw_circle(Vector2(fx, fy - 4.0), 11.0, Color(accent.r, accent.g, accent.b, 0.30))
+			var flame := PackedVector2Array([
+				Vector2(fx - 5.5, fy + 1.0),
+				Vector2(fx - 2.0, fy - 10.5),
+				Vector2(fx + 1.2, fy - 5.0),
+				Vector2(fx + 3.8, fy - 12.5),
+				Vector2(fx + 6.0, fy + 1.0)
+			])
+			draw_colored_polygon(flame, detail_col if mode_state != "fog" else sil_far)
+			for si in range(3):
+				draw_circle(Vector2(fx + 4.0 + float(si) * 4.5, fy - 14.0 - float(si) * 3.8), 1.1, detail_col)
+
+		"rooftop":
+			# 朝海大厦：脚下层叠中心城区摩天楼海、单轨弧线与近景高空天台护栏避雷针
+			var b_heights := [16.0, 24.0, 19.0, 29.0, 21.0, 15.0]
+			for bi in range(b_heights.size()):
+				var bx := x0 + 14.0 + float(bi) * 20.0
+				var bh := float(b_heights[bi])
+				draw_rect(Rect2(bx, y_bot - bh, 15.0, bh - 1.0), sil_far, true)
+			draw_line(Vector2(x0 + ww * 0.74, y0 + 6.0), Vector2(x0 + ww * 0.74, y_bot - 2.0), sil_near, 2.0, true)
+			draw_rect(Rect2(x0 + 1.0, y_bot - 9.0, ww * 0.56, 8.0), sil_near, true)
+			draw_line(Vector2(x0 + 4.0, y_bot - 16.0), Vector2(x0 + ww * 0.56, y_bot - 16.0), sil_near, 1.4, true)
+			for ri in range(5):
+				var rx := x0 + 10.0 + float(ri) * 15.0
+				draw_line(Vector2(rx, y_bot - 16.0), Vector2(rx, y_bot - 9.0), sil_near, 1.2, true)
+			draw_arc(Vector2(x0 + ww * 0.65, y_bot + 16.0), 34.0, -PI * 0.78, -PI * 0.25, 16, detail_col, 1.2, true)
+
+		"apartment":
+			# 白夜花园：都市住宅高楼群与二十八层唯一亮起暖橘色灯光的小窗
+			var apts := [
+				Rect2(x0 + 16.0, y0 + 24.0, 22.0, wh - 25.0),
+				Rect2(x0 + 42.0, y0 + 17.0, 26.0, wh - 18.0),
+				Rect2(x0 + 73.0, y0 + 10.0, 30.0, wh - 11.0),
+				Rect2(x0 + 107.0, y0 + 21.0, 21.0, wh - 22.0)
+			]
+			for ai in range(apts.size()):
+				draw_rect(apts[ai], sil_near if ai == 2 else sil_far, true)
+			var win_pt := Vector2(x0 + 84.0, y0 + 16.0)
+			if mode_state == "developed":
+				draw_circle(win_pt + Vector2(3.5, 2.5), 9.5, Color("#FBBF24", 0.34))
+			draw_rect(Rect2(win_pt, Vector2(7.0, 5.0)), Color("#FDE047") if mode_state == "developed" else detail_col, true)
+
+		"ridge":
+			# 梧桐岭：双层陡峭山脊线、林间青绿山雾、带刺围栏缺口与斜落夏夜细雨
+			var ridge_far_fill := Color("#2D524A") if mode_state == "developed" else sil_far
+			var ridge_near_fill := Color("#122623") if mode_state == "developed" else sil_near
+			if mode_state == "developed":
+				draw_rect(Rect2(x0 + 2.0, y0 + wh * 0.22, ww - 4.0, wh * 0.42), Color("#5E9E7E", 0.32), true)
+			var m_far := PackedVector2Array([
+				Vector2(x0 + 1.0, y_bot - 1.0),
+				Vector2(x0 + 1.0, y0 + wh * 0.58),
+				Vector2(x0 + ww * 0.34, y0 + wh * 0.30),
+				Vector2(x0 + ww * 0.68, y0 + wh * 0.48),
+				Vector2(x0 + ww - 1.0, y0 + wh * 0.26),
+				Vector2(x0 + ww - 1.0, y_bot - 1.0)
+			])
+			draw_colored_polygon(m_far, ridge_far_fill)
+			if mode_state == "developed":
+				draw_polyline(PackedVector2Array([m_far[1], m_far[2], m_far[3], m_far[4]]), Color("#A7F3D0", 0.52), 1.25, true)
+				draw_rect(Rect2(x0 + 2.0, y0 + wh * 0.46, ww - 4.0, wh * 0.18), Color("#6EE7B7", 0.18), true)
+			var m_near := PackedVector2Array([
+				Vector2(x0 + 1.0, y_bot - 1.0),
+				Vector2(x0 + 1.0, y0 + wh * 0.72),
+				Vector2(x0 + ww * 0.22, y0 + wh * 0.54),
+				Vector2(x0 + ww * 0.56, y0 + wh * 0.42),
+				Vector2(x0 + ww - 1.0, y0 + wh * 0.66),
+				Vector2(x0 + ww - 1.0, y_bot - 1.0)
+			])
+			draw_colored_polygon(m_near, ridge_near_fill)
+			if mode_state == "developed":
+				draw_polyline(PackedVector2Array([m_near[1], m_near[2], m_near[3], m_near[4]]), Color("#86EFAC", 0.64), 1.3, true)
+			var rain_c := Color("#D1FAE5", 0.72) if mode_state == "developed" else Color(detail_col.r, detail_col.g, detail_col.b, 0.48)
+			for ri in range(5):
+				var rx2 := x0 + 24.0 + float(ri) * 23.0
+				draw_line(Vector2(rx2 + 5.5, y0 + 7.0), Vector2(rx2, y0 + 24.0), rain_c, 1.05, true)
+			draw_line(Vector2(x0 + ww * 0.72, y_bot - 19.0), Vector2(x0 + ww * 0.74, y_bot - 2.0), Color("#E2E8F0", 0.78) if mode_state == "developed" else ridge_near_fill, 1.8, true)
+			draw_line(Vector2(x0 + ww * 0.73, y_bot - 14.0), Vector2(x0 + ww - 4.0, y_bot - 17.0), Color("#F8FAFC", 0.72) if mode_state == "developed" else detail_col, 1.05, true)
+
+		"pier":
+			# 星落码头：静谧夜海、左侧延伸木栈桥、停泊跨海轮渡与裂云碎星
+			var sea_y := y0 + wh * 0.66
+			draw_rect(Rect2(x0 + 1.0, sea_y, ww - 2.0, y_bot - sea_y - 1.0), sil_far.darkened(0.14), true)
+			draw_rect(Rect2(x0 + 2.0, sea_y - 3.5, 48.0, 3.5), sil_near, true)
+			for pi2 in range(3):
+				var px2 := x0 + 12.0 + float(pi2) * 15.0
+				draw_rect(Rect2(px2, sea_y - 6.0, 2.6, 12.0), sil_near, true)
+			var boat_x := x0 + 72.0
+			var hull := PackedVector2Array([
+				Vector2(boat_x, sea_y - 2.0),
+				Vector2(boat_x + 34.0, sea_y - 2.0),
+				Vector2(boat_x + 29.0, sea_y + 3.5),
+				Vector2(boat_x + 4.0, sea_y + 3.5)
+			])
+			draw_colored_polygon(hull, sil_near)
+			draw_rect(Rect2(boat_x + 8.0, sea_y - 8.5, 16.0, 6.5), sil_near, true)
+			var stars := [Vector2(0.58, 0.22), Vector2(0.70, 0.16), Vector2(0.81, 0.26), Vector2(0.65, 0.32)]
+			for st_v in stars:
+				draw_circle(Vector2(x0 + ww * st_v.x, y0 + wh * st_v.y), 1.35, detail_col)
+
+		"orphanage":
+			# 七彩之家：温和低矮坡顶屋檐、门框夏夜风铃与静水边两只小纸船
+			var eave := PackedVector2Array([
+				Vector2(x0 + 1.0, y0 + 4.0),
+				Vector2(x0 + ww * 0.62, y0 + 4.0),
+				Vector2(x0 + ww * 0.44, y0 + 18.0),
+				Vector2(x0 + 1.0, y0 + 22.0)
+			])
+			draw_colored_polygon(eave, sil_far)
+			var chime_x := x0 + ww * 0.42
+			draw_line(Vector2(chime_x, y0 + 17.0), Vector2(chime_x, y0 + 26.0), detail_col, 1.1, true)
+			draw_circle(Vector2(chime_x, y0 + 27.5), 2.8, detail_col)
+			draw_line(Vector2(chime_x, y0 + 30.0), Vector2(chime_x + 2.0, y0 + 37.0), detail_col, 1.1, true)
+			draw_rect(Rect2(x0 + 1.0, y_bot - 10.0, ww - 2.0, 9.0), sil_near, true)
+			for bi2 in range(2):
+				var bx2 := x0 + 74.0 + float(bi2) * 24.0
+				var by2 := y_bot - 10.0
+				var boat_p := PackedVector2Array([
+					Vector2(bx2, by2 - 3.5),
+					Vector2(bx2 + 7.0, by2 - 9.0),
+					Vector2(bx2 + 14.0, by2 - 3.5),
+					Vector2(bx2 + 11.0, by2),
+					Vector2(bx2 + 3.0, by2)
+				])
+				draw_colored_polygon(boat_p, detail_col if mode_state != "fog" else sil_far)
+
+
+func _draw_outside_photo_nodes(disc_center: Vector2, k: float) -> void:
+	var fnt_b: Font = _db().font_bold
+	var fnt_n: Font = _db().font_num
+	if fnt_b == null or fnt_n == null:
+		return
+
+	var multi_visual := _two_player or _has_any_opp_node()
+	var slow_pulse := 0.5 + 0.5 * sin(_anim_time * (TAU / 3.2))
+	var fast_pulse := 0.5 + 0.5 * sin(_anim_time * 4.4)
+	var arc_r := 181.0 * k
+
+	for slot_idx in range(mini(4, _active_outside_ids.size())):
+		var oid := _active_outside_ids[slot_idx]
+		if not _outside_defs_by_id.has(oid):
+			continue
+		var nd: Dictionary = _outside_defs_by_id[oid]
+		var st: Dictionary = _outside_status_by_id.get(oid, {})
+		var base_rect := _get_outside_slot_rect(slot_idx)
+		var on_left := (slot_idx == 0 or slot_idx == 1)
+		var is_hov := (_hovered_node_id == oid)
+		var is_sel_target := _selectable_set.has(oid)
+
+		var raw_owner := String(_outside_owners.get(oid, st.get("owner_id", "")))
+		var owner_pal := _owner_palette(raw_owner)
+		var has_owner := not owner_pal.is_empty()
+		var is_opp_owner := bool(owner_pal.get("is_opp", false))
+		var can_explore := (not has_owner) and (bool(st.get("can_explore", false)) or is_sel_target)
+		var tag_met := bool(st.get("tag_met", false))
+		var clue_met := bool(st.get("clue_met", false))
+
+		# 1. 底层硫酸图纸极淡罗盘远眺方位准星刻度（零走廊连线，明确传达高墙之外）
+		var inner_corner := Vector2(
+			base_rect.end.x if on_left else base_rect.position.x,
+			base_rect.end.y if (slot_idx == 0 or slot_idx == 2) else base_rect.position.y
+		)
+		var dir_out := (inner_corner - disc_center).normalized()
+		var tick_p0 := disc_center + dir_out * (arc_r + 12.0 * k)
+		var tick_p1 := tick_p0 + dir_out * 18.0
+		var compass_col := Color("#64748B", 0.24)
+		draw_line(tick_p0, tick_p1, compass_col, 1.1, true)
+		var perp := Vector2(-dir_out.y, dir_out.x)
+		draw_line(tick_p0 + dir_out * 9.0 - perp * 3.5, tick_p0 + dir_out * 9.0 + perp * 3.5, compass_col, 1.0, true)
+
+		# 2. 相纸外框尺寸、阴影与三态边框材质
+		var card_r := base_rect
+		if not has_owner and not can_explore:
+			# 状态 1：0.97x 内敛平贴图纸，零投影退居背景
+			var shrink := Vector2(base_rect.size.x * 0.015, base_rect.size.y * 0.015)
+			card_r = Rect2(base_rect.position + shrink, base_rect.size - shrink * 2.0)
+
+		var paper_fill := Color("#E4E9F0", 0.76) if not is_hov else Color("#EDF1F6", 0.90)
+		var paper_stroke := Color("#94A3B8", 0.56) if not is_hov else Color("#64748B", 0.80)
+		var stroke_w := 1.2
+		var use_dashed := true
+		var scene_mode := "fog"
+
+		if has_owner:
+			scene_mode = "developed"
+			use_dashed = false
+			stroke_w = 2.1
+			var om: Color = owner_pal["main"]
+			var ob: Color = owner_pal["bright"]
+			_draw_chamfer_rect(Rect2(card_r.position + Vector2(1.2, 2.6), card_r.size), 6.5, Color(0.04, 0.07, 0.12, 0.18), Color.TRANSPARENT, 0.0)
+			if multi_visual:
+				paper_fill = Color("#FFF7ED") if is_opp_owner else Color("#EFF6FF")
+			else:
+				paper_fill = Color("#F8FAFC")
+			paper_stroke = ob if is_hov else om
+
+			if is_opp_owner and multi_visual and _last_opp_nid == oid:
+				var glow_r := card_r.grow(3.5 + fast_pulse * 1.8)
+				_draw_chamfer_rect(glow_r, 8.0, Color.TRANSPARENT, Color("#FB923C", 0.68 + 0.25 * fast_pulse), 2.0, true)
+
+		elif can_explore:
+			scene_mode = "ready"
+			use_dashed = false
+			stroke_w = 1.9
+			paper_fill = Color("#F8FAFC")
+			paper_stroke = Color("#3B82B6") if (is_hov or is_sel_target) else Color("#286684")
+			_draw_chamfer_rect(Rect2(card_r.position + Vector2(1.0, 2.2), card_r.size), 6.5, Color(0.04, 0.07, 0.12, 0.16), Color.TRANSPARENT, 0.0)
+			# 克制的 3.2 秒慢周期冷青微光边（严格低于院内翠绿声呐波纹权重）
+			var breath_a := (0.44 if (is_hov or is_sel_target) else (0.16 + 0.24 * slow_pulse))
+			_draw_chamfer_rect(card_r.grow(2.4), 7.5, Color.TRANSPARENT, Color("#286684", breath_a), 2.4, false)
+
+		_draw_chamfer_rect(card_r, 6.5, paper_fill, paper_stroke, stroke_w, use_dashed)
+
+		# 3. 上半部暗房取景窗与原著零文字实景剪影
+		var pad := 4.5
+		var win_h := card_r.size.y * 0.565
+		var win_r := Rect2(card_r.position.x + pad, card_r.position.y + pad, card_r.size.x - pad * 2.0, win_h)
+		var accent_col := Color(String(nd.get("accentColor", "#58B2B8")))
+		var motif_key := String(nd.get("motif", "bridge"))
+		_draw_outside_motif_scene(win_r, motif_key, accent_col, scene_mode)
+		_draw_chamfer_rect(win_r, 4.0, Color.TRANSPARENT, Color("#475569", 0.35) if scene_mode != "fog" else Color("#94A3B8", 0.35), 1.0, false)
+
+		if _outside_expose_flashes.has(oid):
+			var fl := clampf(float(_outside_expose_flashes[oid]), 0.0, 1.0)
+			_draw_chamfer_rect(win_r, 4.0, Color(1.0, 1.0, 1.0, fl * 0.78), Color("#FDE047", fl * 0.85), 1.6, false)
+
+		# 4. 外缘手术不锈钢回形针
+		_draw_surgical_paperclip(card_r, on_left, 1.0 if (has_owner or can_explore or is_hov) else 0.72)
+
+		# 5. 极简原生四要素排版（死守图文分离红线：零解释文字、零括号备注）
+		var node_name := String(nd.get("name", oid))
+		var vp_val := int(nd.get("vp", 2))
+		var req_tag := String(nd.get("reqTag", "outside"))
+		var req_cnt := int(nd.get("reqCount", 3))
+		var clue_cost := int(nd.get("clueCost", 6))
+
+		# (a) 左上角原著纯地名（3~4 字）
+		var nm_fsz := 13
+		var nm_w := fnt_b.get_string_size(node_name, HORIZONTAL_ALIGNMENT_LEFT, -1, nm_fsz).x
+		var nm_pill := Rect2(win_r.position.x + 3.5, win_r.position.y + 3.0, nm_w + 10.0, 19.0)
+		var nm_bg := Color("#0F172A", 0.74) if has_owner else (Color("#FFFFFF", 0.90) if can_explore else Color("#E2E8F0", 0.78))
+		var nm_fg := Color("#F8FAFC") if has_owner else (Color("#0F172A") if can_explore else Color("#334155", 0.88))
+		_draw_rrect_filled(nm_pill, 5.0, nm_bg)
+		draw_string(fnt_b, Vector2(nm_pill.position.x + 5.0, nm_pill.position.y + 14.2), node_name, HORIZONTAL_ALIGNMENT_LEFT, nm_w + 4.0, nm_fsz, nm_fg)
+
+		# (b) 右上角常驻因果力切角章（✦ +2 / +3）
+		var vp_rect := Rect2(win_r.end.x - 41.5, win_r.position.y + 3.0, 38.0, 19.5)
+		var vp_fill := Color("#475569", 0.58)
+		var vp_bd := Color("#CBD5E1", 0.60)
+		var vp_fg := Color("#F1F5F9", 0.82)
+		if has_owner:
+			vp_fill = owner_pal.get("dark", Color("#1E3A8A")) as Color
+			vp_bd = Color("#FBBF24")
+			vp_fg = Color("#FEF08A")
+		elif can_explore:
+			vp_fill = Color("#141923", 0.94)
+			vp_bd = Color("#FBBF24")
+			vp_fg = Color("#FDE047")
+		GameDBType.draw_octagon_badge(self, vp_rect, vp_fill, vp_bd, 1.3)
+		var karma_ic: Texture2D = _db().get_res_icon("karma")
+		if karma_ic != null:
+			draw_texture_rect(karma_ic, Rect2(vp_rect.position.x + 3.5, vp_rect.position.y + 3.8, 12.0, 12.0), false, Color(1, 1, 1, 1.0 if (has_owner or can_explore) else 0.72))
+		draw_string(fnt_n, Vector2(vp_rect.position.x + 15.5, vp_rect.position.y + 14.5), "+" + str(vp_val), HORIZONTAL_ALIGNMENT_CENTER, 21.0, 12, vp_fg)
+
+		# (c) 左下角单一前置精神标志胶囊
+		var t_col := GameDBType.tag_color(req_tag)
+		var t_ic: Texture2D = _db().get_tag_icon(req_tag)
+		if has_owner:
+			# 已归档态：收起门槛数字，仅留安静的 17px 圆形精神标志微印
+			var badge_c := Vector2(win_r.position.x + 12.5, win_r.end.y - 11.5)
+			draw_circle(badge_c, 8.5, Color("#0F172A", 0.72))
+			draw_arc(badge_c, 8.5, 0.0, TAU, 20, t_col.lightened(0.18), 1.3, true)
+			if t_ic != null:
+				draw_texture_rect(t_ic, Rect2(badge_c - Vector2(6.2, 6.2), Vector2(12.4, 12.4)), false)
+		else:
+			var req_pill := Rect2(win_r.position.x + 3.5, win_r.end.y - 22.5, 61.0, 19.5)
+			var rp_bg := Color("#DCFCE7", 0.92) if tag_met else Color("#FFE4E6", 0.88)
+			var rp_bd := Color("#059669", 0.62) if tag_met else Color("#BE123C", 0.48)
+			var sym_str := "✓" if tag_met else "✕"
+			var sym_col := Color("#047857") if tag_met else Color("#BE123C")
+			_draw_rrect_filled(req_pill, 6.0, rp_bg)
+			_draw_rrect_stroke(req_pill, 6.0, rp_bd, 1.0)
+			draw_string(fnt_b, Vector2(req_pill.position.x + 4.0, req_pill.position.y + 14.2), sym_str, HORIZONTAL_ALIGNMENT_LEFT, 12.0, 11, sym_col)
+
+			var tc_pt := Vector2(req_pill.position.x + 24.5, req_pill.get_center().y)
+			# 关键细节：缺标时依然保留 75% 色彩饱和度，确保隔着半米也能一眼认出缺哪个标志
+			var ring_c := t_col if tag_met else Color(t_col.r, t_col.g, t_col.b, 0.78)
+			draw_circle(tc_pt, 7.6, Color("#FFFFFF", 0.95))
+			draw_arc(tc_pt, 7.6, 0.0, TAU, 20, ring_c, 1.4, true)
+			if t_ic != null:
+				draw_texture_rect(t_ic, Rect2(tc_pt - Vector2(5.8, 5.8), Vector2(11.6, 11.6)), false, Color(1, 1, 1, 1.0 if tag_met else 0.82))
+			draw_string(fnt_n, Vector2(req_pill.position.x + 34.0, req_pill.position.y + 14.3), "≥" + str(req_cnt), HORIZONTAL_ALIGNMENT_LEFT, 25.0, 12, Color("#065F46") if tag_met else Color("#881337"))
+
+			# (d) 取景窗右下角单项一次性即时微回馈（仅 7 线索档 3 处拥有，已探明进入状态 3 后 100% 彻底隐去）
+			var micro_rw := _extract_single_micro_reward(nd.get("reward", {}))
+			if not micro_rw.is_empty():
+				var rw_pill := Rect2(win_r.end.x - 49.5, win_r.end.y - 22.5, 46.0, 19.5)
+				var rw_c: Color = micro_rw["col"]
+				var rw_bg := Color("#FFFFFF", 0.94) if can_explore else Color("#F1F5F9", 0.78)
+				var rw_bd := Color(rw_c.r, rw_c.g, rw_c.b, 0.70 if can_explore else 0.36)
+				_draw_rrect_filled(rw_pill, 6.0, rw_bg)
+				_draw_rrect_stroke(rw_pill, 6.0, rw_bd, 1.0)
+				var rw_tex: Texture2D = _db().get_res_icon(String(micro_rw["icon_key"]))
+				if rw_tex != null:
+					draw_texture_rect(rw_tex, Rect2(rw_pill.position.x + 4.0, rw_pill.position.y + 3.2, 13.0, 13.0), false, Color(1, 1, 1, 1.0 if can_explore else 0.72))
+				draw_string(fnt_n, Vector2(rw_pill.position.x + 18.0, rw_pill.position.y + 14.3), String(micro_rw["text"]), HORIZONTAL_ALIGNMENT_CENTER, 25.0, 12, rw_c.darkened(0.15) if can_explore else Color("#475569", 0.85))
+
+		# 6. 底部暗房相纸白边栏（线索消耗 & 锁头 / 探明微钮 / 阵营归属印章）
+		var bot_y := win_r.end.y + 3.0
+		var bot_h := card_r.end.y - bot_y - 3.0
+		var bot_cy := bot_y + bot_h * 0.5
+
+		if has_owner:
+			# 状态 3：线索消耗图标与数字彻底隐去，左侧留纯净暗房相纸白边，右侧钉入阵营归属印章
+			var seal_c := Vector2(card_r.end.x - 19.0, bot_cy)
+			var seal_main: Color = owner_pal["main"]
+			if is_opp_owner and multi_visual:
+				_draw_diamond_poly(seal_c, 9.6, seal_main, Color("#FFFFFF"), 1.6)
+				_draw_diamond_poly(seal_c, 4.0, Color("#FEF08A"), Color.TRANSPARENT, 0.0)
+			else:
+				draw_circle(seal_c, 8.8, seal_main)
+				draw_arc(seal_c, 8.8, 0.0, TAU, 22, Color("#FFFFFF"), 1.6, true)
+				draw_polyline(PackedVector2Array([
+					seal_c + Vector2(-3.5, 0.3),
+					seal_c + Vector2(-1.0, 2.8),
+					seal_c + Vector2(3.8, -2.8)
+				]), Color("#FFFFFF"), 1.9, true)
+		else:
+			# 状态 1 & 2：左侧显示原生【线索】图标与消耗数字
+			var clue_ic: Texture2D = _db().get_res_icon("clue")
+			var ic_alpha := 1.0 if (can_explore or clue_met) else 0.58
+			if clue_ic != null:
+				draw_texture_rect(clue_ic, Rect2(card_r.position.x + 9.0, bot_cy - 9.0, 18.0, 18.0), false, Color(1, 1, 1, ic_alpha))
+			var cost_col := Color("#065F46") if can_explore else (Color("#1E293B", 0.85) if clue_met else Color("#64748B", 0.78))
+			draw_string(fnt_n, Vector2(card_r.position.x + 30.0, bot_cy + 5.5), str(clue_cost), HORIZONTAL_ALIGNMENT_LEFT, 28.0, 15, cost_col)
+
+			if can_explore:
+				var btn_r := Rect2(card_r.end.x - 53.0, bot_cy - 10.5, 45.0, 21.0)
+				var btn_bg := Color("#3B82B6") if (is_hov or is_sel_target) else Color("#286684")
+				_draw_rrect_filled(btn_r, 6.0, btn_bg)
+				_draw_rrect_stroke(btn_r, 6.0, Color("#93C5FD"), 1.0)
+				draw_string(fnt_b, Vector2(btn_r.position.x, btn_r.position.y + 14.8), "探明", HORIZONTAL_ALIGNMENT_CENTER, btn_r.size.x, 12, Color("#FFFFFF"))
+			else:
+				_draw_vector_padlock(Vector2(card_r.end.x - 18.0, bot_cy + 0.5), Color("#94A3B8", 0.78))
+
+
+func _wrap_inspector_lore(text: String, fnt: Font, fsz: int, max_w: float) -> Array[String]:
+	var lines: Array[String] = []
+	if text.is_empty():
+		return lines
+	var cur := ""
+	for i in range(text.length()):
+		var ch := text.substr(i, 1)
+		var test := cur + ch
+		if fnt.get_string_size(test, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x > max_w and not cur.is_empty():
+			lines.append(cur)
+			cur = ch
+		else:
+			cur = test
+	if not cur.is_empty():
+		lines.append(cur)
+	return lines
+
+
+func _draw_hovered_outside_inspector(node_id: String) -> void:
+	if _db().font_bold == null or _db().font_sans == null:
+		return
+	var nd: Dictionary = _outside_defs_by_id.get(node_id, {})
+	if nd.is_empty():
+		return
+	var st: Dictionary = _outside_status_by_id.get(node_id, {})
+	var slot_idx := _get_outside_slot_index(node_id)
+	var on_left := (slot_idx == 0 or slot_idx == 1)
+
+	var node_name := String(nd.get("name", node_id))
+	var req_tag := String(nd.get("reqTag", "outside"))
+	var req_lbl := _db().tag_label(req_tag)
+	var req_cnt := int(nd.get("reqCount", 3))
+	var cur_cnt := int(st.get("current_tag_count", 0))
+	var clue_cost := int(nd.get("clueCost", 6))
+	var vp_val := int(nd.get("vp", 2))
+	var rw_short := _describe_reward_short(nd.get("reward", {}))
+	var lore_txt := String(nd.get("loreText", ""))
+	var owner_id := _normalize_pid(String(_outside_owners.get(node_id, st.get("owner_id", ""))))
+	var can_exp := bool(st.get("can_explore", false))
+
+	var box_w := 192.0
+	var lines: Array[Dictionary] = []
+
+	if owner_id != "":
+		var who_s := "我方已探明" if owner_id == _local_pid else "对手已探明"
+		var who_c := Color("#93C5FD") if owner_id == _local_pid else Color("#FDBA74")
+		lines.append({"txt": who_s + " · 因果力 +" + str(vp_val), "col": who_c})
+	else:
+		var tag_ok := cur_cnt >= req_cnt
+		lines.append({
+			"txt": "%s标志 %d/%d · 需 %d 线索" % [req_lbl, cur_cnt, req_cnt, clue_cost],
+			"col": Color("#6EE7B7") if can_exp else (Color("#CBD5E1") if tag_ok else Color("#FDA4AF"))
+		})
+		var gain_s := "因果力 +" + str(vp_val)
+		if rw_short != "":
+			gain_s += " · " + rw_short
+		lines.append({"txt": gain_s, "col": Color("#FDE047")})
+
+	var lore_lines := _wrap_inspector_lore(lore_txt, _db().font_sans, 11, box_w - 20.0)
+	for ll in lore_lines:
+		lines.append({"txt": ll, "col": Color("#94A3B8")})
+
+	var line_step := 14.8
+	var box_h := 32.0 + float(lines.size()) * line_step + 6.0
+	# 精准嵌在对侧上下两张相纸之间的赤道空白腰带（y = 152..320），零遮挡全部 4 张相纸与左右弧轨徽章
+	var box_x := maxf(8.0, size.x - box_w - 8.0) if on_left else 8.0
+	var top_lim := 152.0
+	var bot_lim := maxf(top_lim, size.y - 118.0 - box_h)
+	var box_y := clampf((top_lim + bot_lim) * 0.5, top_lim, maxf(top_lim, size.y - box_h - 12.0))
+	var rect := Rect2(Vector2(box_x, box_y), Vector2(box_w, box_h))
+
+	var accent_c := Color(String(nd.get("accentColor", "#58B2B8")))
+	_draw_rrect_filled(Rect2(rect.position + Vector2(2.0, 4.0), rect.size), 8.0, Color(0, 0, 0, 0.26))
+	_draw_rrect_filled(rect, 8.0, Color("#161A22", 0.96))
+	_draw_rrect_stroke(rect, 8.0, Color("#3B82B6") if can_exp else accent_c, 1.3)
+	_draw_rrect_filled(Rect2(rect.position.x + 2.0, rect.position.y + 1.5, rect.size.x - 4.0, 3.0), 2.0, accent_c)
+
+	draw_string(_db().font_bold, rect.position + Vector2(10.0, 20.5), "院外坐标 · " + node_name, HORIZONTAL_ALIGNMENT_LEFT, box_w - 20.0, 12, Color("#F8FAFC"))
+	for i in range(lines.size()):
+		var item_d: Dictionary = lines[i]
+		draw_string(_db().font_sans, rect.position + Vector2(10.0, 38.0 + float(i) * line_step), String(item_d["txt"]), HORIZONTAL_ALIGNMENT_LEFT, box_w - 18.0, 11, item_d["col"] as Color)

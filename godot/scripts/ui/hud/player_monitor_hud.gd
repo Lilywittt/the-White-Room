@@ -57,6 +57,7 @@ var _cached_head_bd: Color = Color(0, 0, 0, 0)
 
 var _preview_payable_tags: Dictionary = {}
 var _preview_pay_plan: Dictionary = {}
+var _external_hint_tag: String = ""
 var _tooltip_overlay: Control = null
 
 
@@ -121,6 +122,13 @@ func set_hero_skill_filter_highlight(active: bool) -> void:
 	if _hero_skill_filter_highlight == active:
 		return
 	_hero_skill_filter_highlight = active
+	queue_redraw()
+
+
+func set_external_hint_tag(tag_key: String) -> void:
+	if _external_hint_tag == tag_key:
+		return
+	_external_hint_tag = tag_key
 	queue_redraw()
 
 
@@ -1095,7 +1103,8 @@ func _draw() -> void:
 
 		var active_tag := cnt > 0 or d_val > 0
 		var is_sel_filter := (_active_filter_target == ("tag:" + tkey)) or (selected_tag_filter == tkey)
-		var is_hov_tag := _hover_tag_key == tkey
+		var is_ext_hint := (_external_hint_tag == tkey)
+		var is_hov_tag := (_hover_tag_key == tkey) or is_ext_hint
 		var t_col := GameDB.target_color("tag:" + tkey)
 
 		var c_bg := Color("#FFFFFF") if active_tag else Color(0.92, 0.94, 0.96, 0.52)
@@ -1114,8 +1123,8 @@ func _draw() -> void:
 		elif active_tag:
 			c_bd = t_col.lerp(Color("#94A3B8"), 0.35)
 
-		if is_sel_filter:
-			GameDB.draw_pill(self, Rect2(crect.position - Vector2(4.0, 4.0), crect.size + Vector2(8.0, 8.0)), Color(t_col.r, t_col.g, t_col.b, lerpf(0.16, 0.34, breath)), Color(0, 0, 0, 0), 0, 12)
+		if is_sel_filter or is_ext_hint:
+			GameDB.draw_pill(self, Rect2(crect.position - Vector2(4.0, 4.0), crect.size + Vector2(8.0, 8.0)), Color(t_col.r, t_col.g, t_col.b, lerpf(0.18, 0.36, breath)), Color(0, 0, 0, 0), 0, 12)
 		GameDB.draw_pill(self, crect, c_bg, c_bd, 2 if (is_sel_filter or is_hov_tag or active_tag) else 1, 9)
 
 		var t_tex := GameDB.get_tag_icon(tkey)

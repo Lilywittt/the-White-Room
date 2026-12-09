@@ -139,8 +139,8 @@ func _test_physical_cards() -> void:
 		"tokens": 3
 	})
 	c_blue.set_compact_mode(true)
-	_assert_eq(c_blue.size, Vector2(168.0, 102.0), "PhysicalCard 紧凑常驻槽尺寸 168x102")
-	_assert_eq(c_blue.pivot_offset, Vector2(84.0, 51.0), "PhysicalCard 紧凑态中心锚点")
+	_assert_eq(c_blue.size, Vector2(172.0, 108.0), "PhysicalCard 紧凑常驻槽尺寸 172x108")
+	_assert_eq(c_blue.pivot_offset, Vector2(86.0, 54.0), "PhysicalCard 紧凑态中心锚点")
 	c_blue.notification(CanvasItem.NOTIFICATION_DRAW)
 	c_blue.set_compact_mode(false)
 	_assert_eq(c_blue.size, Vector2(188.0, 268.0), "PhysicalCard 恢复标准尺寸")
@@ -198,7 +198,7 @@ func _test_physical_cards() -> void:
 		sweep_card.setup_talent_card(t_entry as Dictionary, false)
 		sweep_card.notification(CanvasItem.NOTIFICATION_DRAW)
 	sweep_card.queue_free()
-	_assert_eq(_db.cards_list.size(), 177, "全量 177 张牌排版与绘制通过")
+	_assert_eq(_db.cards_list.size(), 204, "全量 204 张牌排版与绘制通过")
 	_assert_eq(_db.roles_list.size(), 8, "全量 8 张角色卡排版与绘制通过")
 	_assert_eq(_db.talents_list.size(), 14, "全量 14 张天赋卡排版与绘制通过")
 
@@ -314,13 +314,14 @@ func _test_hand_fan_geometry_and_interactions() -> void:
 		_dropped_discard.append(cid)
 	)
 
+	_hand_fan.set_hand_view_mode("fan", false)
 	var single_pose := _hand_fan.compute_slot_rest_pose(0, 1, -1)
 	_assert_true(absf(float(single_pose["rot"])) < 0.0001, "单张手牌旋转角为 0°")
 
 	var pose_14_l := _hand_fan.compute_slot_rest_pose(0, 14, -1)
 	var pose_14_r := _hand_fan.compute_slot_rest_pose(13, 14, -1)
-	_assert_true(absf(rad_to_deg(float(pose_14_l["rot"])) + 15.0) < 0.05, "14 张手牌左端 -15°")
-	_assert_true(absf(rad_to_deg(float(pose_14_r["rot"])) - 15.0) < 0.05, "14 张手牌右端 +15°")
+	_assert_true(absf(rad_to_deg(float(pose_14_l["rot"])) + 9.36) < 0.05, "14 张手牌扇形左端 -9.36°")
+	_assert_true(absf(rad_to_deg(float(pose_14_r["rot"])) - 9.36) < 0.05, "14 张手牌扇形右端 +9.36°")
 
 	var base_left := _hand_fan.compute_slot_rest_pose(1, 5, -1)
 	var base_mid := _hand_fan.compute_slot_rest_pose(2, 5, -1)
@@ -332,9 +333,9 @@ func _test_hand_fan_geometry_and_interactions() -> void:
 
 	_assert_true(absf((hov_left["center"] as Vector2).x - ((base_left["center"] as Vector2).x - 56.0)) < 0.05, "悬停时左邻牌左推 56px")
 	_assert_true(absf((hov_right["center"] as Vector2).x - ((base_right["center"] as Vector2).x + 56.0)) < 0.05, "悬停时右邻牌右推 56px")
-	_assert_true(absf((hov_mid["center"] as Vector2).y - ((base_mid["center"] as Vector2).y - 64.0)) < 0.05, "悬停牌上抬 64px")
-	_assert_eq(hov_mid["scale"], Vector2(1.32, 1.32), "悬停牌缩放 1.32x")
-	_assert_eq(int(hov_mid["z_index"]), 68, "悬停牌 z_index = 68")
+	_assert_true((hov_mid["center"] as Vector2).y < (base_mid["center"] as Vector2).y - 40.0, "悬停牌显著上抬")
+	_assert_eq(hov_mid["scale"], Vector2(1.18, 1.18), "悬停牌缩放 1.18x")
+	_assert_eq(int(hov_mid["z_index"]), 80, "悬停牌 z_index = 80")
 	_assert_true(absf(float(hov_mid["rot"])) < 0.0001, "悬停牌旋转归零")
 
 	# 校验 22 张超多手牌与批量多选抬升
@@ -394,6 +395,9 @@ func _test_text_discipline_rules() -> void:
 		"res://scripts/main_tabletop.gd",
 		"res://scripts/core/game_db.gd",
 		"res://scripts/core/game_engine.gd",
+		"res://scripts/core/ai_hard_planner.gd",
+		"res://scripts/core/match_telemetry.gd",
+		"res://scripts/core/state_serializer.gd",
 		"res://scripts/ui/cards/physical_card.gd",
 		"res://scripts/ui/cards/hand_fan.gd",
 		"res://scripts/ui/cards/bezier_arrow.gd",

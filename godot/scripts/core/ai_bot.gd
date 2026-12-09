@@ -2077,6 +2077,14 @@ func _step_day_action(engine: WhiteRoomEngine, player: Dictionary) -> Dictionary
 					clue_act_sc -= 26.0
 				candidates.append({"score": clue_act_sc, "kind": "clue_route", "node_id": best_nid})
 
+	for out_st in engine.get_outside_nodes_status(pid):
+		if bool(out_st.get("can_explore", false)):
+			var out_vp: int = int(out_st.get("vp", 2))
+			var out_cost: int = maxi(1, int(out_st.get("clue_cost", 6)))
+			var out_base: float = 34.0 if (rem_route == 0 or not bool(route_chk["ok"])) else 22.0
+			var out_sc: float = out_base + float(out_vp) * 4.0 - float(out_cost) * 0.4
+			candidates.append({"score": out_sc, "kind": "explore_outside", "node_id": String(out_st["id"])})
+
 	var chaos_chk: Dictionary = engine.can_advance_chaos_with_hazards(pid)
 	if bool(chaos_chk["ok"]):
 		var next_chaos: int = int(tracks["chaos"]) + 1
@@ -2305,6 +2313,8 @@ func _step_day_action(engine: WhiteRoomEngine, player: Dictionary) -> Dictionary
 				exec_res = engine.visit_autonomy_panel(pid, String(cand["id"]), String(cand["pay_mode"]))
 			"clue_route":
 				exec_res = engine.advance_route_with_clues(pid, String(cand["node_id"]))
+			"explore_outside":
+				exec_res = engine.explore_outside_node(pid, String(cand["node_id"]))
 			"hazard_chaos":
 				exec_res = engine.advance_chaos_with_hazards(pid)
 			"play_card":

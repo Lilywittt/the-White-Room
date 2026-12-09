@@ -44,6 +44,8 @@ static var _fb_roles_by_id: Dictionary = {}
 static var _fb_talents_list: Array = []
 static var _fb_talents_by_id: Dictionary = {}
 static var _fb_map_nodes_by_id: Dictionary = {}
+static var _fb_outside_nodes_list: Array = []
+static var _fb_outside_nodes_by_id: Dictionary = {}
 static var _fb_panels_by_id: Dictionary = {}
 static var _fb_milestones_by_id: Dictionary = {}
 static var _fb_awards_by_id: Dictionary = {}
@@ -67,6 +69,8 @@ var _roles_by_id: Dictionary = {}
 var _talents_list: Array = []
 var _talents_by_id: Dictionary = {}
 var _map_nodes_by_id: Dictionary = {}
+var _outside_nodes_list: Array = []
+var _outside_nodes_by_id: Dictionary = {}
 var _panels_by_id: Dictionary = {}
 var _milestones_by_id: Dictionary = {}
 var _awards_by_id: Dictionary = {}
@@ -129,6 +133,8 @@ func fork_for_simulation(custom_canonical_state: Dictionary, blind_mode: bool = 
 	sim._talents_list = _talents_list
 	sim._talents_by_id = _talents_by_id
 	sim._map_nodes_by_id = _map_nodes_by_id
+	sim._outside_nodes_list = _outside_nodes_list
+	sim._outside_nodes_by_id = _outside_nodes_by_id
 	sim._panels_by_id = _panels_by_id
 	sim._milestones_by_id = _milestones_by_id
 	sim._awards_by_id = _awards_by_id
@@ -165,6 +171,8 @@ func _bind_database() -> void:
 		_talents_list = gdb.get("talents_list")
 		_talents_by_id = gdb.get("talents_by_id")
 		_map_nodes_by_id = gdb.get("map_nodes_by_id")
+		_outside_nodes_list = gdb.get("outside_nodes_list") if gdb.get("outside_nodes_list") != null else []
+		_outside_nodes_by_id = gdb.get("outside_nodes_by_id") if gdb.get("outside_nodes_by_id") != null else {}
 		_panels_by_id = gdb.get("panels_by_id")
 		_milestones_by_id = gdb.get("milestones_by_id")
 		_awards_by_id = gdb.get("awards_by_id")
@@ -190,6 +198,11 @@ func _bind_database() -> void:
 				_fb_talents_by_id[String(t["id"])] = t
 			for n in _fb_balance.get("mapNodes", []):
 				_fb_map_nodes_by_id[String(n["id"])] = n
+			_fb_outside_nodes_list = raw.get("outsideNodes", _fb_balance.get("outsideNodes", []))
+			_fb_outside_nodes_by_id.clear()
+			for on_it in _fb_outside_nodes_list:
+				if typeof(on_it) == TYPE_DICTIONARY:
+					_fb_outside_nodes_by_id[String((on_it as Dictionary).get("id", ""))] = on_it
 			for p in _fb_balance.get("autonomyPanels", []):
 				_fb_panels_by_id[String(p["id"])] = p
 			for m in _fb_balance.get("milestones", []):
@@ -208,6 +221,8 @@ func _bind_database() -> void:
 	_talents_list = _fb_talents_list
 	_talents_by_id = _fb_talents_by_id
 	_map_nodes_by_id = _fb_map_nodes_by_id
+	_outside_nodes_list = _fb_outside_nodes_list
+	_outside_nodes_by_id = _fb_outside_nodes_by_id
 	_panels_by_id = _fb_panels_by_id
 	_milestones_by_id = _fb_milestones_by_id
 	_awards_by_id = _fb_awards_by_id
@@ -302,6 +317,8 @@ func _clone_canonical_state(s: Dictionary) -> Dictionary:
 		"tracks": (s["tracks"] as Dictionary).duplicate(true),
 		"claimedChaosSteps": (s["claimedChaosSteps"] as Array).duplicate(),
 		"mapNodeOwners": (s["mapNodeOwners"] as Dictionary).duplicate(true),
+		"activeOutsideNodeIds": (s.get("activeOutsideNodeIds", []) as Array).duplicate(),
+		"outsideNodeOwners": (s.get("outsideNodeOwners", {}) as Dictionary).duplicate(true),
 		"autonomyPanels": cloned_panels,
 		"claimedMilestones": (s["claimedMilestones"] as Array).duplicate(true),
 		"fundedAwards": (s["fundedAwards"] as Array).duplicate(true),
@@ -362,8 +379,14 @@ func _attach_state_aliases(s: Dictionary) -> void:
 	s["active_player_index"] = s["activePlayerIndex"]
 	s["draw_pile"] = s["drawPile"]
 	s["discard_pile"] = s["discardPile"]
+	if not s.has("activeOutsideNodeIds"):
+		s["activeOutsideNodeIds"] = []
+	if not s.has("outsideNodeOwners"):
+		s["outsideNodeOwners"] = {}
 	s["claimed_chaos_steps"] = s["claimedChaosSteps"]
 	s["map_node_owners"] = s["mapNodeOwners"]
+	s["active_outside_node_ids"] = s["activeOutsideNodeIds"]
+	s["outside_node_owners"] = s["outsideNodeOwners"]
 	s["autonomy_panels"] = s["autonomyPanels"]
 	s["claimed_milestones"] = s["claimedMilestones"]
 	s["funded_awards"] = s["fundedAwards"]
@@ -546,7 +569,8 @@ func _create_empty_stats() -> Dictionary:
 		"relationsBuilt": 0,
 		"staminaSpent": 0,
 		"sanityLost": 0,
-		"madnessCount": 0
+		"madnessCount": 0,
+		"outsideExplored": 0
 	}
 
 
@@ -782,6 +806,8 @@ func _create_deck_box_state(mode: String, selected_chapters: Array, dual_role: b
 		},
 		"claimedChaosSteps": [],
 		"mapNodeOwners": {},
+		"activeOutsideNodeIds": [],
+		"outsideNodeOwners": {},
 		"autonomyPanels": panels,
 		"claimedMilestones": [],
 		"fundedAwards": [],
@@ -849,6 +875,8 @@ func start_new_match(mode: String, selected_chapters: Array = [], dual_role: boo
 			actual_seed = 20261130
 
 	var s: Dictionary = _create_deck_box_state(mode, selected_chapters, dual_role, actual_seed, ai_difficulty)
+	s["activeOutsideNodeIds"] = _sample_outside_nodes_for_seed(actual_seed)
+	s["outsideNodeOwners"] = {}
 	var rng := SeededRng.new(actual_seed)
 
 	var enabled_set: Dictionary = {}
@@ -945,6 +973,8 @@ func start_tutorial_match() -> void:
 
 	var tut_seed: int = 20261206
 	var s: Dictionary = _create_deck_box_state("solo", ["season1", "C123"], false, tut_seed)
+	s["activeOutsideNodeIds"] = ["out_wangyou_bridge", "out_xingluo_pier", "out_qianling_city", "out_baiye_garden"]
+	s["outsideNodeOwners"] = {}
 	var enabled_mems: Array = s["enabledMemoryIds"]
 	if not enabled_mems.has("C123"):
 		enabled_mems.append("C123")
@@ -4484,6 +4514,213 @@ func advance_chaos_with_hazards(player_id: String) -> Dictionary:
 	return {"ok": true, "phase": String(state["phase"]), "active_player_id": get_active_player_id()}
 
 
+# ==================== 院外世界坐标探明（对标《殖民火星》盘外太空城） ====================
+
+func _sample_outside_nodes_for_seed(seed_val: int) -> Array[String]:
+	var pool_a: Array[String] = []
+	var pool_b: Array[String] = []
+	for raw_nd in _outside_nodes_list:
+		if typeof(raw_nd) != TYPE_DICTIONARY:
+			continue
+		var nd: Dictionary = raw_nd
+		var oid: String = String(nd.get("id", ""))
+		if oid.is_empty():
+			continue
+		if String(nd.get("group", "A")) == "B":
+			pool_b.append(oid)
+		else:
+			pool_a.append(oid)
+
+	var sub_seed: int = (seed_val ^ 0x5A3C9E71) & 0xffffffff
+	if sub_seed == 0:
+		sub_seed = 0x5A3C9E71
+	var out_rng := SeededRng.new(sub_seed)
+	var shuf_a: Array = out_rng.shuffle(pool_a)
+	var shuf_b: Array = out_rng.shuffle(pool_b)
+
+	var picked_a: Array[String] = []
+	var picked_b: Array[String] = []
+	for i in range(mini(2, shuf_a.size())):
+		picked_a.append(String(shuf_a[i]))
+	for j in range(mini(2, shuf_b.size())):
+		picked_b.append(String(shuf_b[j]))
+
+	# 四角槽位顺序：[0: NW 左上 = A0, 1: SW 左下 = B0, 2: NE 右上 = A1, 3: SE 右下 = B1]
+	var ordered: Array[String] = []
+	if picked_a.size() >= 1:
+		ordered.append(picked_a[0])
+	if picked_b.size() >= 1:
+		ordered.append(picked_b[0])
+	if picked_a.size() >= 2:
+		ordered.append(picked_a[1])
+	if picked_b.size() >= 2:
+		ordered.append(picked_b[1])
+	return ordered
+
+
+func get_active_outside_node_ids() -> Array[String]:
+	var out: Array[String] = []
+	for raw_id in state.get("activeOutsideNodeIds", []):
+		var oid: String = String(raw_id)
+		if not oid.is_empty() and _outside_nodes_by_id.has(oid):
+			out.append(oid)
+	return out
+
+
+func is_outside_node_id(node_id: String) -> bool:
+	return _outside_nodes_by_id.has(node_id)
+
+
+func get_outside_node_def(node_id: String) -> Dictionary:
+	return _outside_nodes_by_id.get(node_id, {})
+
+
+func can_explore_outside_node(player_id: String, node_id: String) -> Dictionary:
+	if not _outside_nodes_by_id.has(node_id):
+		return {"ok": false, "reason": "未知的院外坐标", "id": node_id}
+	var nd: Dictionary = _outside_nodes_by_id[node_id]
+	var active_ids: Array = state.get("activeOutsideNodeIds", [])
+	var is_active: bool = active_ids.has(node_id)
+	var out_owners: Dictionary = state.get("outsideNodeOwners", {})
+	var owner_id: String = String(out_owners.get(node_id, ""))
+	var req_tag: String = String(nd.get("reqTag", "outside"))
+	var req_cnt: int = int(nd.get("reqCount", 3))
+	var clue_cost: int = int(nd.get("clueCost", 6))
+	var vp_val: int = int(nd.get("vp", 2))
+	var rw_dict: Dictionary = (nd.get("reward", {}) as Dictionary).duplicate(true)
+
+	var p: Dictionary = get_player(player_id)
+	var cur_tags: int = int(_count_player_in_play_tags(p).get(req_tag, 0)) if not p.is_empty() else 0
+	var cur_clues: int = int((p.get("resources", {}) as Dictionary).get("clue", 0)) if not p.is_empty() else 0
+	var tag_met: bool = cur_tags >= req_cnt
+	var clue_met: bool = cur_clues >= clue_cost
+
+	var info := {
+		"ok": false,
+		"can_explore": false,
+		"reason": "",
+		"id": node_id,
+		"name": String(nd.get("name", node_id)),
+		"group": String(nd.get("group", "A")),
+		"req_tag": req_tag,
+		"req_count": req_cnt,
+		"current_tag_count": cur_tags,
+		"tag_met": tag_met,
+		"clue_cost": clue_cost,
+		"current_clues": cur_clues,
+		"clue_met": clue_met,
+		"vp": vp_val,
+		"reward": rw_dict,
+		"owner_id": owner_id,
+		"is_active": is_active,
+		"motif": String(nd.get("motif", "")),
+		"accent_color": String(nd.get("accentColor", "#58B2B8")),
+		"lore_text": String(nd.get("loreText", ""))
+	}
+
+	if not is_active:
+		info["reason"] = "该院外坐标未在本局登场"
+		return info
+	if not owner_id.is_empty():
+		info["reason"] = "该院外坐标已被探明"
+		return info
+	if p.is_empty():
+		info["reason"] = "未找到对应玩家"
+		return info
+	if String(state.get("phase", "")) != "day_action" or state.get("pendingPrompt", null) != null:
+		info["reason"] = "当前不在日间行动阶段"
+		return info
+	if get_active_player_id() != player_id or bool(p.get("passedToday", false)):
+		info["reason"] = "当前未轮到该玩家行动"
+		return info
+	if int(p.get("sanity", 0)) <= 0:
+		info["reason"] = "理智归零处于疯狂状态，仅可执行标准行动"
+		return info
+	if not tag_met:
+		var t_lbl: String = String((_labels.get("tags", {}) as Dictionary).get(req_tag, req_tag))
+		info["reason"] = "需要至少 %d 个%s标志（当前 %d 个）" % [req_cnt, t_lbl, cur_tags]
+		return info
+	if not clue_met:
+		info["reason"] = "需要至少 %d 点线索" % clue_cost
+		return info
+
+	info["ok"] = true
+	info["can_explore"] = true
+	return info
+
+
+func get_outside_nodes_status(player_id: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var active_ids: Array[String] = get_active_outside_node_ids()
+	for idx in range(active_ids.size()):
+		var oid: String = active_ids[idx]
+		var st_item: Dictionary = can_explore_outside_node(player_id, oid)
+		st_item["slot_index"] = idx
+		result.append(st_item)
+	return result
+
+
+func can_explore_any_outside_node(player_id: String) -> Dictionary:
+	var valid_ids: Array[String] = []
+	var first_reason: String = "当前没有可探明的院外坐标"
+	for item in get_outside_nodes_status(player_id):
+		if bool(item.get("ok", false)):
+			valid_ids.append(String(item["id"]))
+		elif String(item.get("owner_id", "")).is_empty() and first_reason == "当前没有可探明的院外坐标":
+			first_reason = String(item.get("reason", first_reason))
+	return {
+		"ok": not valid_ids.is_empty(),
+		"reason": "" if not valid_ids.is_empty() else first_reason,
+		"valid_node_ids": valid_ids
+	}
+
+
+func explore_outside_node(player_id: String, node_id: String) -> Dictionary:
+	var chk: Dictionary = can_explore_outside_node(player_id, node_id)
+	if not bool(chk.get("ok", false)):
+		return {"ok": false, "reason": String(chk.get("reason", "无法探明该院外坐标"))}
+
+	var prev_s: Dictionary = {} if max_undo_depth <= 0 else _clone_canonical_state(state)
+	var s: Dictionary = _clone_canonical_state(state)
+	var player: Dictionary = (s["players"] as Array)[int(s["activePlayerIndex"])]
+	var step_events: Array[Dictionary] = []
+
+	var nd: Dictionary = _outside_nodes_by_id[node_id]
+	var clue_cost: int = int(nd.get("clueCost", 6))
+	var vp_val: int = int(nd.get("vp", 2))
+	var node_name: String = String(nd.get("name", node_id))
+
+	_change_res_mutable(player, "clue", -clue_cost, step_events)
+	(s["outsideNodeOwners"] as Dictionary)[node_id] = player_id
+	step_events.append({
+		"type": "outside_lit",
+		"player_id": player_id,
+		"node_id": node_id,
+		"vp": vp_val
+	})
+
+	var st: Dictionary = _ensure_stats(s, player_id)
+	st["outsideExplored"] = int(st.get("outsideExplored", 0)) + 1
+	_record_moment(s, player_id, "outside", "探明院外坐标 · %s" % node_name)
+	(s["logs"] as Array).append("%s 消耗 %d 点线索探明院外坐标【%s】（因果力 +%d）" % [String(player["name"]), clue_cost, node_name, vp_val])
+
+	var rw: Dictionary = nd.get("reward", {})
+	if not rw.is_empty():
+		_apply_effect_mutable(s, player, rw, node_name, "", "outside", false, step_events)
+
+	_drain_deferred_queue_mutable(s, step_events)
+	_finalize_single_day_action_if_idle(s)
+	_commit_day_mutation(prev_s, s, step_events)
+	return {
+		"ok": true,
+		"node_id": node_id,
+		"vp": vp_val,
+		"clue_cost": clue_cost,
+		"phase": String(state["phase"]),
+		"active_player_id": get_active_player_id()
+	}
+
+
 func get_standard_actions_status(player_id: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var p: Dictionary = get_player(player_id)
@@ -5269,10 +5506,36 @@ func _calculate_scores_for_state(s: Dictionary) -> Array[Dictionary]:
 		var exp_vp: int = int(p["expValue"])
 		var vital_vp: int = 0
 
-		var map_vp: int = 0
+		var inner_map_vp: int = 0
 		for nid in owners.keys():
 			if String(owners[nid]) == pid and _map_nodes_by_id.has(String(nid)):
-				map_vp += int(_map_nodes_by_id[String(nid)].get("vp", 0))
+				inner_map_vp += int(_map_nodes_by_id[String(nid)].get("vp", 0))
+
+		var outside_vp: int = 0
+		var outside_details: Array[Dictionary] = []
+		var out_owners_map: Dictionary = s.get("outsideNodeOwners", {})
+		var active_out_ids: Array = s.get("activeOutsideNodeIds", [])
+		var ordered_out_keys: Array[String] = []
+		for aoid in active_out_ids:
+			ordered_out_keys.append(String(aoid))
+		for koid in out_owners_map.keys():
+			var ks_o: String = String(koid)
+			if not ordered_out_keys.has(ks_o):
+				ordered_out_keys.append(ks_o)
+		for onid_k in ordered_out_keys:
+			if String(out_owners_map.get(onid_k, "")) == pid and _outside_nodes_by_id.has(onid_k):
+				var on_def: Dictionary = _outside_nodes_by_id[onid_k]
+				var ovp: int = int(on_def.get("vp", 0))
+				outside_vp += ovp
+				outside_details.append({
+					"id": onid_k,
+					"name": String(on_def.get("name", onid_k)),
+					"vp": ovp,
+					"req_tag": String(on_def.get("reqTag", "")),
+					"clue_cost": int(on_def.get("clueCost", 6))
+				})
+
+		var map_vp: int = inner_map_vp + outside_vp
 
 		var cards_vp: int = 0
 		var card_details: Array[Dictionary] = []
@@ -5421,6 +5684,7 @@ func _calculate_scores_for_state(s: Dictionary) -> Array[Dictionary]:
 			"actions": act_cnt,
 			"visits": vis_cnt,
 			"seats": seat_cnt,
+			"outside_explored": outside_details.size(),
 			"stamina_spent": int(pst.get("staminaSpent", 0))
 		}
 
@@ -5443,6 +5707,9 @@ func _calculate_scores_for_state(s: Dictionary) -> Array[Dictionary]:
 			"map_vp": map_vp,
 			"map_nodes_vp": map_vp,
 			"mapNodesVp": map_vp,
+			"inner_map_vp": inner_map_vp,
+			"outside_vp": outside_vp,
+			"outside_details": outside_details,
 			"card_vp": cards_vp,
 			"cards_vp": cards_vp,
 			"cardsVp": cards_vp,

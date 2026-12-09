@@ -31,6 +31,7 @@ var selected_roles: Array = []
 var selected_talents: Array = []
 var selected_cards: Array = []
 var preview_result: Dictionary = {}
+var outside_preview_nodes: Array = []
 var peeking_board: bool = false
 var select_step: int = 1
 var hand_sort_key: String = "default"
@@ -986,6 +987,7 @@ func _draw() -> void:
 		_draw_draft_chrome(w, h)
 	else:
 		_draw_focused_select_chrome(w, h)
+	_draw_peek_board_capsule()
 
 
 func _draw_help_toggle_btn(x_pos: float) -> void:
@@ -995,6 +997,73 @@ func _draw_help_toggle_btn(x_pos: float) -> void:
 	var h_bd := Color("#7DD3FC") if (h_hov or _show_setup_tip) else Color("#475569")
 	GameDB.draw_pill(self, _help_btn_rect, h_bg, h_bd, 1, 13)
 	draw_string(GameDB.font_bold, Vector2(_help_btn_rect.position.x, _help_btn_rect.position.y + 18.2), "?", HORIZONTAL_ALIGNMENT_CENTER, 26.0, 14, Color("#FFFFFF") if h_hov else Color("#CBD5E1"))
+
+
+func set_outside_preview_nodes(nodes: Array) -> void:
+	outside_preview_nodes = nodes.duplicate(true)
+	queue_redraw()
+
+
+func _collect_selected_or_pooled_tags() -> Dictionary:
+	var owned := {}
+	if phase == "setup_select":
+		for rid in selected_roles:
+			var rdef: Dictionary = GameDB.roles_by_id.get(String(rid), {})
+			for tg in rdef.get("tags", []):
+				owned[String(tg)] = true
+		for tid in selected_talents:
+			var tdef: Dictionary = GameDB.talents_by_id.get(String(tid), {})
+			for tg2 in tdef.get("tags", []):
+				owned[String(tg2)] = true
+		for cid in selected_cards:
+			var cdef: Dictionary = GameDB.cards_by_id.get(String(cid), {})
+			if String(cdef.get("type", "")) != "red":
+				for tg3 in cdef.get("tags", []):
+					owned[String(tg3)] = true
+	else:
+		for r_obj in _get_reference_roles():
+			if typeof(r_obj) == TYPE_DICTIONARY:
+				for tg4 in (r_obj as Dictionary).get("tags", []):
+					owned[String(tg4)] = true
+		for t_obj in _get_reference_talents():
+			if typeof(t_obj) == TYPE_DICTIONARY:
+				for tg5 in (t_obj as Dictionary).get("tags", []):
+					owned[String(tg5)] = true
+		for c_obj in _get_reference_cards():
+			if typeof(c_obj) == TYPE_DICTIONARY and String((c_obj as Dictionary).get("type", "")) != "red":
+				for tg6 in (c_obj as Dictionary).get("tags", []):
+					owned[String(tg6)] = true
+	return owned
+
+
+func _draw_peek_board_capsule() -> void:
+	_peek_rect = Rect2(1442.0, 11.0, 236.0, 46.0)
+	var p_hov := (_hover_btn == "peek")
+	var bg_c := Color("#243042") if p_hov else Color("#1C2432")
+	var bd_c := Color("#7DD3FC") if p_hov else Color("#3B495E")
+	GameDB.draw_pill(self, _peek_rect, bg_c, bd_c, 1, 10)
+
+	var active_tags := _collect_selected_or_pooled_tags()
+	var n_cnt := mini(4, outside_preview_nodes.size())
+	if n_cnt > 0:
+		for i in range(n_cnt):
+			var item: Dictionary = outside_preview_nodes[i] if typeof(outside_preview_nodes[i]) == TYPE_DICTIONARY else {}
+			var rtag := String(item.get("req_tag", "outside"))
+			var matched := active_tags.has(rtag)
+			var tcol := GameDB.tag_color(rtag)
+			var cc := Vector2(_peek_rect.position.x + 22.0 + float(i) * 28.0, _peek_rect.get_center().y)
+			if matched:
+				draw_circle(cc, 11.5, Color(tcol.r, tcol.g, tcol.b, 0.24))
+			draw_circle(cc, 9.6, Color("#0F172A") if matched else Color("#151C28", 0.85))
+			draw_arc(cc, 9.6, 0.0, TAU, 20, tcol.lightened(0.18) if matched else Color(tcol.r, tcol.g, tcol.b, 0.62), 1.5 if matched else 1.2, true)
+			var tic := GameDB.get_tag_icon(rtag)
+			if tic != null:
+				draw_texture_rect(tic, Rect2(cc - Vector2(7.0, 7.0), Vector2(14.0, 14.0)), false, Color(1, 1, 1, 1.0 if matched else 0.68))
+		var div_x := _peek_rect.position.x + 126.0
+		draw_line(Vector2(div_x, _peek_rect.position.y + 10.0), Vector2(div_x, _peek_rect.end.y - 10.0), Color("#334155"), 1.0)
+		draw_string(GameDB.font_bold, Vector2(div_x + 2.0, _peek_rect.position.y + 29.2), "查看桌面", HORIZONTAL_ALIGNMENT_CENTER, _peek_rect.end.x - div_x - 4.0, 15, Color("#FFFFFF") if p_hov else Color("#E2E8F0"))
+	else:
+		draw_string(GameDB.font_bold, Vector2(_peek_rect.position.x, _peek_rect.position.y + 29.2), "查看桌面", HORIZONTAL_ALIGNMENT_CENTER, _peek_rect.size.x, 15, Color("#FFFFFF") if p_hov else Color("#E2E8F0"))
 
 
 func _draw_draft_chrome(w: float, _h: float) -> void:
@@ -1047,7 +1116,7 @@ func _draw_draft_chrome(w: float, _h: float) -> void:
 
 	if _show_setup_tip:
 		var min_tx := status_pill.end.x + 16.0
-		var max_tend := 1708.0 - 16.0
+		var max_tend := 1428.0
 		var d_txt_w := GameDB.font_sans.get_string_size(draft_tip_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		var d_tip_w := clampf(34.0 + d_txt_w + 46.0, 420.0, maxf(420.0, max_tend - min_tx))
 		var d_tip_x := clampf(roundf((w - d_tip_w) * 0.5), min_tx, maxf(min_tx, max_tend - d_tip_w))
