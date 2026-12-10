@@ -179,7 +179,7 @@ func _test_physical_cards() -> void:
 	_assert_eq(c_map.get_target_mode(), "map_node", "C38 双层圆环自动识别为 map_node 指向模式")
 	_cards.append(c_map)
 
-	# 6. 全量 223 张行动牌 + 8 名角色 + 14 项天赋逐一排版与 NOTIFICATION_DRAW 零说明文字零溢出校验
+	# 6. 全量 224 张行动牌 + 8 名角色 + 14 项天赋逐一排版与 NOTIFICATION_DRAW 零说明文字零溢出校验
 	var sweep_card := PhysicalCardScript.new()
 	_stage_root.add_child(sweep_card)
 	for c_entry in _db.cards_list:
@@ -206,7 +206,7 @@ func _test_physical_cards() -> void:
 		sweep_card.setup_talent_card(t_entry as Dictionary, false)
 		sweep_card.notification(CanvasItem.NOTIFICATION_DRAW)
 	sweep_card.queue_free()
-	_assert_eq(_db.cards_list.size(), 223, "全量 223 张牌排版与绘制通过")
+	_assert_eq(_db.cards_list.size(), 224, "全量 224 张牌排版与绘制通过")
 	_assert_eq(_db.roles_list.size(), 8, "全量 8 张角色卡排版与绘制通过")
 	_assert_eq(_db.talents_list.size(), 14, "全量 14 张天赋卡排版与绘制通过")
 

@@ -1170,15 +1170,20 @@ func _compile_sim_passives(engine: WhiteRoomEngine, sim: Dictionary) -> Dictiona
 func _sim_effective_card_cost(pas: Dictionary, cdef: Dictionary) -> int:
 	var disc: int = int(pas["global_discount"])
 	var c_tags: Array = cdef.get("tags", [])
+	var unique_tags: Array[String] = []
+	for raw_tg in c_tags:
+		var ts_u: String = String(raw_tg)
+		if not unique_tags.has(ts_u):
+			unique_tags.append(ts_u)
 	var td: Dictionary = pas["tag_discounts"]
-	for tg in c_tags:
-		disc += int(td.get(String(tg), 0))
+	for tg in unique_tags:
+		disc += int(td.get(tg, 0))
 	for raw_rule in pas["any_tag_discounts"]:
 		var rule: Dictionary = raw_rule
 		var r_tags: Array = rule.get("tags", [])
 		var matched: bool = false
-		for tg2 in c_tags:
-			if r_tags.has(String(tg2)):
+		for tg2 in unique_tags:
+			if r_tags.has(tg2):
 				matched = true
 				break
 		if matched:
@@ -2310,6 +2315,9 @@ func _sim_can_use_blue_action(engine: WhiteRoomEngine, sim: Dictionary, cid: Str
 	var min_safe_san: float = 1.0 if rem_nights <= 0 else 8.0
 	if san_sp > 0.0 and (float(sim["sanity"]) - san_sp) < min_safe_san:
 		return false
+	var bond_sp_ba: float = float(ba.get("bondSpend", 0))
+	if bond_sp_ba > 0.0 and float(sim["bond"]) < bond_sp_ba:
+		return false
 	if ba.has("spendSelfTokens"):
 		if int((sim["card_tokens"] as Dictionary).get(cid, 0)) < int(ba["spendSelfTokens"]):
 			return false
@@ -2537,8 +2545,10 @@ func _sim_check_card_requirements(engine: WhiteRoomEngine, sim: Dictionary, cdef
 		if req.has("minRoute") and est_route < int(req["minRoute"]):
 			return false
 
-		var is_bsac: bool = int(imm.get("bondLose", 0)) > 0 or int(imm.get("bondSpend", 0)) > 0
+		var is_bsac: bool = int(imm.get("bondLose", 0)) > 0
 		if req.has("minBond") and not is_bsac and float(sim["bond"]) < float(req["minBond"]):
+			return false
+		if float(imm.get("bondSpend", 0)) > 0.0 and float(sim["bond"]) < float(imm["bondSpend"]):
 			return false
 		if req.has("maxBond") and float(sim["bond"]) > float(req["maxBond"]):
 			return false
@@ -2639,9 +2649,12 @@ func _build_hand_fast_summary(engine: WhiteRoomEngine, sim: Dictionary, hand_arr
 			cost14_cnt += 1
 		if c_cost >= 16:
 			cost16_cnt += 1
+		var seen_card_tags: Dictionary = {}
 		for raw_t in cdef.get("tags", []):
 			var ts: String = String(raw_t)
-			tag_hist[ts] = int(tag_hist.get(ts, 0)) + 1
+			if not seen_card_tags.has(ts):
+				seen_card_tags[ts] = true
+				tag_hist[ts] = int(tag_hist.get(ts, 0)) + 1
 		if typeof(cdef.get("requirements", null)) == TYPE_DICTIONARY:
 			var req: Dictionary = cdef["requirements"]
 			if req.has("minTruth"):

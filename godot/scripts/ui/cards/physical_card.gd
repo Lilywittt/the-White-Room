@@ -1208,6 +1208,23 @@ func _extract_effect_chips(eff: Dictionary, in_choose_branch: bool = false) -> A
 	if eff.is_empty():
 		return chips
 
+	if eff.has("burstResource") and typeof(eff["burstResource"]) == TYPE_DICTIONARY:
+		var br_e: Dictionary = eff["burstResource"]
+		var rkey_e := String(br_e.get("resource", "hazard"))
+		var min_e := int(br_e.get("min", 1))
+		var max_e := int(br_e.get("max", 99))
+		var rng_e := ("≥" + str(min_e)) if max_e >= 50 else (str(min_e) + "~" + str(max_e))
+		chips.append(_make_res_chip(rkey_e, rng_e, true))
+		chips.append(_make_sym_chip("➔"))
+		chips.append(_make_res_chip("stamina", "×" + str(int(br_e.get("staminaPerUnit", 4)))))
+		var b_at_e := int(br_e.get("bonusDrawAtLeast", 0))
+		if b_at_e > 0:
+			chips.append(_make_sym_chip("·"))
+			chips.append(_make_res_chip(rkey_e, "≥" + str(b_at_e)))
+			chips.append(_make_sym_chip("➔"))
+			chips.append(_make_res_chip("card", "+1"))
+		return chips
+
 	var cost_chips: Array[Dictionary] = []
 	var rsp: Dictionary = eff.get("resourcesSpend", {}) if typeof(eff.get("resourcesSpend", null)) == TYPE_DICTIONARY else {}
 	for rk_sp in GameDBType.RES_ORDER:
@@ -1662,6 +1679,11 @@ func _extract_passive_chips(pas: Dictionary, compact: bool = false) -> Array[Dic
 		chips.append(_make_sym_chip("➔"))
 		chips.append(_make_res_chip("card", "+" + str(int(mcd.get("drawCards", 1)))))
 
+	if pas.has("extraAutonomyLimit") and int(pas["extraAutonomyLimit"]) > 0:
+		if not chips.is_empty():
+			chips.append(_make_sym_chip("·"))
+		chips.append(_make_res_chip("cursor", "+" + str(int(pas["extraAutonomyLimit"]))))
+
 	if bool(pas.get("allowDuplicateAutonomySeat", false)):
 		if not chips.is_empty():
 			chips.append(_make_sym_chip("·"))
@@ -2060,7 +2082,7 @@ func _bind_cjk_punctuation(txt: String) -> String:
 
 static func _enrich_boundary_detail_text_static(raw_line: String, eff_or_act: Dictionary, pas: Dictionary = {}) -> String:
 	var s := PhysicalCard._clean_text_static(raw_line)
-	var b_lose := maxi(int(eff_or_act.get("bondLose", 0)), int(eff_or_act.get("bondSpend", 0)))
+	var b_lose := int(eff_or_act.get("bondLose", 0))
 	if b_lose > 0 and s.find("照常生效") < 0:
 		var target_phrase := "扣除最多 %d 羁绊" % b_lose
 		if s.find(target_phrase) >= 0:
@@ -2108,7 +2130,7 @@ static func _synthesize_effect_fallback_text_static(eff: Dictionary, db: GameDBT
 	if int(eff.get("sanitySpend", 0)) > 0:
 		parts.append("消耗 %d 点理智" % int(eff["sanitySpend"]))
 	if int(eff.get("bondSpend", 0)) > 0:
-		parts.append("扣除最多 %d 羁绊" % int(eff["bondSpend"]))
+		parts.append("实扣 %d 羁绊" % int(eff["bondSpend"]))
 	if int(eff.get("bondLose", 0)) > 0:
 		parts.append("扣除最多 %d 羁绊" % int(eff["bondLose"]))
 
@@ -2273,6 +2295,8 @@ static func _synthesize_passive_fallback_text_static(pas_d: Dictionary, cid: Str
 		parts.append("每当你与话事人交谈或打好关系时获得额外奖励")
 	if int(pas_d.get("autonomyCursorBonus", 0)) > 0:
 		parts.append("拜访人物或地点时游标右移 %d 格" % int(pas_d["autonomyCursorBonus"]))
+	if int(pas_d.get("extraAutonomyLimit", 0)) > 0:
+		parts.append("每日自主行动次数上限 +%d" % int(pas_d["extraAutonomyLimit"]))
 	if pas_d.is_empty() or parts.is_empty():
 		return ""
 	return "被动：" + "，".join(parts)
@@ -3048,23 +3072,49 @@ func _draw_compact_card() -> void:
 	draw_line(Vector2(r * 0.85, 1.0), Vector2(w - r * 0.85, 1.0), Color(1.0, 1.0, 1.0, 0.72), 1.0, true)
 
 	var tags: Array = _data.get("tags", [])
-	var show_tags := mini(tags.size(), 2)
-	var c_tag_sz := 19.0
-	var c_tag_step := 20.5
+	var compact_entries: Array[Dictionary] = []
+	if tags.size() > 2:
+		var c_counts: Dictionary = {}
+		var c_order: Array[String] = []
+		for raw_ct in tags:
+			var ctk := String(raw_ct)
+			if not c_counts.has(ctk):
+				c_counts[ctk] = 0
+				c_order.append(ctk)
+			c_counts[ctk] = int(c_counts[ctk]) + 1
+		if c_order.size() < tags.size():
+			for ctk2 in c_order:
+				if compact_entries.size() < 2:
+					compact_entries.append({"tag": ctk2, "count": int(c_counts[ctk2])})
+	if compact_entries.is_empty():
+		for ti0 in range(mini(tags.size(), 3)):
+			compact_entries.append({"tag": String(tags[ti0]), "count": 1})
+
+	var show_tags := compact_entries.size()
+	var c_tag_sz := 18.0 if show_tags >= 3 else 19.0
+	var c_tag_step := 19.2 if show_tags >= 3 else 20.5
+	var right_cur_x := w - 4.0
 	for ti in range(show_tags):
-		var t_key := String(tags[show_tags - 1 - ti])
-		var tx := w - c_tag_sz - 4.0 - float(ti) * c_tag_step
+		var cent: Dictionary = compact_entries[show_tags - 1 - ti]
+		var t_key := String(cent["tag"])
+		var t_cnt := int(cent["count"])
+		var mult_extra := 16.0 if t_cnt > 1 else 0.0
+		var slot_w := c_tag_sz + mult_extra
+		var tx := right_cur_x - slot_w
 		var ty := 3.5
-		_header_tag_rects.append({"tag": t_key, "rect": Rect2(tx - 2.0, ty - 2.0, c_tag_sz + 4.0, c_tag_sz + 4.0)})
+		_header_tag_rects.append({"tag": t_key, "rect": Rect2(tx - 2.0, ty - 2.0, slot_w + 4.0, c_tag_sz + 4.0)})
 		if t_key == "psy" or t_key == "trust":
 			GameDBType.draw_octagon_badge(self, Rect2(tx - 1.2, ty - 1.2, c_tag_sz + 2.4, c_tag_sz + 2.4), Color("#2A2112", 0.92), Color("#F59E0B"), 1.4)
 		var tag_tex: Texture2D = _db().get_tag_icon(t_key)
 		if tag_tex != null:
 			draw_texture_rect(tag_tex, Rect2(tx, ty, c_tag_sz, c_tag_sz), false)
+		if t_cnt > 1 and _db().font_bold != null:
+			draw_string(_db().font_bold, Vector2(tx + c_tag_sz + 1.0, ty + 14.2), "×%d" % t_cnt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#FEF08A"))
 		if _highlighted_tag_key == t_key or _hovered_tag_key == t_key:
 			draw_arc(Vector2(tx + c_tag_sz * 0.5, ty + c_tag_sz * 0.5), c_tag_sz * 0.5 + 2.2, 0.0, TAU, 24, Color("#FEF08A"), 1.8, true)
+		right_cur_x = tx - (c_tag_step - c_tag_sz)
 
-	var right_hdr_used := float(show_tags) * c_tag_step + 4.0
+	var right_hdr_used := (w - right_cur_x) + 2.0
 	if _has_token_slot and dual_act_redeem:
 		var top_tok_s := "×%d" % _tokens
 		var top_tok_tw := _db().font_bold.get_string_size(top_tok_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x if _db().font_bold != null else 18.0
@@ -3490,19 +3540,60 @@ func _draw_header_contents(w: float) -> void:
 		card_title = parts_r[parts_r.size() - 1].strip_edges()
 
 	var tags: Array = _data.get("tags", [])
-	var tag_count := mini(tags.size(), 3)
-	var tight_hdr := (tag_count >= 3 and card_title.length() >= 6)
+	var hdr_entries: Array[Dictionary] = []
+	var can_expand_all := (
+		tags.size() <= 3
+		or (tags.size() == 4 and (card_title.length() <= 5 or _in_play_mode))
+		or (tags.size() == 5 and (card_title.length() <= 3 or _in_play_mode))
+	)
+	if can_expand_all:
+		for raw_ht in tags:
+			hdr_entries.append({"tag": String(raw_ht), "count": 1})
+	else:
+		var h_counts: Dictionary = {}
+		var h_order: Array[String] = []
+		for raw_ht2 in tags:
+			var htk := String(raw_ht2)
+			if not h_counts.has(htk):
+				h_counts[htk] = 0
+				h_order.append(htk)
+			h_counts[htk] = int(h_counts[htk]) + 1
+		if h_order.size() < tags.size():
+			for htk2 in h_order:
+				if hdr_entries.size() < 3:
+					hdr_entries.append({"tag": htk2, "count": int(h_counts[htk2])})
+		else:
+			for hi0 in range(mini(tags.size(), 4)):
+				hdr_entries.append({"tag": String(tags[hi0]), "count": 1})
+
+	var tag_count := hdr_entries.size()
+	var tight_hdr := (tag_count >= 4) or (tag_count >= 3 and card_title.length() >= 6)
 	if tight_hdr and _card_kind == "card" and not _in_play_mode:
 		title_x = 37.5
-	var tag_sz := 23.8 if tight_hdr else (25.5 if tag_count >= 3 else 27.5)
-	var tag_step := 23.2 if tight_hdr else (25.2 if tag_count >= 3 else 28.5)
-	var right_limit := w - 4.0 if tight_hdr else w - 4.5
+	var tag_sz := 27.5
+	var tag_step := 28.5
+	if tag_count >= 5:
+		tag_sz = 23.4 if _in_play_mode else 21.2
+		tag_step = 22.6 if _in_play_mode else 20.4
+	elif tag_count == 4:
+		tag_sz = 24.0 if _in_play_mode else 22.0
+		tag_step = 23.4 if _in_play_mode else 21.2
+	elif tight_hdr:
+		tag_sz = 23.8
+		tag_step = 23.2
+	elif tag_count >= 3:
+		tag_sz = 25.5
+		tag_step = 25.2
+	var right_limit := w - 3.8 if tag_count >= 4 else (w - 4.0 if tight_hdr else w - 4.5)
 	var pulse := 0.5 + 0.5 * sin(_anim_time * 4.5)
+	var cur_right_x := right_limit
 
 	for i in range(tag_count):
-		var t_key := String(tags[tag_count - 1 - i])
+		var hent: Dictionary = hdr_entries[tag_count - 1 - i]
+		var t_key := String(hent["tag"])
+		var t_cnt := int(hent["count"])
 		var t_tex: Texture2D = _db().get_tag_icon(t_key)
-		var tx := right_limit - tag_sz - float(i) * tag_step
+		var tx := cur_right_x - tag_sz
 		var ty := (37.0 - tag_sz) * 0.5
 		var tc_center := Vector2(tx + tag_sz * 0.5, ty + tag_sz * 0.5)
 		_header_tag_rects.append({"tag": t_key, "rect": Rect2(tx - 2.0, ty - 2.0, tag_sz + 4.0, tag_sz + 4.0)})
@@ -3524,10 +3615,16 @@ func _draw_header_contents(w: float) -> void:
 			draw_circle(tc_center, tag_sz * 0.5 + 0.6, Color("#F8FAFC", 0.90))
 		if t_tex != null:
 			draw_texture_rect(t_tex, Rect2(tx, ty, tag_sz, tag_sz), false)
+		if t_cnt > 1:
+			var pill_r := Rect2(tx + tag_sz - 12.5, ty + tag_sz - 10.5, 14.5, 11.5)
+			_draw_rrect_filled(pill_r, 3.5, Color("#181B20", 0.94))
+			_draw_rrect_stroke(pill_r, 3.5, Color("#FBBF24", 0.92), 1.0)
+			_draw_centered_num(pill_r.position + pill_r.size * 0.5, "×%d" % t_cnt, 9, Color("#FEF08A"), Color(0, 0, 0, 0))
 		if _highlighted_tag_key == t_key or _hovered_tag_key == t_key:
 			draw_arc(tc_center, tag_sz * 0.5 + 2.8, 0.0, TAU, 28, Color("#FEF08A"), 2.2, true)
+		cur_right_x -= tag_step
 
-	var tags_left_x := right_limit - float(tag_count) * tag_step - (2.0 if tight_hdr else 3.0) if tag_count > 0 else w - 8.0
+	var tags_left_x := cur_right_x - (1.8 if tight_hdr else 3.0) if tag_count > 0 else w - 8.0
 	var avail_title_w := maxf(40.0, tags_left_x - title_x)
 
 	if _db().font_bold != null and card_title != "":
@@ -3657,9 +3754,11 @@ func _draw_left_spine_badges(rect: Rect2) -> void:
 		return
 	var raw_tags: Array = _data.get("tags", [])
 	var spine_tags: Array[String] = []
+	var spine_tag_counts: Dictionary = {}
 	for t in raw_tags:
 		var ts := String(t)
-		if ts != "event" and spine_tags.size() < 2:
+		spine_tag_counts[ts] = int(spine_tag_counts.get(ts, 0)) + 1
+		if ts != "event" and not spine_tags.has(ts) and spine_tags.size() < 2:
 			spine_tags.append(ts)
 	if spine_tags.is_empty() and not raw_tags.is_empty():
 		spine_tags.append(String(raw_tags[0]))
@@ -3690,6 +3789,12 @@ func _draw_left_spine_badges(rect: Rect2) -> void:
 			draw_circle(Vector2(cx, cy), bsz * 0.5 + 0.1, PhysicalCard.high_contrast_tag_color(tk))
 		if ttex != null:
 			draw_texture_rect(ttex, Rect2(cx - bsz * 0.5, cy - bsz * 0.5, bsz, bsz), false)
+		var st_cnt := int(spine_tag_counts.get(tk, 1))
+		if st_cnt > 1:
+			var sp_pill := Rect2(cx - 1.0, cy + 0.5, 13.5, 10.5)
+			_draw_rrect_filled(sp_pill, 3.0, Color("#181B20", 0.95))
+			_draw_rrect_stroke(sp_pill, 3.0, Color("#FBBF24", 0.90), 0.9)
+			_draw_centered_num(sp_pill.position + sp_pill.size * 0.5, "×%d" % st_cnt, 8, Color("#FEF08A"), Color(0, 0, 0, 0))
 		if _highlighted_tag_key == tk or _hovered_tag_key == tk:
 			draw_arc(Vector2(cx, cy), bsz * 0.5 + 2.1, 0.0, TAU, 20, Color("#FEF08A"), 1.8, true)
 		cy += step_y

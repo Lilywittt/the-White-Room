@@ -51,8 +51,8 @@ func _ready() -> void:
 
 func _assert_all_223_cards_pure_icons() -> void:
 	var cards_arr: Array = GameDB.cards_list
-	if cards_arr.size() != 223:
-		push_error("Expected 223 cards in GameDB, got %d" % cards_arr.size())
+	if cards_arr.size() != 224:
+		push_error("Expected 224 cards in GameDB, got %d" % cards_arr.size())
 		get_tree().quit(1)
 		return
 
@@ -125,7 +125,7 @@ func _assert_all_223_cards_pure_icons() -> void:
 						get_tree().quit(1)
 						return
 	probe.queue_free()
-	print("[PASS] 全部 223 张卡牌标准态与紧凑蓝牌态 100% 零文字说明、纯矢量图标校验通过")
+	print("[PASS] 全部 224 张卡牌标准态与紧凑蓝牌态 100% 零文字说明、纯矢量图标校验通过")
 
 
 func _clear_canvas() -> void:
@@ -206,17 +206,13 @@ func _spawn_sheet_3_compact_and_zoomed() -> void:
 		var row := int(i / c_cols)
 		pc.position = Vector2(30.0 + float(col) * 187.0, 28.0 + float(row) * 124.0)
 
-	var zoom_ids := ["C103", "C183", "C206", "C207", "C208", "C211", "C215"]
+	var zoom_ids := ["C224", "C82", "C24", "C33", "C180", "C50", "C189"]
 	for zi in range(zoom_ids.size()):
 		var zcid := String(zoom_ids[zi])
 		var zdef: Dictionary = GameDB.cards_by_id.get(zcid, {})
 		var zst := {"playable": true, "req_met": true}
-		if zcid == "C215":
-			zst["tokens"] = 2
-			zst["can_redeem"] = true
-			zst["player_context"] = {"token_redeem_bonus": 1}
-		elif zcid == "C183" or zcid == "C206":
-			zst["tokens"] = 2
+		if zcid == "C224" and zi == 0:
+			zst["in_play"] = false
 		var zpc := PhysicalCardLib.new()
 		_canvas_root.add_child(zpc)
 		zpc.set_compact_mode(false)
@@ -236,11 +232,10 @@ func _process(_delta: float) -> void:
 	match _step:
 		1:
 			_spawn_grid_standard([
-				"C24", "C82", "C42", "C41", "C66", "C176", "C32", "C89",
-				"C86", "C97", "C203", "C43", "C54", "C103", "C104", "C143",
-				"C170", "C180", "C183", "C188", "C189", "C194", "C195", "C197"
+				"C224", "C82", "C24", "C33", "C49", "C127", "C150", "C162",
+				"C164", "C50", "C51", "C52", "C184", "C189", "C97", "C211",
+				"C170", "C180", "C183", "C188", "C194", "C195", "C197", "C200"
 			], {
-				"C54": {"tokens": 2},
 				"C183": {"tokens": 2}
 			})
 			_wait_left = 6

@@ -291,6 +291,8 @@ func _compute_live_net_vitals() -> Dictionary:
 				san = mini(max_san, san + int(ef["sanityGain"]))
 		if ef.has("bondLose"):
 			bond_v = maxi(0, bond_v - int(ef["bondLose"]))
+		if ef.has("bondSpend"):
+			bond_v = maxi(0, bond_v - int(ef["bondSpend"]))
 		if ef.has("bondGain"):
 			bond_v = mini(max_bond, bond_v + int(ef["bondGain"]))
 
@@ -753,6 +755,9 @@ func _eval_setup_card_req_met(req: Dictionary) -> bool:
 	if req.has("maxSanity") and san > int(req["maxSanity"]):
 		return false
 	if req.has("minBond") and bond_v < int(req["minBond"]):
+		return false
+	var imm_sd: Dictionary = c.get("immediateEffect", {}) if typeof(c.get("immediateEffect", null)) == TYPE_DICTIONARY else {}
+	if int(imm_sd.get("bondSpend", 0)) > 0 and bond_v < int(imm_sd["bondSpend"]):
 		return false
 	if req.has("minChaos") and 0 < int(req["minChaos"]):
 		return false

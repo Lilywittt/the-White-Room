@@ -1873,19 +1873,24 @@ func get_trust_rate(player_id: String) -> int:
 func _get_effective_card_cost(player: Dictionary, card: Dictionary) -> int:
 	var discount: int = 0
 	var c_tags: Array = card.get("tags", [])
+	var unique_tags: Array[String] = []
+	for raw_tg in c_tags:
+		var ts_u: String = String(raw_tg)
+		if not unique_tags.has(ts_u):
+			unique_tags.append(ts_u)
 	for entry in _get_player_passive_entries(player):
 		var pas: Dictionary = entry["passive"]
 		discount += int(pas.get("globalCardDiscount", 0))
 		if pas.has("tagDiscounts"):
 			var td: Dictionary = pas["tagDiscounts"]
-			for tg in c_tags:
-				discount += int(td.get(String(tg), 0))
+			for tg in unique_tags:
+				discount += int(td.get(tg, 0))
 		if pas.has("anyTagDiscounts"):
 			for rule in pas["anyTagDiscounts"]:
 				var r_tags: Array = rule.get("tags", [])
 				var matched: bool = false
-				for tg in c_tags:
-					if r_tags.has(String(tg)):
+				for tg in unique_tags:
+					if r_tags.has(tg):
 						matched = true
 						break
 				if matched:
@@ -2429,9 +2434,11 @@ func _check_card_requirements(s: Dictionary, player: Dictionary, card: Dictionar
 		if req.has("minRoute") and int(tracks["route"]) < int(req["minRoute"]):
 			return {"ok": false, "reason": "需要全局路线达到 %d" % int(req["minRoute"])}
 		var imm_eff_chk: Dictionary = card.get("immediateEffect", {})
-		var is_bond_sacrifice: bool = int(imm_eff_chk.get("bondLose", 0)) > 0 or int(imm_eff_chk.get("bondSpend", 0)) > 0
+		var is_bond_sacrifice: bool = int(imm_eff_chk.get("bondLose", 0)) > 0
 		if req.has("minBond") and not is_bond_sacrifice and int(player["bond"]) < int(req["minBond"]):
 			return {"ok": false, "reason": "需要羁绊不低于 %d" % int(req["minBond"])}
+		if int(imm_eff_chk.get("bondSpend", 0)) > 0 and int(player["bond"]) < int(imm_eff_chk["bondSpend"]):
+			return {"ok": false, "reason": "需要羁绊不低于 %d" % int(imm_eff_chk["bondSpend"])}
 		if req.has("maxBond") and int(player["bond"]) > int(req["maxBond"]):
 			return {"ok": false, "reason": "需要羁绊不超过 %d" % int(req["maxBond"])}
 		if req.has("minResource"):
@@ -2480,6 +2487,9 @@ func _can_afford_card_dict(player: Dictionary, card: Dictionary) -> bool:
 	var imm: Dictionary = card.get("immediateEffect", {})
 	var san_spend: int = int(imm.get("sanitySpend", 0))
 	if int(player["sanity"]) < san_spend:
+		return false
+	var bond_spend: int = int(imm.get("bondSpend", 0))
+	if int(player["bond"]) < bond_spend:
 		return false
 	var sp: Dictionary = _get_max_spendable_for_card(player, card)
 	if not bool(sp["can_meet_reserve"]):
@@ -4128,6 +4138,8 @@ func _check_blue_card_usable(s: Dictionary, player: Dictionary, card_id: String)
 		return {"ok": false, "reason": "该蓝牌无主动激活效果"}
 	if act.has("sanitySpend") and int(player["sanity"]) < int(act["sanitySpend"]):
 		return {"ok": false, "reason": "理智不足以激活该蓝牌", "missing_res": "sanity", "missing_amt": int(act["sanitySpend"]) - int(player["sanity"])}
+	if act.has("bondSpend") and int(player["bond"]) < int(act["bondSpend"]):
+		return {"ok": false, "reason": "羁绊不足以激活该蓝牌", "missing_res": "bond", "missing_amt": int(act["bondSpend"]) - int(player["bond"])}
 	if act.has("chooseOne"):
 		var has_legal_choice: bool = false
 		for co in act["chooseOne"]:

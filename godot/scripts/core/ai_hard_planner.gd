@@ -11,8 +11,8 @@ extends RefCounted
 const MAX_LOOKAHEAD_NODES: int = 32
 const CHAOS_BONUS_STEPS: Array[int] = [3, 6, 10, 13]
 const OPP_BLUE_CARD_IDS: Array[String] = [
-	"C26", "C48", "C51", "C54", "C56", "C95", "C100", "C102", "C114",
-	"C124", "C134", "C145", "C146", "C160", "C173", "C175", "C183"
+	"C26", "C48", "C51", "C54", "C56", "C100", "C102", "C114",
+	"C124", "C134", "C145", "C146", "C160", "C173", "C175"
 ]
 const CLUE_CONV_BLUE_IDS: Array[String] = ["C20", "C116", "C172"]
 
@@ -1058,7 +1058,7 @@ func _compute_bond_marginal_vp(engine: WhiteRoomEngine, player: Dictionary, opp_
 		var req_h: Dictionary = hdef.get("requirements", {}) if typeof(hdef.get("requirements")) == TYPE_DICTIONARY else {}
 		var min_b: int = int(req_h.get("minBond", 0))
 		var imm_h: Dictionary = hdef.get("immediateEffect", {}) if typeof(hdef.get("immediateEffect")) == TYPE_DICTIONARY else {}
-		var is_sac: bool = int(imm_h.get("bondLose", 0)) > 0 or int(imm_h.get("bondSpend", 0)) > 0
+		var is_sac: bool = int(imm_h.get("bondLose", 0)) > 0
 		if min_b > 0 and not is_sac and cur_b >= min_b - 16 and cur_b <= min_b + 8:
 			slope = maxf(slope, 0.125)
 
@@ -1960,7 +1960,7 @@ func _estimate_card_unlock_wait_nights(engine: WhiteRoomEngine, player: Dictiona
 
 	if req.has("minBond"):
 		var imm_b: Dictionary = card.get("immediateEffect", {}) if typeof(card.get("immediateEffect")) == TYPE_DICTIONARY else {}
-		var is_sac: bool = int(imm_b.get("bondLose", 0)) > 0 or int(imm_b.get("bondSpend", 0)) > 0
+		var is_sac: bool = int(imm_b.get("bondLose", 0)) > 0
 		var b_gap: int = int(req["minBond"]) - int(player.get("bond", 25))
 		if not is_sac and b_gap > 0:
 			var h_bg: int = 0
@@ -2119,15 +2119,21 @@ func _estimate_endgame_card_vp(engine: WhiteRoomEngine, player: Dictionary, card
 		var tg_k: String = String(pt.get("tag", ""))
 		var per_n: float = maxf(1.0, float(pt.get("per", 1)))
 		var cur_cnt: float = float(tags.get(tg_k, 0))
-		var self_add: float = 0.0 if already_in_play else (1.0 if (String(card.get("type", "")) != "red" and (card.get("tags", []) as Array).has(tg_k)) else 0.0)
+		var self_add: float = 0.0
+		if not already_in_play and String(card.get("type", "")) != "red":
+			for raw_st in card.get("tags", []):
+				if String(raw_st) == tg_k:
+					self_add += 1.0
 		var hand_match: float = 0.0
 		if has_fast_pool:
-			hand_match = maxf(0.0, float(int((ctx["hand_perm_tags"] as Dictionary).get(tg_k, 0))) - (1.0 if (in_pool_self and self_add > 0.5) else 0.0))
+			hand_match = maxf(0.0, float(int((ctx["hand_perm_tags"] as Dictionary).get(tg_k, 0))) - (self_add if (in_pool_self and self_add > 0.5) else 0.0))
 		else:
 			for raw_h in hand_pool:
 				var hc: Dictionary = engine._cards_by_id.get(String(raw_h), {})
-				if String(raw_h) != cid and String(hc.get("type", "")) != "red" and (hc.get("tags", []) as Array).has(tg_k):
-					hand_match += 1.0
+				if String(raw_h) != cid and String(hc.get("type", "")) != "red":
+					for raw_ht in hc.get("tags", []):
+						if String(raw_ht) == tg_k:
+							hand_match += 1.0
 		var est_cnt: float = cur_cnt + self_add
 		if n_rem > 0.05:
 			var d_perm: float = float((pool_st["perm_tag_ratio"] as Dictionary).get(tg_k, 0.18))

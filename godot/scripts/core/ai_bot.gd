@@ -1029,8 +1029,22 @@ func _score_card_for_draft(engine: WhiteRoomEngine, player: Dictionary, card_id:
 			else:
 				tg_k = String(raw_pt)
 			var cur_tg_cnt: float = float(engine.count_player_tags(pid).get(tg_k, 0)) if not tg_k.is_empty() else 0.0
-			var hand_tg_cnt: float = float(_count_tag_in_card_list(engine, hand_or_draft, tg_k)) if not tg_k.is_empty() else 0.0
-			var self_tg_add: float = 1.0 if (String(card.get("type", "")) != "red" and (card.get("tags", []) as Array).has(tg_k)) else 0.0
+			var hand_tg_cnt: float = 0.0
+			if not tg_k.is_empty():
+				var self_cid_s: String = String(card.get("id", ""))
+				for raw_hid in hand_or_draft:
+					var hid_s: String = String(raw_hid)
+					if hid_s != self_cid_s and engine._cards_by_id.has(hid_s):
+						var h_cdef: Dictionary = engine._cards_by_id[hid_s]
+						if String(h_cdef.get("type", "")) != "red":
+							for raw_ht in h_cdef.get("tags", []):
+								if String(raw_ht) == tg_k:
+									hand_tg_cnt += 1.0
+			var self_tg_add: float = 0.0
+			if String(card.get("type", "")) != "red":
+				for raw_st in card.get("tags", []):
+					if String(raw_st) == tg_k:
+						self_tg_add += 1.0
 			var growth_rate: float = 1.35 if aff_tags_c.has(tg_k) else 0.72
 			var est_end_tags: float = cur_tg_cnt + self_tg_add + hand_tg_cnt * 0.85 + nights * growth_rate
 			score += (est_end_tags / div_n) * mult_f * vp_w

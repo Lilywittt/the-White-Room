@@ -112,7 +112,7 @@ func _test_tm_payment_default_priority_and_overpay_caps() -> void:
 		var tgs: Array = cdef.get("tags", [])
 		var rq: Dictionary = cdef.get("requirements", {})
 		var imm: Dictionary = cdef.get("immediateEffect", {})
-		if tgs.has("psy") and tgs.has("trust") and rq.is_empty() and not imm.has("resourcesSpend"):
+		if tgs.has("psy") and tgs.has("trust") and rq.is_empty() and not imm.has("resourcesSpend") and int(cdef.get("cost", 0)) >= 7 and int(cdef.get("cost", 0)) % 3 != 0:
 			dual_cid = String(cid)
 		if tgs.has("psy") and not tgs.has("trust") and rq.is_empty() and int(cdef.get("cost", 0)) % 2 == 1 and int(cdef.get("cost", 0)) >= 5:
 			odd_psy_cid = String(cid)
@@ -152,7 +152,9 @@ func _test_tm_payment_default_priority_and_overpay_caps() -> void:
 	# 校验同时含异能与信任标志时：默认选满且严格优先消耗异能！
 	if dual_cid == "":
 		dual_cid = "C09"
-		(engine._cards_by_id[dual_cid]["tags"] as Array).append("psy")
+		engine._cards_by_id[dual_cid]["cost"] = 7
+		if not (engine._cards_by_id[dual_cid]["tags"] as Array).has("psy"):
+			(engine._cards_by_id[dual_cid]["tags"] as Array).append("psy")
 	var d_cost: int = int(engine._cards_by_id[dual_cid]["cost"])
 	p1["hand"] = [dual_cid]
 	(p1["resources"] as Dictionary)["stamina"] = 30
@@ -234,7 +236,7 @@ func _test_save_load_code_and_telemetry() -> void:
 	# 测试 MatchTelemetry 无头安全隔离与版本号规范（严禁在无头测试开启 force_enable_in_headless 污染实机遥测目录）
 	var tele := MatchTelemetryScript.new()
 	_eq(tele._is_recording_allowed(), false, "无头测试模式下 MatchTelemetry 默认严格禁用落盘")
-	_eq(String(MatchTelemetryScript.APP_VERSION), "2.4.4", "MatchTelemetry 版本号对齐 2.4.4")
+	_eq(String(MatchTelemetryScript.APP_VERSION), "2.4.5", "MatchTelemetry 版本号对齐 2.4.5")
 	tele.begin_match(engine)
 	_eq(tele.has_active_match(), false, "无头禁用状态下 begin_match 不产生任何活跃记录或磁盘写入")
 	tele.free()
