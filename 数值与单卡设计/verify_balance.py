@@ -291,7 +291,7 @@ def main():
     roles = gd["roles"]
     talents = gd["talents"]
 
-    assert gd.get("version") == "2.4.3", f"版本号应为 2.4.3，实际为 {gd.get('version')}"
+    assert gd.get("version") == "2.4.4", f"版本号应为 2.4.4，实际为 {gd.get('version')}"
     assert len(cards) == 223, f"卡牌总数应为 223，实际为 {len(cards)}"
     assert len({c["id"] for c in cards}) == 223, "存在重复卡牌 ID"
     assert len({c["name"] for c in cards}) == 223, "存在重复卡牌名称"
@@ -329,6 +329,11 @@ def main():
     print(f"全局三轨: 路线 {bc['routeMax']} + 权限 {bc['authorityMax']} + 混乱 {bc['chaosMax']} = 34 格")
     print(f"第一卷标准池 (183张) 平均印刷费: {sum(c['cost'] for c in s1_cards)/len(s1_cards):.2f} | 平均收益投入比: {sum(s1_ratios)/len(s1_ratios):.2f}")
     print(f"全部牌池 (223张) 平均印刷费: {sum(c['cost'] for c in cards)/len(cards):.2f} | 平均收益投入比: {sum(ratios)/len(ratios):.2f}")
+    try:
+        import sync_workbench_live
+        sync_workbench_live.build_all()
+    except Exception as exc:
+        print(f"[提示] 同步策划工作台时遇到异常: {exc}")
 
 
 if __name__ == "__main__":

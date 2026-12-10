@@ -311,7 +311,7 @@ func _clone_canonical_state(s: Dictionary) -> Dictionary:
 
 	return {
 		"mode": String(s["mode"]),
-		"aiDifficulty": "hard" if String(s.get("aiDifficulty", "normal")) == "hard" else "normal",
+		"aiDifficulty": _normalize_ai_difficulty(String(s.get("aiDifficulty", "normal"))),
 		"dualRoleMode": bool(s["dualRoleMode"]),
 		"isSetupResolution": bool(s.get("isSetupResolution", false)),
 		"seed": int(s["seed"]),
@@ -379,8 +379,16 @@ func _attach_player_aliases(p: Dictionary, is_first_p: bool = false) -> void:
 	p["morning_selection"] = p["morningSelection"]
 
 
+static func _normalize_ai_difficulty(raw_diff: String) -> String:
+	if raw_diff == "master":
+		return "master"
+	if raw_diff == "hard":
+		return "hard"
+	return "normal"
+
+
 func _attach_state_aliases(s: Dictionary) -> void:
-	s["aiDifficulty"] = "hard" if String(s.get("aiDifficulty", "normal")) == "hard" else "normal"
+	s["aiDifficulty"] = _normalize_ai_difficulty(String(s.get("aiDifficulty", "normal")))
 	s["ai_difficulty"] = s["aiDifficulty"]
 	s["dual_role"] = s["dualRoleMode"]
 	s["dual_role_mode"] = s["dualRoleMode"]
@@ -817,7 +825,7 @@ func _create_deck_box_state(mode: String, selected_chapters: Array, dual_role: b
 	var norm_mode: String = mode
 	if norm_mode != "solo" and norm_mode != "vs_ai" and norm_mode != "pvp":
 		norm_mode = "solo"
-	var norm_diff: String = "hard" if ai_difficulty == "hard" else "normal"
+	var norm_diff: String = _normalize_ai_difficulty(ai_difficulty)
 
 	var enabled_mems: Array[String] = _resolve_enabled_memory_ids(selected_chapters)
 	var init_exp: int = int(_balance.get("soloInitialExpValue", _balance.get("initialExpValue", 20))) if norm_mode == "solo" else int(_balance.get("initialExpValue", 20))

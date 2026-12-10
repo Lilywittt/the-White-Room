@@ -1,0 +1,2546 @@
+{
+  "routes": [
+    {
+      "id": "truth",
+      "name": "真相路线",
+      "short": "真相",
+      "coreTags": [
+        "truth"
+      ],
+      "coreAttrs": [
+        "感知",
+        "算力"
+      ],
+      "coreRes": [
+        "线索",
+        "异能"
+      ],
+      "panels": [
+        "荒废木屋",
+        "叶老师"
+      ],
+      "roles": [
+        "R01 51号 · 单小林",
+        "R04 前代实验体 · 珂珂",
+        "R02 52号 · 单小伊"
+      ],
+      "talents": [
+        "T07 渐醒旧梦",
+        "T08 记忆碎叶",
+        "T12 荒芜花园"
+      ],
+      "milestones": [
+        "拼凑秘密（在场3枚真相标志）"
+      ],
+      "awards": [
+        "揭开黑幕（在场真相标志数）"
+      ],
+      "desc": "前期打出无门槛真相常驻牌或在荒废木屋购买地图凑齐2至5枚真相标志，中期依靠奥卡姆剃刀减费、条件反射自动抽牌与备用钥匙全场减费持续运转，终局打出封存档案、棋手计划与通晓因果之力获取高额因果力。",
+      "tiers": {
+        "base": [
+          "C19",
+          "C35",
+          "C62",
+          "C93",
+          "C98",
+          "C108",
+          "C109",
+          "C123",
+          "C165",
+          "C166",
+          "C167"
+        ],
+        "engine": [
+          "C203",
+          "C36",
+          "C37",
+          "C144",
+          "C186",
+          "C40",
+          "C42"
+        ],
+        "mid": [
+          "C38",
+          "C96",
+          "C100",
+          "C133",
+          "C143",
+          "C168",
+          "C41",
+          "C39",
+          "C116"
+        ],
+        "finisher": [
+          "C43",
+          "C196",
+          "C180"
+        ]
+      }
+    },
+    {
+      "id": "psy",
+      "name": "异能路线",
+      "short": "异能",
+      "coreTags": [
+        "psy"
+      ],
+      "coreAttrs": [
+        "算力"
+      ],
+      "coreRes": [
+        "异能"
+      ],
+      "panels": [
+        "岸本",
+        "叶老师"
+      ],
+      "roles": [
+        "R04 前代实验体 · 珂珂",
+        "R02 52号 · 单小伊"
+      ],
+      "talents": [
+        "T02 心灵光晕",
+        "T13 内环许可"
+      ],
+      "milestones": [
+        "暗藏机锋（四项专用资源库存合计8点）"
+      ],
+      "awards": [
+        "潜能开发（六项属性代数和）"
+      ],
+      "desc": "前中期积累算力属性提升每晚异能收入，利用感应头盔与观察室将每点异能抵扣体力值提升至3点或4点，逐级解锁高异能标志与权限门槛卡牌，终局依靠玛茵之脑与力场单点收束按在场异能标志结算因果力。",
+      "tiers": {
+        "base": [
+          "C03",
+          "C04",
+          "C08",
+          "C61",
+          "C78",
+          "C122",
+          "C131",
+          "C181"
+        ],
+        "engine": [
+          "C01",
+          "C02",
+          "C05",
+          "C06",
+          "C125"
+        ],
+        "mid": [
+          "C07",
+          "C179",
+          "C63",
+          "C185",
+          "C191"
+        ],
+        "finisher": [
+          "C103",
+          "C195"
+        ]
+      }
+    },
+    {
+      "id": "trust",
+      "name": "信任与外围路线",
+      "short": "信任外围",
+      "coreTags": [
+        "trust"
+      ],
+      "coreAttrs": [
+        "魅力"
+      ],
+      "coreRes": [
+        "信任度",
+        "机会"
+      ],
+      "panels": [
+        "杨代",
+        "护士",
+        "岸本",
+        "刘岚",
+        "叶老师"
+      ],
+      "roles": [
+        "R05 17号 · 诗琪"
+      ],
+      "talents": [
+        "T03 讨巧搭话",
+        "T11 特殊关照",
+        "T12 荒芜花园"
+      ],
+      "milestones": [
+        "熟稔院内（3枚外围常驻标记）"
+      ],
+      "awards": [
+        "长袖善舞（外围常驻标记数）"
+      ],
+      "desc": "积累魅力属性与信任度，通过礼貌问好与保温杯提高每点信任度抵扣体力值，与多位话事人打好关系并利用熟面孔、加长跑车提高每日自主行动次数上限，中期由白名单漏洞集中结算常驻收获，终局由三期研究基金与环形廊道喝彩开启同一面板双席位并按全场常驻标记数结算因果力。",
+      "tiers": {
+        "base": [
+          "C92",
+          "C10",
+          "C121",
+          "C142",
+          "C106",
+          "C11",
+          "C64"
+        ],
+        "engine": [
+          "C09",
+          "C126",
+          "C12",
+          "C13",
+          "C99"
+        ],
+        "mid": [
+          "C192"
+        ],
+        "finisher": [
+          "C193",
+          "C197"
+        ]
+      }
+    },
+    {
+      "id": "bond_high",
+      "name": "正向羁绊路线",
+      "short": "正向羁绊",
+      "coreTags": [
+        "bond"
+      ],
+      "coreAttrs": [
+        "自由",
+        "魅力"
+      ],
+      "coreRes": [
+        "机会",
+        "体力"
+      ],
+      "panels": [
+        "天空之树",
+        "护士"
+      ],
+      "roles": [
+        "R02 52号 · 单小伊",
+        "R03 53号 · 单小喵",
+        "R07 异乡少女 · 婕娜"
+      ],
+      "talents": [
+        "T09 隔墙敲击"
+      ],
+      "milestones": [
+        "隔墙交心（羁绊达到55）"
+      ],
+      "awards": [
+        "生死相托（最终羁绊点数）"
+      ],
+      "desc": "通过正向羁绊绿牌与消耗机会的羁绊蓝牌稳步拉高羁绊与在场常驻羁绊标志，利用苏醒呼唤与二者难兼获得减费与打牌回馈，三条进度条推满当日还可花体力执行贴贴补足羁绊，终局同时按在场羁绊标志数与面板最终羁绊值获取因果力。",
+      "tiers": {
+        "base": [
+          "C47",
+          "C79",
+          "C83",
+          "C119",
+          "C132",
+          "C137",
+          "C178"
+        ],
+        "engine": [
+          "C97",
+          "C48",
+          "C95",
+          "C114",
+          "C115",
+          "C124",
+          "C146"
+        ],
+        "mid": [
+          "C198"
+        ],
+        "finisher": [
+          "C50",
+          "C52",
+          "C51",
+          "C184",
+          "C189"
+        ]
+      }
+    },
+    {
+      "id": "bond_spend",
+      "name": "消耗羁绊快攻路线",
+      "short": "耗羁绊快攻",
+      "coreTags": [
+        "bond",
+        "event"
+      ],
+      "coreAttrs": [
+        "体质",
+        "筹谋"
+      ],
+      "coreRes": [
+        "体力",
+        "信任度"
+      ],
+      "panels": [
+        "叶老师",
+        "杨代",
+        "刘岚"
+      ],
+      "roles": [
+        "R02 52号 · 单小伊",
+        "R05 17号 · 诗琪",
+        "R06 小丑"
+      ],
+      "talents": [
+        "T10 乖巧配合"
+      ],
+      "milestones": [
+        "重点样本（实验价值达到26）"
+      ],
+      "awards": [
+        "风波推手（已结算事件牌数）"
+      ],
+      "desc": "利用羁绊降至0后仍可照常打出扣除最多X点羁绊卡牌的规则，在开局快速换取体质产出、实验价值、即时体力与每日抽牌选牌。其中12张一次性扣羁绊牌均为事件红牌，结算后进入已结算事件区，不会虚增在场常驻羁绊标志，并可在终局衔接向死而生与扯落屏蔽脑机。",
+      "tiers": {
+        "base": [
+          "C149",
+          "C164",
+          "C46",
+          "C24",
+          "C44",
+          "C82",
+          "C150",
+          "C151",
+          "C161",
+          "C174",
+          "C45",
+          "C162"
+        ],
+        "engine": [
+          "C152",
+          "C163"
+        ],
+        "mid": [],
+        "finisher": []
+      }
+    },
+    {
+      "id": "sanity_high",
+      "name": "高理智路线",
+      "short": "高理智",
+      "coreTags": [
+        "sanity"
+      ],
+      "coreAttrs": [
+        "自由",
+        "算力"
+      ],
+      "coreRes": [
+        "机会",
+        "体力"
+      ],
+      "panels": [
+        "天空之树"
+      ],
+      "roles": [
+        "R02 52号 · 单小伊",
+        "R07 异乡少女 · 婕娜"
+      ],
+      "talents": [
+        "T04 看守空当",
+        "T12 荒芜花园"
+      ],
+      "milestones": [
+        "清醒防线（理智达到85）"
+      ],
+      "awards": [
+        "精神砥柱（最终理智点数）"
+      ],
+      "desc": "依靠恢复理智绿牌、前往天空之树以及保留未使用机会在夜间按1比3恢复理智，将理智维持在70至100区间，解锁70至78门槛的高回报卡牌，利用生长的枝叶获得理智牌减费与自动抽牌，终局由海平面与正交曲线按最终理智值结算因果力。",
+      "tiers": {
+        "base": [
+          "C76",
+          "C16",
+          "C58",
+          "C202"
+        ],
+        "engine": [
+          "C172",
+          "C160",
+          "C173",
+          "C134",
+          "C199"
+        ],
+        "mid": [
+          "C140",
+          "C29",
+          "C28",
+          "C171",
+          "C111",
+          "C112",
+          "C159"
+        ],
+        "finisher": [
+          "C30",
+          "C194"
+        ]
+      }
+    },
+    {
+      "id": "sanity_spend",
+      "name": "消耗理智爆发路线",
+      "short": "耗理智爆发",
+      "coreTags": [
+        "sanity",
+        "event"
+      ],
+      "coreAttrs": [
+        "自由",
+        "算力"
+      ],
+      "coreRes": [
+        "体力",
+        "异能",
+        "线索"
+      ],
+      "panels": [
+        "天空之树",
+        "叶老师"
+      ],
+      "roles": [
+        "R03 53号 · 单小喵"
+      ],
+      "talents": [
+        "T08 记忆碎叶"
+      ],
+      "milestones": [
+        "重点样本（实验价值达到26）",
+        "暗藏机锋（四项专用资源库存合计8点）"
+      ],
+      "awards": [
+        "风波推手（已结算事件牌数）"
+      ],
+      "desc": "将开局理智作为可再生资源主动消耗，以低体力费用换取即时体力、异能、抽牌或直接推进三条进度条，配合单小喵每次因效果或越权扣理智额外获得3体力的被动加速运转，并通过天空之树、闲置机会或冥想将理智控制在0点以上避免进入疯狂状态。",
+      "tiers": {
+        "base": [
+          "C32",
+          "C60",
+          "C31",
+          "C77",
+          "C158",
+          "C34",
+          "C33",
+          "C138",
+          "C91",
+          "C49",
+          "C153",
+          "C155",
+          "C55"
+        ],
+        "engine": [
+          "C156",
+          "C169"
+        ],
+        "mid": [
+          "C65",
+          "C157",
+          "C190",
+          "C94"
+        ],
+        "finisher": []
+      }
+    },
+    {
+      "id": "item",
+      "name": "物品与专属标记路线",
+      "short": "物品标记",
+      "coreTags": [
+        "item"
+      ],
+      "coreAttrs": [
+        "体质",
+        "自由"
+      ],
+      "coreRes": [
+        "机会",
+        "体力"
+      ],
+      "panels": [
+        "护士",
+        "岸本",
+        "刘岚",
+        "荒废木屋"
+      ],
+      "roles": [
+        "R08 独行玩家 · 秋秋"
+      ],
+      "talents": [
+        "T01 自愈体质",
+        "T11 特殊关照"
+      ],
+      "milestones": [
+        "筹码齐备（在场绿牌与蓝牌合计6张）"
+      ],
+      "awards": [
+        "器物巧思（在场物品与外界标志总数）"
+      ],
+      "desc": "利用秋秋与储物柜的减费效果快速打出物品牌，在调光笔、折纸船、划正字、白色药片、镇静剂与九只猫与白兔上持续累积专属标记。标记既可满2枚随时移去按每枚3体力应急兑现，也可留到终局按标记数与在场物品标志数结算因果力。",
+      "tiers": {
+        "base": [
+          "C84",
+          "C105",
+          "C73",
+          "C88",
+          "C59",
+          "C72"
+        ],
+        "engine": [
+          "C89",
+          "C177",
+          "C175",
+          "C53",
+          "C87",
+          "C54",
+          "C145",
+          "C135"
+        ],
+        "mid": [
+          "C139",
+          "C182"
+        ],
+        "finisher": [
+          "C183"
+        ]
+      }
+    },
+    {
+      "id": "outside_freedom",
+      "name": "外界与自由机会路线",
+      "short": "外界自由",
+      "coreTags": [
+        "outside",
+        "freedom"
+      ],
+      "coreAttrs": [
+        "自由",
+        "体质"
+      ],
+      "coreRes": [
+        "机会",
+        "体力"
+      ],
+      "panels": [
+        "天空之树"
+      ],
+      "roles": [
+        "R07 异乡少女 · 婕娜",
+        "R03 53号 · 单小喵"
+      ],
+      "talents": [
+        "T04 看守空当",
+        "T12 荒芜花园"
+      ],
+      "milestones": [
+        "筹码齐备（在场绿牌与蓝牌合计6张）"
+      ],
+      "awards": [
+        "器物巧思（在场物品与外界标志总数）",
+        "潜能开发（六项属性代数和）"
+      ],
+      "desc": "提升自由属性保证每日充足的机会供给，配合婕娜与做白日梦的外界减费及返还体力效果快速展开外界常驻牌，用充气城堡、查房间隙与逗弄白兔将机会灵活转换为手牌和各类资源，终局由向辉夜祈祷按在场外界标志结算因果力。",
+      "tiers": {
+        "base": [
+          "C141",
+          "C80",
+          "C27",
+          "C81",
+          "C120",
+          "C129",
+          "C107"
+        ],
+        "engine": [
+          "C86",
+          "C136",
+          "C102",
+          "C56",
+          "C26"
+        ],
+        "mid": [
+          "C130",
+          "C118"
+        ],
+        "finisher": [
+          "C201"
+        ]
+      }
+    },
+    {
+      "id": "place_clue",
+      "name": "地点与线索路线",
+      "short": "地点线索",
+      "coreTags": [
+        "place",
+        "clue"
+      ],
+      "coreAttrs": [
+        "感知",
+        "体质"
+      ],
+      "coreRes": [
+        "线索",
+        "体力"
+      ],
+      "panels": [
+        "荒废木屋",
+        "天空之树"
+      ],
+      "roles": [
+        "R01 51号 · 单小林",
+        "R08 独行玩家 · 秋秋",
+        "R07 异乡少女 · 婕娜"
+      ],
+      "talents": [
+        "T05 敏锐听觉",
+        "T14 熟悉走廊",
+        "T12 荒芜花园"
+      ],
+      "milestones": [
+        "摸清外围（点亮3处地图节点）"
+      ],
+      "awards": [
+        "核心渗透（点亮中环与中枢地图节点数）"
+      ],
+      "desc": "积累感知属性与线索库存，配合监控死角点亮中央地图外环、中环与中枢节点获取路线实验价值、房间收获与节点因果力，路线满格后利用值班表与悬置判断消化富余线索，终局由都市的血管按在场地点标志结算因果力。",
+      "tiers": {
+        "base": [
+          "C176",
+          "C25",
+          "C101",
+          "C85",
+          "C67",
+          "C15",
+          "C17"
+        ],
+        "engine": [
+          "C57",
+          "C20"
+        ],
+        "mid": [
+          "C18",
+          "C68",
+          "C69",
+          "C113",
+          "C128",
+          "C90"
+        ],
+        "finisher": [
+          "C200"
+        ]
+      }
+    },
+    {
+      "id": "scheme_event",
+      "name": "筹谋与事件路线",
+      "short": "筹谋事件",
+      "coreTags": [
+        "scheme",
+        "event"
+      ],
+      "coreAttrs": [
+        "筹谋"
+      ],
+      "coreRes": [
+        "隐患",
+        "体力"
+      ],
+      "panels": [
+        "刘岚"
+      ],
+      "roles": [
+        "R06 小丑",
+        "R03 53号 · 单小喵"
+      ],
+      "talents": [
+        "T06 暗留后手"
+      ],
+      "milestones": [
+        "重点样本（实验价值达到26）",
+        "暗藏机锋（四项专用资源库存合计8点）"
+      ],
+      "awards": [
+        "风波推手（已结算事件牌数）"
+      ],
+      "desc": "依靠小丑、刘岚与筹谋绿牌快速积累隐患，既可每4点隐患推进1格全局混乱争夺四档先手奖励并解锁高混乱门槛牌，也可通过配电箱和制造骚乱将隐患批量换成体力与抽牌，配合私下交易减费、化险为夷高费抽牌，终局由向死而生与扯落屏蔽脑机按已结算事件牌数结算因果力。",
+      "tiers": {
+        "base": [
+          "C70",
+          "C21",
+          "C110",
+          "C117",
+          "C127",
+          "C14",
+          "C147",
+          "C154",
+          "C71"
+        ],
+        "engine": [
+          "C23",
+          "C104",
+          "C204"
+        ],
+        "mid": [
+          "C22",
+          "C74",
+          "C75",
+          "C66",
+          "C148",
+          "C187"
+        ],
+        "finisher": [
+          "C170",
+          "C188"
+        ]
+      }
+    }
+  ],
+  "cardMeta": {
+    "C01": {
+      "primaryRoute": "psy",
+      "routeTier": "engine",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C02": {
+      "primaryRoute": "psy",
+      "routeTier": "engine",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C03": {
+      "primaryRoute": "psy",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-06",
+        "subCategory": "Episode-06",
+        "scene": "第六幕【1.6.1】单小伊头贴电极跟唱护士手中八音盒的旋律，唱罢发觉八音盒其实从未发出物理声音"
+      }
+    },
+    "C04": {
+      "primaryRoute": "psy",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-03",
+        "subCategory": "Episode-03",
+        "scene": "第三幕【1.3.2】环形中厅测试中单小林戴头盔在600秒倒计时压力下完成高难度题目"
+      }
+    },
+    "C05": {
+      "primaryRoute": "psy",
+      "routeTier": "engine",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C06": {
+      "primaryRoute": "psy",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · Episode-05",
+        "subCategory": "Episode-05",
+        "scene": "第五幕【1.5.2】展示前夜单小林枕着双手与刘岚定下赌约，约定由刘岚完成力场收束、自己攻破金主心理防线"
+      }
+    },
+    "C07": {
+      "primaryRoute": "psy",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · Episode-06",
+        "subCategory": "Episode-06",
+        "scene": "第六幕【1.6.3】单小林在商业广场筛查焦虑情绪并批量投射走失幼童画面，迅速帮男孩找回父母"
+      }
+    },
+    "C08": {
+      "primaryRoute": "psy",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-03",
+        "subCategory": "Episode-03",
+        "scene": "第三幕【1.3.4】单小伊趁护士被5号病房警报引走，从转运床暴起打落老医生头顶的屏蔽仪器"
+      }
+    },
+    "C09": {
+      "primaryRoute": "trust",
+      "routeTier": "engine",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C10": {
+      "primaryRoute": "trust",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-04",
+        "subCategory": "Episode-04",
+        "scene": "第四幕【1.4.1】新接管实验的杨代转身透过镜片打量单小林，素净白袍胸口别着一支复古钢笔"
+      }
+    },
+    "C11": {
+      "primaryRoute": "trust",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C12": {
+      "primaryRoute": "trust",
+      "routeTier": "engine",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C13": {
+      "primaryRoute": "trust",
+      "routeTier": "engine",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C14": {
+      "primaryRoute": "scheme_event",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-05",
+        "subCategory": "Episode-05",
+        "scene": "第五幕【1.5.2】杨代在5号病房门口与刘岚撞个满怀摔落平板文件，通知所有屏蔽脑机即将进入安全屋更新系统"
+      }
+    },
+    "C15": {
+      "primaryRoute": "place_clue",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C16": {
+      "primaryRoute": "sanity_high",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C17": {
+      "primaryRoute": "place_clue",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-03",
+        "subCategory": "Episode-03",
+        "scene": "第三幕【1.3.4】依据此前观察还原的圆弧走廊与两端甬道方位指引越狱突围路线"
+      }
+    },
+    "C18": {
+      "primaryRoute": "place_clue",
+      "routeTier": "mid",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C19": {
+      "primaryRoute": "truth",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C20": {
+      "primaryRoute": "place_clue",
+      "routeTier": "engine",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C21": {
+      "primaryRoute": "scheme_event",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-02",
+        "subCategory": "Episode-02",
+        "scene": "第二幕【1.2.3】单小林将餐叉藏入床底视觉死角试探监控，仍被回收餐盘的护士直接摸出"
+      }
+    },
+    "C22": {
+      "primaryRoute": "scheme_event",
+      "routeTier": "mid",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C23": {
+      "primaryRoute": "scheme_event",
+      "routeTier": "engine",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C24": {
+      "primaryRoute": "bond_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-02",
+        "subCategory": "Episode-02",
+        "scene": "第二幕【1.2.2】单小林吞下药片后配合护士张嘴检查舌下，确认未藏药吐药"
+      }
+    },
+    "C25": {
+      "primaryRoute": "place_clue",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-01",
+        "subCategory": "Episode-01",
+        "scene": "第一幕【1.1.4】单小林术后躺转运床返回病房途中摸清兼具升降与水平移动功能的甬道结构"
+      }
+    },
+    "C26": {
+      "primaryRoute": "outside_freedom",
+      "routeTier": "engine",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C27": {
+      "primaryRoute": "outside_freedom",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C28": {
+      "primaryRoute": "sanity_high",
+      "routeTier": "mid",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "临床心理学概念",
+        "scene": "通用基础牌包 · 临床心理学概念"
+      }
+    },
+    "C29": {
+      "primaryRoute": "sanity_high",
+      "routeTier": "mid",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "临床心理学概念",
+        "scene": "通用基础牌包 · 临床心理学概念"
+      }
+    },
+    "C30": {
+      "primaryRoute": "sanity_high",
+      "routeTier": "finisher",
+      "origin": {
+        "category": "记忆牌包 · Episode-05",
+        "subCategory": "Episode-05",
+        "scene": "第五幕【1.5.2】单小林在E3区触碰昏睡小伊平静碧蓝的心灵海面，水底小鱼轻轻搭上触须，确认妹妹未曾遗忘"
+      }
+    },
+    "C31": {
+      "primaryRoute": "sanity_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-04",
+        "subCategory": "Episode-04",
+        "scene": "第四幕【1.4.1】单小林自残苏醒后满脸鼻血，痛苦发现即便做到这种地步仍想不起过去的记忆"
+      }
+    },
+    "C32": {
+      "primaryRoute": "sanity_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-05",
+        "subCategory": "Episode-05",
+        "scene": "第五幕【1.5.1】单小伊被抓回E3区后遭叶老师按入水箱反复溺水折磨，强行制造濒死解离"
+      }
+    },
+    "C33": {
+      "primaryRoute": "sanity_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-02",
+        "subCategory": "Episode-02",
+        "scene": "第二幕【1.2.3】单小林主动敞开心灵接入单小伊与53号的连接，共同分担神经剧痛"
+      }
+    },
+    "C34": {
+      "primaryRoute": "sanity_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-05",
+        "subCategory": "Episode-05",
+        "scene": "第五幕【1.5.2】单小林发现录像中小伊腿部淤青后拒绝训练，硬扛刘岚电击鞭抽打，逼其带自己前往E3区探视"
+      }
+    },
+    "C35": {
+      "primaryRoute": "truth",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-01",
+        "subCategory": "Episode-01",
+        "scene": "第一幕【1.1.1】单小林初醒时观察零号护士胸口佩戴的倒垂分岔树状银色徽章"
+      }
+    },
+    "C36": {
+      "primaryRoute": "truth",
+      "routeTier": "engine",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C37": {
+      "primaryRoute": "truth",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · Episode-01",
+        "subCategory": "Episode-01",
+        "scene": "第一幕【1.1.4】单小林术后归房，顺着保密边界向护士连续试探追问实验阶段与存活情况"
+      }
+    },
+    "C38": {
+      "primaryRoute": "truth",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · Episode-04",
+        "subCategory": "Episode-04",
+        "scene": "第四幕【1.4.2】单小林往返中厅与病房途中确认E2区外层病房、中层特护办公与内层中厅的嵌套圆环结构"
+      }
+    },
+    "C39": {
+      "primaryRoute": "truth",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · Episode-05",
+        "subCategory": "Episode-05",
+        "scene": "第五幕【1.5.2】深夜密谈中单小林点破棋手计划实情：自己的脑波只是解析心感力场的训练数据"
+      }
+    },
+    "C40": {
+      "primaryRoute": "truth",
+      "routeTier": "engine",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "临床心理学概念",
+        "scene": "通用基础牌包 · 临床心理学概念"
+      }
+    },
+    "C41": {
+      "primaryRoute": "truth",
+      "routeTier": "mid",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C42": {
+      "primaryRoute": "truth",
+      "routeTier": "engine",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C43": {
+      "primaryRoute": "truth",
+      "routeTier": "finisher",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C44": {
+      "primaryRoute": "bond_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C45": {
+      "primaryRoute": "bond_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-04",
+        "subCategory": "Episode-04",
+        "scene": "第四幕【1.4.2】单小林假借小伊形象诱骗53号贴墙又投射叶老师将其吓哭，沉默抿着刘岚奖励的橘子糖"
+      }
+    },
+    "C46": {
+      "primaryRoute": "bond_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-05",
+        "subCategory": "Episode-05",
+        "scene": "第五幕【1.5.2】六面透明展示房内的单小伊在当众完成木偶指令后箕坐于地封闭心海，墙面恢复纯白"
+      }
+    },
+    "C47": {
+      "primaryRoute": "bond_high",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-03",
+        "subCategory": "Episode-03",
+        "scene": "第三幕【1.3.4】周五越狱行动开启前，单小伊隔着白墙向仍未恢复记忆的哥哥请求叫一声妹妹"
+      }
+    },
+    "C48": {
+      "primaryRoute": "bond_high",
+      "routeTier": "engine",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C49": {
+      "primaryRoute": "sanity_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-03",
+        "subCategory": "Episode-03",
+        "scene": "第三幕【1.3.4】单小伊奔至三岔路口听见医生下令先救51号，含泪醒悟哥哥也瞒着自己留下了牺牲底牌"
+      }
+    },
+    "C50": {
+      "primaryRoute": "bond_high",
+      "routeTier": "finisher",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C51": {
+      "primaryRoute": "bond_high",
+      "routeTier": "finisher",
+      "origin": {
+        "category": "记忆牌包 · Episode-03",
+        "subCategory": "Episode-03",
+        "scene": "第三幕【1.3.4】单小伊带着哥哥换来的希望冲出甬道尽头，迎向久违的金色阳光外出求援"
+      }
+    },
+    "C52": {
+      "primaryRoute": "bond_high",
+      "routeTier": "finisher",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C53": {
+      "primaryRoute": "item",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · Episode-02",
+        "subCategory": "Episode-02",
+        "scene": "第二幕【1.2.2】护士让单小林温水送服有助于恢复记忆的白色药片spp-301"
+      }
+    },
+    "C54": {
+      "primaryRoute": "item",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · Episode-02",
+        "subCategory": "Episode-02",
+        "scene": "第二幕【1.2.2】护士留下双头荧光调光笔，单小林拧暗全房白光后在墙面作画"
+      }
+    },
+    "C55": {
+      "primaryRoute": "sanity_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "临床心理学概念",
+        "scene": "通用基础牌包 · 临床心理学概念"
+      }
+    },
+    "C56": {
+      "primaryRoute": "outside_freedom",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · Episode-06",
+        "subCategory": "Episode-06",
+        "scene": "第六幕【1.6.3】途经天空之树大型儿童乐园时，单小林望着堆满海洋球的充气城堡与迷宫滑梯心生向往"
+      }
+    },
+    "C57": {
+      "primaryRoute": "place_clue",
+      "routeTier": "engine",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C58": {
+      "primaryRoute": "sanity_high",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-06",
+        "subCategory": "Episode-06",
+        "scene": "第六幕【1.6.1】单小伊在水箱受刑后躺进人形清洁舱，任泡沫漫涌褪去以冲刷屈辱与颤抖"
+      }
+    },
+    "C59": {
+      "primaryRoute": "item",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-06",
+        "subCategory": "Episode-06",
+        "scene": "第六幕【1.6.3】完成外勤测试后杨代兑现奖励，单小林提出想吃汉堡，由零号护士去快餐店买回"
+      }
+    },
+    "C60": {
+      "primaryRoute": "sanity_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "临床心理学概念",
+        "scene": "通用基础牌包 · 临床心理学概念"
+      }
+    },
+    "C61": {
+      "primaryRoute": "psy",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C62": {
+      "primaryRoute": "truth",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C63": {
+      "primaryRoute": "psy",
+      "routeTier": "mid",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C64": {
+      "primaryRoute": "trust",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C65": {
+      "primaryRoute": "sanity_spend",
+      "routeTier": "mid",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "临床心理学概念",
+        "scene": "通用基础牌包 · 临床心理学概念"
+      }
+    },
+    "C66": {
+      "primaryRoute": "scheme_event",
+      "routeTier": "mid",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C67": {
+      "primaryRoute": "place_clue",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-01",
+        "subCategory": "Episode-01",
+        "scene": "第一幕【1.1.4】单小林与单小伊确认无缝白墙需由护士右手掌纹按压方可左右开启"
+      }
+    },
+    "C68": {
+      "primaryRoute": "place_clue",
+      "routeTier": "mid",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C69": {
+      "primaryRoute": "place_clue",
+      "routeTier": "mid",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C70": {
+      "primaryRoute": "scheme_event",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C71": {
+      "primaryRoute": "scheme_event",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C72": {
+      "primaryRoute": "item",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C73": {
+      "primaryRoute": "item",
+      "routeTier": "base",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "临床心理学概念",
+        "scene": "通用基础牌包 · 临床心理学概念"
+      }
+    },
+    "C74": {
+      "primaryRoute": "scheme_event",
+      "routeTier": "mid",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C75": {
+      "primaryRoute": "scheme_event",
+      "routeTier": "mid",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C76": {
+      "primaryRoute": "sanity_high",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-02",
+        "subCategory": "Episode-02",
+        "scene": "第二幕【1.2.3】次日深夜护士端来微烫的助眠热牛奶，单小林低头沉默饮下"
+      }
+    },
+    "C77": {
+      "primaryRoute": "sanity_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "临床心理学概念",
+        "scene": "通用基础牌包 · 临床心理学概念"
+      }
+    },
+    "C78": {
+      "primaryRoute": "psy",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C79": {
+      "primaryRoute": "bond_high",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C80": {
+      "primaryRoute": "outside_freedom",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C81": {
+      "primaryRoute": "outside_freedom",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C82": {
+      "primaryRoute": "bond_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C83": {
+      "primaryRoute": "bond_high",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C84": {
+      "primaryRoute": "item",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-01",
+        "subCategory": "Episode-01",
+        "scene": "第一幕【1.1.2】单小林打翻第一碗粥后喝到护士重新端来的玉米粒白粥"
+      }
+    },
+    "C85": {
+      "primaryRoute": "place_clue",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C86": {
+      "primaryRoute": "outside_freedom",
+      "routeTier": "engine",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "临床心理学概念",
+        "scene": "通用基础牌包 · 临床心理学概念"
+      }
+    },
+    "C87": {
+      "primaryRoute": "item",
+      "routeTier": "engine",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C88": {
+      "primaryRoute": "item",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C89": {
+      "primaryRoute": "item",
+      "routeTier": "engine",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C90": {
+      "primaryRoute": "place_clue",
+      "routeTier": "mid",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C91": {
+      "primaryRoute": "sanity_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-01",
+        "subCategory": "Episode-01",
+        "scene": "第一幕【1.1.4】老医生现身病房门口，护士用迷药毛巾捂晕单小林押往内环执行二阶段手术"
+      }
+    },
+    "C92": {
+      "primaryRoute": "trust",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-01",
+        "subCategory": "Episode-01",
+        "scene": "第一幕【1.1.3】次日晨间单小林询问日期时间，零号护士精确到秒报出129年5月23日"
+      }
+    },
+    "C93": {
+      "primaryRoute": "truth",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-02",
+        "subCategory": "Episode-02",
+        "scene": "第二幕【1.2.2】单小林由墙上兔子回忆起童年被狗叼走的灰兔与母亲面容"
+      }
+    },
+    "C94": {
+      "primaryRoute": "sanity_spend",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · Episode-02",
+        "subCategory": "Episode-02",
+        "scene": "第二幕【1.2.3】周二深夜走廊外传来53号术后嘶哑惨叫，打破兄妹对院方的幻想"
+      }
+    },
+    "C95": {
+      "primaryRoute": "bond_high",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · Episode-01",
+        "subCategory": "Episode-01",
+        "scene": "第一幕【1.1.5】熄灯后单小林按妹妹指导闭眼感知，在黑暗中看见点点星光与隔壁53号的心灵光晕"
+      }
+    },
+    "C96": {
+      "primaryRoute": "truth",
+      "routeTier": "mid",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C97": {
+      "primaryRoute": "bond_high",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · Episode-01",
+        "subCategory": "Episode-01",
+        "scene": "第一幕【1.1.5】单小林昏迷一天归房后，守在隔壁的单小伊第一时间发来焦急呼唤"
+      }
+    },
+    "C98": {
+      "primaryRoute": "truth",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-06",
+        "subCategory": "Episode-06",
+        "scene": "第七幕【1.7.1】（并入第六幕牌包）单小伊躺在E3区冰凉地板上，闪回幼年记忆中环绕四周的单轨车与浅紫红色都市霓虹"
+      }
+    },
+    "C99": {
+      "primaryRoute": "trust",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · Episode-06",
+        "subCategory": "Episode-06",
+        "scene": "第六幕【1.6.3】单小林随杨代与零号护士乘加长跑车外出执行任务，窗里窗外恍若两个世界"
+      }
+    },
+    "C100": {
+      "primaryRoute": "truth",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · Episode-03",
+        "subCategory": "Episode-03",
+        "scene": "第三幕【1.3.2】测试尾声高处单向玻璃变透明，显出俯瞰全场的叶老师与数名同僚"
+      }
+    },
+    "C101": {
+      "primaryRoute": "place_clue",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-04",
+        "subCategory": "Episode-04",
+        "scene": "第四幕【1.4.1】单小林全力撞向病房白墙，发现材质瞬间凹陷变软缓冲，无法借撞墙自尽"
+      }
+    },
+    "C102": {
+      "primaryRoute": "outside_freedom",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · Episode-04",
+        "subCategory": "Episode-04",
+        "scene": "第四幕【1.4.2】单小林在中厅隔着透明墙连接玛茵之脑投射苦荬菜意象，诱导白兔直立跳跃"
+      }
+    },
+    "C103": {
+      "primaryRoute": "psy",
+      "routeTier": "finisher",
+      "origin": {
+        "category": "记忆牌包 · Episode-04",
+        "subCategory": "Episode-04",
+        "scene": "第四幕【1.4.1】中厅地板下陷升起两米宽大型容器，内部浸泡着贴满电极、可放大心感力场的玛茵之脑生物组织"
+      }
+    },
+    "C104": {
+      "primaryRoute": "scheme_event",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · Episode-04",
+        "subCategory": "Episode-04",
+        "scene": "第四幕【1.4.2】单小林看穿刘岚私心并讨价还价，以配合操控贵宾换取日后带自己离开医院外出的机会"
+      }
+    },
+    "C105": {
+      "primaryRoute": "item",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-05",
+        "subCategory": "Episode-05",
+        "scene": "第五幕【1.5.2】单小林在返程甬道剖白心迹触动刘岚，刘岚回房后折返将兜里所有水果糖丢在地板上"
+      }
+    },
+    "C106": {
+      "primaryRoute": "trust",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-06",
+        "subCategory": "Episode-06",
+        "scene": "第六幕【1.6.3】跑车途经拥堵十字路口，单小林借车载玛茵之脑顺水推舟拨动司机退让念头疏导车流"
+      }
+    },
+    "C107": {
+      "primaryRoute": "outside_freedom",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C108": {
+      "primaryRoute": "truth",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C109": {
+      "primaryRoute": "truth",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · S2-穹窿",
+        "subCategory": "S2-穹窿",
+        "scene": "第二卷穹窿 Episode-02【2.2.1】单小林掰开单小伊捂住日记本的手，看到被手掌擦糊却秀气易认的未干字迹"
+      }
+    },
+    "C110": {
+      "primaryRoute": "scheme_event",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · S2-穹窿",
+        "subCategory": "S2-穹窿",
+        "scene": "第二卷穹窿 Episode-03【2.3.1】穹窿开服前晌午，单小伊在家中厨房燃气灶上做焰色反应把硬币烤黑"
+      }
+    },
+    "C111": {
+      "primaryRoute": "sanity_high",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · S2-穹窿",
+        "subCategory": "S2-穹窿",
+        "scene": "第二卷穹窿 Episode-03【2.3.3】单小林与单小伊牵手漫步世界树第零层永昼草原，微风吹响成片蓝风铃草"
+      }
+    },
+    "C112": {
+      "primaryRoute": "sanity_high",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · S2-穹窿",
+        "subCategory": "S2-穹窿",
+        "scene": "第二卷穹窿 Episode-09【2.9.3】单小伊跪在木板拱桥路面上摊开掌心，温柔喂食落单白鸽"
+      }
+    },
+    "C113": {
+      "primaryRoute": "place_clue",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · S2-穹窿",
+        "subCategory": "S2-穹窿",
+        "scene": "第二卷穹窿 Episode-06【2.6.1】单小伊按约定将限量折返传送信标仔细钉入巨树树干空洞内"
+      }
+    },
+    "C114": {
+      "primaryRoute": "bond_high",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · S2-穹窿",
+        "subCategory": "S2-穹窿",
+        "scene": "第二卷穹窿 Episode-07【2.7.1】荒野营地篝火旁，兄妹与旅伴围火夜谈讲述穹窿内外的故事"
+      }
+    },
+    "C115": {
+      "primaryRoute": "bond_high",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · S2-穹窿",
+        "subCategory": "S2-穹窿",
+        "scene": "第二卷穹窿 Episode-10【2.10.2】成对阴阳双鱼玉佩随距离拉近变亮变暖，指引同伴方位"
+      }
+    },
+    "C116": {
+      "primaryRoute": "truth",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · S2-穹窿",
+        "subCategory": "S2-穹窿",
+        "scene": "第二卷穹窿 Episode-08【2.8.2】推开复活教堂大门，中央矗立着记录玩家死亡名单与死因的黑色方碑"
+      }
+    },
+    "C117": {
+      "primaryRoute": "scheme_event",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · S2-穹窿",
+        "subCategory": "S2-穹窿",
+        "scene": "第二卷穹窿 Episode-03【2.3.3】单小伊掀开草丛木箱被拟态宝箱怪咬住手臂，顺势引发野火与混乱"
+      }
+    },
+    "C118": {
+      "primaryRoute": "outside_freedom",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · S2-穹窿",
+        "subCategory": "S2-穹窿",
+        "scene": "第二卷穹窿 Episode-10【2.10.1】单小林趁乱将大铁锅扣在单小伊头上并抄起擀面杖敲击锅底脱困"
+      }
+    },
+    "C119": {
+      "primaryRoute": "bond_high",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · OLD-忘川",
+        "subCategory": "OLD-忘川",
+        "scene": "旧卷何以渡忘川 Chapter-19【3.5.1】万代商场精品店里单小喵拔出玩具针筒发现是圆珠笔，三人开怀大笑"
+      }
+    },
+    "C120": {
+      "primaryRoute": "outside_freedom",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · OLD-忘川",
+        "subCategory": "OLD-忘川",
+        "scene": "旧卷何以渡忘川 Chapter-15 夏夜三人骑单车借下坡惯性飞驰穿过月亮河公园山腰山林"
+      }
+    },
+    "C121": {
+      "primaryRoute": "trust",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · OLD-忘川",
+        "subCategory": "OLD-忘川",
+        "scene": "旧卷何以渡忘川 Chapter-16【3.2.3】单小伊背身挂在学校走廊栏杆上向单小林递来烫金信纸"
+      }
+    },
+    "C122": {
+      "primaryRoute": "psy",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · OLD-忘川",
+        "subCategory": "OLD-忘川",
+        "scene": "旧卷何以渡忘川 Chapter-17【3.3.1】单小林观摩雪千秋参加半空蓝光交织的高计算量三维战棋比赛"
+      }
+    },
+    "C123": {
+      "primaryRoute": "truth",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · OLD-忘川",
+        "subCategory": "OLD-忘川",
+        "scene": "旧卷何以渡忘川 Chapter-24【4.3.3】圣心医院神经科诊室灯箱上挂着泛冷蓝色的脑部CT胶片"
+      }
+    },
+    "C124": {
+      "primaryRoute": "bond_high",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · OLD-忘川",
+        "subCategory": "OLD-忘川",
+        "scene": "旧卷何以渡忘川 Chapter-19【3.5.1】卧室里单小喵用脚尖按灭顶灯，欣赏旋转水晶球洒满天花板的星月投影"
+      }
+    },
+    "C125": {
+      "primaryRoute": "psy",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · OLD-忘川",
+        "subCategory": "OLD-忘川",
+        "scene": "旧卷何以渡忘川 Chapter-19【3.5.1】茶室门口女巫占卜摊前，女巫歪头笑问妹妹要不要抽一张塔罗牌"
+      }
+    },
+    "C126": {
+      "primaryRoute": "trust",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · OLD-忘川",
+        "subCategory": "OLD-忘川",
+        "scene": "旧卷何以渡忘川 Chapter-22【4.1.2】王传贵警官在雨夜警车里拧开保温杯喝茶并递出调查卷宗"
+      }
+    },
+    "C127": {
+      "primaryRoute": "scheme_event",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · OLD-忘川",
+        "subCategory": "OLD-忘川",
+        "scene": "旧卷何以渡忘川 Chapter-22【4.1.2】监控录像显示杨代坠楼前有人撑黑雨伞遮挡镜头并在配电室死角消失"
+      }
+    },
+    "C128": {
+      "primaryRoute": "place_clue",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · OLD-忘川",
+        "subCategory": "OLD-忘川",
+        "scene": "旧卷何以渡忘川 Chapter-20【3.6.2】单小林推开消防通道防火门拐向C座连廊避开追兵并击碎长明灯隐入黑暗"
+      }
+    },
+    "C129": {
+      "primaryRoute": "outside_freedom",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · EX-番外",
+        "subCategory": "EX-番外",
+        "scene": "番外01忽然之间 大学游泳馆跳水课上赤脚踩过菱形塑料防滑垫，脚底印出酥麻触感"
+      }
+    },
+    "C130": {
+      "primaryRoute": "outside_freedom",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · EX-番外",
+        "subCategory": "EX-番外",
+        "scene": "番外03这个世界的她与她 来自沙漠的婕娜在瀚海城搭乘轻轨随性漫游探索，把坐过站当成新旅途"
+      }
+    },
+    "C131": {
+      "primaryRoute": "psy",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · EX-番外",
+        "subCategory": "EX-番外",
+        "scene": "番外02蜉蝣 轮回等待间隙单小林拨弄怀表指针，被身旁单小伊提醒调表并不会让时间变快"
+      }
+    },
+    "C132": {
+      "primaryRoute": "bond_high",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · EX-番外",
+        "subCategory": "EX-番外",
+        "scene": "番外01忽然之间 电子时钟跳至15时下课，单小伊拉起单小林的手悄悄十指相扣走回更衣间"
+      }
+    },
+    "C133": {
+      "primaryRoute": "truth",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · EX-番外",
+        "subCategory": "EX-番外",
+        "scene": "番外03这个世界的她与她 蓝田出示超级人工智能签发的64位十六进制哈希值裁定记录辉夜文书"
+      }
+    },
+    "C134": {
+      "primaryRoute": "sanity_high",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · EX-番外",
+        "subCategory": "EX-番外",
+        "scene": "番外03这个世界的她与她 战乱迁徙转进索玛绿洲营地，反抗军围着火堆唱响民谣偷得片刻安宁"
+      }
+    },
+    "C135": {
+      "primaryRoute": "item",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · EX-番外",
+        "subCategory": "EX-番外",
+        "scene": "番外02蜉蝣 世界线收束雨夜，单小伊用附有因果力的指甲在单小林小臂划下第328次轮回的正字白痕"
+      }
+    },
+    "C136": {
+      "primaryRoute": "outside_freedom",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · EX-番外",
+        "subCategory": "EX-番外",
+        "scene": "番外03这个世界的她与她 单小伊闯入公民安全局约谈室当面质问蓝田局长，誓要亲自夺回幸福"
+      }
+    },
+    "C137": {
+      "primaryRoute": "bond_high",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · EX-番外",
+        "subCategory": "EX-番外",
+        "scene": "番外03这个世界的她与她 婕娜听到巨响本能扑倒护住单小伊，虚惊一场后两人并肩仰望紫红夜空的烟火"
+      }
+    },
+    "C138": {
+      "primaryRoute": "sanity_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · EX-番外",
+        "subCategory": "EX-番外",
+        "scene": "番外01忽然之间 单小林与单小伊登上三米跳台跃入水池，失重瞬间闪回风间坠楼记忆"
+      }
+    },
+    "C139": {
+      "primaryRoute": "item",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · DRAFT-旧稿",
+        "subCategory": "DRAFT-旧稿",
+        "scene": "早期旧稿 Chapter-11【1.11.1】逃出医院后在单轨车站台售货机前，单小伊数出兜里仅剩的四枚硬币"
+      }
+    },
+    "C140": {
+      "primaryRoute": "sanity_high",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · DRAFT-旧稿",
+        "subCategory": "DRAFT-旧稿",
+        "scene": "早期旧稿 Chapter-11【1.11.1】三人用最后一枚硬币买下三根棒棒糖各含嘴里，搭车前往星落码头"
+      }
+    },
+    "C141": {
+      "primaryRoute": "outside_freedom",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · DRAFT-旧稿",
+        "subCategory": "DRAFT-旧稿",
+        "scene": "早期旧稿 Chapter-11【1.11.1】老旧自动售票机吞币卡壳，单小伊一记飞踢震出三张乘车卡"
+      }
+    },
+    "C142": {
+      "primaryRoute": "trust",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · DRAFT-旧稿",
+        "subCategory": "DRAFT-旧稿",
+        "scene": "早期旧稿 Chapter-11【1.11.2】在街角温暖小诊所里护士涂抹紫药水消毒擦伤，兄妹俩疼得乱颤继而相视发笑"
+      }
+    },
+    "C143": {
+      "primaryRoute": "truth",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · DRAFT-旧稿",
+        "subCategory": "DRAFT-旧稿",
+        "scene": "早期旧稿 Chapter-13【1.13.1】单小伊在家中白板写下三行线索并画出三个箭头指向问号，推演幕后恩人与实验实情"
+      }
+    },
+    "C144": {
+      "primaryRoute": "truth",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · DRAFT-旧稿",
+        "subCategory": "DRAFT-旧稿",
+        "scene": "早期旧稿 Chapter-06【1.6.2】梧桐岭荒园凉亭下，前代实验体珂珂的全息投影原地旋转一圈化作星尘消散"
+      }
+    },
+    "C145": {
+      "primaryRoute": "item",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · DRAFT-旧稿",
+        "subCategory": "DRAFT-旧稿",
+        "scene": "早期旧稿 Chapter-14【1.14.4】海神祭前夕到访孤儿院七彩之家，单小喵坐在床上一只接一只折着祈福小纸船"
+      }
+    },
+    "C146": {
+      "primaryRoute": "bond_high",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · DRAFT-旧稿",
+        "subCategory": "DRAFT-旧稿",
+        "scene": "早期旧稿 Chapter-11【1.11.2】在小诊所安稳留宿，单小林与单小伊依偎入睡，单小喵石膏绷带上扎着小蝴蝶结"
+      }
+    },
+    "C147": {
+      "primaryRoute": "scheme_event",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · DRAFT-旧稿",
+        "subCategory": "DRAFT-旧稿",
+        "scene": "早期旧稿 Chapter-05【1.5.1】单小伊在网上发布圣心医院黑幕帖后钻进运输啤酒的货车躲避全城搜捕"
+      }
+    },
+    "C148": {
+      "primaryRoute": "scheme_event",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · DRAFT-旧稿",
+        "subCategory": "DRAFT-旧稿",
+        "scene": "早期旧稿 Chapter-12【1.12.1】月亮河警署问询室里单小伊拒绝封口条件，当众向记者宣布接受采访"
+      }
+    },
+    "C149": {
+      "primaryRoute": "bond_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "临床心理学概念",
+        "scene": "通用基础牌包 · 临床心理学概念"
+      }
+    },
+    "C150": {
+      "primaryRoute": "bond_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "临床心理学概念",
+        "scene": "通用基础牌包 · 临床心理学概念"
+      }
+    },
+    "C151": {
+      "primaryRoute": "bond_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "临床心理学概念",
+        "scene": "通用基础牌包 · 临床心理学概念"
+      }
+    },
+    "C152": {
+      "primaryRoute": "bond_spend",
+      "routeTier": "engine",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "临床心理学概念",
+        "scene": "通用基础牌包 · 临床心理学概念"
+      }
+    },
+    "C153": {
+      "primaryRoute": "sanity_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "临床心理学概念",
+        "scene": "通用基础牌包 · 临床心理学概念"
+      }
+    },
+    "C154": {
+      "primaryRoute": "scheme_event",
+      "routeTier": "base",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "临床心理学概念",
+        "scene": "通用基础牌包 · 临床心理学概念"
+      }
+    },
+    "C155": {
+      "primaryRoute": "sanity_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "临床心理学概念",
+        "scene": "通用基础牌包 · 临床心理学概念"
+      }
+    },
+    "C156": {
+      "primaryRoute": "sanity_spend",
+      "routeTier": "engine",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "《第五人格》天赋启发",
+        "scene": "通用基础牌包 · 《第五人格》天赋启发"
+      }
+    },
+    "C157": {
+      "primaryRoute": "sanity_spend",
+      "routeTier": "mid",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "《第五人格》天赋启发",
+        "scene": "通用基础牌包 · 《第五人格》天赋启发"
+      }
+    },
+    "C158": {
+      "primaryRoute": "sanity_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "《第五人格》天赋启发",
+        "scene": "通用基础牌包 · 《第五人格》天赋启发"
+      }
+    },
+    "C159": {
+      "primaryRoute": "sanity_high",
+      "routeTier": "mid",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "临床心理学概念",
+        "scene": "通用基础牌包 · 临床心理学概念"
+      }
+    },
+    "C160": {
+      "primaryRoute": "sanity_high",
+      "routeTier": "engine",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "临床心理学概念",
+        "scene": "通用基础牌包 · 临床心理学概念"
+      }
+    },
+    "C161": {
+      "primaryRoute": "bond_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "经典哲学概念与全书哲思意象词",
+        "subCategory": "经典哲学概念",
+        "scene": "通用基础牌包 · 经典哲学概念"
+      }
+    },
+    "C162": {
+      "primaryRoute": "bond_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "经典哲学概念与全书哲思意象词",
+        "subCategory": "经典哲学概念",
+        "scene": "通用基础牌包 · 经典哲学概念"
+      }
+    },
+    "C163": {
+      "primaryRoute": "bond_spend",
+      "routeTier": "engine",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C164": {
+      "primaryRoute": "bond_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "经典哲学概念与全书哲思意象词",
+        "subCategory": "经典哲学概念",
+        "scene": "通用基础牌包 · 经典哲学概念"
+      }
+    },
+    "C165": {
+      "primaryRoute": "truth",
+      "routeTier": "base",
+      "origin": {
+        "category": "经典哲学概念与全书哲思意象词",
+        "subCategory": "经典哲学概念",
+        "scene": "通用基础牌包 · 经典哲学概念"
+      }
+    },
+    "C166": {
+      "primaryRoute": "truth",
+      "routeTier": "base",
+      "origin": {
+        "category": "经典哲学概念与全书哲思意象词",
+        "subCategory": "经典哲学概念",
+        "scene": "通用基础牌包 · 经典哲学概念"
+      }
+    },
+    "C167": {
+      "primaryRoute": "truth",
+      "routeTier": "base",
+      "origin": {
+        "category": "经典哲学概念与全书哲思意象词",
+        "subCategory": "经典哲学概念",
+        "scene": "通用基础牌包 · 经典哲学概念"
+      }
+    },
+    "C168": {
+      "primaryRoute": "truth",
+      "routeTier": "mid",
+      "origin": {
+        "category": "经典哲学概念与全书哲思意象词",
+        "subCategory": "经典哲学概念",
+        "scene": "通用基础牌包 · 经典哲学概念"
+      }
+    },
+    "C169": {
+      "primaryRoute": "sanity_spend",
+      "routeTier": "engine",
+      "origin": {
+        "category": "经典哲学概念与全书哲思意象词",
+        "subCategory": "经典哲学概念",
+        "scene": "通用基础牌包 · 经典哲学概念"
+      }
+    },
+    "C170": {
+      "primaryRoute": "scheme_event",
+      "routeTier": "finisher",
+      "origin": {
+        "category": "经典哲学概念与全书哲思意象词",
+        "subCategory": "经典哲学概念",
+        "scene": "通用基础牌包 · 经典哲学概念"
+      }
+    },
+    "C171": {
+      "primaryRoute": "sanity_high",
+      "routeTier": "mid",
+      "origin": {
+        "category": "经典哲学概念与全书哲思意象词",
+        "subCategory": "经典哲学概念",
+        "scene": "通用基础牌包 · 经典哲学概念"
+      }
+    },
+    "C172": {
+      "primaryRoute": "sanity_high",
+      "routeTier": "engine",
+      "origin": {
+        "category": "经典哲学概念与全书哲思意象词",
+        "subCategory": "经典哲学概念",
+        "scene": "通用基础牌包 · 经典哲学概念"
+      }
+    },
+    "C173": {
+      "primaryRoute": "sanity_high",
+      "routeTier": "engine",
+      "origin": {
+        "category": "经典哲学概念与全书哲思意象词",
+        "subCategory": "经典哲学概念",
+        "scene": "通用基础牌包 · 经典哲学概念"
+      }
+    },
+    "C174": {
+      "primaryRoute": "bond_spend",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C175": {
+      "primaryRoute": "item",
+      "routeTier": "engine",
+      "origin": {
+        "category": "经典哲学概念与全书哲思意象词",
+        "subCategory": "经典哲学概念",
+        "scene": "通用基础牌包 · 经典哲学概念"
+      }
+    },
+    "C176": {
+      "primaryRoute": "place_clue",
+      "routeTier": "base",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C177": {
+      "primaryRoute": "item",
+      "routeTier": "engine",
+      "origin": {
+        "category": "病房日常行为与器物词",
+        "subCategory": "病房日常器物与行为",
+        "scene": "通用基础牌包 · 病房日常器物与行为"
+      }
+    },
+    "C178": {
+      "primaryRoute": "bond_high",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-01",
+        "subCategory": "Episode-01",
+        "scene": "第一幕【1.1.3】入院首夜隔壁传来敲墙声，单小伊首次隔墙与单小林建立心灵通话"
+      }
+    },
+    "C179": {
+      "primaryRoute": "psy",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · Episode-01",
+        "subCategory": "Episode-01",
+        "scene": "第一幕【1.1.4】零号护士向单小林解释回忆头痛源于阿尔贝区受损及刚才手术的修复作用"
+      }
+    },
+    "C180": {
+      "primaryRoute": "truth",
+      "routeTier": "finisher",
+      "origin": {
+        "category": "记忆牌包 · Episode-01",
+        "subCategory": "Episode-01",
+        "scene": "第一幕【1.1.3】首夜隔墙交谈时单小林为能力取名通晓因果之力，呼应全书核心母题"
+      }
+    },
+    "C181": {
+      "primaryRoute": "psy",
+      "routeTier": "base",
+      "origin": {
+        "category": "记忆牌包 · Episode-02",
+        "subCategory": "Episode-02",
+        "scene": "第二幕【1.2.1】单小伊叮嘱哥哥把心灵通话能力藏起来当作逃跑的秘密武器，不要向护士透露"
+      }
+    },
+    "C182": {
+      "primaryRoute": "item",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · Episode-02",
+        "subCategory": "Episode-02",
+        "scene": "第二幕【1.2.3】次日单小林追问药片详情，护士告知spp-301试剂具有副作用，须控制剂量与间隔"
+      }
+    },
+    "C183": {
+      "primaryRoute": "item",
+      "routeTier": "finisher",
+      "origin": {
+        "category": "记忆牌包 · Episode-02",
+        "subCategory": "Episode-02",
+        "scene": "第二幕【1.2.2】单小林在荧光暗墙上先画九只猫抢毛线团，又换一面墙画满童年白兔"
+      }
+    },
+    "C184": {
+      "primaryRoute": "bond_high",
+      "routeTier": "finisher",
+      "origin": {
+        "category": "记忆牌包 · Episode-02",
+        "subCategory": "Episode-02",
+        "scene": "第二幕【1.2.2】零号护士握住单小林颤抖的手，单小林向护士解释失去了会伤心的感觉就叫喜欢"
+      }
+    },
+    "C185": {
+      "primaryRoute": "psy",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · Episode-03",
+        "subCategory": "Episode-03",
+        "scene": "第三幕【1.3.2】图论压轴题要求计算1号至50号顶点最短路径，单小林算至额头发烫写出答案"
+      }
+    },
+    "C186": {
+      "primaryRoute": "truth",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · Episode-03",
+        "subCategory": "Episode-03",
+        "scene": "第三幕【1.3.2】第三项测试要求不接触真空玻璃管移动羽毛，护士提醒须靠意念完成"
+      }
+    },
+    "C187": {
+      "primaryRoute": "scheme_event",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · Episode-03",
+        "subCategory": "Episode-03",
+        "scene": "第三幕【1.3.4】单小林利用护士程序中救援濒危实验体为第一优先级的铁律，自残强行召回追击护士"
+      }
+    },
+    "C188": {
+      "primaryRoute": "scheme_event",
+      "routeTier": "finisher",
+      "origin": {
+        "category": "记忆牌包 · Episode-03",
+        "subCategory": "Episode-03",
+        "scene": "第三幕【1.3.4】失去屏蔽脑机的老医生呼救化作乱码，单小伊释放精神信息冲击其脑海并扼住咽喉"
+      }
+    },
+    "C189": {
+      "primaryRoute": "bond_high",
+      "routeTier": "finisher",
+      "origin": {
+        "category": "记忆牌包 · Episode-03",
+        "subCategory": "Episode-03",
+        "scene": "第三幕【1.3.4】兄妹原本各自计划牺牲自己换对方逃离，危急关头牺牲者与逃离者位置发生反转"
+      }
+    },
+    "C190": {
+      "primaryRoute": "sanity_spend",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · Episode-04",
+        "subCategory": "Episode-04",
+        "scene": "第四幕【1.4.1】越狱时刻单小林将心景化作利刃刺向自己心灵，流血昏迷以逼护士回援放走妹妹"
+      }
+    },
+    "C191": {
+      "primaryRoute": "psy",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · Episode-04",
+        "subCategory": "Episode-04",
+        "scene": "第四幕【1.4.2】刘岚向金老师汇报51号情绪曲线测试结果，夸赞损失函数收敛为叶老师的杰作"
+      }
+    },
+    "C192": {
+      "primaryRoute": "trust",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · Episode-04",
+        "subCategory": "Episode-04",
+        "scene": "第四幕【1.4.2】刘岚私下要求单小林在成果展示上操控贵宾，承诺暗中在屏蔽脑机植入白名单漏洞放行脑波"
+      }
+    },
+    "C193": {
+      "primaryRoute": "trust",
+      "routeTier": "finisher",
+      "origin": {
+        "category": "记忆牌包 · Episode-04",
+        "subCategory": "Episode-04",
+        "scene": "第四幕【1.4.1】杨代与刘岚接管51号时谈及议员父亲松口追加三期研究基金及落地应用要求"
+      }
+    },
+    "C194": {
+      "primaryRoute": "sanity_high",
+      "routeTier": "finisher",
+      "origin": {
+        "category": "记忆牌包 · Episode-05",
+        "subCategory": "Episode-05",
+        "scene": "第五幕【1.5.1】岸本向叶老师剖析51号自我意识在阿尔贝空间与心感力场天然正交的独特脑波特质"
+      }
+    },
+    "C195": {
+      "primaryRoute": "psy",
+      "routeTier": "finisher",
+      "origin": {
+        "category": "记忆牌包 · Episode-05",
+        "subCategory": "Episode-05",
+        "scene": "第五幕【1.5.2】白名单失效后单小林向刘岚提议将玛茵之脑力场全部收束在杨清正一人身上强行突破屏蔽限制"
+      }
+    },
+    "C196": {
+      "primaryRoute": "truth",
+      "routeTier": "finisher",
+      "origin": {
+        "category": "记忆牌包 · Episode-05",
+        "subCategory": "Episode-05",
+        "scene": "第五幕【1.5.2】刘岚向单小林摊牌棋手计划旨在掌控选定自然人的心理与情感倾向"
+      }
+    },
+    "C197": {
+      "primaryRoute": "trust",
+      "routeTier": "finisher",
+      "origin": {
+        "category": "记忆牌包 · Episode-05",
+        "subCategory": "Episode-05",
+        "scene": "第五幕【1.5.2】成果展示上杨清正带头鼓掌，官僚与企业家在环形廊道一圈喝彩，杨代穿插其间谈笑风生"
+      }
+    },
+    "C198": {
+      "primaryRoute": "bond_high",
+      "routeTier": "mid",
+      "origin": {
+        "category": "记忆牌包 · Episode-06",
+        "subCategory": "Episode-06",
+        "scene": "第六幕【1.6.1】单小伊在E3区接受二阶段收尾测试，意识到这正是哥哥经历过的一切，默念自己什么都没忘记"
+      }
+    },
+    "C199": {
+      "primaryRoute": "sanity_high",
+      "routeTier": "engine",
+      "origin": {
+        "category": "记忆牌包 · Episode-06",
+        "subCategory": "Episode-06",
+        "scene": "第六幕【1.6.3】咖啡书店外单小林向杨代阐明能力边界：人的选择如同生长的植株，心感力场只能催动已有枝叶"
+      }
+    },
+    "C200": {
+      "primaryRoute": "place_clue",
+      "routeTier": "finisher",
+      "origin": {
+        "category": "记忆牌包 · Episode-06",
+        "subCategory": "Episode-06",
+        "scene": "第六幕【1.6.3】跑车抵达天空之树停车坪，单小林透过天窗仰望延伸向远方的流光单轨通道，杨代将其比作都市的血管"
+      }
+    },
+    "C201": {
+      "primaryRoute": "outside_freedom",
+      "routeTier": "finisher",
+      "origin": {
+        "category": "记忆牌包 · Episode-06",
+        "subCategory": "Episode-06",
+        "scene": "第六幕【1.6.3】与第七幕【1.7.1】双线收束：单小林在商业街人潮中与单小伊在E3区地板上同时向超级人工智能辉夜无声祈祷"
+      }
+    },
+    "C202": {
+      "primaryRoute": "sanity_high",
+      "routeTier": "base",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "临床心理学概念",
+        "scene": "通用基础牌包 · 临床心理学概念"
+      }
+    },
+    "C203": {
+      "primaryRoute": "truth",
+      "routeTier": "engine",
+      "origin": {
+        "category": "经典哲学概念与全书哲思意象词",
+        "subCategory": "经典哲学概念",
+        "scene": "通用基础牌包 · 经典哲学概念"
+      }
+    },
+    "C204": {
+      "primaryRoute": "scheme_event",
+      "routeTier": "engine",
+      "origin": {
+        "category": "临床心理学与《第五人格》天赋启发词",
+        "subCategory": "《第五人格》天赋启发",
+        "scene": "通用基础牌包 · 《第五人格》天赋启发"
+      }
+    }
+  }
+}

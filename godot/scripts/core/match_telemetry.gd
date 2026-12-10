@@ -10,7 +10,7 @@ extends Node
 
 const USER_TELEMETRY_DIR := "user://saves/telemetry"
 const DEV_WORKSPACE_TELEMETRY_DIR := "F:/苍白有瑕的囚笼/match_telemetry"
-const APP_VERSION := "2.4.3"
+const APP_VERSION := "2.4.4"
 
 var enabled: bool = true
 var force_enable_in_headless: bool = false

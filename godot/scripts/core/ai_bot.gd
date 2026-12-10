@@ -10,17 +10,27 @@ extends RefCounted
 
 
 const HardPlannerLib := preload("res://scripts/core/ai_hard_planner.gd")
+const MasterPlannerLib := preload("res://scripts/core/ai_master_planner.gd")
 
 var difficulty_override: String = ""
 var _hard_planner: RefCounted = null
+var _master_planner: RefCounted = null
 var _cache_active: bool = false
 var _eval_cache: Dictionary = {}
 
 
+static func normalize_difficulty(raw_diff: String) -> String:
+	if raw_diff == "master":
+		return "master"
+	if raw_diff == "hard":
+		return "hard"
+	return "normal"
+
+
 func _get_effective_difficulty(engine: WhiteRoomEngine) -> String:
 	if not difficulty_override.is_empty():
-		return "hard" if difficulty_override == "hard" else "normal"
-	return "hard" if String(engine.state.get("aiDifficulty", "normal")) == "hard" else "normal"
+		return normalize_difficulty(difficulty_override)
+	return normalize_difficulty(String(engine.state.get("aiDifficulty", "normal")))
 
 
 func _ensure_hard_planner() -> RefCounted:
@@ -29,11 +39,21 @@ func _ensure_hard_planner() -> RefCounted:
 	return _hard_planner
 
 
+func _ensure_master_planner() -> RefCounted:
+	if _master_planner == null:
+		_master_planner = MasterPlannerLib.new()
+	return _master_planner
+
+
 func compute_decision(sim_engine: WhiteRoomEngine, ai_player_id: String = "p2") -> Dictionary:
+	if _get_effective_difficulty(sim_engine) == "master":
+		return _ensure_master_planner().call("compute_decision", sim_engine, ai_player_id)
 	return _ensure_hard_planner().call("compute_decision", sim_engine, ai_player_id)
 
 
 func apply_decision(engine: WhiteRoomEngine, ai_player_id: String, decision: Dictionary) -> Dictionary:
+	if _get_effective_difficulty(engine) == "master":
+		return _ensure_master_planner().call("apply_decision", engine, ai_player_id, decision)
 	return _ensure_hard_planner().call("apply_decision", engine, ai_player_id, decision)
 
 
@@ -47,7 +67,10 @@ func _is_live_player(engine: WhiteRoomEngine, player: Dictionary) -> bool:
 
 
 func step_ai(engine: WhiteRoomEngine, ai_player_id: String = "p2") -> Dictionary:
-	if _get_effective_difficulty(engine) == "hard":
+	var eff_diff := _get_effective_difficulty(engine)
+	if eff_diff == "master":
+		return _ensure_master_planner().call("step_ai", engine, ai_player_id)
+	if eff_diff == "hard":
 		return _ensure_hard_planner().call("step_ai", engine, ai_player_id)
 	_eval_cache.clear()
 	_cache_active = true

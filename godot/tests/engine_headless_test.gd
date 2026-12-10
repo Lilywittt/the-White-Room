@@ -111,7 +111,7 @@ func _test_database_and_chapters() -> void:
 	var raw_db_txt: String = FileAccess.get_file_as_string("res://data/game_data.json")
 	_assert_true(not raw_db_txt.contains(String.chr(59)) and not raw_db_txt.contains(String.chr(65307)), "game_data.json 严禁包含任何中英文分号")
 	var raw_db_json: Dictionary = JSON.parse_string(raw_db_txt)
-	_assert_eq(String(raw_db_json.get("version", "")), "2.4.3", "数据包版本应为 2.4.3")
+	_assert_eq(String(raw_db_json.get("version", "")), "2.4.4", "数据包版本应为 2.4.4")
 	var name_seen: Dictionary = {}
 	for c_raw in engine._cards_list:
 		var c_d: Dictionary = c_raw

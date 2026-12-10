@@ -23,7 +23,7 @@ const FIRST_ENTER_PROMPT_PATH := "user://whiteroom_first_enter_v23.cfg"
 const AI_DIFF_PREF_PATH := "user://whiteroom_ai_diff.cfg"
 
 var selected_mode: String = "solo"
-var ai_difficulty: String = "hard"
+var ai_difficulty: String = "master"
 var dual_role_mode: bool = false
 var show_story_mode_entry: bool = false
 var active_preset: String = "s1_standard"
@@ -93,13 +93,16 @@ func _ready() -> void:
 func _load_ai_diff_pref() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(AI_DIFF_PREF_PATH) == OK:
-		var saved := String(cfg.get_value("ai", "difficulty", "hard"))
-		ai_difficulty = "normal" if saved == "normal" else "hard"
+		if cfg.has_section_key("ai", "difficulty_v244"):
+			var saved := String(cfg.get_value("ai", "difficulty_v244", "master"))
+			ai_difficulty = "master" if saved == "master" else ("hard" if saved == "hard" else "normal")
+		else:
+			ai_difficulty = "master"
 
 
 func _save_ai_diff_pref() -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("ai", "difficulty", ai_difficulty)
+	cfg.set_value("ai", "difficulty_v244", ai_difficulty)
 	cfg.save(AI_DIFF_PREF_PATH)
 
 
@@ -527,7 +530,8 @@ func _gui_input(event: InputEvent) -> void:
 				return
 			for dk in _ai_diff_rects.keys():
 				if (_ai_diff_rects[dk] as Rect2).has_point(mpos):
-					var next_diff := "normal" if String(dk) == "normal" else "hard"
+					var dks := String(dk)
+					var next_diff := "master" if dks == "master" else ("hard" if dks == "hard" else "normal")
 					if ai_difficulty != next_diff:
 						ai_difficulty = next_diff
 						_save_ai_diff_pref()
@@ -921,30 +925,36 @@ func _draw_mode_cards_stage(w: float, _h: float, alpha: float) -> void:
 		draw_string(GameDB.font_bold, Vector2(rect.position.x, rect.position.y + 266.0), String(c["title"]), HORIZONTAL_ALIGNMENT_CENTER, cw, 32, Color(1.0, 1.0, 1.0, alpha))
 
 		if mid == "vs_ai":
-			var track_w := 172.0
+			var track_w := 246.0
 			var track_h := 32.0
 			var track_x := rect.position.x + (cw - track_w) * 0.5
 			var track_y := rect.position.y + 281.0
 			var track_r := Rect2(track_x, track_y, track_w, track_h)
 			GameDB.draw_pill(self, track_r, Color(0.06, 0.08, 0.12, 0.92 * alpha), Color(0.24, 0.31, 0.42, 0.84 * alpha), 1, 16)
 
-			var pill_w := (track_w - 10.0) * 0.5
+			var pill_gap := 4.0
+			var pill_w := (track_w - 6.0 - pill_gap * 2.0) / 3.0
 			var pill_h := 26.0
 			var pill_y := track_y + 3.0
+			var seg_hw := track_w / 3.0
 			var diff_defs := [
 				{"id": "normal", "label": "常规", "px": track_x + 3.0, "hx": track_x},
-				{"id": "hard", "label": "高难", "px": track_x + 3.0 + pill_w + 4.0, "hx": track_x + track_w * 0.5}
+				{"id": "hard", "label": "高难", "px": track_x + 3.0 + pill_w + pill_gap, "hx": track_x + seg_hw},
+				{"id": "master", "label": "大师", "px": track_x + 3.0 + (pill_w + pill_gap) * 2.0, "hx": track_x + seg_hw * 2.0}
 			]
 			for dd in diff_defs:
 				var dk := String(dd["id"])
 				var p_rect := Rect2(float(dd["px"]), pill_y, pill_w, pill_h)
-				var h_rect := Rect2(float(dd["hx"]), track_y, track_w * 0.5, track_h)
+				var h_rect := Rect2(float(dd["hx"]), track_y, seg_hw, track_h)
 				if _stage == "mode_select" and not _custom_modal_open and not _online_modal_open:
 					_ai_diff_rects[dk] = h_rect
 				var is_sel := ai_difficulty == dk
 				var is_dhov := _hover_id == ("diff:" + dk)
-				var p_bg := (Color("#327B9E", alpha) if is_dhov else Color("#286684", 0.98 * alpha)) if is_sel else (Color("#1B2433", 0.92 * alpha) if is_dhov else Color("#111620", 0.55 * alpha))
-				var p_bd := Color("#7DD3FC", alpha) if is_sel else (Color("#475569", 0.78 * alpha) if is_dhov else Color.TRANSPARENT)
+				var sel_fill := Color("#8B5CF6", 0.94 * alpha) if dk == "master" else Color("#286684", 0.98 * alpha)
+				var sel_hov := Color("#9D74F7", alpha) if dk == "master" else Color("#327B9E", alpha)
+				var sel_bd := Color("#DDD6FE", alpha) if dk == "master" else Color("#7DD3FC", alpha)
+				var p_bg := (sel_hov if is_dhov else sel_fill) if is_sel else (Color("#1B2433", 0.92 * alpha) if is_dhov else Color("#111620", 0.55 * alpha))
+				var p_bd := sel_bd if is_sel else (Color("#475569", 0.78 * alpha) if is_dhov else Color.TRANSPARENT)
 				var p_bw := 1 if (is_sel or is_dhov) else 0
 				GameDB.draw_pill(self, p_rect, p_bg, p_bd, p_bw, 13)
 				var t_col := Color("#FFFFFF", alpha) if is_sel else (Color("#E2E8F0", alpha) if is_dhov else Color("#94A3B8", 0.90 * alpha))

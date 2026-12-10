@@ -14,6 +14,7 @@ const OpponentHudLib := preload("res://scripts/ui/hud/opponent_overview_hud.gd")
 const TabletopShader := preload("res://shaders/tabletop_bg.gdshader")
 const HoverOverlayScript := preload("res://scripts/ui/cards/card_hover_detail_overlay.gd")
 const HardPlannerLib := preload("res://scripts/core/ai_hard_planner.gd")
+const MasterPlannerLib := preload("res://scripts/core/ai_master_planner.gd")
 
 const UI_PREFS_PATH := "user://whiteroom_ui_prefs.cfg"
 const LEFT_PANEL_IDS: Array[String] = ["nurse", "kishimoto", "yangdai", "teacher_ye"]
@@ -111,7 +112,7 @@ var _hot_reload_timer: float = 0.0
 var _current_match_id: String = ""
 var _history_replay_mode: bool = false
 var _last_opp_lit_node_id: String = ""
-var _last_match_config: Dictionary = {"mode": "solo", "chapters": [], "dual": false, "ai_difficulty": "hard"}
+var _last_match_config: Dictionary = {"mode": "solo", "chapters": [], "dual": false, "ai_difficulty": "master"}
 var _hint_title: String = ""
 var _hint_cancelable: bool = false
 var _hint_cancel_rect: Rect2 = Rect2()
@@ -131,7 +132,7 @@ func _ready() -> void:
 	engine = WhiteRoomEngine.new()
 	ai_bot = WhiteRoomAiBot.new()
 	_ai_worker_bot = WhiteRoomAiBot.new()
-	_ai_worker_bot.difficulty_override = "hard"
+	_ai_worker_bot.difficulty_override = "master"
 	net_mgr = NetMatchManager.new()
 	net_mgr.name = "NetMatchManager"
 	add_child(net_mgr)
@@ -706,7 +707,7 @@ func _connect_all_signals() -> void:
 		if net_mgr != null and net_mgr.is_online():
 			net_mgr.stop_session()
 		if _last_match_config.has("ai_difficulty") and deck_box_view != null:
-			deck_box_view.ai_difficulty = "hard" if String(_last_match_config["ai_difficulty"]) == "hard" else "normal"
+			deck_box_view.ai_difficulty = WhiteRoomAiBot.normalize_difficulty(String(_last_match_config["ai_difficulty"]))
 		_on_start_match_requested(
 			String(_last_match_config["mode"]),
 			_last_match_config["chapters"],
@@ -3157,7 +3158,8 @@ func _wait_and_reset_ai_worker() -> void:
 func _can_use_async_hard_worker() -> bool:
 	if engine == null or _ai_worker_bot == null:
 		return false
-	if String(engine.state.get("aiDifficulty", "normal")) != "hard":
+	var diff_now := String(engine.state.get("aiDifficulty", "normal"))
+	if diff_now != "hard" and diff_now != "master":
 		return false
 	if OS.has_feature("web") or DisplayServer.get_name() == "headless":
 		return false
@@ -3174,7 +3176,9 @@ func _dispatch_ai_worker_if_idle(cur_sig: String) -> void:
 		_ai_worker_task_id = -1
 	if not _ai_worker_box.is_empty() and _ai_worker_sig == cur_sig and _ai_worker_box.has("decision"):
 		return
-	var sim_eng: WhiteRoomEngine = HardPlannerLib.make_worker_redacted_engine(engine, "p2")
+	var diff_now := String(engine.state.get("aiDifficulty", "hard"))
+	_ai_worker_bot.difficulty_override = diff_now
+	var sim_eng: WhiteRoomEngine = MasterPlannerLib.make_worker_redacted_engine(engine, "p2") if diff_now == "master" else HardPlannerLib.make_worker_redacted_engine(engine, "p2")
 	var box := {}
 	var worker_ref: WhiteRoomAiBot = _ai_worker_bot
 	_ai_worker_sig = cur_sig
