@@ -729,12 +729,13 @@ func _build_setup_card_state(data: Dictionary, sel: bool, hov: bool) -> Dictiona
 	if phase == "setup_select":
 		st["player_context"] = _build_setup_player_context()
 		var req: Dictionary = data.get("requirements", {})
-		if not req.is_empty():
-			st["req_met"] = _eval_setup_card_req_met(req)
+		var imm_chk: Dictionary = data.get("immediateEffect", {}) if typeof(data.get("immediateEffect", null)) == TYPE_DICTIONARY else {}
+		if not req.is_empty() or int(imm_chk.get("sanitySpend", 0)) > 0:
+			st["req_met"] = _eval_setup_card_req_met(req, data)
 	return st
 
 
-func _eval_setup_card_req_met(req: Dictionary) -> bool:
+func _eval_setup_card_req_met(req: Dictionary, card_data: Dictionary = {}) -> bool:
 	var vit := _compute_live_net_vitals()
 	var p: Dictionary = preview_result.get("player", {})
 	var tags: Dictionary = _compute_preview_tags()
@@ -756,7 +757,7 @@ func _eval_setup_card_req_met(req: Dictionary) -> bool:
 		return false
 	if req.has("maxBond") and bond_v > int(req["maxBond"]):
 		return false
-	var imm_sd: Dictionary = c.get("immediateEffect", {}) if typeof(c.get("immediateEffect", null)) == TYPE_DICTIONARY else {}
+	var imm_sd: Dictionary = card_data.get("immediateEffect", {}) if typeof(card_data.get("immediateEffect", null)) == TYPE_DICTIONARY else {}
 	if int(imm_sd.get("sanitySpend", 0)) > 0 and san < int(imm_sd["sanitySpend"]):
 		return false
 	if req.has("minChaos") and 0 < int(req["minChaos"]):
