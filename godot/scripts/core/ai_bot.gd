@@ -549,6 +549,12 @@ func _estimate_requirement_penalty(engine: WhiteRoomEngine, player: Dictionary, 
 		if route_gap > 0:
 			penalty += 2.1 + float(route_gap) * (1.4 if (is_setup or nights >= 3.0) else 3.1)
 
+	if req.has("minOwnLitNodes"):
+		var cur_own_n: int = 1 if is_setup else engine._count_player_own_lit_nodes(engine.state, pid)
+		var lit_gap_b: int = int(req["minOwnLitNodes"]) - cur_own_n
+		if lit_gap_b > 0:
+			penalty += 2.4 + float(lit_gap_b) * (1.8 if (is_setup or nights >= 3.0) else 3.8)
+
 	if req.has("minPersonRelations"):
 		var rel_gap: int = int(req["minPersonRelations"]) - _count_person_relations(engine, pid)
 		if rel_gap > 0:
@@ -629,14 +635,6 @@ func _score_effect_value(engine: WhiteRoomEngine, player: Dictionary, eff: Dicti
 			var flex_w: float = 0.24 if (cur_bond_l >= 28 and nights_left >= 3.5) else 0.08
 			score -= float(actual_lose) * flex_w
 
-	if eff.has("bondSpend"):
-		var cur_bond_s: int = int(player.get("bond", 35))
-		var actual_sp: int = mini(cur_bond_s, int(eff["bondSpend"]))
-		if bond_strat == "high_bond":
-			score -= float(actual_sp) * (0.58 + bond_vp_mult * 6.2) + (14.0 if actual_sp >= 10 else 0.0)
-		else:
-			score -= float(actual_sp) * 0.16
-
 	if eff.has("attributes"):
 		var at: Dictionary = eff["attributes"]
 		var prod_horizon: float = 0.0 if is_final_closing else maxf(0.55, nights_left)
@@ -700,6 +698,8 @@ func _score_effect_value(engine: WhiteRoomEngine, player: Dictionary, eff: Dicti
 			factor = float((player.get("settledEvents", []) as Array).size()) + (1.0 if prospective_draft else 0.0)
 		elif bool(sg.get("perOwnLitNodes", false)):
 			factor = float(engine._count_player_own_lit_nodes(engine.state, pid)) + (1.0 if (int(eff.get("lightMapNodes", 0)) > 0 or int(eff.get("lightOuterMapNodes", 0)) > 0) else 0.0)
+		elif bool(sg.get("perAllAutonomySeats", false)):
+			factor = float(engine._count_all_autonomy_seats(engine.state))
 		elif bool(sg.get("perOwnAutonomySeats", false)):
 			factor = float(engine._count_player_own_autonomy_seats(engine.state, pid))
 		if sg.has("maxFactor"):
@@ -1700,7 +1700,7 @@ func _score_play_card_now(engine: WhiteRoomEngine, player: Dictionary, card_id: 
 
 		# 阶段一先手铁律：净赚体力的妥协/仪式牌、低费过牌滤抽牌优先在回合初段打出，先扩充弹药与体力池
 		var imm_sta_gain: float = _estimate_immediate_stamina_gain(engine, player, imm_d)
-		var hurts_high_bond: bool = (bond_strat == "high_bond") and (int(imm_d.get("bondLose", 0)) >= 10 or int(imm_d.get("bondSpend", 0)) >= 10)
+		var hurts_high_bond: bool = (bond_strat == "high_bond") and int(imm_d.get("bondLose", 0)) >= 10
 		if imm_sta_gain > sta_paid + 1.5 and not hurts_high_bond:
 			score += 22.0
 		if not is_final_closing and sta_paid <= 3.0 and (int(imm_d.get("drawCards", 0)) > 0 or int(imm_d.get("lookTopPickOne", 0)) > 0 or bool(imm_d.get("peekTop2Pick1Free", false))):

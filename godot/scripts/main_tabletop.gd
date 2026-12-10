@@ -3823,7 +3823,8 @@ func _sync_board_and_hud_only(animate_deals: bool = false) -> void:
 		"psy_rate": p_ctx_psy_rate,
 		"trust_rate": p_ctx_trust_rate,
 		"token_redeem_bonus": p_ctx_token_redeem_bonus,
-		"person_relations": engine.count_player_panel_seats_by_category(local_id, "person") if engine.has_method("count_player_panel_seats_by_category") else 0
+		"person_relations": engine.count_player_panel_seats_by_category(local_id, "person") if engine.has_method("count_player_panel_seats_by_category") else 0,
+		"own_lit_nodes": engine._count_player_own_lit_nodes(s, local_id)
 	}
 
 	# 同步第三区：7 列原尺寸在场蓝牌、常驻绿牌与已结算红牌

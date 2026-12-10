@@ -619,7 +619,7 @@ static func _effect_grants_target(eff: Dictionary, tk: String) -> bool:
 			if int(eff.get("bondGain", 0)) > 0:
 				return true
 		"bond_spend":
-			if int(eff.get("bondLose", 0)) > 0 or int(eff.get("bondSpend", 0)) > 0:
+			if int(eff.get("bondLose", 0)) > 0:
 				return true
 		"expValue":
 			if int(eff.get("expValue", 0)) > 0:

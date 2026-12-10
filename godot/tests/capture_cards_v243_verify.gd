@@ -51,8 +51,8 @@ func _ready() -> void:
 
 func _assert_all_223_cards_pure_icons() -> void:
 	var cards_arr: Array = GameDB.cards_list
-	if cards_arr.size() != 224:
-		push_error("Expected 224 cards in GameDB, got %d" % cards_arr.size())
+	if cards_arr.size() != 231:
+		push_error("Expected 231 cards in GameDB, got %d" % cards_arr.size())
 		get_tree().quit(1)
 		return
 
@@ -125,7 +125,7 @@ func _assert_all_223_cards_pure_icons() -> void:
 						get_tree().quit(1)
 						return
 	probe.queue_free()
-	print("[PASS] 全部 224 张卡牌标准态与紧凑蓝牌态 100% 零文字说明、纯矢量图标校验通过")
+	print("[PASS] 全部 231 张卡牌标准态与紧凑蓝牌态 100% 零文字说明、纯矢量图标校验通过")
 
 
 func _clear_canvas() -> void:

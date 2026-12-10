@@ -236,7 +236,7 @@ func _test_save_load_code_and_telemetry() -> void:
 	# 测试 MatchTelemetry 无头安全隔离与版本号规范（严禁在无头测试开启 force_enable_in_headless 污染实机遥测目录）
 	var tele := MatchTelemetryScript.new()
 	_eq(tele._is_recording_allowed(), false, "无头测试模式下 MatchTelemetry 默认严格禁用落盘")
-	_eq(String(MatchTelemetryScript.APP_VERSION), "2.4.5", "MatchTelemetry 版本号对齐 2.4.5")
+	_eq(String(MatchTelemetryScript.APP_VERSION), "2.4.6", "MatchTelemetry 版本号对齐 2.4.6")
 	tele.begin_match(engine)
 	_eq(tele.has_active_match(), false, "无头禁用状态下 begin_match 不产生任何活跃记录或磁盘写入")
 	tele.free()

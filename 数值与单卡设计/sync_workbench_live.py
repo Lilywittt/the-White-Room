@@ -35,16 +35,23 @@ NEW_CARD_META = {
     "C212": {"primaryRoute": "trust", "routeTier": "engine", "scene": "基础牌包 · 建立外围关系或交谈时套取线索"},
     "C213": {"primaryRoute": "psy", "routeTier": "mid", "scene": "第二幕【1.2.4】感知到隔壁第三个心灵的存在"},
     "C214": {"primaryRoute": "scheme_event", "routeTier": "mid", "scene": "第一幕【1.1.4】默数一千秒卡准巡逻换岗空窗"},
-    "C215": {"primaryRoute": "item", "routeTier": "engine", "scene": "第三幕【1.3.4】墙面荧光涂层在暗处显影"},
+    "C215": {"primaryRoute": "item", "routeTier": "engine", "scene": "第二幕【1.2.4】墙面荧光涂层在暗处显影"},
     "C216": {"primaryRoute": "truth", "routeTier": "engine", "scene": "第一幕【1.1.2】摸清圣心医院环形同心走廊结构"},
-    "C217": {"primaryRoute": "place_clue", "routeTier": "engine", "scene": "第五幕【1.5.1】走廊三岔路标指引突围方向"},
+    "C217": {"primaryRoute": "place_clue", "routeTier": "engine", "scene": "第三幕【1.3.4】电梯三岔按键指引突围方向"},
     "C218": {"primaryRoute": "scheme_event", "routeTier": "engine", "scene": "第六幕【1.6.3】潜入监控节点删改录像抹平痕迹"},
     "C219": {"primaryRoute": "psy", "routeTier": "mid", "scene": "第三幕【1.3.3】极限测试逼近算力上限突破门禁"},
     "C220": {"primaryRoute": "truth", "routeTier": "mid", "scene": "第四幕【1.4.2】以真相数据拟合实验曲线反哺算力"},
-    "C221": {"primaryRoute": "place_clue", "routeTier": "engine", "scene": "第二幕【1.2.1】贴墙倾听隔壁与走廊突发事件动静"},
+    "C221": {"primaryRoute": "place_clue", "routeTier": "engine", "scene": "第五幕【1.5.1】贴墙解析声波倾听隔壁与走廊事件动静"},
     "C222": {"primaryRoute": "outside_freedom", "routeTier": "mid", "scene": "第六幕【1.6.5】踏出囚笼汇入外界街头熙攘人潮"},
     "C223": {"primaryRoute": "truth", "routeTier": "mid", "scene": "第六幕【1.6.4】亲手摘下遮蔽真相的黑布"},
     "C224": {"primaryRoute": "bond_high", "routeTier": "finisher", "scene": "旧卷《忘川 · 虚妄的还魂诗》暴风雨夜归家正面相拥，跨过最后的羞怯与心扉"},
+    "C225": {"primaryRoute": "bond_spend", "routeTier": "base", "scene": "基础牌包 · 高压禁闭下暂作退让换取独自周旋空当"},
+    "C226": {"primaryRoute": "bond_high", "routeTier": "mid", "scene": "基础牌包 · 低羁绊谷底积压的违心隐瞒在深夜决堤坦白"},
+    "C227": {"primaryRoute": "bond_high", "routeTier": "engine", "scene": "基础牌包 · 低羁绊下确认隔墙之人仍在守候重筑信任"},
+    "C228": {"primaryRoute": "sanity_high", "routeTier": "engine", "scene": "第六幕【1.6.4】顺应个体已有意志的可能分支推波助澜"},
+    "C229": {"primaryRoute": "psy", "routeTier": "engine", "scene": "第五幕【1.5.2】濒死解离后将实验体心感力场与玛茵之脑调谐"},
+    "C230": {"primaryRoute": "bond_high", "routeTier": "engine", "scene": "第一幕【1.1.4】深夜心里不断传来单小伊的呼唤回响"},
+    "C231": {"primaryRoute": "item", "routeTier": "engine", "scene": "第二幕【1.2.4】调光笔在白墙画出九只猫争抢毛线团"},
 }
 
 REWORK_META_OVERRIDES = {
@@ -1003,7 +1010,7 @@ mark.hl {
         </div>
 
         <div class="form-grid">
-          <div class="field"><label>编号</label><input type="text" id="df_code" value="C224"></div>
+          <div class="field"><label>编号</label><input type="text" id="df_code" value="C232"></div>
           <div class="field"><label>名称</label><input type="text" id="df_name" value="新卡牌"></div>
           <div class="field"><label>牌型</label>
             <select id="df_type">
@@ -1185,7 +1192,7 @@ const EMBEDDED_FALLBACK_DATA = __FALLBACK_GAME_DATA_JSON__;
 const DEFAULT_MODEL = {
   buyCost: 3.0, psyVal: 1.85, trustVal: 2.75, oppVal: 2.80, clueVal: 2.70, hazardVal: 2.25,
   drawVal: 4.65, lookBase: 5.25, sanGainVal: 0.55, sanSpendCost: 0.55, bondGainVal: 0.40,
-  bondLoseCost: 0.22, bondSpendCost: 0.34, vpVal: 5.00, lightMapVal: 13.50, authVal: 12.00, chaosVal: 10.20,
+  bondLoseCost: 0.22, vpVal: 5.00, lightMapVal: 13.50, authVal: 12.00, chaosVal: 10.20,
   freeSeatVal: 14.00, autoLimitVal: 10.00, nightsBase: 4.50, zeroBondMode: false
 };
 
@@ -1239,18 +1246,29 @@ function synthesizeEffectPartsFull(ef, labels, isAction) {
   const tLab = labels.tags, aLab = labels.attributes, rLab = labels.resources;
   const parts = [];
 
+  if (ef.burstResource) {
+    const br = ef.burstResource;
+    const rnm = rLab[br.resource || "hazard"] || "隐患";
+    const bmin = br.min || 1;
+    const bmax = br.max || 99;
+    const spu = br.staminaPerUnit || 4;
+    let sBr = bmax >= 50 ? `消耗至少 ${bmin} 点${rnm}，每点换 ${spu} 体力` : `消耗 ${bmin} 至 ${bmax} 点${rnm}，每点换 ${spu} 体力`;
+    if (br.bonusDrawAtLeast) sBr += `，满 ${br.bonusDrawAtLeast} 点额外摸 1 张牌`;
+    parts.push(sBr);
+    return parts;
+  }
+
   if (isAction) {
     const sps = [];
     for (const [rk, rv] of Object.entries(ef.resourcesSpend || {})) if (rv > 0) sps.push(`消耗 ${rv} ${rLab[rk] || rk}`);
-    if (ef.sanitySpend) sps.push(`实扣 ${ef.sanitySpend} 理智`);
-    if (ef.bondSpend) sps.push(`实扣 ${ef.bondSpend} 羁绊`);
-    if (ef.bondLose) sps.push(`扣除最多 ${ef.bondLose} 羁绊`);
+    if (ef.sanitySpend) sps.push(`消耗 ${ef.sanitySpend} 理智`);
+    if (ef.bondLose) sps.push(`扣减 ${ef.bondLose} 羁绊`);
     if (ef.spendSelfTokens) sps.push(`移去本牌 ${ef.spendSelfTokens} 枚专属标记`);
     if (sps.length) parts.push(sps.join("，"));
   } else {
-    if (ef.sanitySpend) parts.push(`实扣 ${ef.sanitySpend} 理智`);
-    if (ef.bondSpend) parts.push(`实扣 ${ef.bondSpend} 羁绊`);
-    if (ef.bondLose) parts.push(`扣除最多 ${ef.bondLose} 羁绊`);
+    for (const [rk, rv] of Object.entries(ef.resourcesSpend || {})) if (rv > 0) parts.push(`消耗 ${rv} ${rLab[rk] || rk}`);
+    if (ef.sanitySpend) parts.push(`消耗 ${ef.sanitySpend} 理智`);
+    if (ef.bondLose) parts.push(`扣减 ${ef.bondLose} 羁绊`);
   }
 
   for (const [ak, av] of Object.entries(ef.attributes || {})) {
@@ -1289,6 +1307,7 @@ function synthesizeEffectPartsFull(ef, labels, isAction) {
     if (sg.perTag) fd = `在场每有 1 枚${tLab[sg.perTag] || sg.perTag}标志`;
     else if (sg.perOwnLitNodes) fd = sg.includeOutside ? "每点亮 1 处院内或院外节点" : "每点亮 1 处院内节点";
     else if (sg.perSettledEvent) fd = "每有 1 张已结算事件牌";
+    else if (sg.perAllAutonomySeats) fd = "全场每有 1 枚外围常驻标记";
     else if (sg.perOwnAutonomySeats) fd = "名下每有 1 枚外围常驻标记";
     else if (sg.consumeAllResource || sg.perAllSpendResource) {
       const rk0 = sg.consumeAllResource || sg.perAllSpendResource;
@@ -1343,14 +1362,16 @@ function synthesizeCardCleanUi(card, labels) {
   const reqParts = [];
   if (req.minTruth) reqParts.push(`需要至少 ${req.minTruth} 枚真相标志`);
   if (req.minTag) reqParts.push(`需要至少 ${req.minTag.count} 枚${tLab[req.minTag.tag] || req.minTag.tag}标志`);
-  if (req.minSanity && !(imm.sanitySpend && req.minSanity === imm.sanitySpend)) reqParts.push(`需要当前理智不低于 ${req.minSanity}`);
-  else if (req.minSanity && imm.sanitySpend && req.minSanity === imm.sanitySpend) reqParts.push(`需要理智不低于 ${req.minSanity}`);
-  if (req.maxSanity !== undefined) reqParts.push(`需要当前理智不高于 ${req.maxSanity}`);
-  if (req.minBond) reqParts.push(`需要当前羁绊不低于 ${req.minBond}`);
-  if (req.maxBond !== undefined) reqParts.push(`需要当前羁绊不高于 ${req.maxBond}`);
+  if (req.minSanity && !(imm.sanitySpend && req.minSanity <= imm.sanitySpend)) reqParts.push(`需要当前理智达到 ${req.minSanity}`);
+  if (req.maxSanity !== undefined) reqParts.push(`需要当前理智不超过 ${req.maxSanity}`);
+  if (req.minBond) reqParts.push(`需要当前羁绊达到 ${req.minBond}`);
+  if (req.maxBond !== undefined) reqParts.push(`需要当前羁绊不超过 ${req.maxBond}`);
   if (req.minAuthority) reqParts.push(`需要全局权限达到 ${req.minAuthority}`);
+  if (req.maxAuthority !== undefined) reqParts.push(`需要全局权限不超过 ${req.maxAuthority}`);
   if (req.minChaos) reqParts.push(`需要全局混乱达到 ${req.minChaos}`);
-  if (req.maxChaos !== undefined) reqParts.push(`需要全局混乱不高于 ${req.maxChaos}`);
+  if (req.maxChaos !== undefined) reqParts.push(`需要全局混乱不超过 ${req.maxChaos}`);
+  if (req.minRoute) reqParts.push(`需要路线总进度达到 ${req.minRoute}`);
+  if (req.minOwnLitNodes) reqParts.push(`需要本人已点亮至少 ${req.minOwnLitNodes} 处地图节点`);
   if (req.minPersonRelations) reqParts.push(`需要已与至少 ${req.minPersonRelations} 名话事人打好关系`);
   if (req.minResource) {
     for (const [rk, rv] of Object.entries(req.minResource)) reqParts.push(`需要拥有至少 ${rv} ${rLab[rk] || rk}`);
@@ -1362,7 +1383,7 @@ function synthesizeCardCleanUi(card, labels) {
   if (pas.globalCardDiscount) pasParts.push(`打所有牌少花 ${pas.globalCardDiscount} 体力`);
   for (const [tk, tv] of Object.entries(pas.tagDiscounts || {})) pasParts.push(`打${tLab[tk] || tk}牌少花 ${tv} 体力`);
   for (const it of (pas.anyTagDiscounts || [])) {
-    pasParts.push(`打${(it.tags || []).map(t => tLab[t] || t).join("或")}牌少花 ${it.amount} 体力，含多个对应标志只减免一次`);
+    pasParts.push(`打含${(it.tags || []).map(t => tLab[t] || t).join("或")}标志的牌少花 ${it.amount} 体力`);
   }
   if (pas.psyRateBonus) pasParts.push(`打异能牌时每点异能多抵 ${pas.psyRateBonus} 体力`);
   if (pas.trustRateBonus) pasParts.push(`打信任牌时每点信任度多抵 ${pas.trustRateBonus} 体力`);
@@ -1424,7 +1445,6 @@ function synthesizeCardCleanUi(card, labels) {
   for (const tr of (pas.onPlayTagTriggers || [])) {
     const otherWord = tr.includeSelf ? "" : "其他";
     const tNames = (tr.tags || []).map(t => tLab[t] || t).join("或");
-    const multiHint = (tr.tags || []).length > 1 ? "，含多个对应标志只触发一次" : "";
     const effs = [];
     if (tr.reward) {
       for (const [rk, rv] of Object.entries(tr.reward)) {
@@ -1435,9 +1455,9 @@ function synthesizeCardCleanUi(card, labels) {
     if (tr.sanityGain) effs.push(`回复 ${tr.sanityGain} 理智`);
     if (tr.autoChargeItemToken) effs.push(`为标记最少的在场物品牌放 ${tr.autoChargeItemToken} 枚标记`);
     const autoN = tr.autoDrawPerTokens || pas.autoDrawPerTokens || 0;
-    if (tr.addSelfTokens && autoN) effs.push(`在本牌放 ${tr.addSelfTokens} 枚专属标记${multiHint}，满 ${autoN} 枚标记时自动移去 ${autoN} 枚标记并摸 1 张牌`);
-    else if (tr.addSelfTokens) effs.push(`在本牌放 ${tr.addSelfTokens} 枚专属标记${multiHint}`);
-    pasParts.push(`每当你打出${otherWord}${tNames}牌时，${effs.join("，")}`);
+    if (tr.addSelfTokens && autoN) effs.push(`在本牌放 ${tr.addSelfTokens} 枚专属标记，满 ${autoN} 枚时自动移去并摸 1 张牌`);
+    else if (tr.addSelfTokens) effs.push(`在本牌放 ${tr.addSelfTokens} 枚专属标记`);
+    pasParts.push(`每当你打出${otherWord}含${tNames}标志的牌时，${effs.join("，")}`);
   }
   if (pas.addSelfTokenOnVisitPanels) {
     const pIds = pas.addSelfTokenOnVisitPanels.panelIds || [];
@@ -1500,7 +1520,7 @@ function classifyCardDynamic(card) {
 
   let primaryRoute = "";
   const isBondScorer = Boolean(vp.perBond || (vp.perTag && (vp.perTag.tag === "bond" || vp.perTag === "bond")));
-  if (imm.bondLose || imm.bondSpend || act.bondLose || act.bondSpend) primaryRoute = "bond_spend";
+  if (imm.bondLose || act.bondLose) primaryRoute = "bond_spend";
   else if (isBondScorer || (imm.bondGain && imm.bondGain >= 15) || (act.bondGain && act.bondGain >= 8 && !card.hasItemTokens) || req.maxBond !== undefined || (req.minBond && req.minBond >= 25)) primaryRoute = "bond_high";
   else if ((imm.sanitySpend || act.sanitySpend || req.maxSanity !== undefined) && !card.hasItemTokens) primaryRoute = "sanity_spend";
   else if (imm.sanityGain || act.sanityGain || vp.perSanity || (req.minSanity && req.minSanity >= 70 && !imm.sanitySpend)) primaryRoute = "sanity_high";
@@ -1661,13 +1681,13 @@ function getCardGateTier(card) {
   const tagReq = req.minTruth || (req.minTag ? req.minTag.count : 0) || 0;
   const highSan = req.minSanity && req.minSanity >= 75 && !imm.sanitySpend;
   const highChaos = req.minChaos && req.minChaos >= 7;
-  const highBond = req.minBond && req.minBond >= 50 && !imm.bondSpend;
+  const highBond = req.minBond && req.minBond >= 50;
   if (tagReq >= 5 || highSan || highChaos || highBond) {
     return hasDynVp
       ? { tier: 4, name: "高门槛动态核", band: [1.80, 3.15], targetRatio: 2.15 }
       : { tier: 3, name: "高门槛突破牌", band: [1.50, 2.48], targetRatio: 1.82 };
   }
-  if (Object.keys(req).length > 0 || imm.sanitySpend || imm.bondSpend) {
+  if (Object.keys(req).length > 0 || imm.sanitySpend || imm.resourcesSpend) {
     return { tier: 2, name: "条件或消耗牌", band: [1.22, 2.38], targetRatio: 1.54 };
   }
   return { tier: 1, name: "无门槛牌", band: [1.18, 2.30], targetRatio: 1.38 };
@@ -1696,15 +1716,16 @@ function getGateHorizon(card, m = MODEL) {
   const highSan = (req.minSanity && !imm.sanitySpend) ? req.minSanity : 0;
   const highChaos = req.minChaos || 0;
   const minAuth = req.minAuthority || 0;
-  const minBond = (req.minBond && !imm.bondSpend) ? req.minBond : 0;
+  const minBond = req.minBond || 0;
   const scale = m.nightsBase / 4.5;
 
   if (tagReq >= 7 || minBond >= 90) return { nights: Math.max(1.1, 1.5 * scale), actTurns: 2.3, remPlays: 10.0 * scale };
   if (tagReq >= 6 || highSan >= 78 || highChaos >= 7 || minBond >= 75) return { nights: Math.max(1.2, 1.6 * scale), actTurns: 2.5, remPlays: 11.5 * scale };
   if (tagReq >= 5 || highSan >= 75 || minBond >= 50) return { nights: Math.max(1.8, 2.4 * scale), actTurns: 3.0, remPlays: 14.5 * scale };
   if (tagReq >= 4 || highSan >= 72 || minAuth >= 3 || highChaos >= 5 || minBond >= 40) return { nights: Math.max(2.0, 2.7 * scale), actTurns: 3.2, remPlays: 17.5 * scale };
-  if (tagReq >= 3) return { nights: Math.max(2.7, 3.6 * scale), actTurns: 3.7, remPlays: 21.5 * scale };
-  if (tagReq >= 2 || highSan >= 70 || minAuth >= 2 || (req.minPersonRelations || 0) >= 1 || minBond >= 25 || (imm.bondSpend || 0) >= 15) {
+  if (req.maxBond !== undefined) return { nights: Math.max(2.4, 3.2 * scale), actTurns: 3.5, remPlays: 19.5 * scale };
+  if (tagReq >= 3 || (req.minRoute || 0) >= 3 || (req.minOwnLitNodes || 0) >= 3) return { nights: Math.max(2.7, 3.6 * scale), actTurns: 3.7, remPlays: 21.5 * scale };
+  if (tagReq >= 2 || highSan >= 70 || minAuth >= 2 || (req.minPersonRelations || 0) >= 1 || (req.minOwnLitNodes || 0) >= 2 || minBond >= 25) {
     return { nights: Math.max(2.9, 3.8 * scale), actTurns: 3.8, remPlays: 23.0 * scale };
   }
   return { nights: m.nightsBase, actTurns: 4.2, remPlays: 25.5 * scale };
@@ -1727,17 +1748,20 @@ function evaluateCard(card, m = MODEL) {
   costItems.push({ label: "买牌留手", val: m.buyCost });
   costItems.push({ label: "印刷费用", val: card.cost || 0 });
 
+  const resPrice = { stamina: 1.0, psy: m.psyVal, trust: m.trustVal, opp: m.oppVal, clue: m.clueVal, hazard: m.hazardVal };
+  for (const [rkS, rvS] of Object.entries(imm.resourcesSpend || {})) {
+    if (rvS > 0) {
+      const cS = rvS * (resPrice[rkS] || 1.0);
+      totalCost += cS; costItems.push({ label: `消耗 ${rvS} ${RES_LABELS[rkS] || rkS}`, val: cS });
+    }
+  }
   if (imm.sanitySpend) {
     const c = imm.sanitySpend * m.sanSpendCost;
-    totalCost += c; costItems.push({ label: `实扣 ${imm.sanitySpend} 理智`, val: c });
-  }
-  if (imm.bondSpend) {
-    const c = imm.bondSpend * (m.bondSpendCost || 0.34);
-    totalCost += c; costItems.push({ label: `实扣 ${imm.bondSpend} 羁绊`, val: c });
+    totalCost += c; costItems.push({ label: `消耗 ${imm.sanitySpend} 理智`, val: c });
   }
   if (imm.bondLose) {
     const c = m.zeroBondMode ? 0 : Math.min(4.2, imm.bondLose * m.bondLoseCost);
-    totalCost += c; costItems.push({ label: `扣除最多 ${imm.bondLose} 羁绊`, val: c });
+    totalCost += c; costItems.push({ label: `扣减 ${imm.bondLose} 羁绊`, val: c });
   }
 
   const attrUnit = { physique: 1.0, compute: m.psyVal, charm: m.trustVal, freedom: m.oppVal * 0.85, perception: m.clueVal * 0.90, scheme: m.hazardVal * 0.92 };
@@ -1751,7 +1775,6 @@ function evaluateCard(card, m = MODEL) {
 
   const outItems = [];
   let immVal = 0;
-  const resPrice = { stamina: 1.0, psy: m.psyVal, trust: m.trustVal, opp: m.oppVal, clue: m.clueVal, hazard: m.hazardVal };
   for (const [rk, rv] of Object.entries(imm.resourcesGain || {})) {
     if (rv > 0) {
       const v = rv * (resPrice[rk] || 1.0);
@@ -1798,6 +1821,7 @@ function evaluateCard(card, m = MODEL) {
       const unitP = tr === "sanity" ? m.sanGainVal : (tr === "bond" ? m.bondGainVal : (resPrice[tr] || 1.0));
       let estF = Math.min(sg.maxFactor || 8, 3.5);
       if (sg.perOwnLitNodes || sg.perSettledEvent) estF = Math.min(sg.maxFactor || 8, 5.2);
+      else if (sg.perAllAutonomySeats) estF = Math.min(sg.maxFactor || 8, 5.0);
       else if (sg.perOwnAutonomySeats) estF = Math.min(sg.maxFactor || 6, 4.2);
       else if (sg.perTag) estF = Math.min(sg.maxFactor || 8, 4.5);
       v = estF * (sg.amount || 2) * unitP * 0.78;
@@ -1855,7 +1879,7 @@ function evaluateCard(card, m = MODEL) {
     let u = 0; for (const [rk, rv] of Object.entries(pas.onAnyItemTokenGained)) if (resPrice[rk]) u += rv * resPrice[rk];
     const v = 5.2 * u; pasVal += v; outItems.push({ cat: "常驻", label: "物品牌获标联动", val: v });
   }
-  if (pas.tokenRedeemBonus) { const v = 7.5 * pas.tokenRedeemBonus; pasVal += v; outItems.push({ cat: "常驻", label: `拆标单价 +${pas.tokenRedeemBonus}`, val: v }); }
+  if (pas.tokenRedeemBonus) { const v = 7.5 * pas.tokenRedeemBonus; pasVal += v; outItems.push({ cat: "常驻", label: `标记兑现每枚 +${pas.tokenRedeemBonus} 体力`, val: v }); }
   if (pas.onBuildAutonomySeat) {
     const bsp = pas.onBuildAutonomySeat, rgp = bsp.resourcesGain || bsp;
     let u = (bsp.drawCards || 0) * m.drawVal;
@@ -1934,7 +1958,6 @@ function evaluateCard(card, m = MODEL) {
       let spend = 0;
       for (const [rk, rv] of Object.entries(act.resourcesSpend || {})) spend += rv * (resPrice[rk] || 1.0);
       if (act.sanitySpend) spend += act.sanitySpend * m.sanSpendCost;
-      if (act.bondSpend) spend += act.bondSpend * (m.bondSpendCost || 0.34);
       if (act.bondLose) spend += m.zeroBondMode ? 0 : Math.min(2.2, act.bondLose * m.bondLoseCost);
       if (act.spendSelfTokens && !pureActionFuel) spend += act.spendSelfTokens * 1.8;
 
@@ -3096,7 +3119,7 @@ document.getElementById("clearDraftFormBtn").addEventListener("click", () => {
   document.querySelectorAll("#tab-designer input[type='number']").forEach(el => {
     el.value = el.id === "df_cost" ? 12 : (el.id === "df_vp_div" ? 2 : 0);
   });
-  document.getElementById("df_code").value = "C" + ((DB ? DB.cards.length : 223) + 1 + DRAFT_BASKET.length);
+  document.getElementById("df_code").value = "C" + ((DB ? DB.cards.length : 231) + 1 + DRAFT_BASKET.length);
   document.getElementById("df_name").value = "新卡牌";
   document.getElementById("df_vp_dyn_type").value = "";
   document.getElementById("df_act_cost_type").value = "";

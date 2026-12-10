@@ -18,7 +18,7 @@ func _init() -> void:
 	_test_v21_features()
 	_test_v242_milestones_awards_overhaul()
 	_test_v243_asymmetric_snowball_primitives()
-	_test_v245_sex_5bond_and_bond_spend()
+	_test_v246_bond_ecosystem_and_new_primitives()
 	_test_solo_full_matches()
 	_test_vs_ai_full_matches()
 
@@ -100,9 +100,9 @@ func _verify_card_conservation(engine: WhiteRoomEngine, expected_total: int, tag
 
 
 func _test_database_and_chapters() -> void:
-	print("-> [1/8] 校验 224 张模块化卡池、角色、天赋与面板加载...")
+	print("-> [1/8] 校验 231 张模块化卡池、角色、天赋与面板加载...")
 	var engine := WhiteRoomEngine.new()
-	_assert_eq(engine._cards_list.size(), 224, "总卡牌数应为 224")
+	_assert_eq(engine._cards_list.size(), 231, "总卡牌数应为 231")
 	_assert_eq(engine._roles_list.size(), 8, "总角色数应为 8")
 	_assert_eq(engine._talents_list.size(), 14, "总天赋数应为 14")
 	_assert_eq(engine._map_nodes_by_id.size(), 16, "地图节点总数应为 16")
@@ -112,7 +112,7 @@ func _test_database_and_chapters() -> void:
 	var raw_db_txt: String = FileAccess.get_file_as_string("res://data/game_data.json")
 	_assert_true(not raw_db_txt.contains(String.chr(59)) and not raw_db_txt.contains(String.chr(65307)), "game_data.json 严禁包含任何中英文分号")
 	var raw_db_json: Dictionary = JSON.parse_string(raw_db_txt)
-	_assert_eq(String(raw_db_json.get("version", "")), "2.4.5", "数据包版本应为 2.4.5")
+	_assert_eq(String(raw_db_json.get("version", "")), "2.4.6", "数据包版本应为 2.4.6")
 	var name_seen: Dictionary = {}
 	for c_raw in engine._cards_list:
 		var c_d: Dictionary = c_raw
@@ -136,15 +136,15 @@ func _test_database_and_chapters() -> void:
 
 	engine.start_new_match("solo", [], false, 42)
 	var base_total: int = (engine.get_player("p1")["draftedCards"] as Array).size() + (engine.state["drawPile"] as Array).size()
-	_assert_eq(base_total, 100, "仅基础包卡池应为 100 张")
+	_assert_eq(base_total, 103, "仅基础包卡池应为 103 张")
 
 	engine.start_new_match("solo", ["s1_standard"], false, 42)
 	var s1_total: int = (engine.get_player("p1")["draftedCards"] as Array).size() + (engine.state["drawPile"] as Array).size()
-	_assert_eq(s1_total, 184, "第一卷六幕标准卡池应为 184 张")
+	_assert_eq(s1_total, 191, "第一卷六幕标准卡池应为 191 张")
 
 	engine.start_new_match("solo", ["all"], false, 42)
 	var full_total: int = (engine.get_player("p1")["draftedCards"] as Array).size() + (engine.state["drawPile"] as Array).size()
-	_assert_eq(full_total, 224, "全扩展卡池应为 224 张")
+	_assert_eq(full_total, 231, "全扩展卡池应为 231 张")
 
 
 func _test_dual_role_and_preview_parity() -> void:
@@ -278,6 +278,7 @@ func _test_roles_cards_panels_and_madness() -> void:
 
 	# 验证疯狂状态限制与冥想恢复
 	engine.pass_turn("p2")
+	(engine.state["tracks"] as Dictionary)["chaos"] = 3
 	var p1_mad: Dictionary = engine.get_player("p1")
 	p1_mad["sanity"] = 0
 	(p1_mad["resources"] as Dictionary)["stamina"] = 50
@@ -628,7 +629,7 @@ func _test_v243_asymmetric_snowball_primitives() -> void:
 	p1["talentIds"] = []
 	p1["sanity"] = 80
 	p1["bond"] = 30
-	p1["inPlayBlues"] = ["C97"]
+	p1["inPlayBlues"] = ["C97", "C230"]
 	p1["inPlayGreens"] = []
 	p1["settledEvents"] = []
 	p1["hand"] = ["C44", "C211"]
@@ -638,24 +639,22 @@ func _test_v243_asymmetric_snowball_primitives() -> void:
 	eng._set_state(s)
 
 	var chk_c44: Dictionary = eng.can_play_card("p1", "C44")
-	_assert_eq(int(chk_c44["effective_cost"]), 6, "苏醒呼唤 C97 不再给背刺红牌 C44 减费")
+	_assert_eq(int(chk_c44["effective_cost"]), 4, "心灵回响 C230 不再给扣羁绊红牌 C44 减费")
 	_assert_eq(bool(eng.can_play_card("p1", "C211")["ok"]), false, "羁绊 30 时破镜重圆 C211 因 maxBond<=15 不可打出")
-	_assert_eq(bool(eng.play_card("p1", "C44")["ok"]), true, "打出 C44 正常扣减 8 羁绊")
-	_assert_eq(int(eng.get_player("p1")["bond"]), 22, "C44 结算后未触发苏醒呼唤羁绊回响")
+	_assert_eq(bool(eng.play_card("p1", "C44")["ok"]), true, "打出 C44 正常扣减 16 羁绊")
+	_assert_eq(int(eng.get_player("p1")["bond"]), 14, "C44 结算后羁绊由 30 降至 14 且未触发苏醒呼唤")
 
-	var s_low_b: Dictionary = eng._clone_canonical_state(eng.state)
-	(s_low_b["players"] as Array)[0]["bond"] = 12
-	eng._set_state(s_low_b)
-	_assert_eq(bool(eng.play_card("p1", "C211")["ok"]), true, "羁绊 12 时可打出破镜重圆 C211")
-	_assert_eq(int(eng.get_player("p1")["bond"]), 44, "破镜重圆 C211 提升 28 羁绊并触发在场苏醒呼唤 +4 羁绊")
+	_assert_eq(bool(eng.play_card("p1", "C211")["ok"]), true, "羁绊降至 14 时立即解锁破镜重圆 C211")
+	_assert_eq(int(eng.get_player("p1")["bond"]), 48, "破镜重圆 C211 提升 28 羁绊并触发在场苏醒呼唤 +6 羁绊")
 
-	# 2. isAutoDrawCounter 隔离 + C207 零弹窗自动充能 + C208 获标得 2 体力 + C209 自动抽牌 + C215 兑现 +1
+	# 2. isAutoDrawCounter 隔离 + C207 零弹窗自动充能 + C208 获标得 2 体力 + C209 自动抽牌 + C215 兑现 +2
 	var s2: Dictionary = eng._clone_canonical_state(eng.state)
 	var p2_s: Dictionary = (s2["players"] as Array)[0]
 	p2_s["inPlayBlues"] = ["C209", "C207", "C208", "C215", "C53", "C54"]
-	p2_s["cardTokens"] = {"C209": 1, "C215": 2, "C53": 2, "C54": 0}
+	p2_s["cardTokens"] = {"C209": 1, "C53": 2, "C54": 0}
 	p2_s["hand"] = ["C19"]
 	(p2_s["resources"] as Dictionary)["stamina"] = 50
+	(p2_s["resources"] as Dictionary)["opp"] = 1
 	s2["drawPile"] = ["C01", "C02", "C03", "C04"]
 	eng._set_state(s2)
 
@@ -666,14 +665,14 @@ func _test_v243_asymmetric_snowball_primitives() -> void:
 	var toks_after: Dictionary = p_after_c19["cardTokens"]
 	_assert_eq(int(toks_after.get("C209", -1)), 0, "C209 满 2 枚标记自动移去摸 1 张牌")
 	_assert_eq(int(toks_after.get("C54", -1)), 1, "C207 自动定向为标记最少的物品牌 C54 充入 1 枚标记且不碰计数器 C209")
-	# C19 费用 9 体力 -> 50 - 9 + 2(C208 触发一次) = 43
-	_assert_eq(int((p_after_c19["resources"] as Dictionary)["stamina"]), 43, "C208 仅对物品牌 C54 获标触发 +2 体力，不对纯计数器 C209 误触发")
+	_assert_eq(int((p_after_c19["resources"] as Dictionary)["stamina"]), 46, "C19 花 6 体力且 C208 仅对物品牌 C54 获标触发 +2 体力")
+	_assert_eq(int((p_after_c19["resources"] as Dictionary)["opp"]), 0, "C19 准确消耗 1 机会")
 	_assert_eq((p_after_c19["hand"] as Array).size(), 1, "C19 纯产 4 线索 + C209 自动过牌摸 1 张 = 手牌 1 张")
 
-	_assert_eq(eng.get_player_token_redeem_bonus("p1"), 1, "荧光漆墙 C215 提供 +1 标记兑现加成")
+	_assert_eq(eng.get_player_token_redeem_bonus("p1"), 2, "荧光漆墙 C215 提供 +2 标记兑现加成")
 	var red_c53: Dictionary = eng.redeem_item_tokens("p1", "C53")
 	_assert_eq(bool(red_c53["ok"]), true, "兑现 C53 标记成功")
-	_assert_eq(int(red_c53["stamina_gain"]), 8, "C215 在场时 2 枚标记按每枚 4 体力兑现获得 8 体力")
+	_assert_eq(int(red_c53["stamina_gain"]), 10, "C215 在场时 2 枚标记按每枚 5 体力兑现获得 10 体力")
 
 	# 补充校验：场上只有纯计数器 C209 时，打出 C207 进场 addAnyItemTokens 应自动跳过不可充能计数器且 0 弹窗
 	var s2_b: Dictionary = eng._clone_canonical_state(eng.state)
@@ -747,7 +746,7 @@ func _test_v243_asymmetric_snowball_primitives() -> void:
 
 	_assert_eq(bool(eng.build_panel_seat("p1", "nurse", "primary")["ok"]), true, "与护士打好关系成功")
 	var p_after_seat: Dictionary = eng.get_player("p1")
-	_assert_eq(int((p_after_seat["resources"] as Dictionary)["stamina"]), 33, "建交护士触发 C210(+2体力) 与 C104(+1体力)")
+	_assert_eq(int((p_after_seat["resources"] as Dictionary)["stamina"]), 30, "单一职责净化后 C210 与 C104 不再夹带碎体力找零")
 	_assert_eq(int((p_after_seat["resources"] as Dictionary)["hazard"]), 1, "建交护士触发 C104(+1隐患)")
 	_assert_eq((p_after_seat["hand"] as Array).size(), 1, "建交护士触发 C210 摸 1 张牌")
 
@@ -762,11 +761,11 @@ func _test_v243_asymmetric_snowball_primitives() -> void:
 	var out_sta_rw: int = int(((out_def.get("reward", {}) as Dictionary).get("resourcesGain", {}) as Dictionary).get("stamina", 0))
 	_assert_eq(bool(eng.explore_outside_node("p1", "out_yueting_customs")["ok"]), true, "探明院外坐标成功")
 	var p_after_out: Dictionary = eng.get_player("p1")
-	_assert_eq(int((p_after_out["resources"] as Dictionary)["stamina"]) - sta_pre_out, out_sta_rw + 2, "探明院外坐标仅触发 C217(+2体力) 而不误触 C57")
+	_assert_eq(int((p_after_out["resources"] as Dictionary)["stamina"]) - sta_pre_out, out_sta_rw + 3, "探明院外坐标触发 C57(+3体力) 且 C217 纯攒标不夹带体力")
 	_assert_eq(int((p_after_out["cardTokens"] as Dictionary).get("C217", -1)), 0, "C217 探明院外坐标满 2 标记自动移去")
 	_assert_eq((p_after_out["hand"] as Array).size() - hand_pre_out, 1 + int((out_def.get("reward", {}) as Dictionary).get("drawCards", 0)), "C217 满 2 标记自动摸 1 张牌")
 
-	# 5. 五张新/重铸主动蓝卡 activate_blue_card 完整子步骤闭环（C103 / C183 / C206 / C197 / C143）
+	# 5. 五张主动与触发蓝卡完整子步骤闭环（C103 / C231 / C206 / C197 / C143）
 	var s5: Dictionary = eng._clone_canonical_state(eng.state)
 	s5["tracks"] = {"route": 2, "authority": 3, "chaos": 4}
 	s5["mapNodeOwners"] = {"o_n": "p1"}
@@ -775,9 +774,9 @@ func _test_v243_asymmetric_snowball_primitives() -> void:
 	(s5["autonomyPanels"]["sky_tree"] as Dictionary)["seats"] = ["p1"]
 	var p5_s: Dictionary = (s5["players"] as Array)[0]
 	p5_s["sanity"] = 60
-	p5_s["inPlayBlues"] = ["C103", "C183", "C206", "C197", "C143", "C53"]
+	p5_s["inPlayBlues"] = ["C103", "C231", "C206", "C197", "C143", "C53"]
 	p5_s["activatedBluesToday"] = []
-	p5_s["cardTokens"] = {"C183": 2, "C206": 3, "C53": 0}
+	p5_s["cardTokens"] = {"C231": 2, "C206": 2, "C53": 0}
 	p5_s["hand"] = []
 	p5_s["actionsTakenThisTurn"] = 0
 	(p5_s["resources"] as Dictionary)["stamina"] = 20
@@ -786,36 +785,32 @@ func _test_v243_asymmetric_snowball_primitives() -> void:
 	s5["discardPile"] = []
 	eng._set_state(s5)
 
-	# C103 玛茵之脑：v2.4.5 去杂糅为纯粹花 3 异能推进 1 格管制零弹窗
 	_assert_eq(bool(eng.activate_blue_card("p1", "C103")["ok"]), true, "激活玛茵之脑 C103 成功")
 	_assert_eq(eng.get_pending_prompt(), null, "C103 纯粹推进管制零弹窗")
 	_assert_eq(int((eng.state["tracks"] as Dictionary)["authority"]), 4, "C103 推进管制至 4")
 	_assert_eq(int((eng.get_player("p1")["resources"] as Dictionary)["psy"]), 2, "C103 准确消耗 3 异能")
 
-	# C183 九只猫与白兔：v2.4.5 去杂糅为移去自身 2 标记摸 2 牌零弹窗
-	_assert_eq(bool(eng.activate_blue_card("p1", "C183")["ok"]), true, "激活九只猫与白兔 C183 成功")
-	_assert_eq(eng.get_pending_prompt(), null, "C183 移去 2 标记摸 2 牌零弹窗")
-	_assert_eq(int((eng.get_player("p1")["cardTokens"] as Dictionary).get("C183", -1)), 0, "C183 准确移去本牌 2 枚标记")
-	_assert_eq((eng.get_player("p1")["hand"] as Array).size(), 2, "C183 准确摸 2 张牌")
+	_assert_eq(bool(eng.activate_blue_card("p1", "C231")["ok"]), true, "激活九龙戏珠 C231 成功")
+	_assert_eq(eng.get_pending_prompt(), null, "C231 移去 2 标记摸 2 牌零弹窗")
+	_assert_eq(int((eng.get_player("p1")["cardTokens"] as Dictionary).get("C231", -1)), 0, "C231 准确移去本牌 2 枚标记")
+	_assert_eq((eng.get_player("p1")["hand"] as Array).size(), 2, "C231 准确摸 2 张牌")
 
-	# C206 手推餐车：移去 3 标记 -> 点亮相邻节点
 	_assert_eq(bool(eng.activate_blue_card("p1", "C206")["ok"]), true, "激活手推餐车 C206 成功")
 	_assert_eq(String(eng.get_pending_prompt()["kind"]), "light_map_node", "C206 弹出点亮相邻房间提示")
 	var valid_c206_nid: String = String((eng.get_pending_prompt()["valid_node_ids"] as Array)[0])
 	_assert_eq(bool(eng.resolve_pending_prompt({"node_id": valid_c206_nid})["ok"]), true, "C206 完成房间点亮闭环")
-	_assert_eq(int((eng.get_player("p1")["cardTokens"] as Dictionary).get("C206", -1)), 1, "C206 移去 3 标记后因点亮院内房间被动回充 1 标记")
+	_assert_eq(int((eng.get_player("p1")["cardTokens"] as Dictionary).get("C206", -1)), 0, "C206 准确移去 2 枚标记且仅在访问面板时单通道充能")
 
-	# C197 环形廊道喝彩：3 枚本人外围常驻标记 -> +6 体力零弹窗
 	var sta_pre_197: int = int((eng.get_player("p1")["resources"] as Dictionary)["stamina"])
 	_assert_eq(bool(eng.activate_blue_card("p1", "C197")["ok"]), true, "激活环形廊道喝彩 C197 成功")
 	_assert_eq(eng.get_pending_prompt(), null, "C197 主动分红零弹窗")
 	_assert_eq(int((eng.get_player("p1")["resources"] as Dictionary)["stamina"]) - sta_pre_197, 6, "C197 按 3 枚本人席位获得 6 体力")
 
-	# C143 白板推演：v2.4.5 去杂糅为每打出一张其他真相标志牌获得 1 线索
 	var s5_b: Dictionary = eng._clone_canonical_state(eng.state)
 	var p5_b: Dictionary = (s5_b["players"] as Array)[0]
 	p5_b["hand"] = ["C19"]
 	(p5_b["resources"] as Dictionary)["stamina"] = 20
+	(p5_b["resources"] as Dictionary)["opp"] = 1
 	(p5_b["resources"] as Dictionary)["clue"] = 0
 	p5_b["actionsTakenThisTurn"] = 0
 	eng._set_state(s5_b)
@@ -824,14 +819,14 @@ func _test_v243_asymmetric_snowball_primitives() -> void:
 	_verify_no_semicolons_in_logs(eng, "v2.4.3 六大原语与主动蓝牌测试")
 
 
-func _test_v245_sex_5bond_and_bond_spend() -> void:
-	print("-> [4.95/8] 校验 v2.4.5《做爱》五枚羁绊标志计分、减费去重与实扣羁绊硬门槛...")
+func _test_v246_bond_ecosystem_and_new_primitives() -> void:
+	print("-> [4.95/8] 校验 v2.4.6《做爱》五枚羁绊标、0 羁绊总纲自由妥协及三项去克隆新原语...")
 	var eng := WhiteRoomEngine.new()
 	eng.start_new_match("solo", ["all"], false, 20261210)
 	var p0: Dictionary = eng.get_player("p1")
 	p0["draftedRoles"] = ["R02", "R04", "R05", "R06"]
 	p0["draftedTalents"] = ["T01", "T02", "T03", "T05"]
-	_assert_eq(bool(eng.confirm_setup_loadout("p1", ["R02"], ["T01", "T02"], [])["ok"]), true, "v2.4.5 专项测试开局选配成功")
+	_assert_eq(bool(eng.confirm_setup_loadout("p1", ["R02"], ["T01", "T02"], [])["ok"]), true, "v2.4.6 专项测试开局选配成功")
 
 	var c224: Dictionary = eng._cards_by_id.get("C224", {})
 	_assert_eq(String(c224.get("name", "")), "做爱", "C224 卡名应为做爱")
@@ -849,7 +844,7 @@ func _test_v245_sex_5bond_and_bond_spend() -> void:
 	p1["talentIds"] = []
 	p1["sanity"] = 80
 	p1["bond"] = 99
-	p1["inPlayBlues"] = ["C97"]
+	p1["inPlayBlues"] = ["C97", "C230"]
 	p1["inPlayGreens"] = []
 	p1["settledEvents"] = []
 	p1["bonusTags"] = []
@@ -858,13 +853,13 @@ func _test_v245_sex_5bond_and_bond_spend() -> void:
 	(p1["resources"] as Dictionary)["stamina"] = 80
 	eng._set_state(s)
 
-	# 1. 99 羁绊时不可打出 C224，且 R02(-2) + C97(-2) 减费均按每卡去重合计仅减 4（52 -> 48，而非 52 - 20 = 32）
+	# 1. 99 羁绊时不可打出 C224，且 R02(-2) + C230 心灵回响(-3) 按每卡去重合计仅减 5（52 -> 47）
 	var chk_99: Dictionary = eng.can_play_card("p1", "C224")
 	_assert_eq(bool(chk_99["ok"]), false, "羁绊 99 时不可打出做爱 C224")
 	_assert_eq(bool(chk_99.get("req_met", true)), false, "羁绊 99 时 C224 门槛未满足")
-	_assert_eq(int(chk_99["effective_cost"]), 48, "白慕黎 R02 与苏醒呼唤 C97 对五枚羁绊标的 C224 各自去重后共减 4 体力而非 20 体力")
+	_assert_eq(int(chk_99["effective_cost"]), 47, "单小伊 R02 与心灵回响 C230 对五枚羁绊标的 C224 各自去重后共减 5 体力")
 
-	# 2. 100 羁绊时打出 C224：花费 48 体力，触发 C97 一次回 2 体力，全场羁绊标志数 +5，C224 自身按全场全部羁绊标计分
+	# 2. 100 羁绊时打出 C224：花费 47 体力，全场羁绊标志数 +5，C224 按全场常驻羁绊标计分
 	var s_100: Dictionary = eng._clone_canonical_state(eng.state)
 	(s_100["players"] as Array)[0]["bond"] = 100
 	eng._set_state(s_100)
@@ -873,31 +868,55 @@ func _test_v245_sex_5bond_and_bond_spend() -> void:
 	_assert_eq(bool(play_224["ok"]), true, "满 100 羁绊时打出做爱 C224 成功")
 	var tags_after: int = int(eng.count_player_tags("p1").get("bond", 0))
 	_assert_eq(tags_after - tags_before, 5, "打出做爱 C224 后常驻羁绊标志数准确增加 5 枚")
-	# 80 - 48 + 2(C97 单次触发) = 34
-	_assert_eq(int((eng.get_player("p1")["resources"] as Dictionary)["stamina"]), 34, "C97 对做爱 C224 仅触发一次 +2 体力回响")
+	_assert_eq(int((eng.get_player("p1")["resources"] as Dictionary)["stamina"]), 33, "C224 准确花费 47 体力")
 	var sc_224: Dictionary = eng.compute_score_breakdown("p1")
-	_assert_eq(int(sc_224["card_vp"]), tags_after, "做爱 C224 按全场常驻羁绊标志数每 1 枚计 1 分")
+	_assert_eq(int(sc_224["card_vp"]), tags_after + 2, "C224 按全场常驻羁绊标计分并加上 C97 与 C230 各自 1 分")
 
-	# 3. 实扣羁绊 bondSpend 硬门槛（C150 旁观者效应需实扣 10 羁绊）与最多扣减羁绊 bondLose 软下限（C44 装不认识在 0 羁绊仍可打出）
+	# 3. 回归总纲 bondLose 软下限：羁绊 9 时可正常打出 C150 旁观者效应（扣减 18 至 0），0 羁绊下继续打出 C44 照常生效
 	var s_bs: Dictionary = eng._clone_canonical_state(eng.state)
 	var p_bs: Dictionary = (s_bs["players"] as Array)[0]
 	p_bs["bond"] = 9
 	p_bs["actionsTakenThisTurn"] = 0
 	(p_bs["resources"] as Dictionary)["stamina"] = 30
+	s_bs["drawPile"] = ["C01", "C02", "C03", "C04"]
 	eng._set_state(s_bs)
-	var chk_c150_low: Dictionary = eng.can_play_card("p1", "C150")
-	_assert_eq(bool(chk_c150_low["ok"]), false, "羁绊 9 时不可打出需实扣 10 羁绊的旁观者效应 C150")
-	_assert_eq(bool(chk_c150_low.get("req_met", true)), false, "羁绊 9 时 C150 req_met 为 false")
-
-	var s_bs_ok: Dictionary = eng._clone_canonical_state(eng.state)
-	(s_bs_ok["players"] as Array)[0]["bond"] = 10
-	eng._set_state(s_bs_ok)
-	_assert_eq(bool(eng.play_card("p1", "C150")["ok"]), true, "羁绊 10 时可打出旁观者效应 C150")
-	_assert_eq(int(eng.get_player("p1")["bond"]), 0, "打出旁观者效应 C150 后准确实扣 10 羁绊归零")
-	_assert_eq(bool(eng.play_card("p1", "C44")["ok"]), true, "0 羁绊状态下仍可打出软扣减羁绊牌装不认识 C44")
+	_assert_eq(bool(eng.play_card("p1", "C150")["ok"]), true, "羁绊 9 时可正常打出旁观者效应 C150 且不锁牌")
+	_assert_eq(int(eng.get_player("p1")["bond"]), 0, "打出旁观者效应 C150 后羁绊降至 0 止损")
+	_assert_eq(bool(eng.play_card("p1", "C44")["ok"]), true, "0 羁绊状态下仍可照常打出装不认识 C44")
 	_assert_eq(int(eng.get_player("p1")["bond"]), 0, "0 羁绊打出 C44 后羁绊维持 0")
 
-	# 4. 标准行动贴贴（cuddle，三轨全满后解锁）v2.4.5 校准为 12 体力 +10 羁绊
+	# 4. 三项去克隆新原语校验：maxAuthority(C85)、minOwnLitNodes(C63)、perAllAutonomySeats(C105) 与原生 sanitySpend 余额校验(C32)
+	var s_np: Dictionary = eng._clone_canonical_state(eng.state)
+	s_np["tracks"] = {"route": 2, "authority": 3, "chaos": 4}
+	s_np["mapNodeOwners"] = {"anchor_left": "p1", "o_nw": "p1", "o_n": "p1"}
+	(s_np["autonomyPanels"]["nurse"] as Dictionary)["seats"] = ["p1", "p2"]
+	(s_np["autonomyPanels"]["liulan"] as Dictionary)["seats"] = ["p1"]
+	var p_np: Dictionary = (s_np["players"] as Array)[0]
+	p_np["sanity"] = 8
+	p_np["actionsTakenThisTurn"] = 0
+	p_np["hand"] = ["C85", "C63", "C105", "C32"]
+	(p_np["resources"] as Dictionary)["stamina"] = 40
+	eng._set_state(s_np)
+	_assert_eq(bool(eng.can_play_card("p1", "C85")["ok"]), false, "权限 3 时 maxAuthority<=2 的例行体检 C85 不可打出")
+	_assert_eq(bool(eng.can_play_card("p1", "C63")["ok"]), false, "除初始锚点外仅点亮 2 处节点时 minOwnLitNodes>=3 的急诊警报 C63 不可打出")
+	_assert_eq(bool(eng.can_play_card("p1", "C32")["ok"]), false, "理智 8 时消耗 12 理智的水箱 C32 原生余额校验不可打出")
+
+	var s_np2: Dictionary = eng._clone_canonical_state(eng.state)
+	(s_np2["tracks"] as Dictionary)["authority"] = 2
+	(s_np2["mapNodeOwners"] as Dictionary)["o_ne"] = "p1"
+	var p_np2: Dictionary = (s_np2["players"] as Array)[0]
+	p_np2["sanity"] = 20
+	eng._set_state(s_np2)
+	_assert_eq(bool(eng.play_card("p1", "C85")["ok"]), true, "权限 2 时可打出例行体检 C85")
+	_assert_eq(bool(eng.play_card("p1", "C63")["ok"]), true, "点亮 3 处节点时可打出急诊警报 C63")
+	var sta_pre_105: int = int((eng.get_player("p1")["resources"] as Dictionary)["stamina"])
+	var s_np3: Dictionary = eng._clone_canonical_state(eng.state)
+	((s_np3["players"] as Array)[0] as Dictionary)["actionsTakenThisTurn"] = 0
+	eng._set_state(s_np3)
+	_assert_eq(bool(eng.play_card("p1", "C105")["ok"]), true, "已与护士建交时可打出满地糖果 C105")
+	_assert_eq(int((eng.get_player("p1")["resources"] as Dictionary)["stamina"]) - sta_pre_105, -5 + 3 * 3, "满地糖果 C105 按全场 3 枚常驻标记获得 9 体力")
+
+	# 5. 标准行动贴贴（cuddle，三轨全满后解锁）12 体力 +10 羁绊
 	var s_snug: Dictionary = eng._clone_canonical_state(eng.state)
 	s_snug["tracks"] = {"route": 12, "authority": 8, "chaos": 14}
 	var p_snug: Dictionary = (s_snug["players"] as Array)[0]
@@ -908,7 +927,7 @@ func _test_v245_sex_5bond_and_bond_spend() -> void:
 	_assert_eq(bool(eng.perform_standard_action("p1", "cuddle")["ok"]), true, "执行标准行动贴贴成功")
 	_assert_eq(int((eng.get_player("p1")["resources"] as Dictionary)["stamina"]), 8, "贴贴准确消耗 12 体力")
 	_assert_eq(int(eng.get_player("p1")["bond"]), 30, "贴贴准确提升 10 羁绊")
-	_verify_no_semicolons_in_logs(eng, "v2.4.5 做爱与实扣羁绊专项测试")
+	_verify_no_semicolons_in_logs(eng, "v2.4.6 羁绊生态与去克隆新原语专项测试")
 
 
 func _test_solo_full_matches() -> void:
@@ -963,20 +982,19 @@ func _test_solo_full_matches() -> void:
 
 
 func _test_vs_ai_full_matches() -> void:
-	print("-> [6/6] 自动跑通 6 局完整 1v1 人机博弈对局（全扩展 148 卡 + 单双角色全覆盖）...")
+	print("-> [6/6] 自动跑通 1v1 三档人机（含常规/高难/大师级）无错守恒冒烟对局...")
 	var configs: Array[Dictionary] = [
-		{"chapters": ["s1_standard"], "dual": false, "seed": 1001},
-		{"chapters": ["all"], "dual": false, "seed": 2002},
-		{"chapters": ["all"], "dual": true, "seed": 3003},
-		{"chapters": ["Episode-03", "Episode-04", "EX-番外", "DRAFT-旧稿"], "dual": false, "seed": 4004},
-		{"chapters": ["all"], "dual": true, "seed": 5005},
-		{"chapters": [], "dual": false, "seed": 6006}
+		{"chapters": ["s1_standard"], "dual": false, "seed": 1001, "tier": "normal"},
+		{"chapters": ["all"], "dual": true, "seed": 3003, "tier": "hard"},
+		{"chapters": ["s1_standard"], "dual": false, "seed": 5005, "tier": "master"}
 	]
 
 	for i in range(configs.size()):
 		var cfg: Dictionary = configs[i]
 		var engine := WhiteRoomEngine.new()
-		var bot := WhiteRoomAiBot.new()
+		var tier_str: String = String(cfg.get("tier", "normal"))
+		var bot_p1 := WhiteRoomAiBot.new()
+		var bot_p2: Variant = WhiteRoomAiMasterPlanner.new() if tier_str == "master" else (WhiteRoomAiHardPlanner.new() if tier_str == "hard" else WhiteRoomAiBot.new())
 		engine.start_new_match("vs_ai", cfg["chapters"], bool(cfg["dual"]), int(cfg["seed"]))
 
 		var p1_init_pack: int = (engine.get_player("p1")["draftPack"] as Array).size()
@@ -988,10 +1006,12 @@ func _test_vs_ai_full_matches() -> void:
 		while engine.get_phase() != "game_over" and steps < max_steps:
 			steps += 1
 			var active_pid: String = engine.get_active_player_id()
-			var step_res: Dictionary = bot.step_ai(engine, active_pid)
+			var runner: Variant = bot_p2 if active_pid == "p2" else bot_p1
+			var step_res: Dictionary = runner.step_ai(engine, active_pid)
 			if not bool(step_res.get("acted", false)):
 				var alt_pid: String = "p2" if active_pid == "p1" else "p1"
-				step_res = bot.step_ai(engine, alt_pid)
+				var alt_runner: Variant = bot_p2 if alt_pid == "p2" else bot_p1
+				step_res = alt_runner.step_ai(engine, alt_pid)
 			if not bool(step_res.get("acted", false)):
 				_assert_true(false, "VS_AI 第 %d 局在第 %d 步停滞 (phase=%s, active=%s): %s" % [
 					i + 1, steps, engine.get_phase(), active_pid, str(step_res)

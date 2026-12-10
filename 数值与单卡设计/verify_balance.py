@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-白屋 224 卡牌库（v2.4.5）结构纯度合规与统一体力折算平衡性自动化校验脚本
+白屋 231 卡牌库（v2.4.6）结构纯度合规与统一体力折算平衡性自动化校验脚本
 直连实机唯一权威数据源 ../godot/data/game_data.json
 """
 import json
@@ -35,7 +35,7 @@ def _gate_horizon(card):
     high_san = req.get("minSanity", 0) if not imm.get("sanitySpend") else 0
     high_chaos = req.get("minChaos", 0)
     min_auth = req.get("minAuthority", 0)
-    min_bond = req.get("minBond", 0) if not imm.get("bondSpend") else 0
+    min_bond = req.get("minBond", 0)
 
     if tag_req >= 7 or min_bond >= 90:
         return 1.5, 2.3, 10.0
@@ -45,15 +45,17 @@ def _gate_horizon(card):
         return 2.4, 3.0, 14.5
     if tag_req >= 4 or high_san >= 72 or min_auth >= 3 or high_chaos >= 5 or min_bond >= 40:
         return 2.7, 3.2, 17.5
-    if tag_req >= 3:
+    if "maxBond" in req:
+        return 3.2, 3.5, 19.5
+    if tag_req >= 3 or req.get("minRoute", 0) >= 3 or req.get("minOwnLitNodes", 0) >= 3:
         return 3.6, 3.7, 21.5
     if (
         tag_req >= 2
         or high_san >= 70
         or min_auth >= 2
         or req.get("minPersonRelations", 0) >= 1
+        or req.get("minOwnLitNodes", 0) >= 2
         or min_bond >= 25
-        or imm.get("bondSpend", 0) >= 15
     ):
         return 3.8, 3.8, 23.0
     return 4.5, 4.2, 25.5
@@ -74,13 +76,15 @@ def evaluate_card(card, ref_pool=None):
     nights, act_turns, rem_plays = _gate_horizon(card)
 
     psy_val, trust_val, opp_val, clue_val, hazard_val = 1.85, 2.75, 2.80, 2.70, 2.25
-    draw_val, look_base, san_val, bond_gain_val, bond_lose_cost, bond_spend_cost, vp_val = 4.65, 5.25, 0.55, 0.40, 0.22, 0.34, 5.00
+    draw_val, look_base, san_val, bond_gain_val, bond_lose_cost, vp_val = 4.65, 5.25, 0.55, 0.40, 0.22, 5.00
+    res_price = {"stamina": 1.0, "psy": psy_val, "trust": trust_val, "opp": opp_val, "clue": clue_val, "hazard": hazard_val}
 
     total_cost = 3.0 + float(card.get("cost", 0))
+    for rk_s, rv_s in (imm.get("resourcesSpend") or {}).items():
+        if rv_s > 0:
+            total_cost += rv_s * res_price.get(rk_s, 1.0)
     if imm.get("sanitySpend"):
         total_cost += imm["sanitySpend"] * san_val
-    if imm.get("bondSpend"):
-        total_cost += imm["bondSpend"] * bond_spend_cost
     if imm.get("bondLose"):
         total_cost += min(4.2, imm["bondLose"] * bond_lose_cost)
 
@@ -96,7 +100,6 @@ def evaluate_card(card, ref_pool=None):
         if v < 0:
             total_cost += abs(v) * attr_night.get(k, 1.0) * nights
 
-    res_price = {"stamina": 1.0, "psy": psy_val, "trust": trust_val, "opp": opp_val, "clue": clue_val, "hazard": hazard_val}
     out_val = 0.0
     for rk, rv in (imm.get("resourcesGain") or {}).items():
         if rv > 0:
@@ -162,6 +165,8 @@ def evaluate_card(card, ref_pool=None):
             unit_p = san_val if target_r == "sanity" else (bond_gain_val if target_r == "bond" else res_price.get(target_r, 1.0))
             if sg.get("perOwnLitNodes") or sg.get("perSettledEvent"):
                 est_f = min(sg.get("maxFactor", 8), 5.2)
+            elif sg.get("perAllAutonomySeats"):
+                est_f = min(sg.get("maxFactor", 8), 5.0)
             elif sg.get("perOwnAutonomySeats"):
                 est_f = min(sg.get("maxFactor", 6), 4.2)
             elif sg.get("perTag"):
@@ -281,8 +286,6 @@ def evaluate_card(card, ref_pool=None):
             spend = sum(rv * res_price.get(rk, 1.0) for rk, rv in (act.get("resourcesSpend") or {}).items())
             if act.get("sanitySpend"):
                 spend += act["sanitySpend"] * san_val
-            if act.get("bondSpend"):
-                spend += act["bondSpend"] * bond_spend_cost
             if act.get("bondLose"):
                 spend += min(2.2, act["bondLose"] * bond_lose_cost)
             if act.get("spendSelfTokens") and not pure_action_fuel:
@@ -400,21 +403,31 @@ def main():
     roles = gd["roles"]
     talents = gd["talents"]
 
-    assert gd.get("version") == "2.4.5", f"版本号应为 2.4.5，实际为 {gd.get('version')}"
-    assert len(cards) == 224, f"卡牌总数应为 224，实际为 {len(cards)}"
-    assert len({c["id"] for c in cards}) == 224, "存在重复卡牌 ID"
-    assert len({c["name"] for c in cards}) == 224, "存在重复卡牌名称"
-    assert len({(c.get("memoryQuote") or "").strip() for c in cards}) == 224, "存在重复卡牌台词 memoryQuote"
+    assert gd.get("version") == "2.4.6", f"版本号应为 2.4.6，实际为 {gd.get('version')}"
+    assert len(cards) == 231, f"卡牌总数应为 231，实际为 {len(cards)}"
+    assert len({c["id"] for c in cards}) == 231, "存在重复卡牌 ID"
+    assert len({c["name"] for c in cards}) == 231, "存在重复卡牌名称"
+    assert len({(c.get("memoryQuote") or "").strip() for c in cards}) == 231, "存在重复卡牌台词 memoryQuote"
     assert len(roles) == 8, f"角色总数应为 8，实际为 {len(roles)}"
     assert len(talents) == 14, f"天赋总数应为 14，实际为 {len(talents)}"
     assert bc["routeMax"] + bc["authorityMax"] + bc["chaosMax"] == 34, "三轨总格数应为 34"
+    for bad_w in ("实扣", "扣除最多", "含多个对应标志"):
+        assert bad_w not in raw_txt, f"game_data.json 存在违规生造词或程序黑话: {bad_w}"
 
     base_cards = [c for c in cards if c["pack"] == "base"]
-    assert len(base_cards) == 100, f"基础包应为 100 张，实际为 {len(base_cards)}"
+    assert len(base_cards) == 103, f"基础包应为 103 张，实际为 {len(base_cards)}"
 
-    for ep in S1_EPS:
+    expected_s1_counts = {
+        "Episode-01": 15,
+        "Episode-02": 15,
+        "Episode-03": 14,
+        "Episode-04": 14,
+        "Episode-05": 15,
+        "Episode-06": 15,
+    }
+    for ep, exp_cnt in expected_s1_counts.items():
         ep_cards = [c for c in cards if c.get("storyEpisode") == ep]
-        assert len(ep_cards) == 14, f"{ep} 应为 14 张，实际为 {len(ep_cards)}"
+        assert len(ep_cards) == exp_cnt, f"{ep} 应为 {exp_cnt} 张，实际为 {len(ep_cards)}"
     for ep in EXP_EPS:
         ep_cards = [c for c in cards if c.get("storyEpisode") == ep]
         assert len(ep_cards) == 10, f"{ep} 应为 10 张，实际为 {len(ep_cards)}"
@@ -428,12 +441,23 @@ def main():
         ("scheme", "hazard"),
     }
 
+    mech_sigs = {}
     for c in cards:
         tags = c.get("tags") or []
         code = c["code"]
+        req = c.get("requirements") or {}
         imm = c.get("immediateEffect") or {}
+        pas = c.get("passive") or {}
         act = c.get("blueAction") or {}
+        red = c.get("tokenRedeem") or {}
         rg = imm.get("resourcesGain") or {}
+
+        assert not imm.get("bondSpend") and not act.get("bondSpend"), f"{code} 残留已废除的 bondSpend"
+        assert not ("minSanity" in req and req["minSanity"] < 70), f"{code} 残留程序员式伪理智前置条件 {req}"
+
+        sig_k = json.dumps({"req": req, "imm": imm, "pas": pas, "act": act, "red": red}, sort_keys=True, ensure_ascii=False)
+        assert sig_k not in mech_sigs, f"{code} 与 {mech_sigs[sig_k]} 发生机械克隆"
+        mech_sigs[sig_k] = code
 
         assert (c.get("memoryQuote") or "").strip() != "", f"{code} 缺少故事短句 memoryQuote"
         assert not ("psy" in tags and "trust" in tags), f"{code} 存在异能与信任双抵扣冲突"
@@ -481,14 +505,19 @@ def main():
         )
         has_cost = bool(
             imm.get("sanitySpend")
-            or imm.get("bondSpend")
             or imm.get("bondLose")
+            or imm.get("resourcesSpend")
             or any(v < 0 for v in (imm.get("attributes") or {}).values())
         )
         if has_cost:
             assert pos_clauses == 1, f"{code} 显式代价牌正向产出未聚焦单一维度 ({pos_clauses})"
         if c["type"] == "blue":
-            assert pos_clauses <= 1, f"{code} 蓝牌进场违规携带多项开业大礼包 ({pos_clauses})"
+            assert pos_clauses == 0, f"{code} 蓝牌进场违规携带非标记杂糅收益 ({pos_clauses})"
+            pas_clean = {k: v for k, v in pas.items() if v and k != "autoDrawPerTokens"}
+            assert len(pas_clean) <= 1, f"{code} 蓝牌违规混合多套常驻被动 ({list(pas_clean.keys())})"
+            disc_keys = {"tagDiscounts", "anyTagDiscounts", "globalCardDiscount", "psyRateBonus", "trustRateBonus"}
+            if set(pas_clean.keys()) & disc_keys:
+                assert not act and not red, f"{code} 减费或汇率蓝牌违规混入主动行动或兑现"
         elif len(pos_attrs) == 1 and len(pos_res) == 1 and pos_clauses == 2:
             assert (pos_attrs[0], pos_res[0]) in allowed_starter_pairs, f"{code} 存在跨轴属性资源杂糅"
 
@@ -496,11 +525,11 @@ def main():
     ratios = [evaluate_card(c, s1_cards)[2] for c in cards]
     s1_ratios = [evaluate_card(c, s1_cards)[2] for c in s1_cards]
 
-    print("=== 白屋 224 卡（v2.4.5）实机数据、结构纯度与平衡性核验通过 ===")
-    print(f"数据源版本: {gd.get('version')} | 总卡数: {len(cards)} (基础 100 + 第一卷 84 + 扩展 40)")
+    print("=== 白屋 231 卡（v2.4.6）实机数据、结构纯度与平衡性核验通过 ===")
+    print(f"数据源版本: {gd.get('version')} | 总卡数: {len(cards)} (基础 103 + 第一卷 88 + 扩展 40)")
     print(f"全局三轨: 路线 {bc['routeMax']} + 权限 {bc['authorityMax']} + 混乱 {bc['chaosMax']} = 34 格")
-    print(f"第一卷标准池 (184张) ROI: min={min(s1_ratios):.2f}x | mean={sum(s1_ratios)/len(s1_ratios):.2f}x | max={max(s1_ratios):.2f}x")
-    print(f"全牌池 (224张)       ROI: min={min(ratios):.2f}x | mean={sum(ratios)/len(ratios):.2f}x | max={max(ratios):.2f}x")
+    print(f"第一卷标准池 (191张) ROI: min={min(s1_ratios):.2f}x | mean={sum(s1_ratios)/len(s1_ratios):.2f}x | max={max(s1_ratios):.2f}x")
+    print(f"全牌池 (231张)       ROI: min={min(ratios):.2f}x | mean={sum(ratios)/len(ratios):.2f}x | max={max(ratios):.2f}x")
 
     if "--no-sync" not in sys.argv:
         sync_script = os.path.join(HERE, "sync_workbench_live.py")

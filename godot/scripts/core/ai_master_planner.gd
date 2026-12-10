@@ -400,6 +400,9 @@ func _get_pool_model(engine: WhiteRoomEngine) -> Dictionary:
 	var perm_cnt: int = 0
 	var blue_cnt: int = 0
 	var red_cnt: int = 0
+	var bond_gate_cnt: int = 0
+	var rebound_card_cnt: int = 0
+	var compromise_card_cnt: int = 0
 	var sum_cost: float = 0.0
 	var all_tag_cnt: Dictionary = {}
 	var perm_tag_cnt: Dictionary = {}
@@ -425,6 +428,15 @@ func _get_pool_model(engine: WhiteRoomEngine) -> Dictionary:
 			perm_cnt += 1
 			if ctype == "blue":
 				blue_cnt += 1
+		var req_p: Dictionary = c.get("requirements", {}) if typeof(c.get("requirements", null)) == TYPE_DICTIONARY else {}
+		var imm_p: Dictionary = c.get("immediateEffect", {}) if typeof(c.get("immediateEffect", null)) == TYPE_DICTIONARY else {}
+		var ba_p: Dictionary = c.get("blueAction", {}) if typeof(c.get("blueAction", null)) == TYPE_DICTIONARY else {}
+		if int(req_p.get("minBond", 0)) >= 25:
+			bond_gate_cnt += 1
+		if req_p.has("maxBond"):
+			rebound_card_cnt += 1
+		if int(imm_p.get("bondLose", 0)) > 0 or int(ba_p.get("bondLose", 0)) > 0:
+			compromise_card_cnt += 1
 		for raw_tg in c.get("tags", []):
 			var ts: String = String(raw_tg)
 			all_tag_cnt[ts] = int(all_tag_cnt.get(ts, 0)) + 1
@@ -458,7 +470,10 @@ func _get_pool_model(engine: WhiteRoomEngine) -> Dictionary:
 		"all_tag_prob": all_tag_prob,
 		"perm_tag_prob": perm_tag_prob,
 		"cost_list": cost_list,
-		"cost_ge_prob": cost_ge_prob
+		"cost_ge_prob": cost_ge_prob,
+		"bond_gate_prob": float(bond_gate_cnt) / safe_total,
+		"rebound_card_prob": float(rebound_card_cnt) / safe_total,
+		"compromise_card_prob": float(compromise_card_cnt) / safe_total
 	}
 	return _pool_model
 
@@ -601,9 +616,7 @@ func _analyze_card_schema(engine: WhiteRoomEngine, cid: String) -> Dictionary:
 
 	var is_bond_sac: bool = (
 		int(imm.get("bondLose", 0)) > 0
-		or int(imm.get("bondSpend", 0)) > 0
 		or int(ba.get("bondLose", 0)) > 0
-		or int(ba.get("bondSpend", 0)) > 0
 	)
 
 	var bsp_sch: Dictionary = ba.get("resourcesSpend", {}) if typeof(ba.get("resourcesSpend", null)) == TYPE_DICTIONARY else {}
@@ -799,15 +812,32 @@ func _make_sim_state(engine: WhiteRoomEngine, player: Dictionary, s_ref: Diction
 				outside_vp += float(engine._outside_nodes_by_id[ons].get("vp", 0))
 
 	var ms_vp: float = 0.0
-	for raw_cm in s_ref.get("claimedMilestones", []):
+	var claimed_ms_list: Array = s_ref.get("claimedMilestones", [])
+	var claimed_ms_ids: Dictionary = {}
+	for raw_cm in claimed_ms_list:
 		var cm: Dictionary = raw_cm
+		var mid_c: String = String(cm.get("milestoneId", ""))
+		if not mid_c.is_empty():
+			claimed_ms_ids[mid_c] = true
 		if String(cm.get("playerId", "")) == pid:
-			var mid: String = String(cm.get("milestoneId", ""))
-			ms_vp += float(engine._milestones_by_id.get(mid, {}).get("vp", 4))
+			ms_vp += float(engine._milestones_by_id.get(mid_c, {}).get("vp", 4))
+
+	var bond_ms_target: int = 0
+	var bond_ms_vp: float = 0.0
+	var max_ms_cnt: int = int(engine._balance.get("maxClaimedMilestones", 3))
+	if claimed_ms_list.size() < max_ms_cnt:
+		for raw_amid in s_ref.get("activeMilestoneIds", []):
+			var amid: String = String(raw_amid)
+			if not claimed_ms_ids.has(amid) and engine._milestones_by_id.has(amid):
+				var mdef_b: Dictionary = engine._milestones_by_id[amid]
+				if String(mdef_b.get("metric", "")) == "bond_value":
+					bond_ms_target = int(mdef_b.get("targetValue", 75))
+					bond_ms_vp = float(mdef_b.get("vp", 6))
 
 	var bond_slope: float = 0.0
 	var sanity_slope: float = 0.0
 	var high_bond_req: int = 0
+	var low_bond_rebound_req: int = -1
 	var inspect_pool: Array = vp_cids.duplicate()
 	for h_cid in candidate_hand:
 		inspect_pool.append(String(h_cid))
@@ -828,9 +858,11 @@ func _make_sim_state(engine: WhiteRoomEngine, player: Dictionary, s_ref: Diction
 		if candidate_hand.has(ic) and typeof(cdef.get("requirements", null)) == TYPE_DICTIONARY:
 			var req_d: Dictionary = cdef["requirements"]
 			var imm_d: Dictionary = cdef.get("immediateEffect", {}) if typeof(cdef.get("immediateEffect", null)) == TYPE_DICTIONARY else {}
-			var is_bsac: bool = int(imm_d.get("bondLose", 0)) > 0 or int(imm_d.get("bondSpend", 0)) > 0
-			if not is_bsac and int(req_d.get("minBond", 0)) >= 40 and int(player.get("bond", 25)) + 25 >= int(req_d["minBond"]):
+			var is_bsac: bool = int(imm_d.get("bondLose", 0)) > 0
+			if not is_bsac and int(req_d.get("minBond", 0)) >= 25 and int(player.get("bond", 25)) + 45 >= int(req_d["minBond"]):
 				high_bond_req = maxi(high_bond_req, int(req_d["minBond"]))
+			if req_d.has("maxBond"):
+				low_bond_rebound_req = maxi(low_bond_rebound_req, int(req_d["maxBond"]))
 
 	for raw_fa in s_ref.get("fundedAwards", []):
 		if typeof(raw_fa) == TYPE_DICTIONARY:
@@ -879,6 +911,9 @@ func _make_sim_state(engine: WhiteRoomEngine, player: Dictionary, s_ref: Diction
 		"bond_vp_slope": bond_slope,
 		"sanity_vp_slope": sanity_slope,
 		"high_bond_req": high_bond_req,
+		"low_bond_rebound_req": low_bond_rebound_req,
+		"bond_ms_target": bond_ms_target,
+		"bond_ms_vp": bond_ms_vp,
 		"route_track": int(tracks.get("route", 0)),
 		"auth_track": int(tracks.get("authority", 0)),
 		"chaos_track": int(tracks.get("chaos", 0)),
@@ -923,6 +958,9 @@ func _clone_sim_state(src: Dictionary) -> Dictionary:
 		"bond_vp_slope": float(src["bond_vp_slope"]),
 		"sanity_vp_slope": float(src["sanity_vp_slope"]),
 		"high_bond_req": int(src["high_bond_req"]),
+		"low_bond_rebound_req": int(src.get("low_bond_rebound_req", -1)),
+		"bond_ms_target": int(src.get("bond_ms_target", 0)),
+		"bond_ms_vp": float(src.get("bond_ms_vp", 0.0)),
 		"route_track": int(src["route_track"]),
 		"auth_track": int(src["auth_track"]),
 		"chaos_track": int(src["chaos_track"]),
@@ -1259,6 +1297,10 @@ func _marginal_resource_vp(engine: WhiteRoomEngine, sim: Dictionary, pas: Dictio
 			if bool(pas.get("has_hazard_burst", false)):
 				return maxf(chaos_val, 3.0 * sta_u + 0.18)
 			return chaos_val
+		"bond":
+			return _marginal_vital_or_token_vp(engine, sim, pas, "", 0.0, 1.0, 0.0, rem_nights)
+		"sanity":
+			return _marginal_vital_or_token_vp(engine, sim, pas, "", 1.0, 0.0, 0.0, rem_nights)
 	return 0.2
 
 
@@ -1292,11 +1334,39 @@ func _marginal_vital_or_token_vp(engine: WhiteRoomEngine, sim: Dictionary, pas: 
 		var real_db: float = after_b - before_b
 		val += real_db * float(sim["bond_vp_slope"])
 		var hb_req: int = int(sim["high_bond_req"])
-		if hb_req > 0:
+		var lb_reb: int = int(sim.get("low_bond_rebound_req", -1))
+		var ms_t: int = int(sim.get("bond_ms_target", 0))
+		var ms_v: float = float(sim.get("bond_ms_vp", 0.0))
+
+		# 左翼：手握低羁绊反转牌时，压进低羁绊窗口获得解锁红利，未打出前严禁提前拉高羁绊卡死自己
+		if lb_reb >= 0:
+			if before_b > float(lb_reb) and after_b <= float(lb_reb):
+				val += 1.35
+			elif before_b <= float(lb_reb) and after_b > float(lb_reb):
+				val -= 1.25
+			elif real_db < 0.0 and before_b > float(lb_reb):
+				val += minf(-real_db, before_b - float(lb_reb)) * 0.025
+
+		# 右翼：手握中高羁绊门槛牌或冲刺活跃羁绊里程碑时，赋予羁绊解锁与冲线期权价值
+		if hb_req > 0 and lb_reb < 0:
 			if before_b >= float(hb_req) and after_b < float(hb_req):
-				val -= 1.6
+				val -= 1.45
 			elif before_b < float(hb_req) and real_db > 0.0:
-				val += minf(real_db, float(hb_req) - before_b) * 0.045
+				val += minf(real_db, float(hb_req) - before_b) * 0.048
+
+		if ms_t > 0 and lb_reb < 0 and (before_b >= 35.0 or after_b >= 45.0):
+			if before_b < float(ms_t) and after_b >= float(ms_t):
+				val += ms_v * 0.35
+			elif before_b >= float(ms_t) and after_b < float(ms_t):
+				val -= ms_v * 0.40
+			elif real_db > 0.0 and before_b >= 38.0 and before_b < float(ms_t):
+				val += minf(real_db, float(ms_t) - before_b) * (ms_v * 0.25 / 35.0)
+		elif hb_req <= 0 and lb_reb < 0 and rem_nights >= 2 and before_b >= 18.0:
+			var pool_b: Dictionary = _get_pool_model(engine)
+			var gate_opt_slope: float = float(pool_b.get("bond_gate_prob", 0.08)) * 0.16
+			if after_b < 45.0 or before_b < 45.0:
+				var span_mid: float = clampf(after_b, 15.0, 45.0) - clampf(before_b, 15.0, 45.0)
+				val += span_mid * gate_opt_slope
 
 	if delta_tok != 0.0 and not cid.is_empty() and engine._cards_by_id.has(cid):
 		var cdef: Dictionary = engine._cards_by_id[cid]
@@ -1504,7 +1574,7 @@ func _sim_eval_effect_readonly(
 	if eff.has("spendSelfTokens") and not self_cid.is_empty():
 		virtual_vp += _marginal_vital_or_token_vp(engine, sim, pas, self_cid, 0.0, 0.0, -float(eff["spendSelfTokens"]), rem_nights)
 
-	var b_lose: float = float(eff.get("bondLose", 0)) + float(eff.get("bondSpend", 0))
+	var b_lose: float = float(eff.get("bondLose", 0))
 	if b_lose > 0.0:
 		virtual_vp += _marginal_vital_or_token_vp(engine, sim, pas, self_cid, 0.0, -b_lose, 0.0, rem_nights)
 
@@ -1553,6 +1623,8 @@ func _sim_eval_effect_readonly(
 				virtual_vp -= factor * _marginal_resource_vp(engine, sim, pas, sp_r, rem_nights, pace_ctx)
 		elif bool(sgd.get("perOwnLitNodes", false)):
 			factor = float(int(sim["lit_nodes"]) + int(sim.get("outside_lit_cnt", 0)) + int(eff.get("lightMapNodes", 0)) + int(eff.get("lightOuterMapNodes", 0)))
+		elif bool(sgd.get("perAllAutonomySeats", false)):
+			factor = float(sim["total_all_seats"])
 		elif bool(sgd.get("perOwnAutonomySeats", false)):
 			factor = float(sim["total_own_seats"])
 		elif bool(sgd.get("perSettledEvent", false)):
@@ -1781,7 +1853,7 @@ func _sim_apply_or_eval_effect(
 		var c_toks: Dictionary = target["card_tokens"]
 		c_toks[self_cid] = maxi(0, int(c_toks.get(self_cid, 0)) - sp_t)
 
-	var b_lose: float = float(eff.get("bondLose", 0)) + float(eff.get("bondSpend", 0))
+	var b_lose: float = float(eff.get("bondLose", 0))
 	if b_lose > 0.0:
 		if not apply_mut:
 			virtual_vp += _marginal_vital_or_token_vp(engine, target, pas, self_cid, 0.0, -b_lose, 0.0, rem_nights)
@@ -1846,6 +1918,8 @@ func _sim_apply_or_eval_effect(
 				t_res[sp_r] = 0.0
 		elif bool(sgd.get("perOwnLitNodes", false)):
 			factor = float(int(target["lit_nodes"]) + int(target.get("outside_lit_cnt", 0)) + int(eff.get("lightMapNodes", 0)) + int(eff.get("lightOuterMapNodes", 0)))
+		elif bool(sgd.get("perAllAutonomySeats", false)):
+			factor = float(target["total_all_seats"])
 		elif bool(sgd.get("perOwnAutonomySeats", false)):
 			factor = float(target["total_own_seats"])
 		elif bool(sgd.get("perSettledEvent", false)):
@@ -2315,9 +2389,6 @@ func _sim_can_use_blue_action(engine: WhiteRoomEngine, sim: Dictionary, cid: Str
 	var min_safe_san: float = 1.0 if rem_nights <= 0 else 8.0
 	if san_sp > 0.0 and (float(sim["sanity"]) - san_sp) < min_safe_san:
 		return false
-	var bond_sp_ba: float = float(ba.get("bondSpend", 0))
-	if bond_sp_ba > 0.0 and float(sim["bond"]) < bond_sp_ba:
-		return false
 	if ba.has("spendSelfTokens"):
 		if int((sim["card_tokens"] as Dictionary).get(cid, 0)) < int(ba["spendSelfTokens"]):
 			return false
@@ -2542,13 +2613,19 @@ func _sim_check_card_requirements(engine: WhiteRoomEngine, sim: Dictionary, cdef
 			return false
 		if req.has("minAuthority") and est_auth < int(req["minAuthority"]):
 			return false
+		if req.has("maxAuthority") and int(sim["auth_track"]) > int(req["maxAuthority"]):
+			return false
+		if day_idx > 0 and req.has("maxAuthority") and (int(sim["auth_track"]) + int(floor(float(day_idx) * 0.8))) > int(req["maxAuthority"]):
+			return false
 		if req.has("minRoute") and est_route < int(req["minRoute"]):
 			return false
+		if req.has("minOwnLitNodes"):
+			var est_own_lit: int = int(sim["lit_nodes"]) + int(sim.get("outside_lit_cnt", 0)) + (day_idx if day_idx > 0 else 0)
+			if est_own_lit < int(req["minOwnLitNodes"]):
+				return false
 
 		var is_bsac: bool = int(imm.get("bondLose", 0)) > 0
 		if req.has("minBond") and not is_bsac and float(sim["bond"]) < float(req["minBond"]):
-			return false
-		if float(imm.get("bondSpend", 0)) > 0.0 and float(sim["bond"]) < float(imm["bondSpend"]):
 			return false
 		if req.has("maxBond") and float(sim["bond"]) > float(req["maxBond"]):
 			return false
@@ -3202,6 +3279,13 @@ func _run_portfolio_scheduler(
 		if not unplayed.is_empty():
 			var hsum: Dictionary = _build_hand_fast_summary(engine, sim, unplayed)
 			var sta_u_d: float = _estimate_unit_sta_vp(rem_nights)
+			var pending_max_bond_cap: int = -1
+			for cid_mb in unplayed:
+				var req_mb: Dictionary = engine._cards_by_id[String(cid_mb)].get("requirements", {})
+				if typeof(req_mb) == TYPE_DICTIONARY and req_mb.has("maxBond"):
+					pending_max_bond_cap = maxi(pending_max_bond_cap, int(req_mb["maxBond"]))
+			sim["low_bond_rebound_req"] = pending_max_bond_cap
+
 			var scored_today: Array = []
 			for cid_u in unplayed:
 				var cs_u: String = String(cid_u)
@@ -3215,6 +3299,16 @@ func _run_portfolio_scheduler(
 					net_u -= 0.25 * float(mini(3, rem_nights - 1))
 				var tier_u: int = int(sch_u.get("tier", 2))
 				var topo_u: float = 2.8 if tier_u == 0 else (1.5 if tier_u == 1 else (0.45 if tier_u == 2 else 0.0))
+				# V 型反转拓扑序：手握未打出的低羁绊反转牌时，先打扣羁绊牌压进窗口，再打低羁绊反转牌，最后才打加羁绊牌
+				if pending_max_bond_cap >= 0:
+					var req_u: Dictionary = cdef_u.get("requirements", {}) if typeof(cdef_u.get("requirements", null)) == TYPE_DICTIONARY else {}
+					var imm_u: Dictionary = cdef_u.get("immediateEffect", {}) if typeof(cdef_u.get("immediateEffect", null)) == TYPE_DICTIONARY else {}
+					if req_u.has("maxBond"):
+						topo_u += 2.25
+					elif int(imm_u.get("bondLose", 0)) > 0 and float(sim["bond"]) > float(pending_max_bond_cap):
+						topo_u += 1.70
+					elif int(imm_u.get("bondGain", 0)) > 0 and float(sim["bond"]) <= float(pending_max_bond_cap) + 12.0:
+						topo_u -= 1.45
 				scored_today.append({
 					"cid": cs_u,
 					"gross": gross_u,
@@ -3416,6 +3510,7 @@ func _run_portfolio_scheduler(
 
 	var cards_vp: float = _sim_calculate_terminal_cards_vp(engine, sim)
 	var awards_vp: float = _sim_estimate_funded_awards_vp(engine, sim, pace_ctx)
+	var bond_opt_vp: float = _sim_evaluate_terminal_bond_option_vp(engine, sim, horizon_H)
 	var total_vp: float = (
 		float(sim["exp_val"])
 		+ float(sim["map_vp"])
@@ -3423,6 +3518,7 @@ func _run_portfolio_scheduler(
 		+ float(sim["milestone_vp"])
 		+ cards_vp
 		+ awards_vp
+		+ bond_opt_vp
 		+ accum_virtual_vp
 		+ terminal_liquid_vp
 		+ float(end_pas["extra_custom_pas_score"])
@@ -3440,6 +3536,24 @@ func _run_portfolio_scheduler(
 		"cards_vp": cards_vp,
 		"virtual_vp": accum_virtual_vp
 	}
+
+
+func _sim_evaluate_terminal_bond_option_vp(engine: WhiteRoomEngine, sim: Dictionary, horizon_H: int) -> float:
+	var end_b: float = float(sim["bond"])
+	var opt_vp: float = 0.0
+	var ms_t: int = int(sim.get("bond_ms_target", 0))
+	var ms_v: float = float(sim.get("bond_ms_vp", 0.0))
+	if ms_t > 0 and end_b >= 50.0:
+		var net_ms: float = maxf(0.0, ms_v - 8.0 * 0.21)
+		if end_b >= float(ms_t):
+			opt_vp += net_ms * 0.65
+		elif horizon_H >= 1:
+			opt_vp += net_ms * clampf((end_b - 50.0) / maxf(1.0, float(ms_t) - 50.0), 0.0, 1.0) * 0.35
+	if horizon_H >= 1 and end_b <= 10.0:
+		var pool_o: Dictionary = _get_pool_model(engine)
+		var low_wing_prob: float = float(pool_o.get("compromise_card_prob", 0.06)) + float(pool_o.get("rebound_card_prob", 0.02)) * 1.5
+		opt_vp += float(mini(3, horizon_H)) * low_wing_prob * 1.8 * (1.0 - end_b / 12.0)
+	return opt_vp
 
 
 func _sim_estimate_funded_awards_vp(engine: WhiteRoomEngine, sim: Dictionary, pace_ctx: Dictionary) -> float:

@@ -1177,7 +1177,7 @@ func _append_scaled_gain_chips(chips: Array[Dictionary], sg: Dictionary) -> void
 		chips.append(_make_tag_chip("event"))
 	elif bool(sg.get("perOwnLitNodes", false)):
 		chips.append(_make_res_chip("route", ""))
-	elif bool(sg.get("perOwnAutonomySeats", false)):
+	elif bool(sg.get("perAllAutonomySeats", false)) or bool(sg.get("perOwnAutonomySeats", false)):
 		chips.append(_make_res_chip("seat", ""))
 	if sg.has("maxFactor") and int(sg["maxFactor"]) > 0:
 		chips.append(_make_sym_chip("≤" + str(int(sg["maxFactor"]))))
@@ -1236,8 +1236,6 @@ func _extract_effect_chips(eff: Dictionary, in_choose_branch: bool = false) -> A
 		cost_chips.append(_make_res_chip("sanity", "-" + str(int(eff["sanitySpend"])), true))
 	if eff.has("bondLose") and int(eff["bondLose"]) > 0:
 		cost_chips.append(_make_res_chip("bond", "-" + str(int(eff["bondLose"])), true))
-	if eff.has("bondSpend") and int(eff["bondSpend"]) > 0:
-		cost_chips.append(_make_res_chip("bond", "-" + str(int(eff["bondSpend"])), true))
 
 	for cc in cost_chips:
 		chips.append(cc)
@@ -1720,8 +1718,6 @@ func _extract_action_chips(act: Dictionary, compact: bool = false) -> Array[Dict
 		left_chips.append(_make_token_chip("-" + str(int(act["spendSelfTokens"])), true))
 	if act.has("sanitySpend") and int(act["sanitySpend"]) > 0:
 		left_chips.append(_make_res_chip("sanity", "-" + str(int(act["sanitySpend"])), true))
-	if act.has("bondSpend") and int(act["bondSpend"]) > 0:
-		left_chips.append(_make_res_chip("bond", "-" + str(int(act["bondSpend"])), true))
 	if act.has("bondLose") and int(act["bondLose"]) > 0:
 		left_chips.append(_make_res_chip("bond", "-" + str(int(act["bondLose"])), true))
 
@@ -1981,8 +1977,12 @@ func _extract_req_chips(req: Dictionary) -> Array[Dictionary]:
 		chips.append({"kind": "tag_math", "tag": String(mt.get("tag", "bond")), "text": "≥" + str(int(mt.get("count", 1)))})
 	if req.has("minAuthority") and int(req["minAuthority"]) > 0:
 		chips.append(_make_res_chip("authority", "≥" + str(int(req["minAuthority"]))))
+	if req.has("maxAuthority"):
+		chips.append(_make_res_chip("authority", "≤" + str(int(req["maxAuthority"]))))
 	if req.has("minRoute") and int(req["minRoute"]) > 0:
 		chips.append(_make_res_chip("route", "≥" + str(int(req["minRoute"]))))
+	if req.has("minOwnLitNodes") and int(req["minOwnLitNodes"]) > 0:
+		chips.append(_make_res_chip("route", "≥" + str(int(req["minOwnLitNodes"]))))
 	if req.has("minChaos") and int(req["minChaos"]) > 0:
 		chips.append(_make_res_chip("chaos", "≥" + str(int(req["minChaos"]))))
 	if req.has("maxChaos"):
@@ -2080,19 +2080,15 @@ static func bind_cjk_punctuation_static(txt: String) -> String:
 func _bind_cjk_punctuation(txt: String) -> String:
 	return PhysicalCard.bind_cjk_punctuation_static(txt)
 
-static func _enrich_boundary_detail_text_static(raw_line: String, eff_or_act: Dictionary, pas: Dictionary = {}) -> String:
+static func _enrich_boundary_detail_text_static(raw_line: String, eff_or_act: Dictionary, _pas: Dictionary = {}) -> String:
 	var s := PhysicalCard._clean_text_static(raw_line)
 	var b_lose := int(eff_or_act.get("bondLose", 0))
 	if b_lose > 0 and s.find("照常生效") < 0:
-		var target_phrase := "扣除最多 %d 羁绊" % b_lose
+		var target_phrase := "扣减 %d 点羁绊" % b_lose
 		if s.find(target_phrase) >= 0:
-			s = s.replace(target_phrase, target_phrase + "，不足时扣至 0 照常生效")
+			s = s.replace(target_phrase, target_phrase + "，羁绊不足时降到 0 照常生效")
 		else:
-			s += "，羁绊不足时扣至 0 照常生效"
-	if pas.has("anyTagDiscounts"):
-		s = s.replace("含多个对应标志也只减免一次", "同一张牌含多个对应标志时只减免 1 次")
-		if s.find("只减免") < 0:
-			s += "，同一张牌含多个对应标志时只减免 1 次"
+			s += "，羁绊不足时降到 0 照常生效"
 	return s
 
 func _enrich_boundary_detail_text(raw_line: String, eff_or_act: Dictionary, pas: Dictionary = {}) -> String:
@@ -2129,10 +2125,8 @@ static func _synthesize_effect_fallback_text_static(eff: Dictionary, db: GameDBT
 		parts.append("移除本牌 %d 枚标记" % int(eff["spendSelfTokens"]))
 	if int(eff.get("sanitySpend", 0)) > 0:
 		parts.append("消耗 %d 点理智" % int(eff["sanitySpend"]))
-	if int(eff.get("bondSpend", 0)) > 0:
-		parts.append("实扣 %d 羁绊" % int(eff["bondSpend"]))
 	if int(eff.get("bondLose", 0)) > 0:
-		parts.append("扣除最多 %d 羁绊" % int(eff["bondLose"]))
+		parts.append("扣减 %d 点羁绊" % int(eff["bondLose"]))
 
 	var attrs: Dictionary = eff.get("attributes", {})
 	for ak in GameDBType.ATTR_ORDER:
@@ -2209,6 +2203,8 @@ static func _synthesize_effect_fallback_text_static(eff: Dictionary, db: GameDBT
 			parts.append("每有 1 张已结算事件牌%s获得 %s" % [cap_txt, out_phrase])
 		elif bool(sg.get("perOwnLitNodes", false)):
 			parts.append("每已点亮 1 处室内房间或院外坐标%s获得 %s" % [cap_txt, out_phrase])
+		elif bool(sg.get("perAllAutonomySeats", false)):
+			parts.append("全场每有 1 枚外围常驻标记%s获得 %s" % [cap_txt, out_phrase])
 		elif bool(sg.get("perOwnAutonomySeats", false)):
 			parts.append("每拥有 1 枚本人外围常驻标记%s获得 %s" % [cap_txt, out_phrase])
 	if eff.has("chooseOne") and typeof(eff["chooseOne"]) == TYPE_ARRAY:
@@ -2254,7 +2250,7 @@ static func _synthesize_passive_fallback_text_static(pas_d: Dictionary, cid: Str
 					tnames.append(db.tag_label(String(tk2)) if db != null else String(tk2))
 				var amt := int((item as Dictionary).get("amount", 0))
 				if not tnames.is_empty() and amt > 0:
-					parts.append("打出含%s标志的牌少花 %d 点体力，同一张牌含多个对应标志时只减免 1 次" % ["或".join(tnames), amt])
+					parts.append("打出含%s标志的牌少花 %d 点体力" % ["或".join(tnames), amt])
 	if pas_d.has("onPlayTagTriggers") and typeof(pas_d["onPlayTagTriggers"]) == TYPE_ARRAY:
 		for trig in pas_d["onPlayTagTriggers"]:
 			if typeof(trig) == TYPE_DICTIONARY:
@@ -4603,6 +4599,7 @@ func _resolve_effective_player_context() -> Dictionary:
 		"resources": res_map,
 		"tags": tags_cnt,
 		"person_relations": rel_cnt,
+		"own_lit_nodes": int(eng._count_player_own_lit_nodes(eng.state, pid)) if eng.has_method("_count_player_own_lit_nodes") else 0,
 		"available_stamina": avail_sta,
 		"token_redeem_bonus": int(eng.get_player_token_redeem_bonus(pid)) if eng.has_method("get_player_token_redeem_bonus") else 0
 	}
@@ -4710,12 +4707,25 @@ func _resolve_side_status_bar() -> Dictionary:
 				unmet_list.append("需要权限 %d  ·  当前 %d" % [need_a, auth])
 			else:
 				met_list.append("权限 %d / %d" % [auth, need_a])
+		if req.has("maxAuthority"):
+			var max_a := int(req["maxAuthority"])
+			if auth > max_a:
+				unmet_list.append("需要权限 ≤%d  ·  当前 %d" % [max_a, auth])
+			else:
+				met_list.append("权限 %d / ≤%d" % [auth, max_a])
 		if req.has("minRoute"):
 			var need_rt := int(req["minRoute"])
 			if route_v < need_rt:
 				unmet_list.append("需要路线 %d  ·  当前 %d" % [need_rt, route_v])
 			else:
 				met_list.append("路线 %d / %d" % [route_v, need_rt])
+		if req.has("minOwnLitNodes"):
+			var need_ln := int(req["minOwnLitNodes"])
+			var own_ln := int(ctx.get("own_lit_nodes", ctx.get("ownLitNodes", 0)))
+			if own_ln < need_ln:
+				unmet_list.append("需要已点亮节点 %d  ·  当前 %d" % [need_ln, own_ln])
+			else:
+				met_list.append("已点亮节点 %d / %d" % [own_ln, need_ln])
 		if req.has("minChaos"):
 			var need_c := int(req["minChaos"])
 			if chaos_v < need_c:

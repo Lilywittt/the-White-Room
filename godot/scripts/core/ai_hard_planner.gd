@@ -1062,25 +1062,24 @@ func _compute_bond_marginal_vp(engine: WhiteRoomEngine, player: Dictionary, opp_
 		if min_b > 0 and not is_sac and cur_b >= min_b - 16 and cur_b <= min_b + 8:
 			slope = maxf(slope, 0.125)
 
-	if _is_award_funded(engine, "aw_bond"):
-		var opp_b: int = int(opp_pub.get("bond", 30))
-		var reach_b: int = _estimate_opponent_award_reach(engine, opp_pub, "bond_value", n_rem) if not opp_pub.is_empty() else 15
-		if cur_b <= opp_b + reach_b + 8:
-			slope += 0.165
-		else:
-			slope += 0.065
-
-	if claimed_cnt < 3 and not _is_milestone_claimed(engine, "ms_bond") and cur_b >= 34 and cur_b < 55:
-		slope += 0.075
+	if claimed_cnt < 3 and not _is_milestone_claimed(engine, "ms_bond"):
+		var ms_b_target: int = int(engine._milestones_by_id.get("ms_bond", {}).get("targetValue", 75))
+		if cur_b >= ms_b_target - 30 and cur_b < ms_b_target:
+			slope += 0.075
 
 	return slope
 
 
-func _compute_bond_drop_loss_vp(engine: WhiteRoomEngine, player: Dictionary, opp_pub: Dictionary, raw_loss: int, ctx: Dictionary) -> float:
+func _compute_bond_drop_loss_vp(engine: WhiteRoomEngine, player: Dictionary, _opp_pub: Dictionary, raw_loss: int, ctx: Dictionary) -> float:
 	var b0: int = int(player.get("bond", 25))
 	var real_bl: int = mini(b0, maxi(0, raw_loss))
 	if real_bl <= 0:
 		return 0.0
+	for raw_hid_mb in (player.get("hand", []) as Array) + (player.get("draftedCards", []) as Array):
+		var hdef_mb: Dictionary = engine._cards_by_id.get(String(raw_hid_mb), {})
+		var req_mb: Dictionary = hdef_mb.get("requirements", {}) if typeof(hdef_mb.get("requirements")) == TYPE_DICTIONARY else {}
+		if req_mb.has("maxBond") and b0 > int(req_mb["maxBond"]):
+			return 0.0
 	var b1: int = b0 - real_bl
 	var n_rem: float = float(ctx["n_rem"])
 	var f_lam: float = float(ctx["future_lambda"])
@@ -1108,31 +1107,15 @@ func _compute_bond_drop_loss_vp(engine: WhiteRoomEngine, player: Dictionary, opp
 				has_bond_core = true
 				card_drop_vp += float(real_bl) * 0.72 * (float(hvp.get("multiplier", 1)) / float(h_per_b))
 
-	var aw_funded: bool = _is_award_funded(engine, "aw_bond")
-	if not has_bond_core and not aw_funded:
-		var fast_sta_pen: float = minf(float(real_bl) * 0.22, 4.20)
+	var ms_b_target2: int = int(engine._milestones_by_id.get("ms_bond", {}).get("targetValue", 75))
+	if not has_bond_core:
+		var fast_sta_pen: float = minf(float(real_bl) * 0.16, 3.20)
 		var ms_loss: float = 0.0
-		if (engine.state.get("claimedMilestones", []) as Array).size() < 3 and not _is_milestone_claimed(engine, "ms_bond") and b0 >= 40 and b1 < 40:
-			ms_loss = 0.85
+		if (engine.state.get("claimedMilestones", []) as Array).size() < 3 and not _is_milestone_claimed(engine, "ms_bond") and b0 >= ms_b_target2 - 15 and b1 < ms_b_target2 - 15:
+			ms_loss = 0.95
 		return fast_sta_pen * f_lam + ms_loss
 
-	var total_loss: float = card_drop_vp + float(real_bl) * 0.35 * f_lam + (0.95 if has_bond_core and real_bl >= 8 else 0.0)
-	if aw_funded:
-		if String(engine.state.get("mode", "solo")) == "solo":
-			if b0 >= 75 and b1 < 75:
-				total_loss += 4.0
-		elif not opp_pub.is_empty():
-			var ev0: Dictionary = _evaluate_award_win_probs(engine, player, opp_pub, "bond_value", b0, n_rem)
-			var ev1: Dictionary = _evaluate_award_win_probs(engine, player, opp_pub, "bond_value", b1, n_rem)
-			var zero_sum_drop: float = 4.0 * ((float(ev0["p_win"]) - float(ev0["p_lose"])) - (float(ev1["p_win"]) - float(ev1["p_lose"])))
-			total_loss += maxf(0.0, zero_sum_drop)
-			var opp_b: int = int(opp_pub.get("bond", 25))
-			var opp_reach: int = _estimate_opponent_award_reach(engine, opp_pub, "bond_value", n_rem)
-			if b0 >= 100 and b1 < 100 and (opp_b + opp_reach) >= b1:
-				total_loss += 5.2
-			elif n_rem <= 1.2 and b0 >= 55 and real_bl >= 8:
-				total_loss += 2.8
-	return total_loss
+	return card_drop_vp + float(real_bl) * 0.32 * f_lam + (0.95 if has_bond_core and real_bl >= 8 else 0.0)
 
 
 func _estimate_max_playable_hand_horizon(engine: WhiteRoomEngine, player: Dictionary, n_rem: float) -> int:
@@ -1958,6 +1941,12 @@ func _estimate_card_unlock_wait_nights(engine: WhiteRoomEngine, player: Dictiona
 		if r_gap > 0:
 			wait_t = maxf(wait_t, float(r_gap) / 2.00)
 
+	if req.has("minOwnLitNodes"):
+		var cur_own_lit: int = 1 if for_setup else engine._count_player_own_lit_nodes(engine.state, String(player.get("id", "p2")))
+		var lit_gap: int = int(req["minOwnLitNodes"]) - cur_own_lit
+		if lit_gap > 0:
+			wait_t = maxf(wait_t, float(lit_gap) / 1.35)
+
 	if req.has("minBond"):
 		var imm_b: Dictionary = card.get("immediateEffect", {}) if typeof(card.get("immediateEffect")) == TYPE_DICTIONARY else {}
 		var is_sac: bool = int(imm_b.get("bondLose", 0)) > 0
@@ -2320,15 +2309,19 @@ func _compute_all_tag_marginal_vp(engine: WhiteRoomEngine, player: Dictionary, o
 
 	var claimed_cnt: int = (engine.state.get("claimedMilestones", []) as Array).size()
 	if claimed_cnt < 3 and not _is_milestone_claimed(engine, "ms_truth"):
+		var tr_target_ms: int = int(engine._milestones_by_id.get("ms_truth", {}).get("targetValue", 7))
 		var tr_now: int = int(tags.get("truth", 0))
-		if tr_now < 3:
-			var k_ms: int = 3 - tr_now
-			var ms_net: float = maxf(0.8, 4.0 - 8.0 * lam + (1.2 if claimed_cnt == 2 else 0.4))
+		if tr_now < tr_target_ms and tr_now >= tr_target_ms - 3:
+			var k_ms: int = tr_target_ms - tr_now
+			var ms_net: float = maxf(0.8, 6.0 - 8.0 * lam + (1.2 if claimed_cnt == 2 else 0.4))
 			out["truth"] = float(out["truth"]) + (pow(0.78, float(k_ms - 1)) / float(k_ms)) * ms_net
 
 	if _is_award_funded(engine, "aw_truth"):
 		var d_tr: int = int(tags.get("truth", 0)) - int(opp_tags.get("truth", 0))
 		out["truth"] = float(out["truth"]) + _award_unit_marginal_vp(d_tr, n_rem)
+	if _is_award_funded(engine, "aw_bond"):
+		var d_bd: int = int(tags.get("bond", 0)) - int(opp_tags.get("bond", 0))
+		out["bond"] = float(out["bond"]) + _award_unit_marginal_vp(d_bd, n_rem)
 	if _is_award_funded(engine, "aw_items"):
 		var my_io: int = int(tags.get("item", 0)) + int(tags.get("outside", 0))
 		var op_io: int = int(opp_tags.get("item", 0)) + int(opp_tags.get("outside", 0))
@@ -2463,8 +2456,8 @@ func _score_effect_vp(engine: WhiteRoomEngine, player: Dictionary, opp_pub: Dict
 		var real_bg: int = mini(100 - cur_bond, int(eff["bondGain"]))
 		val += float(real_bg) * w_bond
 
-	if eff.has("bondLose") or eff.has("bondSpend"):
-		var raw_bl: int = int(eff.get("bondLose", 0)) + int(eff.get("bondSpend", 0))
+	if eff.has("bondLose"):
+		var raw_bl: int = int(eff.get("bondLose", 0))
 		val -= _compute_bond_drop_loss_vp(engine, player, opp_pub, raw_bl, ctx)
 
 	if eff.has("attributes") and typeof(eff["attributes"]) == TYPE_DICTIONARY:
@@ -2529,14 +2522,33 @@ func _score_effect_vp(engine: WhiteRoomEngine, player: Dictionary, opp_pub: Dict
 			var sp_r: String = String(sg["perAllSpendResource"])
 			factor = float(p_res.get(sp_r, 0))
 			val -= factor * _unit_resource_vp(engine, player, sp_r, ctx, false)
-		var t_res: String = String(sg.get("resource", "stamina"))
-		var total_g: float = factor * float(sg.get("amount", 0))
-		if t_res == "sanity":
-			val += total_g * w_san
-		elif t_res == "expValue":
-			val += total_g * (1.0 + n_rem * f_lam)
+		elif bool(sg.get("perSettledEvent", false)):
+			factor = float((player.get("settledEvents", []) as Array).size())
+		elif bool(sg.get("perOwnLitNodes", false)):
+			factor = float(engine._count_player_own_lit_nodes(engine.state, String(player.get("id", "p2"))))
+		elif bool(sg.get("perAllAutonomySeats", false)):
+			factor = float(engine._count_all_autonomy_seats(engine.state))
+		elif bool(sg.get("perOwnAutonomySeats", false)):
+			factor = float(engine._count_player_own_autonomy_seats(engine.state, String(player.get("id", "p2"))))
+		if sg.has("maxFactor"):
+			factor = minf(factor, float(sg["maxFactor"]))
+		if sg.has("attribute"):
+			var ak_sg: String = String(sg["attribute"])
+			var dv_sg: int = int(round(factor * float(sg.get("amount", 0))))
+			if dv_sg > 0:
+				var cur_lvl_sg: int = int(p_attrs.get(ak_sg, 0))
+				val += _integrate_attribute_nightly_sta(engine, player, ak_sg, cur_lvl_sg, dv_sg, ctx) * n_rem * f_lam
 		else:
-			val += total_g * _unit_resource_vp(engine, player, t_res, ctx, true)
+			var t_res: String = String(sg.get("resource", "stamina"))
+			var total_g: float = factor * float(sg.get("amount", 0))
+			if t_res == "sanity":
+				val += total_g * w_san
+			elif t_res == "bond":
+				val += total_g * w_bond
+			elif t_res == "expValue":
+				val += total_g * (1.0 + n_rem * f_lam)
+			else:
+				val += total_g * _unit_resource_vp(engine, player, t_res, ctx, true)
 
 	if eff.has("burstResource") and typeof(eff["burstResource"]) == TYPE_DICTIONARY:
 		var bs: Dictionary = eff["burstResource"]
@@ -2658,7 +2670,7 @@ func _score_effect_vp(engine: WhiteRoomEngine, player: Dictionary, opp_pub: Dict
 			var br_eff: Dictionary = cod.get("effect", cod)
 			if br_eff.has("sanitySpend") and cur_san < int(br_eff["sanitySpend"]):
 				continue
-			var br_bl: int = int(br_eff.get("bondLose", 0)) + int(br_eff.get("bondSpend", 0))
+			var br_bl: int = int(br_eff.get("bondLose", 0))
 			if not prospective and _is_bond_sacrifice_forbidden(engine, player, opp_pub, br_bl, ctx):
 				continue
 			var b_v: float = _score_effect_vp(engine, player, opp_pub, br_eff, ctx, self_cid, prospective)
@@ -4462,7 +4474,7 @@ func _estimate_opponent_endgame_upside(sim_eng: WhiteRoomEngine, me: Dictionary,
 func _min_effect_bond_loss(eff: Dictionary, cur_san: int = 70, cur_bond: int = 25) -> int:
 	if eff.is_empty():
 		return 0
-	var direct_l: int = int(eff.get("bondLose", 0)) + int(eff.get("bondSpend", 0))
+	var direct_l: int = int(eff.get("bondLose", 0))
 	if eff.has("chooseOne") and typeof(eff["chooseOne"]) == TYPE_ARRAY:
 		var min_br: int = 9999
 		var any_br: bool = false
@@ -4475,7 +4487,7 @@ func _min_effect_bond_loss(eff: Dictionary, cur_san: int = 70, cur_bond: int = 2
 			var br_eff: Dictionary = cod.get("effect", cod)
 			if br_eff.has("sanitySpend") and cur_san < int(br_eff["sanitySpend"]):
 				continue
-			var bl_i: int = int(br_eff.get("bondLose", 0)) + int(br_eff.get("bondSpend", 0))
+			var bl_i: int = int(br_eff.get("bondLose", 0))
 			if bl_i < min_br:
 				min_br = bl_i
 				any_br = true
@@ -4484,7 +4496,7 @@ func _min_effect_bond_loss(eff: Dictionary, cur_san: int = 70, cur_bond: int = 2
 	return direct_l
 
 
-func _is_bond_sacrifice_forbidden(engine: WhiteRoomEngine, player: Dictionary, opp_pub: Dictionary, raw_loss: int, ctx: Dictionary) -> bool:
+func _is_bond_sacrifice_forbidden(engine: WhiteRoomEngine, player: Dictionary, _opp_pub: Dictionary, raw_loss: int, ctx: Dictionary) -> bool:
 	if raw_loss <= 0:
 		return false
 	var cur_b: int = int(player.get("bond", 25))
@@ -4492,20 +4504,9 @@ func _is_bond_sacrifice_forbidden(engine: WhiteRoomEngine, player: Dictionary, o
 		return false
 	var n_rem: float = float(ctx["n_rem"])
 	var rem_t: int = int(ctx["rem_tracks"])
-	var aw_bond_on: bool = _is_award_funded(engine, "aw_bond")
 	var has_bond_core: bool = _player_has_inplay_per_bond_card(engine, player)
-	if not aw_bond_on and not has_bond_core:
+	if not has_bond_core:
 		return false
-
-	# 已开启羁绊奖项时：满百金身严禁破百，当前领先或并列对手时严禁自扣羁绊导致掉到并列或落后
-	if aw_bond_on:
-		if cur_b >= 100:
-			return true
-		if not opp_pub.is_empty():
-			var opp_b: int = int(opp_pub.get("bond", 25))
-			var after_b: int = maxi(0, cur_b - raw_loss)
-			if cur_b >= opp_b and after_b <= opp_b:
-				return true
 
 	if (n_rem <= 1.3 or rem_t <= 5) and cur_b >= 50:
 		return true
@@ -5640,7 +5641,7 @@ func _decide_prompt(engine: WhiteRoomEngine, player: Dictionary, prompt: Diction
 		for o in opts:
 			var od: Dictionary = o
 			var o_eff: Dictionary = od.get("effect", {})
-			var o_bl: int = int(o_eff.get("bondLose", 0)) + int(o_eff.get("bondSpend", 0))
+			var o_bl: int = int(o_eff.get("bondLose", 0))
 			var is_forbid_o: bool = _is_bond_sacrifice_forbidden(engine, player, opp_pub, o_bl, ctx)
 			if is_forbid_o and found_safe_o:
 				continue

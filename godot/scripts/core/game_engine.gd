@@ -2205,6 +2205,15 @@ func _count_player_own_autonomy_seats(s: Dictionary, pid: String) -> int:
 	return cnt
 
 
+func _count_all_autonomy_seats(s: Dictionary) -> int:
+	var cnt: int = 0
+	var pans_d: Dictionary = s.get("autonomyPanels", {})
+	for pan_id in pans_d.keys():
+		var pan_st: Dictionary = pans_d[pan_id]
+		cnt += (pan_st.get("seats", []) as Array).size()
+	return cnt
+
+
 func _compute_scaled_gain_factor(s: Dictionary, player: Dictionary, sg: Dictionary) -> int:
 	var pid: String = String(player.get("id", ""))
 	var factor: int = 0
@@ -2218,6 +2227,8 @@ func _compute_scaled_gain_factor(s: Dictionary, player: Dictionary, sg: Dictiona
 		factor = (player.get("settledEvents", []) as Array).size()
 	elif bool(sg.get("perOwnLitNodes", false)):
 		factor = _count_player_own_lit_nodes(s, pid)
+	elif bool(sg.get("perAllAutonomySeats", false)):
+		factor = _count_all_autonomy_seats(s)
 	elif bool(sg.get("perOwnAutonomySeats", false)):
 		factor = _count_player_own_autonomy_seats(s, pid)
 	if sg.has("maxFactor"):
@@ -2257,6 +2268,11 @@ func _get_reserved_resources(card: Dictionary) -> Dictionary:
 		var sp: Dictionary = imm["resourcesSpend"]
 		for rk in sp.keys():
 			reserve[String(rk)] = int(reserve.get(String(rk), 0)) + int(sp[rk])
+	if imm.has("burstResource") and typeof(imm["burstResource"]) == TYPE_DICTIONARY:
+		var br: Dictionary = imm["burstResource"]
+		var br_k: String = String(br.get("resource", "hazard"))
+		var br_min: int = maxi(1, int(br.get("min", 1)))
+		reserve[br_k] = maxi(int(reserve.get(br_k, 0)), br_min)
 	return reserve
 
 
@@ -2431,14 +2447,16 @@ func _check_card_requirements(s: Dictionary, player: Dictionary, card: Dictionar
 			return {"ok": false, "reason": "需要全局混乱不超过 %d" % int(req["maxChaos"])}
 		if req.has("minAuthority") and int(tracks["authority"]) < int(req["minAuthority"]):
 			return {"ok": false, "reason": "需要全局权限达到 %d" % int(req["minAuthority"])}
+		if req.has("maxAuthority") and int(tracks["authority"]) > int(req["maxAuthority"]):
+			return {"ok": false, "reason": "需要全局权限不超过 %d" % int(req["maxAuthority"])}
 		if req.has("minRoute") and int(tracks["route"]) < int(req["minRoute"]):
 			return {"ok": false, "reason": "需要全局路线达到 %d" % int(req["minRoute"])}
+		if req.has("minOwnLitNodes") and _count_player_own_lit_nodes(s, String(player["id"])) < int(req["minOwnLitNodes"]):
+			return {"ok": false, "reason": "需要本人已点亮至少 %d 处地图节点" % int(req["minOwnLitNodes"])}
 		var imm_eff_chk: Dictionary = card.get("immediateEffect", {})
 		var is_bond_sacrifice: bool = int(imm_eff_chk.get("bondLose", 0)) > 0
 		if req.has("minBond") and not is_bond_sacrifice and int(player["bond"]) < int(req["minBond"]):
 			return {"ok": false, "reason": "需要羁绊不低于 %d" % int(req["minBond"])}
-		if int(imm_eff_chk.get("bondSpend", 0)) > 0 and int(player["bond"]) < int(imm_eff_chk["bondSpend"]):
-			return {"ok": false, "reason": "需要羁绊不低于 %d" % int(imm_eff_chk["bondSpend"])}
 		if req.has("maxBond") and int(player["bond"]) > int(req["maxBond"]):
 			return {"ok": false, "reason": "需要羁绊不超过 %d" % int(req["maxBond"])}
 		if req.has("minResource"):
@@ -2469,6 +2487,9 @@ func _check_card_requirements(s: Dictionary, player: Dictionary, card: Dictionar
 				return {"ok": false, "reason": "需要熟悉指定地点或满足标志数量要求"}
 
 	var imm: Dictionary = card.get("immediateEffect", {})
+	var san_spend_req: int = int(imm.get("sanitySpend", 0))
+	if san_spend_req > 0 and int(player["sanity"]) < san_spend_req:
+		return {"ok": false, "reason": "当前理智不足以支付 %d 点理智消耗" % san_spend_req}
 	if imm.has("attributes"):
 		var attr_changes: Dictionary = imm["attributes"]
 		var p_attrs: Dictionary = player["attributes"]
@@ -2487,9 +2508,6 @@ func _can_afford_card_dict(player: Dictionary, card: Dictionary) -> bool:
 	var imm: Dictionary = card.get("immediateEffect", {})
 	var san_spend: int = int(imm.get("sanitySpend", 0))
 	if int(player["sanity"]) < san_spend:
-		return false
-	var bond_spend: int = int(imm.get("bondSpend", 0))
-	if int(player["bond"]) < bond_spend:
 		return false
 	var sp: Dictionary = _get_max_spendable_for_card(player, card)
 	if not bool(sp["can_meet_reserve"]):
@@ -3047,8 +3065,6 @@ func _apply_effect_mutable(
 
 	if effect.has("bondLose"):
 		_change_vital_mutable(player, "bond", -int(effect["bondLose"]), step_events)
-	if effect.has("bondSpend"):
-		_change_vital_mutable(player, "bond", -int(effect["bondSpend"]), step_events)
 	if effect.has("bondGain"):
 		_change_vital_mutable(player, "bond", int(effect["bondGain"]), step_events)
 	if effect.has("sanityGain"):
@@ -3240,8 +3256,6 @@ func _format_effect_option_label(eff: Dictionary) -> String:
 		parts.append("理智 +%d" % int(eff["sanityGain"]))
 	if eff.has("bondGain"):
 		parts.append("羁绊 +%d" % int(eff["bondGain"]))
-	if eff.has("bondSpend"):
-		parts.append("羁绊 -%d" % int(eff["bondSpend"]))
 	if eff.has("bondLose"):
 		parts.append("羁绊 -%d" % int(eff["bondLose"]))
 	if eff.has("expValue"):
@@ -4138,8 +4152,6 @@ func _check_blue_card_usable(s: Dictionary, player: Dictionary, card_id: String)
 		return {"ok": false, "reason": "该蓝牌无主动激活效果"}
 	if act.has("sanitySpend") and int(player["sanity"]) < int(act["sanitySpend"]):
 		return {"ok": false, "reason": "理智不足以激活该蓝牌", "missing_res": "sanity", "missing_amt": int(act["sanitySpend"]) - int(player["sanity"])}
-	if act.has("bondSpend") and int(player["bond"]) < int(act["bondSpend"]):
-		return {"ok": false, "reason": "羁绊不足以激活该蓝牌", "missing_res": "bond", "missing_amt": int(act["bondSpend"]) - int(player["bond"])}
 	if act.has("chooseOne"):
 		var has_legal_choice: bool = false
 		for co in act["chooseOne"]:
