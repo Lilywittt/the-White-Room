@@ -473,6 +473,11 @@ func _estimate_requirement_penalty(engine: WhiteRoomEngine, player: Dictionary, 
 		if san_over > 0:
 			penalty += 5.0 + float(san_over) * 0.48
 
+	if req.has("maxBond"):
+		var bond_over: int = int(player.get("bond", 25)) - int(req["maxBond"])
+		if bond_over > 0:
+			penalty += (24.0 if bond_strat == "high_bond" else 6.0) + float(bond_over) * 0.52
+
 	if req.has("minSanity"):
 		var san_gap: int = int(req["minSanity"]) - int(player.get("sanity", 70))
 		if san_gap > 0:
@@ -660,13 +665,28 @@ func _score_effect_value(engine: WhiteRoomEngine, player: Dictionary, eff: Dicti
 		elif sg.has("perAllSpendResource"):
 			var sp_res: String = String(sg["perAllSpendResource"])
 			factor = float(p_res.get(sp_res, 0))
+			if sg.has("maxFactor"):
+				factor = minf(factor, float(sg["maxFactor"]))
 			var sp_cost_w: float = 1.70
 			if sp_res == "opp":
 				sp_cost_w = 2.20
 			elif sp_res == "hazard":
 				sp_cost_w = 1.95 if int(tracks.get("chaos", 0)) < chaos_max else 0.40
 			score -= factor * sp_cost_w
-		score += factor * float(sg.get("amount", 0)) * 1.08
+		elif bool(sg.get("perSettledEvent", false)):
+			factor = float((player.get("settledEvents", []) as Array).size()) + (1.0 if prospective_draft else 0.0)
+		elif bool(sg.get("perOwnLitNodes", false)):
+			factor = float(engine._count_player_own_lit_nodes(engine.state, pid)) + (1.0 if (int(eff.get("lightMapNodes", 0)) > 0 or int(eff.get("lightOuterMapNodes", 0)) > 0) else 0.0)
+		elif bool(sg.get("perOwnAutonomySeats", false)):
+			factor = float(engine._count_player_own_autonomy_seats(engine.state, pid))
+		if sg.has("maxFactor"):
+			factor = minf(factor, float(sg["maxFactor"]))
+		if sg.has("attribute"):
+			var prod_h_sg: float = 0.0 if is_final_closing else maxf(0.55, nights_left)
+			var aw_b_sg: float = 2.0 if _is_award_funded(engine, "aw_attrs") else 0.0
+			score += factor * float(sg.get("amount", 0)) * (1.85 * prod_h_sg + aw_b_sg)
+		else:
+			score += factor * float(sg.get("amount", 0)) * 1.08
 
 	var draw_w: float = 1.4 if is_final_closing else (3.9 if hand_sz <= 7 else (2.3 if hand_sz <= 11 else 0.85))
 
@@ -854,6 +874,21 @@ func _score_passive_value(engine: WhiteRoomEngine, player: Dictionary, pas: Dict
 	if pas.has("onTrustTalkReward"):
 		score += maxf(1.4, nights * 0.80) * 3.5
 
+	if pas.has("onAnyItemTokenGained"):
+		score += maxf(1.5, nights) * 3.4
+
+	if pas.has("tokenRedeemBonus"):
+		score += maxf(1.4, nights * 0.85) * float(pas["tokenRedeemBonus"]) * 3.2
+
+	if pas.has("onBuildAutonomySeat"):
+		score += maxf(1.3, nights * 0.70) * 4.5
+
+	if pas.has("onPersonPanelTalk"):
+		score += maxf(1.4, nights * 0.80) * 3.2
+
+	if pas.has("onPersonPanelContact"):
+		score += maxf(1.4, nights * 0.85) * 3.6
+
 	if pas.has("onSanityLostGainStamina"):
 		score += maxf(1.5, nights) * float(pas["onSanityLostGainStamina"]) * 2.2
 
@@ -888,7 +923,9 @@ func _score_passive_value(engine: WhiteRoomEngine, player: Dictionary, pas: Dict
 				per_trig_val = _score_effect_value(engine, player, {"chooseOne": trig["chooseOne"]}, nights, true)
 			elif trig.has("reward"):
 				var rw: Dictionary = trig["reward"]
-				per_trig_val = float(rw.get("stamina", 0)) * 1.08 + float(rw.get("bond", 0)) * 0.42 + float(rw.get("sanity", 0)) * 0.42 + float(rw.get("drawCards", 0)) * 3.9
+				per_trig_val = float(rw.get("stamina", 0)) * 1.08 + float(rw.get("clue", 0)) * 2.55 + float(rw.get("hazard", 0)) * 2.35 + float(rw.get("psy", 0)) * 2.30 + float(rw.get("trust", 0)) * 2.50 + float(rw.get("bond", 0)) * 0.42 + float(rw.get("sanity", 0)) * 0.42 + float(rw.get("drawCards", 0)) * 3.9
+			elif int(trig.get("autoChargeItemToken", 0)) > 0:
+				per_trig_val = float(trig["autoChargeItemToken"]) * 3.1
 			elif int(trig.get("autoDrawPerTokens", 0)) > 0:
 				per_trig_val = (float(trig.get("addSelfTokens", 1)) / float(maxi(1, int(trig["autoDrawPerTokens"])))) * 3.9
 			elif trig.has("addSelfTokens"):
@@ -1493,6 +1530,8 @@ func _resolve_ai_prompt(engine: WhiteRoomEngine, player: Dictionary, prompt: Dic
 					tsc += 5.8
 			if card.has("blueAction") and card["blueAction"] != null and (card["blueAction"] as Dictionary).has("spendSelfTokens"):
 				tsc += 4.6
+			if card.has("tokenRedeem") and card["tokenRedeem"] != null:
+				tsc += float(engine._get_effective_stamina_per_token(player, card)) * 1.05
 			if tsc > best_tsc:
 				best_tsc = tsc
 				best_tcid = cs
@@ -1589,13 +1628,9 @@ func _estimate_immediate_stamina_gain(engine: WhiteRoomEngine, player: Dictionar
 		gain += float((eff["resourcesGain"] as Dictionary).get("stamina", 0))
 	if eff.has("scaledGain"):
 		var sg: Dictionary = eff["scaledGain"]
-		if String(sg.get("resource", "stamina")) == "stamina":
-			if sg.has("perTag"):
-				var pid: String = String(player.get("id", "p2"))
-				gain += float(engine.count_player_tags(pid).get(String(sg["perTag"]), 0)) * float(sg.get("amount", 0))
-			elif sg.has("perAllSpendResource"):
-				var sp_r: String = String(sg["perAllSpendResource"])
-				gain += float((player.get("resources", {}) as Dictionary).get(sp_r, 0)) * float(sg.get("amount", 0))
+		if not sg.has("attribute") and String(sg.get("resource", "stamina")) == "stamina":
+			var f_sta: int = engine._compute_scaled_gain_factor(engine.state, player, sg)
+			gain += float(f_sta) * float(sg.get("amount", 0))
 	return gain
 
 

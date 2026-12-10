@@ -228,14 +228,16 @@ func _compute_layout_sig() -> String:
 	if _card_id == "":
 		return ""
 	var db_mt := _db()._last_data_mtime if _db() != null else 0
-	return "%s|%s|%d|%d|%d|%d|%d" % [
+	var red_bon := _get_effective_token_redeem_bonus()
+	return "%s|%s|%d|%d|%d|%d|%d|%d" % [
 		_card_kind,
 		_card_id,
 		1 if _compact_mode else 0,
 		1 if _in_play_mode else 0,
 		int(round(size.x)),
 		int(round(size.y)),
-		db_mt
+		db_mt,
+		red_bon
 	]
 
 func _is_within_viewport_bounds() -> bool:
@@ -522,6 +524,8 @@ static func _card_uses_self_tokens(d: Dictionary) -> bool:
 		return true
 	var pas: Dictionary = d.get("passive", {}) if typeof(d.get("passive", null)) == TYPE_DICTIONARY else {}
 	if pas.has("addSelfTokenOnVisitPanels") or pas.has("autoDrawPerTokens"):
+		return true
+	if typeof(pas.get("onLightMapNode", null)) == TYPE_DICTIONARY and int((pas["onLightMapNode"] as Dictionary).get("addSelfTokens", 0)) > 0:
 		return true
 	if typeof(pas.get("onPlayTagTriggers", null)) == TYPE_ARRAY:
 		for trig in pas["onPlayTagTriggers"]:
@@ -1114,9 +1118,9 @@ func _get_res_chip_palette(key: String, is_cost: bool) -> Dictionary:
 			return {"bg": Color("#FEF3C7"), "fg": Color("#92400E"), "border": Color("#F59E0B", 0.72)}
 		"psy":
 			return {"bg": Color("#EDE9FE"), "fg": Color("#5B21B6"), "border": Color("#A78BFA", 0.72)}
-		"trust", "authority":
+		"trust", "authority", "seat":
 			return {"bg": Color("#E0F2FE"), "fg": Color("#075985"), "border": Color("#38BDF8", 0.72)}
-		"opp":
+		"opp", "cursor":
 			return {"bg": Color("#E0E7FF"), "fg": Color("#3730A3"), "border": Color("#818CF8", 0.72)}
 		"clue", "route":
 			return {"bg": Color("#D1FAE5"), "fg": Color("#065F46"), "border": Color("#34D399", 0.72)}
@@ -1135,17 +1139,93 @@ func _get_res_chip_palette(key: String, is_cost: bool) -> Dictionary:
 		_:
 			return {"bg": Color("#E2E8F0"), "fg": Color("#1E293B"), "border": Color("#CBD5E1", 0.72)}
 
+func _get_effective_token_redeem_bonus() -> int:
+	var ctx := _resolve_effective_player_context()
+	return int(ctx.get("token_redeem_bonus", 0))
+
+func _get_effective_stamina_per_token(red_cfg: Dictionary) -> int:
+	var base_s := maxi(1, int(red_cfg.get("staminaPerToken", 3)))
+	var bonus_s := _get_effective_token_redeem_bonus()
+	if bonus_s == 0 and (_compact_mode or _in_play_mode):
+		var own_pas: Dictionary = _data.get("passive", {}) if typeof(_data.get("passive", null)) == TYPE_DICTIONARY else {}
+		bonus_s = int(own_pas.get("tokenRedeemBonus", 0))
+	return maxi(1, base_s + bonus_s)
+
+func _append_scaled_gain_chips(chips: Array[Dictionary], sg: Dictionary) -> void:
+	if sg.is_empty():
+		return
+	var g_amt := int(sg.get("amount", 1))
+	var g_res := String(sg.get("resource", "stamina"))
+	if sg.has("perAllSpendResource"):
+		if not chips.is_empty():
+			chips.append(_make_sym_chip("·"))
+		chips.append(_make_res_chip(String(sg["perAllSpendResource"]), "-1", true))
+		chips.append(_make_sym_chip("➔"))
+		chips.append(_make_res_chip(g_res, "+" + str(g_amt)))
+		return
+
+	if not chips.is_empty():
+		chips.append(_make_sym_chip("·"))
+	if sg.has("attribute"):
+		chips.append(_make_attr_chip(String(sg["attribute"]), g_amt))
+	else:
+		chips.append(_make_res_chip(g_res, "+" + str(g_amt)))
+	chips.append(_make_sym_chip("/"))
+	if sg.has("perTag"):
+		chips.append(_make_tag_chip(String(sg["perTag"])))
+	elif bool(sg.get("perSettledEvent", false)):
+		chips.append(_make_tag_chip("event"))
+	elif bool(sg.get("perOwnLitNodes", false)):
+		chips.append(_make_res_chip("route", ""))
+	elif bool(sg.get("perOwnAutonomySeats", false)):
+		chips.append(_make_res_chip("seat", ""))
+	if sg.has("maxFactor") and int(sg["maxFactor"]) > 0:
+		chips.append(_make_sym_chip("≤" + str(int(sg["maxFactor"]))))
+
+func _append_passive_reward_chips(chips: Array[Dictionary], spec: Dictionary) -> void:
+	if spec.is_empty():
+		return
+	var rg: Dictionary = spec.get("resourcesGain", {}) if typeof(spec.get("resourcesGain", null)) == TYPE_DICTIONARY else {}
+	for rk in GameDBType.RES_ORDER:
+		var rv := int(rg.get(rk, spec.get(rk, 0)))
+		if rv > 0:
+			chips.append(_make_res_chip(rk, "+" + str(rv)))
+	var san_v := int(spec.get("sanityGain", spec.get("sanity", 0)))
+	if san_v > 0:
+		chips.append(_make_res_chip("sanity", "+" + str(san_v)))
+	var bond_v := int(spec.get("bondGain", spec.get("bond", 0)))
+	if bond_v > 0:
+		chips.append(_make_res_chip("bond", "+" + str(bond_v)))
+	var exp_v := int(spec.get("expValue", 0))
+	if exp_v != 0:
+		chips.append(_make_res_chip("tree_emblem", ("+" if exp_v > 0 else "") + str(exp_v), exp_v < 0, true))
+	var draw_v := int(spec.get("drawCards", 0))
+	if draw_v > 0:
+		chips.append(_make_res_chip("card", "+" + str(draw_v)))
+
 func _extract_effect_chips(eff: Dictionary, in_choose_branch: bool = false) -> Array[Dictionary]:
 	var chips: Array[Dictionary] = []
 	if eff.is_empty():
 		return chips
 
+	var cost_chips: Array[Dictionary] = []
+	var rsp: Dictionary = eff.get("resourcesSpend", {}) if typeof(eff.get("resourcesSpend", null)) == TYPE_DICTIONARY else {}
+	for rk_sp in GameDBType.RES_ORDER:
+		if rsp.has(rk_sp) and int(rsp[rk_sp]) > 0:
+			cost_chips.append(_make_res_chip(rk_sp, "-" + str(int(rsp[rk_sp])), true))
+	if eff.has("spendSelfTokens") and int(eff["spendSelfTokens"]) > 0:
+		cost_chips.append(_make_token_chip("-" + str(int(eff["spendSelfTokens"])), true))
 	if eff.has("sanitySpend") and int(eff["sanitySpend"]) > 0:
-		chips.append(_make_res_chip("sanity", "-" + str(int(eff["sanitySpend"])), true))
+		cost_chips.append(_make_res_chip("sanity", "-" + str(int(eff["sanitySpend"])), true))
 	if eff.has("bondLose") and int(eff["bondLose"]) > 0:
-		chips.append(_make_res_chip("bond", "-" + str(int(eff["bondLose"])), true))
+		cost_chips.append(_make_res_chip("bond", "-" + str(int(eff["bondLose"])), true))
 	if eff.has("bondSpend") and int(eff["bondSpend"]) > 0:
-		chips.append(_make_res_chip("bond", "-" + str(int(eff["bondSpend"])), true))
+		cost_chips.append(_make_res_chip("bond", "-" + str(int(eff["bondSpend"])), true))
+
+	for cc in cost_chips:
+		chips.append(cc)
+	if in_choose_branch and not cost_chips.is_empty():
+		chips.append(_make_sym_chip("➔"))
 
 	var attrs: Dictionary = eff.get("attributes", {})
 	for ak in GameDBType.ATTR_ORDER:
@@ -1186,7 +1266,8 @@ func _extract_effect_chips(eff: Dictionary, in_choose_branch: bool = false) -> A
 	if eff.has("addSelfTokens") and int(eff["addSelfTokens"]) > 0:
 		chips.append(_make_token_chip("+" + str(int(eff["addSelfTokens"])), false))
 	if eff.has("addAnyItemTokens") and int(eff["addAnyItemTokens"]) > 0:
-		chips.append({"kind": "tag_math", "tag": "item", "text": "+" + str(int(eff["addAnyItemTokens"]))})
+		chips.append(_make_tag_chip("item"))
+		chips.append(_make_token_chip("+" + str(int(eff["addAnyItemTokens"])), false))
 
 	if eff.has("drawCards") and int(eff["drawCards"]) > 0:
 		chips.append(_make_res_chip("card", "+" + str(int(eff["drawCards"]))))
@@ -1195,43 +1276,46 @@ func _extract_effect_chips(eff: Dictionary, in_choose_branch: bool = false) -> A
 		chips.append(_make_res_chip("card", "+" + str(dtd_e)))
 		chips.append(_make_res_chip("discard", "-" + str(dtd_e), true))
 	if bool(eff.get("settleOwnAutonomyBonus", false)):
-		chips.append(_make_res_chip("seat", "×收获"))
-	if eff.has("lookTopPickOne") and int(eff["lookTopPickOne"]) > 0:
-		var n_pick := int(eff["lookTopPickOne"])
-		if in_choose_branch:
-			if not chips.is_empty():
-				chips.append(_make_sym_chip("·"))
-			chips.append(_make_pill_badge("看顶%d选1" % n_pick, Color("#E0F2FE"), Color("#38BDF8"), Color("#075985")))
-		else:
-			chips.append(_make_res_chip("card", "+1"))
+		chips.append(_make_res_chip("seat", ""))
+		chips.append(_make_sym_chip("➔"))
+		chips.append(_make_res_chip("stamina", "+"))
+	if (eff.has("lookTopPickOne") and int(eff["lookTopPickOne"]) > 0) or bool(eff.get("peekTop2Pick1Free", false)):
+		var n_pick := maxi(2, int(eff.get("lookTopPickOne", 2)))
+		if not chips.is_empty():
+			chips.append(_make_sym_chip("·"))
+		chips.append(_make_res_chip("card", str(n_pick)))
+		chips.append(_make_sym_chip("➔"))
+		chips.append(_make_res_chip("card", "+1"))
 	if eff.has("peekTopBuyCount") and int(eff["peekTopBuyCount"]) > 0:
 		chips.append(_make_res_chip("card", str(int(eff["peekTopBuyCount"]))))
 	if eff.has("salvageFromDiscard") and int(eff["salvageFromDiscard"]) > 0:
-		chips.append(_make_res_chip("discard", "+1"))
+		if not chips.is_empty():
+			chips.append(_make_sym_chip("·"))
+		chips.append(_make_res_chip("discard", str(int(eff["salvageFromDiscard"]))))
+		chips.append(_make_sym_chip("➔"))
+		chips.append(_make_res_chip("card", "+1"))
 	if eff.has("freeRelationCategory"):
 		var rel_cat := String(eff["freeRelationCategory"])
 		if rel_cat == "person_except_ye":
-			chips.append(_make_res_chip("trust", "+1"))
+			chips.append(_make_res_chip("seat", "+1"))
 		elif rel_cat == "place":
 			chips.append(_make_res_chip("tag_place", "+1", false, true))
 		else:
 			chips.append(_make_res_chip("seat", "+1"))
 	if eff.has("extraAutonomyLimit") and int(eff["extraAutonomyLimit"]) > 0:
-		chips.append(_make_pill_badge("每日自主 +%d" % int(eff["extraAutonomyLimit"]), Color("#CCFBF1"), Color("#0D9488"), Color("#0F766E")))
+		chips.append(_make_res_chip("cursor", "+" + str(int(eff["extraAutonomyLimit"]))))
 	if eff.has("scaledGain") and typeof(eff["scaledGain"]) == TYPE_DICTIONARY:
-		var sg: Dictionary = eff["scaledGain"]
-		var g_res := String(sg.get("resource", "stamina"))
-		var g_amt := int(sg.get("amount", 1))
-		if not chips.is_empty():
+		_append_scaled_gain_chips(chips, eff["scaledGain"] as Dictionary)
+	if not in_choose_branch and eff.has("chooseOne") and typeof(eff["chooseOne"]) == TYPE_ARRAY:
+		var c_opts: Array = eff["chooseOne"]
+		if not chips.is_empty() and not c_opts.is_empty():
 			chips.append(_make_sym_chip("·"))
-		if sg.has("perTag"):
-			chips.append(_make_res_chip(g_res, "+" + str(g_amt)))
-			chips.append(_make_sym_chip("/"))
-			chips.append(_make_tag_chip(String(sg["perTag"])))
-		elif sg.has("perAllSpendResource"):
-			chips.append(_make_res_chip(String(sg["perAllSpendResource"]), "全清", true))
-			chips.append(_make_sym_chip("➔"))
-			chips.append(_make_res_chip(g_res, "×" + str(g_amt)))
+		for coi in range(c_opts.size()):
+			if coi > 0:
+				chips.append(_make_sym_chip("/"))
+			var cod: Dictionary = c_opts[coi]
+			for sub_c in _extract_effect_chips(cod.get("effect", {}), true):
+				chips.append(sub_c)
 
 	return chips
 
@@ -1259,6 +1343,24 @@ func _format_visit_panels_badge(panel_ids: Array, compact: bool) -> String:
 		return "访目标"
 	return "访" + "/".join(names)
 
+func _append_visit_panels_icon_chips(chips: Array[Dictionary], panel_ids: Array) -> void:
+	var has_person := false
+	var has_place := false
+	var db := _db()
+	for pid_raw in panel_ids:
+		var pid := String(pid_raw)
+		if pid == "wooden_cabin" or pid == "sky_tree":
+			has_place = true
+		elif db != null and db.panels_by_id.has(pid) and String(db.panels_by_id[pid].get("category", "person")) == "place":
+			has_place = true
+		else:
+			has_person = true
+	chips.append(_make_res_chip("cursor", ""))
+	if has_place and not has_person:
+		chips.append(_make_tag_chip("place"))
+	elif has_person and not has_place:
+		chips.append(_make_tag_chip("trust"))
+
 func _extract_passive_chips(pas: Dictionary, compact: bool = false) -> Array[Dictionary]:
 	var chips: Array[Dictionary] = []
 	if pas.is_empty():
@@ -1266,28 +1368,32 @@ func _extract_passive_chips(pas: Dictionary, compact: bool = false) -> Array[Dic
 
 	if pas.has("discardStaminaBonus") and int(pas["discardStaminaBonus"]) > 0:
 		var per_card_sta := 1 + int(pas["discardStaminaBonus"])
-		if compact:
-			chips.append(_make_pill_badge("舍弃", Color("#FFE4E6"), Color("#FB7185"), Color("#9F1239")))
-			chips.append(_make_sym_chip("➔"))
-			chips.append(_make_res_chip("stamina", "%d/张" % per_card_sta))
-		else:
-			chips.append(_make_res_chip("card", "-1", true))
-			chips.append(_make_sym_chip("➔"))
-			chips.append(_make_res_chip("stamina", "+" + str(per_card_sta)))
+		chips.append(_make_res_chip("discard", "-1", true))
+		chips.append(_make_sym_chip("➔"))
+		chips.append(_make_res_chip("stamina", "+" + str(per_card_sta)))
 
 	if pas.has("psyRateBonus") and int(pas["psyRateBonus"]) > 0:
 		var tot_psy := 2 + int(pas["psyRateBonus"])
-		if not compact:
-			chips.append(_make_tag_chip("psy"))
+		if not chips.is_empty():
 			chips.append(_make_sym_chip("·"))
-		chips.append(_make_pill_badge("1异能 = %d体力" % tot_psy, Color("#EDE9FE"), Color("#8B5CF6"), Color("#4C1D95")))
+		chips.append(_make_res_chip("psy", "1"))
+		chips.append(_make_sym_chip("="))
+		chips.append(_make_res_chip("stamina", str(tot_psy)))
 
 	if pas.has("trustRateBonus") and int(pas["trustRateBonus"]) > 0:
 		var tot_tr := 3 + int(pas["trustRateBonus"])
-		if not compact:
-			chips.append(_make_tag_chip("trust"))
+		if not chips.is_empty():
 			chips.append(_make_sym_chip("·"))
-		chips.append(_make_pill_badge("1信任 = %d体力" % tot_tr, Color("#E0F2FE"), Color("#0284C7"), Color("#075985")))
+		chips.append(_make_res_chip("trust", "1"))
+		chips.append(_make_sym_chip("="))
+		chips.append(_make_res_chip("stamina", str(tot_tr)))
+
+	if pas.has("tokenRedeemBonus") and int(pas["tokenRedeemBonus"]) > 0:
+		if not chips.is_empty():
+			chips.append(_make_sym_chip("·"))
+		chips.append(_make_token_chip("1", false))
+		chips.append(_make_sym_chip("➔"))
+		chips.append(_make_res_chip("stamina", "+" + str(int(pas["tokenRedeemBonus"]))))
 
 	if pas.has("globalCardDiscount") and int(pas["globalCardDiscount"]) > 0:
 		if not chips.is_empty():
@@ -1328,31 +1434,56 @@ func _extract_passive_chips(pas: Dictionary, compact: bool = false) -> Array[Dic
 		for sk in sd.keys():
 			max_disc = maxi(max_disc, int(sd[sk]))
 		if max_disc > 0:
-			chips.append(_make_pill_badge("侦查与破坏", Color("#FFE4E6"), Color("#FB7185"), Color("#9F1239")))
+			if not chips.is_empty():
+				chips.append(_make_sym_chip("·"))
+			chips.append(_make_res_chip("route", ""))
+			chips.append(_make_sym_chip("/"))
+			chips.append(_make_res_chip("chaos", ""))
+			chips.append(_make_sym_chip("➔"))
 			chips.append(_make_discount_chip("-" + str(max_disc)))
 
 	if pas.has("buildRelationTrustDiscount") and int(pas["buildRelationTrustDiscount"]) > 0:
-		chips.append(_make_pill_badge("打好关系", Color("#E0F2FE"), Color("#38BDF8"), Color("#075985")))
+		if not chips.is_empty():
+			chips.append(_make_sym_chip("·"))
+		chips.append(_make_res_chip("seat", "+1"))
+		chips.append(_make_sym_chip("➔"))
 		chips.append(_make_res_chip("trust", "-" + str(int(pas["buildRelationTrustDiscount"]))))
 
 	var has_visit_tok := pas.has("addSelfTokenOnVisitPanels") and typeof(pas["addSelfTokenOnVisitPanels"]) == TYPE_DICTIONARY
 	var has_play_trig := pas.has("onPlayTagTriggers") and typeof(pas["onPlayTagTriggers"]) == TYPE_ARRAY
+	var has_light_map := pas.has("onLightMapNode") and typeof(pas["onLightMapNode"]) == TYPE_DICTIONARY
+	var lm_only_adds_tok := false
+	if has_light_map:
+		var lm_chk: Dictionary = pas["onLightMapNode"]
+		lm_only_adds_tok = (
+			int(lm_chk.get("addSelfTokens", 0)) > 0
+			and int(lm_chk.get("staminaGain", 0)) == 0
+			and int(lm_chk.get("innerRingClueGain", 0)) == 0
+			and PhysicalCard._parse_auto_draw_per_tokens(lm_chk, pas).x == 0
+		)
 
-	if has_visit_tok and has_play_trig:
+	if has_visit_tok and has_light_map and lm_only_adds_tok and not has_play_trig:
+		if not chips.is_empty():
+			chips.append(_make_sym_chip("·"))
+		var vp_cfg_m: Dictionary = pas["addSelfTokenOnVisitPanels"]
+		_append_visit_panels_icon_chips(chips, vp_cfg_m.get("panelIds", []))
+		chips.append(_make_sym_chip("/"))
+		chips.append(_make_res_chip("route", ""))
+		chips.append(_make_sym_chip("➔"))
+		chips.append(_make_token_chip("+" + str(int(vp_cfg_m.get("amount", 1))), false))
+	elif has_visit_tok and has_play_trig:
+		if not chips.is_empty():
+			chips.append(_make_sym_chip("·"))
 		var vp_cfg0: Dictionary = pas["addSelfTokenOnVisitPanels"]
-		var visit_lbl0 := _format_visit_panels_badge(vp_cfg0.get("panelIds", []), compact)
-		chips.append(_make_pill_badge(visit_lbl0, Color("#DBEAFE"), Color("#3B82F6"), Color("#1E3A8A")))
+		_append_visit_panels_icon_chips(chips, vp_cfg0.get("panelIds", []))
 		for trig0 in pas["onPlayTagTriggers"]:
 			if typeof(trig0) == TYPE_DICTIONARY:
 				var tgs0: Array = trig0.get("tags", [])
 				chips.append(_make_sym_chip("/"))
-				if not compact and not bool(trig0.get("includeSelf", false)):
-					chips.append(_make_other_tags_chip(tgs0))
-				else:
-					for tg_idx in range(tgs0.size()):
-						if tg_idx > 0:
-							chips.append(_make_sym_chip("/"))
-						chips.append(_make_tag_chip(String(tgs0[tg_idx])))
+				for tg_idx in range(tgs0.size()):
+					if tg_idx > 0:
+						chips.append(_make_sym_chip("/"))
+					chips.append(_make_tag_chip(String(tgs0[tg_idx])))
 		chips.append(_make_sym_chip("➔"))
 		var vp_amt := int(vp_cfg0.get("amount", 1))
 		chips.append(_make_token_chip("+" + str(vp_amt), false))
@@ -1363,23 +1494,16 @@ func _extract_passive_chips(pas: Dictionary, compact: bool = false) -> Array[Dic
 					if not chips.is_empty():
 						chips.append(_make_sym_chip("·"))
 					var tgs: Array = trig.get("tags", [])
-					var show_other := (not compact) and (not bool(trig.get("includeSelf", false))) and (_card_id != "R01" and _card_id != "R07")
-					if show_other:
-						chips.append(_make_other_tags_chip(tgs))
-					else:
-						for ti in range(tgs.size()):
-							if ti > 0:
-								chips.append(_make_sym_chip("/"))
-							chips.append(_make_tag_chip(String(tgs[ti])))
+					for ti in range(tgs.size()):
+						if ti > 0:
+							chips.append(_make_sym_chip("/"))
+						chips.append(_make_tag_chip(String(tgs[ti])))
 					chips.append(_make_sym_chip("➔"))
 					if trig.has("addSelfTokens") and int(trig["addSelfTokens"]) > 0:
 						chips.append(_make_token_chip("+" + str(int(trig["addSelfTokens"])), false))
-					var auto_draw := PhysicalCard._parse_auto_draw_per_tokens(trig as Dictionary, pas)
-					if auto_draw.x > 0:
-						chips.append(_make_sym_chip("·"))
-						chips.append(_make_token_chip("", false, str(auto_draw.x)))
-						chips.append(_make_sym_chip("➔"))
-						chips.append(_make_res_chip("card", "+" + str(auto_draw.y)))
+					if int(trig.get("autoChargeItemToken", 0)) > 0:
+						chips.append(_make_tag_chip("item"))
+						chips.append(_make_token_chip("+" + str(int(trig["autoChargeItemToken"])), false))
 					var rew: Dictionary = trig.get("reward", {})
 					for rk in rew.keys():
 						var rv := int(rew[rk])
@@ -1395,6 +1519,12 @@ func _extract_passive_chips(pas: Dictionary, compact: bool = false) -> Array[Dic
 						var dtd_p := int(trig["drawThenDiscard"])
 						chips.append(_make_res_chip("card", "+" + str(dtd_p)))
 						chips.append(_make_res_chip("discard", "-" + str(dtd_p), true))
+					var auto_draw := PhysicalCard._parse_auto_draw_per_tokens(trig as Dictionary, pas)
+					if auto_draw.x > 0:
+						chips.append(_make_sym_chip("·"))
+						chips.append(_make_token_chip("", false, str(auto_draw.x)))
+						chips.append(_make_sym_chip("➔"))
+						chips.append(_make_res_chip("card", "+" + str(auto_draw.y)))
 					if trig.has("chooseOne") and typeof(trig["chooseOne"]) == TYPE_ARRAY:
 						var p_opts: Array = trig["chooseOne"]
 						for poi in range(p_opts.size()):
@@ -1404,6 +1534,13 @@ func _extract_passive_chips(pas: Dictionary, compact: bool = false) -> Array[Dic
 							var poeff: Dictionary = pod.get("effect", {})
 							for psc in _extract_effect_chips(poeff, true):
 								chips.append(psc)
+		elif pas.has("onPlayTagTrigger") and typeof(pas["onPlayTagTrigger"]) == TYPE_DICTIONARY:
+			var leg_t: Dictionary = pas["onPlayTagTrigger"]
+			if not chips.is_empty():
+				chips.append(_make_sym_chip("·"))
+			chips.append(_make_tag_chip(String(leg_t.get("tag", "truth"))))
+			chips.append(_make_sym_chip("➔"))
+			_append_passive_reward_chips(chips, leg_t.get("reward", {}))
 		elif pas.has("onGainBonusTagTrigger") and typeof(pas["onGainBonusTagTrigger"]) == TYPE_DICTIONARY:
 			var bt: Dictionary = pas["onGainBonusTagTrigger"]
 			chips.append(_make_tag_chip(String(bt.get("tag", "truth"))))
@@ -1413,52 +1550,88 @@ func _extract_passive_chips(pas: Dictionary, compact: bool = false) -> Array[Dic
 				chips.append(_make_res_chip(String(brk), "+" + str(int(brew[brk]))))
 
 		if has_visit_tok:
+			if not chips.is_empty():
+				chips.append(_make_sym_chip("·"))
 			var vp_cfg: Dictionary = pas["addSelfTokenOnVisitPanels"]
-			var visit_lbl := _format_visit_panels_badge(vp_cfg.get("panelIds", []), compact)
-			chips.append(_make_pill_badge(visit_lbl, Color("#DBEAFE"), Color("#3B82F6"), Color("#1E3A8A")))
+			_append_visit_panels_icon_chips(chips, vp_cfg.get("panelIds", []))
 			chips.append(_make_sym_chip("➔"))
 			chips.append(_make_token_chip("+" + str(int(vp_cfg.get("amount", 1))), false))
 
-	if pas.has("onLightMapNode") and typeof(pas["onLightMapNode"]) == TYPE_DICTIONARY:
+	if has_light_map and not (has_visit_tok and lm_only_adds_tok and not has_play_trig):
+		if not chips.is_empty():
+			chips.append(_make_sym_chip("·"))
 		var lm_cfg: Dictionary = pas["onLightMapNode"]
-		if compact:
-			chips.append(_make_pill_badge("点亮", Color("#D1FAE5"), Color("#34D399"), Color("#065F46")))
+		chips.append(_make_res_chip("route", ""))
+		if bool(lm_cfg.get("includeOutside", false)):
+			chips.append(_make_sym_chip("/"))
+			chips.append(_make_tag_chip("outside"))
+		chips.append(_make_sym_chip("➔"))
+		if int(lm_cfg.get("staminaGain", 0)) > 0:
+			chips.append(_make_res_chip("stamina", "+" + str(int(lm_cfg["staminaGain"]))))
+		if int(lm_cfg.get("innerRingClueGain", 0)) > 0:
+			chips.append(_make_res_chip("clue", "+" + str(int(lm_cfg["innerRingClueGain"]))))
+		if int(lm_cfg.get("addSelfTokens", 0)) > 0:
+			chips.append(_make_token_chip("+" + str(int(lm_cfg["addSelfTokens"])), false))
+		var ad_lm := PhysicalCard._parse_auto_draw_per_tokens(lm_cfg, pas)
+		if ad_lm.x > 0:
+			chips.append(_make_sym_chip("·"))
+			chips.append(_make_token_chip("", false, str(ad_lm.x)))
 			chips.append(_make_sym_chip("➔"))
-			if lm_cfg.has("staminaGain"):
-				chips.append(_make_res_chip("stamina", "+" + str(int(lm_cfg["staminaGain"]))))
-			if lm_cfg.has("innerRingClueGain"):
-				chips.append(_make_sym_chip("·"))
-				chips.append(_make_pill_badge("内环+%d线索" % int(lm_cfg["innerRingClueGain"]), Color("#D1FAE5"), Color("#34D399"), Color("#065F46")))
-		else:
-			chips.append(_make_res_chip("route", ""))
-			chips.append(_make_sym_chip("➔"))
-			if lm_cfg.has("staminaGain"):
-				chips.append(_make_res_chip("stamina", "+" + str(int(lm_cfg["staminaGain"]))))
+			chips.append(_make_res_chip("card", "+" + str(ad_lm.y)))
+
+	if pas.has("onAnyItemTokenGained") and typeof(pas["onAnyItemTokenGained"]) == TYPE_DICTIONARY:
+		if not chips.is_empty():
+			chips.append(_make_sym_chip("·"))
+		chips.append(_make_tag_chip("item"))
+		chips.append(_make_token_chip("+1", false))
+		chips.append(_make_sym_chip("➔"))
+		_append_passive_reward_chips(chips, pas["onAnyItemTokenGained"] as Dictionary)
+
+	if pas.has("onBuildAutonomySeat") and typeof(pas["onBuildAutonomySeat"]) == TYPE_DICTIONARY:
+		if not chips.is_empty():
+			chips.append(_make_sym_chip("·"))
+		chips.append(_make_res_chip("seat", "+1"))
+		chips.append(_make_sym_chip("➔"))
+		_append_passive_reward_chips(chips, pas["onBuildAutonomySeat"] as Dictionary)
+
+	if pas.has("onPersonPanelTalk") and typeof(pas["onPersonPanelTalk"]) == TYPE_DICTIONARY:
+		if not chips.is_empty():
+			chips.append(_make_sym_chip("·"))
+		chips.append(_make_res_chip("cursor", ""))
+		chips.append(_make_tag_chip("trust"))
+		chips.append(_make_sym_chip("➔"))
+		_append_passive_reward_chips(chips, pas["onPersonPanelTalk"] as Dictionary)
+
+	if pas.has("onPersonPanelContact") and typeof(pas["onPersonPanelContact"]) == TYPE_DICTIONARY:
+		if not chips.is_empty():
+			chips.append(_make_sym_chip("·"))
+		chips.append(_make_res_chip("cursor", ""))
+		chips.append(_make_sym_chip("/"))
+		chips.append(_make_res_chip("seat", "+1"))
+		chips.append(_make_sym_chip("➔"))
+		_append_passive_reward_chips(chips, pas["onPersonPanelContact"] as Dictionary)
 
 	if pas.has("autonomyCursorBonus") and int(pas["autonomyCursorBonus"]) > 0:
-		var c_bon := int(pas["autonomyCursorBonus"])
-		if compact:
-			chips.append(_make_pill_badge("拜访游标 +%d格" % c_bon, Color("#E0E7FF"), Color("#818CF8"), Color("#3730A3")))
-		else:
-			chips.append(_make_res_chip("opp", "+%d格" % c_bon))
+		if not chips.is_empty():
+			chips.append(_make_sym_chip("·"))
+		chips.append(_make_res_chip("cursor", "+" + str(int(pas["autonomyCursorBonus"]))))
 
 	if pas.has("onTrustTalkReward") and typeof(pas["onTrustTalkReward"]) == TYPE_DICTIONARY:
 		if not chips.is_empty():
 			chips.append(_make_sym_chip("·"))
 		var tr_rew: Dictionary = pas["onTrustTalkReward"]
-		chips.append(_make_pill_badge("信任交谈", Color("#E0F2FE"), Color("#0284C7"), Color("#075985")))
+		chips.append(_make_res_chip("trust", "-3", true))
+		chips.append(_make_res_chip("cursor", ""))
 		chips.append(_make_sym_chip("➔"))
 		for trk in tr_rew.keys():
 			chips.append(_make_res_chip(String(trk), "+" + str(int(tr_rew[trk]))))
 
 	if pas.has("nightHighSanityBonus") and typeof(pas["nightHighSanityBonus"]) == TYPE_DICTIONARY:
+		if not chips.is_empty():
+			chips.append(_make_sym_chip("·"))
 		var nb: Dictionary = pas["nightHighSanityBonus"]
 		var m_san := int(nb.get("minSanity", 80))
-		if compact:
-			chips.append(_make_pill_badge("每晚≥%d" % m_san, Color("#1E3A8A"), Color("#60A5FA"), Color("#EFF6FF")))
-		else:
-			chips.append(_make_pill_badge("每晚", Color("#1E3A8A"), Color("#60A5FA"), Color("#EFF6FF")))
-			chips.append(_make_res_chip("sanity", "≥" + str(m_san)))
+		chips.append(_make_res_chip("sanity", "≥" + str(m_san)))
 		chips.append(_make_sym_chip("➔"))
 		if nb.has("staminaGain"):
 			chips.append(_make_res_chip("stamina", "+" + str(int(nb["staminaGain"]))))
@@ -1468,11 +1641,13 @@ func _extract_passive_chips(pas: Dictionary, compact: bool = false) -> Array[Dic
 	if pas.has("onSanityLostGainStamina") and int(pas["onSanityLostGainStamina"]) > 0:
 		if not chips.is_empty():
 			chips.append(_make_sym_chip("·"))
-		chips.append(_make_pill_badge("扣理智", Color("#FFE4E6"), Color("#FB7185"), Color("#9F1239")))
+		chips.append(_make_res_chip("sanity", "-1", true))
 		chips.append(_make_sym_chip("➔"))
 		chips.append(_make_res_chip("stamina", "+" + str(int(pas["onSanityLostGainStamina"]))))
 
 	if pas.has("onSchemeOrAdvanceChaosGainHazard") and int(pas["onSchemeOrAdvanceChaosGainHazard"]) > 0:
+		if not chips.is_empty():
+			chips.append(_make_sym_chip("·"))
 		chips.append(_make_tag_chip("scheme"))
 		chips.append(_make_sym_chip("/"))
 		chips.append(_make_res_chip("chaos", "+1"))
@@ -1490,7 +1665,7 @@ func _extract_passive_chips(pas: Dictionary, compact: bool = false) -> Array[Dic
 	if bool(pas.get("allowDuplicateAutonomySeat", false)):
 		if not chips.is_empty():
 			chips.append(_make_sym_chip("·"))
-		chips.append(_make_res_chip("seat", "上限2"))
+		chips.append(_make_res_chip("seat", "≤2"))
 
 	return chips
 
@@ -1503,27 +1678,44 @@ func _extract_action_chips(act: Dictionary, compact: bool = false) -> Array[Dict
 		var br: Dictionary = act["burstResource"]
 		var rkey := String(br.get("resource", "hazard"))
 		var rng_txt := str(int(br.get("min", 2))) + "~" + str(int(br.get("max", 7)))
-		chips.append(_make_res_chip(rkey, rng_txt))
+		chips.append(_make_res_chip(rkey, rng_txt, true))
 		chips.append(_make_sym_chip("➔"))
 		chips.append(_make_res_chip("stamina", "×" + str(int(br.get("staminaPerUnit", 3)))))
+		var b_at := int(br.get("bonusDrawAtLeast", 0))
+		if b_at > 0 and not compact:
+			chips.append(_make_sym_chip("·"))
+			chips.append(_make_res_chip(rkey, "≥" + str(b_at)))
+			chips.append(_make_sym_chip("➔"))
+			chips.append(_make_res_chip("card", "+1"))
 		return chips
 
 	var left_chips: Array[Dictionary] = []
 	var sp: Dictionary = act.get("resourcesSpend", {})
 	for rk in GameDBType.RES_ORDER:
 		if sp.has(rk) and int(sp[rk]) > 0:
-			left_chips.append(_make_res_chip(rk, str(int(sp[rk]))))
+			left_chips.append(_make_res_chip(rk, "-" + str(int(sp[rk])), true))
 	if act.has("spendSelfTokens") and int(act["spendSelfTokens"]) > 0:
 		left_chips.append(_make_token_chip("-" + str(int(act["spendSelfTokens"])), true))
 	if act.has("sanitySpend") and int(act["sanitySpend"]) > 0:
 		left_chips.append(_make_res_chip("sanity", "-" + str(int(act["sanitySpend"])), true))
 	if act.has("bondSpend") and int(act["bondSpend"]) > 0:
 		left_chips.append(_make_res_chip("bond", "-" + str(int(act["bondSpend"])), true))
+	if act.has("bondLose") and int(act["bondLose"]) > 0:
+		left_chips.append(_make_res_chip("bond", "-" + str(int(act["bondLose"])), true))
 
 	for lc in left_chips:
 		chips.append(lc)
 	if not left_chips.is_empty():
 		chips.append(_make_sym_chip("➔"))
+
+	if act.has("advanceAuthority") and int(act["advanceAuthority"]) > 0:
+		chips.append(_make_res_chip("authority", "+" + str(int(act["advanceAuthority"]))))
+	if act.has("advanceChaos") and int(act["advanceChaos"]) > 0:
+		chips.append(_make_res_chip("chaos", "+" + str(int(act["advanceChaos"]))))
+	if act.has("lightMapNodes") and int(act["lightMapNodes"]) > 0:
+		chips.append(_make_res_chip("route", "+" + str(int(act["lightMapNodes"]))))
+	if act.has("lightOuterMapNodes") and int(act["lightOuterMapNodes"]) > 0:
+		chips.append(_make_res_chip("route", "+" + str(int(act["lightOuterMapNodes"]))))
 
 	if act.has("sanityGain") and int(act["sanityGain"]) > 0:
 		chips.append(_make_res_chip("sanity", "+" + str(int(act["sanityGain"]))))
@@ -1537,12 +1729,22 @@ func _extract_action_chips(act: Dictionary, compact: bool = false) -> Array[Dict
 
 	if act.has("addSelfTokens") and int(act["addSelfTokens"]) > 0:
 		chips.append(_make_token_chip("+" + str(int(act["addSelfTokens"])), false))
+	if act.has("addAnyItemTokens") and int(act["addAnyItemTokens"]) > 0:
+		chips.append(_make_tag_chip("item"))
+		chips.append(_make_token_chip("+" + str(int(act["addAnyItemTokens"])), false))
 	if act.has("drawCards") and int(act["drawCards"]) > 0:
 		chips.append(_make_res_chip("card", "+" + str(int(act["drawCards"]))))
-	if act.has("lookTopPickOne") and int(act["lookTopPickOne"]) > 0:
+	if (act.has("lookTopPickOne") and int(act["lookTopPickOne"]) > 0) or bool(act.get("peekTop2Pick1Free", false)):
+		var look_n := maxi(2, int(act.get("lookTopPickOne", 2)))
+		chips.append(_make_res_chip("card", str(look_n)))
+		chips.append(_make_sym_chip("➔"))
 		chips.append(_make_res_chip("card", "+1"))
-		if compact:
-			chips.append(_make_pill_badge("看顶%d选1" % int(act["lookTopPickOne"]), Color("#E0F2FE"), Color("#38BDF8"), Color("#075985")))
+	if act.has("salvageFromDiscard") and int(act["salvageFromDiscard"]) > 0:
+		chips.append(_make_res_chip("discard", str(int(act["salvageFromDiscard"]))))
+		chips.append(_make_sym_chip("➔"))
+		chips.append(_make_res_chip("card", "+1"))
+	if act.has("scaledGain") and typeof(act["scaledGain"]) == TYPE_DICTIONARY:
+		_append_scaled_gain_chips(chips, act["scaledGain"] as Dictionary)
 
 	if act.has("chooseOne") and typeof(act["chooseOne"]) == TYPE_ARRAY:
 		var opts: Array = act["chooseOne"]
@@ -1559,11 +1761,13 @@ func _extract_action_chips(act: Dictionary, compact: bool = false) -> Array[Dict
 
 func _extract_redeem_chips(red_cfg: Dictionary) -> Array[Dictionary]:
 	var min_t := maxi(1, int(red_cfg.get("minTokens", 2)))
-	var per_s := maxi(1, int(red_cfg.get("staminaPerToken", 3)))
+	var per_s := _get_effective_stamina_per_token(red_cfg)
 	var chips: Array[Dictionary] = []
 	chips.append(_make_token_chip("≥" + str(min_t), false))
 	chips.append(_make_sym_chip("➔"))
-	chips.append(_make_res_chip("stamina", "×%d/枚" % per_s))
+	chips.append(_make_res_chip("stamina", "+" + str(per_s)))
+	chips.append(_make_sym_chip("/"))
+	chips.append(_make_token_chip("", false))
 	return chips
 
 func _extract_vp_chips(vp_dict: Dictionary, include_fixed: bool = false) -> Array[Dictionary]:
@@ -1662,8 +1866,7 @@ func _extract_vp_chips(vp_dict: Dictionary, include_fixed: bool = false) -> Arra
 
 	var max_vp := int(vp_dict.get("maxTotal", 0))
 	if has_dyn and max_vp > 0:
-		chips.append(_make_sym_chip("·"))
-		chips.append(_make_pill_badge("上限 %d" % max_vp, Color("#FEF3C7"), Color("#D97706"), Color("#78350F")))
+		chips.append(_make_sym_chip("≤" + str(max_vp)))
 	return chips
 
 func _measure_chip_width(chip: Dictionary, chip_h: float) -> float:
@@ -1756,12 +1959,16 @@ func _extract_req_chips(req: Dictionary) -> Array[Dictionary]:
 		chips.append({"kind": "tag_math", "tag": String(mt.get("tag", "bond")), "text": "≥" + str(int(mt.get("count", 1)))})
 	if req.has("minAuthority") and int(req["minAuthority"]) > 0:
 		chips.append(_make_res_chip("authority", "≥" + str(int(req["minAuthority"]))))
+	if req.has("minRoute") and int(req["minRoute"]) > 0:
+		chips.append(_make_res_chip("route", "≥" + str(int(req["minRoute"]))))
 	if req.has("minChaos") and int(req["minChaos"]) > 0:
 		chips.append(_make_res_chip("chaos", "≥" + str(int(req["minChaos"]))))
 	if req.has("maxChaos"):
 		chips.append(_make_res_chip("chaos", "≤" + str(int(req["maxChaos"]))))
 	if req.has("minBond") and int(req["minBond"]) > 0:
 		chips.append(_make_res_chip("bond", "≥" + str(int(req["minBond"]))))
+	if req.has("maxBond"):
+		chips.append(_make_res_chip("bond", "≤" + str(int(req["maxBond"]))))
 	if req.has("minSanity") and int(req["minSanity"]) > 0:
 		chips.append(_make_res_chip("sanity", "≥" + str(int(req["minSanity"]))))
 	if req.has("maxSanity"):
@@ -1791,90 +1998,13 @@ static func _normalize_karma_terms_static(txt: String) -> String:
 func _normalize_karma_terms(txt: String) -> String:
 	return PhysicalCard._normalize_karma_terms_static(txt)
 
-func _concise_immediate_note(eff: Dictionary, _raw_txt: String) -> String:
-	if eff.is_empty():
-		return ""
-	if int(eff.get("advanceAuthority", 0)) > 0 and int(eff.get("lightMapNodes", 0)) > 0:
-		return "先升权限再点亮房间"
-	if eff.has("salvageFromDiscard") and int(eff["salvageFromDiscard"]) > 0:
-		return "弃牌堆翻 %d 选 1" % int(eff["salvageFromDiscard"])
-	if eff.has("lookTopPickOne") and int(eff["lookTopPickOne"]) > 0:
-		return "看顶 %d 选 1" % int(eff["lookTopPickOne"])
-	if bool(eff.get("peekTop2Pick1Free", false)):
-		return "看顶 2 选 1"
-	if eff.has("freeRelationCategory"):
-		var fcat := String(eff["freeRelationCategory"])
-		if fcat == "person_except_ye":
-			return "与 1 人打好关系 · 除叶老师"
-		if fcat == "place":
-			return "获取 1 处地点标记"
-		return "与 1 人打好关系"
-	if eff.has("lightOuterMapNodes") and int(eff["lightOuterMapNodes"]) > 0:
-		return "点亮 %d 处外环房间" % int(eff["lightOuterMapNodes"])
-	if eff.has("lightMapNodes") and int(eff["lightMapNodes"]) > 0:
-		return "点亮 %d 处相邻房间" % int(eff["lightMapNodes"])
-	if eff.has("addSelfTokens") and int(eff["addSelfTokens"]) > 0:
-		return "本牌放 %d 标记" % int(eff["addSelfTokens"])
-	if eff.has("addAnyItemTokens") and int(eff["addAnyItemTokens"]) > 0:
-		return "任一物品牌 +%d 标记" % int(eff["addAnyItemTokens"])
-	if eff.has("scaledGain") and typeof(eff["scaledGain"]) == TYPE_DICTIONARY:
-		var sg: Dictionary = eff["scaledGain"]
-		if sg.has("perAllSpendResource"):
-			var spend_r := String(sg["perAllSpendResource"])
-			var gain_r := String(sg.get("resource", "stamina"))
-			var db := _db()
-			var spend_lbl := db.res_label(spend_r) if db != null else spend_r
-			var gain_lbl := db.res_label(gain_r) if db != null else gain_r
-			return "清空%s换%s" % [spend_lbl, gain_lbl]
+func _concise_immediate_note(_eff: Dictionary, _raw_txt: String) -> String:
 	return ""
 
-func _concise_action_note(act: Dictionary) -> String:
-	if act.is_empty():
-		return ""
-	if act.has("burstResource") and typeof(act["burstResource"]) == TYPE_DICTIONARY:
-		var br: Dictionary = act["burstResource"]
-		var bonus_at := int(br.get("bonusDrawAtLeast", 4))
-		return "满 %d 点另摸 1 张" % bonus_at
-	if act.has("lookTopPickOne") and int(act["lookTopPickOne"]) > 0:
-		return "看顶 %d 选 1" % int(act["lookTopPickOne"])
+func _concise_action_note(_act: Dictionary) -> String:
 	return ""
 
-func _concise_passive_note(pas: Dictionary, _raw_txt: String, _is_role: bool) -> String:
-	if pas.is_empty():
-		return ""
-	if pas.has("discardStaminaBonus") and int(pas["discardStaminaBonus"]) > 0:
-		return "舍弃每张换 %d 体力" % (1 + int(pas["discardStaminaBonus"]))
-	if pas.has("onPlayTagTriggers") and typeof(pas["onPlayTagTriggers"]) == TYPE_ARRAY:
-		for trig in pas["onPlayTagTriggers"]:
-			if typeof(trig) == TYPE_DICTIONARY:
-				var ad_pair := PhysicalCard._parse_auto_draw_per_tokens(trig as Dictionary, pas)
-				if ad_pair.x > 0:
-					return "满 %d 标记自动移去摸 %d 张" % [ad_pair.x, ad_pair.y]
-	if pas.has("globalCardDiscount") and int(pas["globalCardDiscount"]) > 0:
-		return "打牌少花 %d 体力" % int(pas["globalCardDiscount"])
-	if pas.has("anyTagDiscounts") and typeof(pas["anyTagDiscounts"]) == TYPE_ARRAY:
-		var ad_arr: Array = pas["anyTagDiscounts"]
-		if not ad_arr.is_empty() and typeof(ad_arr[0]) == TYPE_DICTIONARY:
-			return "对应牌少花 %d" % int((ad_arr[0] as Dictionary).get("amount", 2))
-	if pas.has("psyRateBonus") and int(pas["psyRateBonus"]) > 0:
-		if pas.has("tagDiscounts"):
-			return "异能抵扣 +%d · 对应少花 2" % int(pas["psyRateBonus"])
-	if pas.has("trustRateBonus") and int(pas["trustRateBonus"]) > 0:
-		if pas.has("tagDiscounts") and typeof(pas["tagDiscounts"]) == TYPE_DICTIONARY:
-			var td_m: Dictionary = pas["tagDiscounts"]
-			for tk_m in td_m.keys():
-				return "信任抵扣 +%d · 该类少花 %d" % [int(pas["trustRateBonus"]), int(td_m[tk_m])]
-	if pas.has("tagDiscounts") and typeof(pas["tagDiscounts"]) == TYPE_DICTIONARY:
-		var td: Dictionary = pas["tagDiscounts"]
-		for tk in td.keys():
-			if int(td[tk]) > 0:
-				return "该类牌少花 %d" % int(td[tk])
-	if pas.has("autonomyCursorBonus") and int(pas["autonomyCursorBonus"]) > 0:
-		return "拜访游标右移 %d 格" % int(pas["autonomyCursorBonus"])
-	if pas.has("onLightMapNode") and typeof(pas["onLightMapNode"]) == TYPE_DICTIONARY:
-		var lm: Dictionary = pas["onLightMapNode"]
-		if lm.has("innerRingClueGain") and int(lm["innerRingClueGain"]) > 0:
-			return "中环与中枢另 +%d 线索" % int(lm["innerRingClueGain"])
+func _concise_passive_note(_pas: Dictionary, _raw_txt: String, _is_role: bool) -> String:
 	return ""
 
 # ==================== 文本与大图标减负预排版 ====================
@@ -2039,14 +2169,26 @@ static func _synthesize_effect_fallback_text_static(eff: Dictionary, db: GameDBT
 		var gr := String(sg.get("resource", "stamina"))
 		var gr_lbl := db.res_label(gr) if db != null else gr
 		var g_amt := int(sg.get("amount", 1))
+		var out_phrase := "%d 点%s" % [g_amt, gr_lbl]
+		if sg.has("attribute"):
+			var ak_s := String(sg["attribute"])
+			var al_s := db.attr_label(ak_s) if db != null else ak_s
+			out_phrase = "%d 点%s属性" % [g_amt, al_s]
+		var cap_txt := ("最多计 %d" % int(sg["maxFactor"])) if int(sg.get("maxFactor", 0)) > 0 else ""
 		if sg.has("perTag"):
 			var tk := String(sg["perTag"])
 			var t_lbl := db.tag_label(tk) if db != null else tk
-			parts.append("每有 1 枚%s标志便获得 %d 点%s" % [t_lbl, g_amt, gr_lbl])
+			parts.append("每有 1 枚%s标志%s获得 %s" % [t_lbl, cap_txt, out_phrase])
 		elif sg.has("perAllSpendResource"):
 			var sr := String(sg["perAllSpendResource"])
 			var sr_lbl := db.res_label(sr) if db != null else sr
-			parts.append("清空全部%s，每清空 1 点获得 %d 点%s" % [sr_lbl, g_amt, gr_lbl])
+			parts.append("清空全部%s，每清空 1 点获得 %s" % [sr_lbl, out_phrase])
+		elif bool(sg.get("perSettledEvent", false)):
+			parts.append("每有 1 张已结算事件牌%s获得 %s" % [cap_txt, out_phrase])
+		elif bool(sg.get("perOwnLitNodes", false)):
+			parts.append("每已点亮 1 处室内房间或院外坐标%s获得 %s" % [cap_txt, out_phrase])
+		elif bool(sg.get("perOwnAutonomySeats", false)):
+			parts.append("每拥有 1 枚本人外围常驻标记%s获得 %s" % [cap_txt, out_phrase])
 	if eff.has("chooseOne") and typeof(eff["chooseOne"]) == TYPE_ARRAY:
 		var opt_strs: Array[String] = []
 		for opt in eff["chooseOne"]:
@@ -2103,6 +2245,8 @@ static func _synthesize_passive_fallback_text_static(pas_d: Dictionary, cid: Str
 				var eff_parts: Array[String] = []
 				if int(td2.get("addSelfTokens", 0)) > 0:
 					eff_parts.append("在本牌上放置 %d 枚标记" % int(td2["addSelfTokens"]))
+				if int(td2.get("autoChargeItemToken", 0)) > 0:
+					eff_parts.append("自动为场上标记最少的物品牌放 %d 枚标记" % int(td2["autoChargeItemToken"]))
 				var ad_pair := PhysicalCard._parse_auto_draw_per_tokens(td2, pas_d)
 				if ad_pair.x > 0:
 					eff_parts.append("满 %d 枚标记时自动移去并摸 %d 张牌" % [ad_pair.x, ad_pair.y])
@@ -2111,8 +2255,22 @@ static func _synthesize_passive_fallback_text_static(pas_d: Dictionary, cid: Str
 					if int(rew[rk]) > 0:
 						var rlbl := db.res_label(String(rk)) if db != null else String(rk)
 						eff_parts.append("获得 %d 点%s" % [int(rew[rk]), rlbl])
+				if int(td2.get("sanityGain", 0)) > 0:
+					eff_parts.append("回复 %d 点理智" % int(td2["sanityGain"]))
+				if int(td2.get("bondGain", 0)) > 0:
+					eff_parts.append("提升 %d 点羁绊" % int(td2["bondGain"]))
 				if not eff_parts.is_empty():
 					parts.append(seg + "，" + "，".join(eff_parts))
+	if int(pas_d.get("tokenRedeemBonus", 0)) > 0:
+		parts.append("所有物品牌兑现标记时每枚额外换 %d 点体力" % int(pas_d["tokenRedeemBonus"]))
+	if pas_d.has("onAnyItemTokenGained"):
+		parts.append("每当你的在场物品牌获得专属标记时获得额外资源")
+	if pas_d.has("onBuildAutonomySeat"):
+		parts.append("每当你放置外围常驻标记时获得额外奖励")
+	if pas_d.has("onPersonPanelTalk"):
+		parts.append("每当你与话事人交谈时获得额外奖励")
+	if pas_d.has("onPersonPanelContact"):
+		parts.append("每当你与话事人交谈或打好关系时获得额外奖励")
 	if int(pas_d.get("autonomyCursorBonus", 0)) > 0:
 		parts.append("拜访人物或地点时游标右移 %d 格" % int(pas_d["autonomyCursorBonus"]))
 	if pas_d.is_empty() or parts.is_empty():
@@ -2514,7 +2672,7 @@ func _rebuild_text_layout() -> void:
 
 		var avail_cw := maxf(96.0, size.x - 14.0)
 		if not c_chips.is_empty():
-			for cand_h in [22.0, 19.5, 17.5]:
+			for cand_h in [22.0, 19.5, 17.5, 15.5]:
 				var packed := _pack_chips_into_rows(c_chips, avail_cw, cand_h)
 				_compact_chip_rows = packed
 				_compact_chip_h = cand_h
@@ -2584,7 +2742,7 @@ func _rebuild_text_layout() -> void:
 			var red_chips := _extract_redeem_chips(red_d if not red_d.is_empty() else {"minTokens": 2, "staminaPerToken": 3})
 			raw_entries.append({"kind": "redeem", "text": "", "chips": red_chips})
 
-		if has_dyn_vp:
+		if has_dyn_vp and raw_entries.size() < 3:
 			var vp_chips := _extract_vp_chips(vp_d, false)
 			raw_entries.append({"kind": "vp", "text": "", "chips": vp_chips})
 
@@ -2626,7 +2784,8 @@ func _rebuild_text_layout() -> void:
 		{"fsz": 12, "chip_h": primary_chip_h, "show_chips": true, "pad": 4.5 if _card_kind == "role" else 5.5, "gap": 3.5},
 		{"fsz": 12, "chip_h": 19.5 if _card_kind == "role" else 21.5, "show_chips": true, "pad": 3.0, "gap": 2.6},
 		{"fsz": 11 if _card_kind == "role" else 12, "chip_h": 18.0 if _card_kind == "role" else 19.5, "show_chips": true, "pad": 2.2, "gap": 2.0},
-		{"fsz": 11, "chip_h": 17.0, "show_chips": true, "pad": 1.8, "gap": 1.6}
+		{"fsz": 11, "chip_h": 17.0, "show_chips": true, "pad": 1.8, "gap": 1.6},
+		{"fsz": 11, "chip_h": 15.5, "show_chips": true, "pad": 1.4, "gap": 1.2}
 	]
 
 	for prof in profiles:
@@ -2650,9 +2809,12 @@ func _rebuild_text_layout() -> void:
 				for ec in entry_chips:
 					typed_chips.append(ec as Dictionary)
 				chip_rows = _pack_chips_into_rows(typed_chips, inner_w - 6.0, ch_h)
-				if chip_rows.size() > 2:
-					chip_rows = chip_rows.slice(0, 2)
-				chips_h = float(chip_rows.size()) * (ch_h + 2.8) + 1.2
+				while chip_rows.size() > 2 and ch_h > 15.5:
+					ch_h = maxf(15.5, ch_h - 1.8)
+					chip_rows = _pack_chips_into_rows(typed_chips, inner_w - 6.0, ch_h)
+				if chip_rows.size() > 3:
+					chip_rows = chip_rows.slice(0, 3)
+				chips_h = float(chip_rows.size()) * (ch_h + 2.4) + 1.0
 
 			var note_txt := String(entry.get("text", "")).strip_edges()
 			var tp: TextParagraph = null
@@ -2947,7 +3109,7 @@ func _draw_compact_card() -> void:
 
 	# 底部操控舱 Rect2(5.0, 76.0, 162.0, 27.0) 与五种物理状态
 	var red_cfg_c: Dictionary = _data.get("tokenRedeem", {}) if typeof(_data.get("tokenRedeem", null)) == TYPE_DICTIONARY else {}
-	var per_tok_sta := maxi(1, int(red_cfg_c.get("staminaPerToken", 3)))
+	var per_tok_sta := _get_effective_stamina_per_token(red_cfg_c)
 	var gain_sta := maxi(1, _tokens) * per_tok_sta
 
 	var left_cursor := 5.0
@@ -3474,16 +3636,16 @@ func _draw_clinical_art_window(rect: Rect2, paper_col: Color) -> void:
 			_draw_chamfer_stroke(rect, cut_r, Color("#B83342"), 1.6)
 
 	if _has_token_slot:
-		var t_name := _clean_text(String(_data.get("tokenName", "")))
-		var t_str := (t_name + " " + str(_tokens)).strip_edges()
-		var t_str_w := _db().font_bold.get_string_size(t_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x if _db().font_bold != null else 28.0
-		var pill_w := maxf(58.0 if t_name != "" else 38.0, t_str_w + 23.0)
+		var t_str := "×" + str(_tokens)
+		var t_fnt: Font = _db().font_num if _db().font_num != null else _db().font_bold
+		var t_str_w := t_fnt.get_string_size(t_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x if t_fnt != null else 18.0
+		var pill_w := maxf(38.0, t_str_w + 22.0)
 		var pill := Rect2(rect.end.x - pill_w - 4.5, rect.position.y + 4.5, pill_w, 17.5)
 		_draw_rrect_filled(pill, 5.0, Color("#181C24", 0.92))
 		_draw_rrect_stroke(pill, 5.0, Color("#FBBF24", 0.88), 1.0)
 		_draw_square_amber_token(Vector2(pill.position.x + 4.0, pill.position.y + 3.2), 11.0, false)
-		if _db().font_bold != null:
-			draw_string(_db().font_bold, Vector2(pill.position.x + 18.0, pill.position.y + 12.8), t_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#FEF3C7"))
+		if t_fnt != null:
+			draw_string(t_fnt, Vector2(pill.position.x + 17.5, pill.position.y + 13.0), t_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#FEF3C7"))
 
 	_draw_left_spine_badges(rect)
 
@@ -3905,7 +4067,7 @@ func _draw_rules_section(w: float) -> void:
 				var c_w := float(crow["total_w"])
 				var centered_x := rule_rect.position.x + maxf(5.0, (rule_rect.size.x - c_w) * 0.5)
 				_draw_chip_row(c_items, Vector2(centered_x, content_y), chip_h)
-				content_y += chip_h + 2.8
+				content_y += chip_h + 2.4
 			content_y = cur_y + chips_h + 1.5
 
 		if tp != null and content_y + 6.0 <= max_y:
@@ -4087,7 +4249,7 @@ func _draw_footer_section(w: float, h: float) -> void:
 
 	if _can_redeem and _has_token_slot and _db().font_bold != null:
 		var red_cfg_f: Dictionary = _data.get("tokenRedeem", {}) if typeof(_data.get("tokenRedeem", null)) == TYPE_DICTIONARY else {}
-		var per_sta_f := maxi(1, int(red_cfg_f.get("staminaPerToken", 3)))
+		var per_sta_f := _get_effective_stamina_per_token(red_cfg_f)
 		var gain_sta_f := maxi(1, _tokens) * per_sta_f
 		var r_txt := "兑 +%d" % gain_sta_f
 		var r_tw := _db().font_bold.get_string_size(r_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
@@ -4336,7 +4498,8 @@ func _resolve_effective_player_context() -> Dictionary:
 		"resources": res_map,
 		"tags": tags_cnt,
 		"person_relations": rel_cnt,
-		"available_stamina": avail_sta
+		"available_stamina": avail_sta,
+		"token_redeem_bonus": int(eng.get_player_token_redeem_bonus(pid)) if eng.has_method("get_player_token_redeem_bonus") else 0
 	}
 
 func _resolve_side_status_bar() -> Dictionary:
@@ -4418,6 +4581,12 @@ func _resolve_side_status_bar() -> Dictionary:
 				unmet_list.append("需要羁绊 %d  ·  当前 %d" % [need_b, bond_v])
 			else:
 				met_list.append("羁绊 %d / %d" % [bond_v, need_b])
+		if req.has("maxBond"):
+			var max_b := int(req["maxBond"])
+			if bond_v > max_b:
+				unmet_list.append("需要羁绊 ≤%d  ·  当前 %d" % [max_b, bond_v])
+			else:
+				met_list.append("羁绊 %d / ≤%d" % [bond_v, max_b])
 		if req.has("minSanity"):
 			var need_s := int(req["minSanity"])
 			if san < need_s:

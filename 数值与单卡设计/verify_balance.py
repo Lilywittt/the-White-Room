@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-白屋 204 卡牌库结构合规与统一体力折算平衡性自动化校验脚本
+白屋 223 卡牌库结构合规与统一体力折算平衡性自动化校验脚本
 直连实机唯一权威数据源 ../godot/data/game_data.json
 """
 import json
@@ -84,14 +84,39 @@ def evaluate_card(card):
         out_val += 14.0
     if imm.get("settleOwnAutonomyBonus"):
         out_val += 10.5
-    if imm.get("addSelfTokens"):
-        tok_u = (vp_val / vp["perSelfToken"]) if vp.get("perSelfToken") else 2.4
-        out_val += imm["addSelfTokens"] * tok_u
+    pure_action_fuel = bool(
+        card.get("hasItemTokens")
+        and not card.get("isAutoDrawCounter")
+        and not card.get("tokenRedeem")
+        and not vp.get("perSelfToken")
+        and act.get("spendSelfTokens")
+    )
+    if imm.get("addSelfTokens") and not pure_action_fuel:
+        if card.get("isAutoDrawCounter"):
+            out_val += imm["addSelfTokens"] * (draw_val * 0.5)
+        else:
+            tok_u = (vp_val / vp["perSelfToken"]) if vp.get("perSelfToken") else 2.4
+            out_val += imm["addSelfTokens"] * tok_u
     if imm.get("addAnyItemTokens"):
         out_val += imm["addAnyItemTokens"] * 2.7
     if imm.get("scaledGain"):
         sg = imm["scaledGain"]
-        out_val += (4.0 if sg.get("perTag") else 3.5) * sg.get("amount", 2) * 0.75
+        if sg.get("attribute"):
+            attr_k = sg["attribute"]
+            est_f = min(sg.get("maxFactor", 6), 4.5)
+            out_val += est_f * sg.get("amount", 1) * attr_night.get(attr_k, 1.0) * nights
+        else:
+            target_r = sg.get("resource", "stamina")
+            unit_p = san_val if target_r == "sanity" else (bond_gain_val if target_r == "bond" else res_price.get(target_r, 1.0))
+            if sg.get("perOwnLitNodes") or sg.get("perSettledEvent"):
+                est_f = min(sg.get("maxFactor", 8), 5.2)
+            elif sg.get("perOwnAutonomySeats"):
+                est_f = min(sg.get("maxFactor", 6), 4.2)
+            elif sg.get("perTag"):
+                est_f = min(sg.get("maxFactor", 8), 4.5)
+            else:
+                est_f = min(sg.get("maxFactor", 8), 3.5)
+            out_val += est_f * sg.get("amount", 2) * unit_p * 0.78
 
     for k, v in (imm.get("attributes") or {}).items():
         if v > 0:
@@ -116,7 +141,31 @@ def evaluate_card(card):
     if pas.get("onTrustTalkReward"):
         out_val += 6.5
     if pas.get("onLightMapNode"):
-        out_val += 10.5
+        lm = pas["onLightMapNode"]
+        auto_lm = lm.get("autoDrawPerTokens") or pas.get("autoDrawPerTokens") or 0
+        if lm.get("addSelfTokens") and auto_lm:
+            ev_cnt = 4.2 if lm.get("includeOutside") else 3.4
+            out_val += ev_cnt * (lm.get("staminaGain", 0) + (lm["addSelfTokens"] / auto_lm) * draw_val)
+        elif lm.get("addSelfTokens"):
+            tok_w_lm = 0.0 if pure_action_fuel else 2.1
+            out_val += 3.4 * (lm.get("staminaGain", 0) + lm["addSelfTokens"] * tok_w_lm)
+        else:
+            out_val += 10.5
+    if pas.get("onAnyItemTokenGained"):
+        ig = pas["onAnyItemTokenGained"]
+        out_val += 4.5 * sum(rv * res_price.get(rk, 1.0) for rk, rv in ig.items() if rk in res_price)
+    if pas.get("tokenRedeemBonus"):
+        out_val += 6.5 * pas["tokenRedeemBonus"]
+    if pas.get("onBuildAutonomySeat"):
+        bs_p = pas["onBuildAutonomySeat"]
+        bs_rg = bs_p.get("resourcesGain") or bs_p
+        out_val += 3.0 * (sum(rv * res_price.get(rk, 1.0) for rk, rv in bs_rg.items() if rk in res_price) + bs_p.get("drawCards", 0) * draw_val)
+    if pas.get("onPersonPanelTalk"):
+        pt_p = pas["onPersonPanelTalk"].get("resourcesGain") or pas["onPersonPanelTalk"]
+        out_val += 3.6 * sum(rv * res_price.get(rk, 1.0) for rk, rv in pt_p.items() if rk in res_price)
+    if pas.get("onPersonPanelContact"):
+        pc_p = pas["onPersonPanelContact"].get("resourcesGain") or pas["onPersonPanelContact"]
+        out_val += 4.6 * sum(rv * res_price.get(rk, 1.0) for rk, rv in pc_p.items() if rk in res_price)
     if pas.get("nightHighSanityBonus"):
         nb = pas["nightHighSanityBonus"]
         out_val += (nb.get("staminaGain", 0) + nb.get("bondGain", 0) * bond_gain_val) * nights
@@ -127,12 +176,23 @@ def evaluate_card(card):
             out_val += (4.5 / tr["autoDrawPerTokens"]) * draw_val
         elif tr.get("addSelfTokens"):
             out_val += 4.5 * 1.9
+        if tr.get("autoChargeItemToken"):
+            out_val += 4.8 * tr["autoChargeItemToken"] * 2.3
         if tr.get("sanityGain"):
             out_val += 4.5 * tr["sanityGain"] * san_val
         if tr.get("reward"):
             rw = tr["reward"]
-            out_val += 4.5 * (rw.get("stamina", 0) + rw.get("bond", 0) * bond_gain_val + rw.get("clue", 0) * clue_val)
-    if pas.get("addSelfTokenOnVisitPanels"):
+            out_val += 4.5 * (
+                rw.get("stamina", 0)
+                + rw.get("bond", 0) * bond_gain_val
+                + rw.get("sanity", 0) * san_val
+                + rw.get("clue", 0) * clue_val
+                + rw.get("hazard", 0) * hazard_val
+                + rw.get("psy", 0) * psy_val
+                + rw.get("trust", 0) * trust_val
+                + rw.get("opp", 0) * opp_val
+            )
+    if pas.get("addSelfTokenOnVisitPanels") and not pure_action_fuel:
         out_val += 3.0 * 2.3
 
     if act:
@@ -144,11 +204,17 @@ def evaluate_card(card):
                 spend += act["sanitySpend"] * san_val
             if act.get("bondLose"):
                 spend += min(2.2, act["bondLose"] * bond_lose_cost)
-            if act.get("spendSelfTokens"):
+            if act.get("spendSelfTokens") and not pure_action_fuel:
                 spend += act["spendSelfTokens"] * 1.8
 
-            def sub_g(ef):
+            def sub_g(ef, is_branch=False):
                 g = sum(rv * res_price.get(rk, 1.0) for rk, rv in (ef.get("resourcesGain") or {}).items())
+                if is_branch:
+                    g -= sum(rv * res_price.get(rk, 1.0) for rk, rv in (ef.get("resourcesSpend") or {}).items())
+                    if ef.get("sanitySpend"):
+                        g -= ef["sanitySpend"] * san_val
+                    if ef.get("spendSelfTokens"):
+                        g -= ef["spendSelfTokens"] * 1.8
                 if ef.get("sanityGain"):
                     g += ef["sanityGain"] * san_val
                 if ef.get("bondGain"):
@@ -157,15 +223,33 @@ def evaluate_card(card):
                     g += ef["drawCards"] * draw_val
                 if ef.get("lookTopPickOne"):
                     g += look_base + max(0, ef["lookTopPickOne"] - 2) * 0.5
+                if ef.get("advanceAuthority"):
+                    g += ef["advanceAuthority"] * 12.0
+                if ef.get("advanceChaos"):
+                    g += ef["advanceChaos"] * 10.2
+                if ef.get("lightMapNodes"):
+                    g += ef["lightMapNodes"] * 13.5
                 if ef.get("addSelfTokens"):
                     tok_u = (vp_val / vp["perSelfToken"]) if vp.get("perSelfToken") else 2.4
                     g += ef["addSelfTokens"] * tok_u
+                if ef.get("addAnyItemTokens"):
+                    g += ef["addAnyItemTokens"] * 2.7
+                if ef.get("scaledGain"):
+                    sg_a = ef["scaledGain"]
+                    est_fa = min(sg_a.get("maxFactor", 6), 3.6)
+                    g += est_fa * sg_a.get("amount", 2) * res_price.get(sg_a.get("resource", "stamina"), 1.0)
                 return g
 
-            gain = sub_g(act)
+            gain = sub_g(act, False)
             if act.get("chooseOne"):
-                gain = max(sub_g(ch.get("effect") or {}) for ch in act["chooseOne"]) + 0.45
-            out_val += max(0.0, gain - spend) * act_turns
+                gain = max(sub_g(ch.get("effect") or {}, True) for ch in act["chooseOne"]) + 0.45
+            eff_act_turns = act_turns
+            if pure_action_fuel:
+                tok_supply = imm.get("addSelfTokens", 0) + (1.5 if pas.get("addSelfTokenOnVisitPanels") else 0.0) + (2.2 if (pas.get("onLightMapNode") or {}).get("addSelfTokens") else 0.0)
+                eff_act_turns = min(act_turns, (tok_supply / act["spendSelfTokens"]) * 0.72)
+            elif spend >= 5.0:
+                eff_act_turns = min(act_turns, 2.0)
+            out_val += max(0.0, gain - spend) * eff_act_turns
 
     vp_pts = vp.get("fixed", 0)
     if vp.get("perTag"):
@@ -198,24 +282,29 @@ def evaluate_card(card):
 
 def main():
     with open(GAME_DATA_PATH, "r", encoding="utf-8") as f:
-        gd = json.load(f)
+        raw_txt = f.read()
+    assert chr(59) not in raw_txt and chr(65307) not in raw_txt, "game_data.json 存在违规分号"
+    gd = json.loads(raw_txt)
 
     bc = gd["balanceConfig"]
     cards = gd["cards"]
     roles = gd["roles"]
     talents = gd["talents"]
 
-    assert len(cards) == 204, f"卡牌总数应为 204，实际为 {len(cards)}"
+    assert gd.get("version") == "2.4.3", f"版本号应为 2.4.3，实际为 {gd.get('version')}"
+    assert len(cards) == 223, f"卡牌总数应为 223，实际为 {len(cards)}"
+    assert len({c["id"] for c in cards}) == 223, "存在重复卡牌 ID"
+    assert len({c["name"] for c in cards}) == 223, "存在重复卡牌名称"
     assert len(roles) == 8, f"角色总数应为 8，实际为 {len(roles)}"
     assert len(talents) == 14, f"天赋总数应为 14，实际为 {len(talents)}"
     assert bc["routeMax"] + bc["authorityMax"] + bc["chaosMax"] == 34, "三轨总格数应为 34"
 
     base_cards = [c for c in cards if c["pack"] == "base"]
-    assert len(base_cards) == 92, f"基础包应为 92 张，实际为 {len(base_cards)}"
+    assert len(base_cards) == 99, f"基础包应为 99 张，实际为 {len(base_cards)}"
 
     for ep in S1_EPS:
         ep_cards = [c for c in cards if c.get("storyEpisode") == ep]
-        assert len(ep_cards) == 12, f"{ep} 应为 12 张，实际为 {len(ep_cards)}"
+        assert len(ep_cards) == 14, f"{ep} 应为 14 张，实际为 {len(ep_cards)}"
     for ep in EXP_EPS:
         ep_cards = [c for c in cards if c.get("storyEpisode") == ep]
         assert len(ep_cards) == 10, f"{ep} 应为 10 张，实际为 {len(ep_cards)}"
@@ -223,6 +312,7 @@ def main():
     for c in cards:
         tags = c.get("tags") or []
         code = c["code"]
+        assert (c.get("memoryQuote") or "").strip() != "", f"{code} 缺少故事短句 memoryQuote"
         assert not ("psy" in tags and "trust" in tags), f"{code} 存在异能与信任双抵扣冲突"
         if c["type"] == "red":
             assert "event" in tags, f"{code} 红牌缺少事件标志"
@@ -234,11 +324,11 @@ def main():
     s1_cards = [c for c in cards if c["pack"] == "base" or c.get("storyEpisode") in S1_EPS]
     s1_ratios = [evaluate_card(c)[2] for c in s1_cards]
 
-    print("=== 白屋 204 卡实机数据与平衡性核验通过 ===")
-    print(f"数据源版本: {gd.get('version')} | 总卡数: {len(cards)} (基础 92 + 第一卷 72 + 扩展 40)")
+    print("=== 白屋 223 卡实机数据与平衡性核验通过 ===")
+    print(f"数据源版本: {gd.get('version')} | 总卡数: {len(cards)} (基础 99 + 第一卷 84 + 扩展 40)")
     print(f"全局三轨: 路线 {bc['routeMax']} + 权限 {bc['authorityMax']} + 混乱 {bc['chaosMax']} = 34 格")
-    print(f"第一卷标准池 (164张) 平均印刷费: {sum(c['cost'] for c in s1_cards)/len(s1_cards):.2f} | 平均收益投入比: {sum(s1_ratios)/len(s1_ratios):.2f}")
-    print(f"全部牌池 (204张) 平均印刷费: {sum(c['cost'] for c in cards)/len(cards):.2f} | 平均收益投入比: {sum(ratios)/len(ratios):.2f}")
+    print(f"第一卷标准池 (183张) 平均印刷费: {sum(c['cost'] for c in s1_cards)/len(s1_cards):.2f} | 平均收益投入比: {sum(s1_ratios)/len(s1_ratios):.2f}")
+    print(f"全部牌池 (223张) 平均印刷费: {sum(c['cost'] for c in cards)/len(cards):.2f} | 平均收益投入比: {sum(ratios)/len(ratios):.2f}")
 
 
 if __name__ == "__main__":

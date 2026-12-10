@@ -179,17 +179,25 @@ func _test_physical_cards() -> void:
 	_assert_eq(c_map.get_target_mode(), "map_node", "C38 双层圆环自动识别为 map_node 指向模式")
 	_cards.append(c_map)
 
-	# 6. 全量 148 张行动牌 + 8 名角色 + 14 项天赋逐一排版与 NOTIFICATION_DRAW 无溢出无报错压力校验
+	# 6. 全量 223 张行动牌 + 8 名角色 + 14 项天赋逐一排版与 NOTIFICATION_DRAW 零说明文字零溢出校验
 	var sweep_card := PhysicalCardScript.new()
 	_stage_root.add_child(sweep_card)
 	for c_entry in _db.cards_list:
 		var cd: Dictionary = c_entry
+		var cid_s := String(cd.get("id", ""))
 		sweep_card.set_compact_mode(false)
 		sweep_card.setup_card(cd, {"playable": true, "effective_cost": maxi(0, int(cd.get("cost", 0)) - 2), "show_quote": true, "tokens": 2, "blue_ready": true})
 		sweep_card.notification(CanvasItem.NOTIFICATION_DRAW)
+		for blk in sweep_card._rule_blocks:
+			_assert_true(blk.get("tp", null) == null, cid_s + " 标准牌面严禁残留文字段落")
+			for crow in blk.get("chip_rows", []):
+				for ch_raw in crow.get("items", []):
+					var k_s := String((ch_raw as Dictionary).get("kind", ""))
+					_assert_true(k_s != "pill_badge" and k_s != "other_tags", cid_s + " 标准牌面严禁出现汉字胶囊芯片")
 		if String(cd.get("type", "")) == "blue":
 			sweep_card.set_compact_mode(true)
 			sweep_card.notification(CanvasItem.NOTIFICATION_DRAW)
+			_assert_true(sweep_card._compact_paragraph == null, cid_s + " 紧凑蓝牌严禁回退文字段落")
 	sweep_card.set_compact_mode(false)
 	for r_entry in _db.roles_list:
 		sweep_card.setup_role_card(r_entry as Dictionary, false)
@@ -198,7 +206,7 @@ func _test_physical_cards() -> void:
 		sweep_card.setup_talent_card(t_entry as Dictionary, false)
 		sweep_card.notification(CanvasItem.NOTIFICATION_DRAW)
 	sweep_card.queue_free()
-	_assert_eq(_db.cards_list.size(), 204, "全量 204 张牌排版与绘制通过")
+	_assert_eq(_db.cards_list.size(), 223, "全量 223 张牌排版与绘制通过")
 	_assert_eq(_db.roles_list.size(), 8, "全量 8 张角色卡排版与绘制通过")
 	_assert_eq(_db.talents_list.size(), 14, "全量 14 张天赋卡排版与绘制通过")
 
@@ -421,6 +429,10 @@ func _test_text_discipline_rules() -> void:
 	for p in gd_paths:
 		var src := FileAccess.get_file_as_string(p)
 		_assert_true(src.find(String.chr(0xFF1B)) < 0 and src.find(String.chr(0x003B)) < 0, p + " 源码零分号")
+	var raw_gd_json := FileAccess.get_file_as_string("res://data/game_data.json")
+	_assert_true(raw_gd_json.find(String.chr(0xFF1B)) < 0 and raw_gd_json.find(String.chr(0x003B)) < 0, "game_data.json 零分号")
+	var test_cap_src := FileAccess.get_file_as_string("res://tests/capture_cards_v243_verify.gd")
+	_assert_true(test_cap_src.find(String.chr(0xFF1B)) < 0 and test_cap_src.find(String.chr(0x003B)) < 0, "capture_cards_v243_verify.gd 零分号")
 	var strips_src := FileAccess.get_file_as_string("res://scripts/ui/board/tabletop_strips.gd")
 	var trays_src := FileAccess.get_file_as_string("res://scripts/ui/board/tabletop_trays.gd")
 	var main_src := FileAccess.get_file_as_string("res://scripts/main_tabletop.gd")

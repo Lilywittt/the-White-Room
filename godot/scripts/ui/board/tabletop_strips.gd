@@ -859,7 +859,7 @@ class FirstScreenBlueStrip extends Control:
 		var can_act := bool(e.get("can_act", false)) and not used_today
 		var toks := int(e.get("tokens", -1))
 		var has_tr := cdef.has("tokenRedeem") and typeof(cdef["tokenRedeem"]) == TYPE_DICTIONARY and not (cdef["tokenRedeem"] as Dictionary).is_empty()
-		var min_red := maxi(2, int((cdef.get("tokenRedeem", {}) as Dictionary).get("minTokens", 2))) if has_tr else 2
+		var min_red := maxi(1, int((cdef.get("tokenRedeem", {}) as Dictionary).get("minTokens", 2))) if has_tr else 2
 		var qual_red := has_tr and toks >= min_red
 		var can_red := bool(e.get("can_redeem", qual_red)) or qual_red
 		if has_act and can_act:
@@ -957,7 +957,7 @@ class FirstScreenBlueStrip extends Control:
 			var can_act := has_act and bool(e.get("can_act", false)) and not used_today
 			var toks := int(e.get("tokens", -1))
 			var has_tr := cdef.has("tokenRedeem") and typeof(cdef["tokenRedeem"]) == TYPE_DICTIONARY and not (cdef["tokenRedeem"] as Dictionary).is_empty()
-			var min_red := maxi(2, int((cdef.get("tokenRedeem", {}) as Dictionary).get("minTokens", 2))) if has_tr else 2
+			var min_red := maxi(1, int((cdef.get("tokenRedeem", {}) as Dictionary).get("minTokens", 2))) if has_tr else 2
 			var qual_red := has_tr and toks >= min_red
 			var can_red := bool(e.get("can_redeem", qual_red)) or qual_red
 			var is_item_tgt := _targetable_item_ids.has(cid)

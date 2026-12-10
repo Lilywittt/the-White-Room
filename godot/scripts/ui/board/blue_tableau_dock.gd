@@ -279,10 +279,11 @@ func _spawn_compact_card(e: Dictionary, parent_node: Control) -> PhysicalCard:
 	var has_tr := cdef.has("tokenRedeem") and typeof(cdef["tokenRedeem"]) == TYPE_DICTIONARY
 	var min_red_toks := 2
 	var per_tok_sta := 3
+	var red_bonus := int(e.get("token_redeem_bonus", 0))
 	if has_tr:
 		var tr_d: Dictionary = cdef["tokenRedeem"]
-		min_red_toks = maxi(2, int(tr_d.get("minTokens", 2)))
-		per_tok_sta = maxi(1, int(tr_d.get("staminaPerToken", 3)))
+		min_red_toks = maxi(1, int(tr_d.get("minTokens", 2)))
+		per_tok_sta = maxi(1, int(tr_d.get("staminaPerToken", 3)) + red_bonus)
 
 	var qualified_redeem := has_tr and toks >= min_red_toks
 	var can_red_action := bool(e.get("can_redeem", qualified_redeem))
@@ -292,7 +293,8 @@ func _spawn_compact_card(e: Dictionary, parent_node: Control) -> PhysicalCard:
 		"playable": true,
 		"blue_ready": can_act,
 		"blue_used": used_today,
-		"can_redeem": show_red_badge
+		"can_redeem": show_red_badge,
+		"player_context": {"token_redeem_bonus": red_bonus}
 	}
 	if toks >= 0:
 		st_info["tokens"] = toks

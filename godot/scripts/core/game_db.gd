@@ -629,8 +629,10 @@ static func _effect_grants_target(eff: Dictionary, tk: String) -> bool:
 				return true
 			if eff.has("burstResource"):
 				return true
-			if eff.has("scaledGain") and String((eff["scaledGain"] as Dictionary).get("resource", "")) == "stamina":
-				return true
+			if eff.has("scaledGain"):
+				var sg_d: Dictionary = eff["scaledGain"]
+				if String(sg_d.get("resource", "")) == "stamina" or String(sg_d.get("attribute", "")) == "physique":
+					return true
 		"psy", "compute":
 			if int(rg.get("psy", 0)) > 0 or int(attrs.get("compute", 0)) > 0:
 				return true
@@ -680,7 +682,9 @@ static func card_grants_target(card_def: Dictionary, target_key: String) -> bool
 				if pas.has("nightHighSanityBonus") and int((pas["nightHighSanityBonus"] as Dictionary).get("bondGain", 0)) > 0:
 					return true
 			"stamina", "physique":
-				if int(pas.get("globalCardDiscount", 0)) > 0 or pas.has("tagDiscounts") or pas.has("anyTagDiscounts") or int(pas.get("discardStaminaBonus", 0)) > 0 or int(pas.get("onSanityLostGainStamina", 0)) > 0:
+				if int(pas.get("globalCardDiscount", 0)) > 0 or pas.has("tagDiscounts") or pas.has("anyTagDiscounts") or int(pas.get("discardStaminaBonus", 0)) > 0 or int(pas.get("onSanityLostGainStamina", 0)) > 0 or int(pas.get("tokenRedeemBonus", 0)) > 0:
+					return true
+				if pas.has("onAnyItemTokenGained") or pas.has("onBuildAutonomySeat") or pas.has("onPersonPanelContact"):
 					return true
 				if pas.has("onTrustTalkReward") and int((pas["onTrustTalkReward"] as Dictionary).get("stamina", 0)) > 0:
 					return true
@@ -695,11 +699,13 @@ static func card_grants_target(card_def: Dictionary, target_key: String) -> bool
 			"clue", "perception":
 				if pas.has("onLightMapNode") and int((pas["onLightMapNode"] as Dictionary).get("innerRingClueGain", 0)) > 0:
 					return true
+				if pas.has("onPersonPanelTalk"):
+					return true
 			"hazard", "scheme":
-				if int(pas.get("onSchemeOrAdvanceChaosGainHazard", 0)) > 0:
+				if int(pas.get("onSchemeOrAdvanceChaosGainHazard", 0)) > 0 or pas.has("onPersonPanelContact"):
 					return true
 			"draw":
-				if pas.has("onPlayMinCostDraw") or int(pas.get("autoDrawPerTokens", 0)) > 0:
+				if pas.has("onPlayMinCostDraw") or int(pas.get("autoDrawPerTokens", 0)) > 0 or pas.has("onBuildAutonomySeat"):
 					return true
 		if pas.has("onPlayTagTriggers") and typeof(pas["onPlayTagTriggers"]) == TYPE_ARRAY:
 			for tr in pas["onPlayTagTriggers"]:

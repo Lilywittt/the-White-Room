@@ -3802,6 +3802,7 @@ func _sync_board_and_hud_only(animate_deals: bool = false) -> void:
 	var p_ctx_res: Dictionary = p_view.get("resources", {})
 	var p_ctx_psy_rate := engine.get_psy_rate(local_id)
 	var p_ctx_trust_rate := engine.get_trust_rate(local_id)
+	var p_ctx_token_redeem_bonus := engine.get_player_token_redeem_bonus(local_id)
 	var player_ctx := {
 		"sanity": int(p_view.get("sanity", 70)),
 		"bond": int(p_view.get("bond", 25)),
@@ -3817,6 +3818,7 @@ func _sync_board_and_hud_only(animate_deals: bool = false) -> void:
 		"trust": int(p_ctx_res.get("trust", 0)),
 		"psy_rate": p_ctx_psy_rate,
 		"trust_rate": p_ctx_trust_rate,
+		"token_redeem_bonus": p_ctx_token_redeem_bonus,
 		"person_relations": engine.count_player_panel_seats_by_category(local_id, "person") if engine.has_method("count_player_panel_seats_by_category") else 0
 	}
 
@@ -3866,6 +3868,7 @@ func _sync_board_and_hud_only(animate_deals: bool = false) -> void:
 			"can_act": bool(sk_info.get("ok", sk_info.get("can_activate", false))) and act_id == local_id,
 			"used_today": used_blues.has(cid),
 			"can_redeem": can_red,
+			"token_redeem_bonus": p_ctx_token_redeem_bonus,
 			"missing_res": miss_res,
 			"missing_amt": miss_amt,
 			"lock_tag": lock_tag

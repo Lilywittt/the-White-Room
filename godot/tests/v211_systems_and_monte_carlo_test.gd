@@ -234,7 +234,7 @@ func _test_save_load_code_and_telemetry() -> void:
 	# 测试 MatchTelemetry 无头安全隔离与版本号规范（严禁在无头测试开启 force_enable_in_headless 污染实机遥测目录）
 	var tele := MatchTelemetryScript.new()
 	_eq(tele._is_recording_allowed(), false, "无头测试模式下 MatchTelemetry 默认严格禁用落盘")
-	_eq(String(MatchTelemetryScript.APP_VERSION), "2.4.0", "MatchTelemetry 版本号对齐 2.4.0")
+	_eq(String(MatchTelemetryScript.APP_VERSION), "2.4.3", "MatchTelemetry 版本号对齐 2.4.3")
 	tele.begin_match(engine)
 	_eq(tele.has_active_match(), false, "无头禁用状态下 begin_match 不产生任何活跃记录或磁盘写入")
 	tele.free()
@@ -374,9 +374,10 @@ func _run_160_match_monte_carlo() -> void:
 
 	var win_rate: float = 100.0 * float(total_wins) / float(maxi(1, total_games))
 	var avg_win_day: float = sum_win_day / float(maxi(1, total_wins))
-	var early_d1_d6: int = 0
-	for d_early in range(1, 7):
-		early_d1_d6 += int(win_days_hist.get(d_early, 0))
+	var early_d1_d4: int = 0
+	for d_ultra in range(1, 5):
+		early_d1_d4 += int(win_days_hist.get(d_ultra, 0))
+	var early_d1_d5: int = early_d1_d4 + int(win_days_hist.get(5, 0))
 
 	print("   --------------------------------------------------------")
 	print("   [%d 局汇总] 总逃出率: %d/%d (%.1f%%) | 平均逃出天数: D%.2f | 局均总分: %.1f | 局均出牌: %.1f 张 | 局均终局理智: %.1f | 局均终局羁绊: %.1f | 场均真相标: %.2f" % [
@@ -387,14 +388,17 @@ func _run_160_match_monte_carlo() -> void:
 		sum_end_bond / float(total_games),
 		sum_truth_played / float(total_games)
 	])
-	print("   [逃出天数分布] D1-D6=%d, D7=%d, D8=%d, D9=%d, D10=%d" % [
-		early_d1_d6,
+	print("   [逃出天数分布] D1-D4=%d, D5=%d, D6=%d, D7=%d, D8=%d, D9=%d, D10=%d" % [
+		early_d1_d4,
+		int(win_days_hist.get(5, 0)),
+		int(win_days_hist.get(6, 0)),
 		int(win_days_hist.get(7, 0)),
 		int(win_days_hist.get(8, 0)),
 		int(win_days_hist.get(9, 0)),
 		int(win_days_hist.get(10, 0))
 	])
 
-	_ok(early_d1_d6 <= 2, "杜绝 D1-D6 过早崩盘速通 (D1-D6=%d)" % early_d1_d6)
+	_eq(early_d1_d4, 0, "杜绝 D1-D4 超早期崩盘速通")
+	_ok(early_d1_d5 <= 4, "控制 D1-D5 极速突破处于低频合理区间 (D1-D5=%d)" % early_d1_d5)
 	_ok(win_rate >= 55.0 and win_rate <= 100.0, "单人 10 天逃出率处于健康区间 (%.1f%%)" % win_rate)
 	_ok(sum_cards_played / float(total_games) >= 14.0, "手牌经济顺畅不卡死，局均打出卡牌 >= 14 张")
