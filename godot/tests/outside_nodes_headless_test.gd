@@ -275,7 +275,7 @@ func _test_system_isolation_boundaries() -> void:
 	s["activeAwardIds"] = eng._get_all_award_ids()
 	s["fundedAwards"] = [{"awardId": "aw_inner", "fundedByPlayerId": "p1"}]
 	var p1: Dictionary = (s["players"] as Array)[0]
-	# 放入蓝牌 C57 监控死角（onLightMapNode: +2 体力，内圈 +1 线索）
+	# 放入蓝牌 C57 监控死角（v2.4.6 onLightMapNode: includeOutside=true, +3 体力）
 	p1["inPlayBlues"] = ["C57"]
 	p1["expValue"] = 22
 	(p1["resources"] as Dictionary)["stamina"] = 20
@@ -298,9 +298,9 @@ func _test_system_isolation_boundaries() -> void:
 	_assert_eq(int((eng.state["tracks"] as Dictionary)["route"]), 5, "探明院外坐标绝不推进院内路线进度条")
 	_assert_eq(int(eng.get_player("p1")["expValue"]), 22, "探明院外坐标绝不增加实验价值")
 
-	# 隔离断言 2：C57 监控死角未被触发（体力仍为 20，线索精准扣掉 8+6+6=20 剩 10）
-	_assert_eq(int((eng.get_player("p1")["resources"] as Dictionary)["stamina"]), 20, "探明院外坐标不触发 C57 监控死角返体力")
-	_assert_eq(int((eng.get_player("p1")["resources"] as Dictionary)["clue"]), 10, "探明院外坐标不触发 C57 监控死角返线索")
+	# 联动与隔离断言 2：C57 监控死角携带 includeOutside=true 准确触发 3 次共 +6 体力（20 -> 26），线索精准扣掉 8+6+6=20 剩 10
+	_assert_eq(int((eng.get_player("p1")["resources"] as Dictionary)["stamina"]), 26, "探明 3 处院外坐标准确触发 C57 监控死角返 6 体力")
+	_assert_eq(int((eng.get_player("p1")["resources"] as Dictionary)["clue"]), 10, "探明院外坐标不触发额外返线索")
 
 	# 隔离断言 3：不反哺任何额外常驻标志
 	var tags_after := eng.count_player_tags("p1")

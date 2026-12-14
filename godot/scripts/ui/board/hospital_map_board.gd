@@ -72,6 +72,16 @@ var _route_val: int = 0
 var _chaos_val: int = 0
 var _claimed_chaos_steps: Dictionary = {}
 
+var _override_route_max: int = 0
+var _override_auth_max: int = 0
+var _override_chaos_max: int = 0
+var _override_mid_ring_req: int = -1
+var hide_outside_nodes: bool = false
+
+var _std_scout_mode: bool = false
+var _std_scout_cost: int = 18
+var _std_scout_base_cost: int = 18
+
 var _hovered_node_id: String = ""
 var _anim_time: float = 0.0
 var _unlock_ripples: Dictionary = {}
@@ -94,12 +104,13 @@ func _notification(what: int) -> void:
 		queue_redraw()
 
 func _has_animated_board_elements() -> bool:
-	if not _unlock_ripples.is_empty() or not _outside_expose_flashes.is_empty() or not _selectable_set.is_empty() or _can_afford_scout or _last_opp_nid != "":
+	if _std_scout_mode or not _unlock_ripples.is_empty() or not _outside_expose_flashes.is_empty() or not _selectable_set.is_empty() or _can_afford_scout or _last_opp_nid != "":
 		return true
-	for oid in _active_outside_ids:
-		var ost: Dictionary = _outside_status_by_id.get(oid, {})
-		if bool(ost.get("can_explore", false)):
-			return true
+	if not hide_outside_nodes:
+		for oid in _active_outside_ids:
+			var ost: Dictionary = _outside_status_by_id.get(oid, {})
+			if bool(ost.get("can_explore", false)):
+				return true
 	for pair in _edges:
 		var na: Dictionary = pair[0]
 		var nb: Dictionary = pair[1]
@@ -210,6 +221,33 @@ func set_frontier_nodes(node_ids: Array, can_afford_scout: bool = false) -> void
 			_frontier_set[s] = true
 	_can_afford_scout = can_afford_scout
 	queue_redraw()
+
+func set_track_caps_and_locks(route_max_v: int = 0, auth_max_v: int = 0, chaos_max_v: int = 0, mid_ring_req_v: int = -1, hide_outside: bool = false) -> void:
+	_override_route_max = route_max_v
+	_override_auth_max = auth_max_v
+	_override_chaos_max = chaos_max_v
+	_override_mid_ring_req = mid_ring_req_v
+	hide_outside_nodes = hide_outside
+	queue_redraw()
+
+func set_std_scout_mode(active: bool, eff_cost: int = 18, base_cost: int = 18) -> void:
+	_std_scout_mode = active
+	_std_scout_cost = maxi(0, eff_cost)
+	_std_scout_base_cost = maxi(0, base_cost)
+	queue_redraw()
+
+func is_std_scout_mode() -> bool:
+	return _std_scout_mode
+
+func is_can_afford_clue_scout() -> bool:
+	return _can_afford_scout
+
+func is_frontier_node(node_id: String) -> bool:
+	if _frontier_set.has(node_id):
+		return true
+	if _frontier_set.is_empty():
+		return _compute_fallback_frontier().has(node_id)
+	return false
 
 func _compute_fallback_frontier() -> Dictionary:
 	var out := {}
@@ -385,28 +423,33 @@ func get_node_at_global_pos(gpos: Vector2) -> String:
 	var local_pt := get_global_transform().affine_inverse() * gpos
 	var filter_active := not _selectable_set.is_empty()
 
-	for s_idx in range(_active_outside_ids.size()):
-		var oid := _active_outside_ids[s_idx]
-		var orect := _get_outside_slot_rect(s_idx)
-		if filter_active:
-			if _selectable_set.has(oid) and orect.grow(6.0).has_point(local_pt):
-				return oid
-		else:
-			var ost: Dictionary = _outside_status_by_id.get(oid, {})
-			if bool(ost.get("can_explore", false)) and orect.has_point(local_pt):
-				return oid
+	if not hide_outside_nodes:
+		for s_idx in range(_active_outside_ids.size()):
+			var oid := _active_outside_ids[s_idx]
+			var orect := _get_outside_slot_rect(s_idx)
+			if filter_active:
+				if _selectable_set.has(oid) and orect.grow(6.0).has_point(local_pt):
+					return oid
+			else:
+				var ost: Dictionary = _outside_status_by_id.get(oid, {})
+				if bool(ost.get("can_explore", false)) and orect.has_point(local_pt):
+					return oid
 
 	var k := _get_scale_k()
 	var snap_radius := 30.0 * k
 	var best_id := ""
 	var best_dist := snap_radius
+	var active_front := _frontier_set if not _frontier_set.is_empty() else _compute_fallback_frontier()
 
 	for nd in _nodes:
 		var nid := String(nd.get("id", ""))
-		if filter_active and not _selectable_set.has(nid):
-			continue
-		if not filter_active and _can_afford_scout and not _frontier_set.is_empty():
-			if not _frontier_set.has(nid):
+		if filter_active:
+			if not _selectable_set.has(nid):
+				continue
+		else:
+			if nd.has("isStartAnchor") or _node_owners.has(nid):
+				continue
+			if not active_front.has(nid):
 				continue
 		var npos := _node_local_pos(nd)
 		var d := local_pt.distance_to(npos)
@@ -419,10 +462,11 @@ func get_any_node_at_global_pos(gpos: Vector2) -> String:
 	if _nodes_by_id.is_empty():
 		_load_topology_from_db()
 	var local_pt := get_global_transform().affine_inverse() * gpos
-	for s_idx in range(_active_outside_ids.size()):
-		var oid := _active_outside_ids[s_idx]
-		if _get_outside_slot_rect(s_idx).has_point(local_pt):
-			return oid
+	if not hide_outside_nodes:
+		for s_idx in range(_active_outside_ids.size()):
+			var oid := _active_outside_ids[s_idx]
+			if _get_outside_slot_rect(s_idx).has_point(local_pt):
+				return oid
 	var k := _get_scale_k()
 	var best_id := ""
 	var best_dist := 24.0 * k
@@ -475,11 +519,27 @@ func _on_mouse_exited() -> void:
 		map_node_hovered.emit("", Vector2.ZERO)
 		queue_redraw()
 
+func _is_node_actionable_for_cursor(node_id: String) -> bool:
+	if node_id.is_empty():
+		return false
+	if not _selectable_set.is_empty():
+		return _selectable_set.has(node_id)
+	if _outside_defs_by_id.has(node_id):
+		if hide_outside_nodes:
+			return false
+		var ost: Dictionary = _outside_status_by_id.get(node_id, {})
+		return bool(ost.get("can_explore", false))
+	if not _can_afford_scout:
+		return false
+	var active_front := _frontier_set if not _frontier_set.is_empty() else _compute_fallback_frontier()
+	return active_front.has(node_id)
+
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
 		var gpos := get_global_transform() * mm.position
 		var hit_id := get_any_node_at_global_pos(gpos)
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if _is_node_actionable_for_cursor(hit_id) else Control.CURSOR_ARROW
 		if hit_id != _hovered_node_id:
 			_hovered_node_id = hit_id
 			if hit_id != "":
@@ -497,7 +557,7 @@ func _gui_input(event: InputEvent) -> void:
 			if hit_click != "":
 				if _outside_defs_by_id.has(hit_click):
 					_sfx().play_stamp()
-				else:
+				elif not _selectable_set.is_empty() or _can_afford_scout:
 					var ring_i := int(_nodes_by_id[hit_click].get("ring", 1))
 					_sfx().play_map_unlock(ring_i)
 				map_node_clicked.emit(hit_click)
@@ -519,6 +579,8 @@ func _node_local_pos(nd: Dictionary) -> Vector2:
 
 func _get_ring_req_authority(ring_num: int) -> int:
 	if ring_num == 2:
+		if _override_mid_ring_req >= 0:
+			return _override_mid_ring_req
 		return int(_db().balance.get("midRingAuthorityReq", 3))
 	if ring_num == 3:
 		return int(_db().balance.get("coreRingAuthorityReq", 5))
@@ -651,7 +713,7 @@ func _draw() -> void:
 	_draw_all_nodes(k, active_frontier)
 
 	# 5.5 四角卫星位：回形针夹附的切角暗房黑白银盐相纸（院外真实世界坐标）
-	if not _active_outside_ids.is_empty():
+	if not hide_outside_nodes and not _active_outside_ids.is_empty():
 		_draw_outside_photo_nodes(center, k)
 
 	# 6. 双人模式左上角纯图形阵营对比图例（钴蓝圆章 + 角色 + 房间数 vs 朱红橙菱形章 + 角色 + 房间数）
@@ -675,12 +737,12 @@ func _draw_blueprint_corners(w: float, h: float) -> void:
 	draw_polyline(PackedVector2Array([Vector2(w - m - len_c, h - m), Vector2(w - m, h - m), Vector2(w - m, h - m - len_c)]), c_col, 1.4)
 
 func _draw_global_tracks(center: Vector2, r_mid: float, r_core: float, k: float) -> void:
-	var route_max := maxi(1, int(_db().balance.get("routeMax", 12)))
-	var auth_max := maxi(1, int(_db().balance.get("authorityMax", 7)))
-	var chaos_max := maxi(1, int(_db().balance.get("chaosMax", 9)))
+	var route_max := maxi(1, _override_route_max if _override_route_max > 0 else int(_db().balance.get("routeMax", 12)))
+	var auth_max := maxi(1, _override_auth_max if _override_auth_max > 0 else int(_db().balance.get("authorityMax", 7)))
+	var chaos_max := maxi(1, _override_chaos_max if _override_chaos_max > 0 else int(_db().balance.get("chaosMax", 9)))
 	var arc_r := 181.0 * k
 
-	# A. 顶冠【路线 12 信标拱弧】（角度 -PI*0.72 -> -PI*0.28）
+	# A. 顶冠【路线信标拱弧】（角度 -PI*0.72 -> -PI*0.28）
 	var top_a0 := -PI * 0.72
 	var top_a1 := -PI * 0.28
 	var seg_span := (top_a1 - top_a0) / float(route_max)
@@ -698,7 +760,7 @@ func _draw_global_tracks(center: Vector2, r_mid: float, r_core: float, k: float)
 		var rfsz := maxi(10, int(round(11.0 * k)))
 		draw_string(_db().font_num, top_mid + Vector2(-8.0 * k, rfsz * 0.36), "%d/%d" % [_route_val, route_max], HORIZONTAL_ALIGNMENT_LEFT, 48.0 * k, rfsz, Color("#065F46" if _route_val >= route_max else "#1E293B"))
 
-	# B. 左侧【权限 7 格门禁弧】（下 -> 上：PI*0.76 -> PI*1.24）+ 环锁光纤连接线
+	# B. 左侧【权限门禁弧】（下 -> 上：PI*0.76 -> PI*1.24）+ 环锁光纤连接线
 	var left_a0 := PI * 0.76
 	var left_a1 := PI * 1.24
 	var auth_span := (left_a1 - left_a0) / float(auth_max)
@@ -708,13 +770,14 @@ func _draw_global_tracks(center: Vector2, r_mid: float, r_core: float, k: float)
 		var alit := (ai + 1) <= _current_authority
 		draw_arc(center, arc_r, aa0, aa1, 8, Color("#2563EB") if alit else Color("#CBD5E1"), (9.0 if alit else 7.0) * k, true)
 
-	var mid_req := int(_db().balance.get("midRingAuthorityReq", 3))
-	var core_req := int(_db().balance.get("coreRingAuthorityReq", 5))
+	var mid_req := _get_ring_req_authority(2)
+	var core_req := _get_ring_req_authority(3)
 	var auth_tex: Texture2D = _db().get_res_icon("authority")
-	var auth_locks := [
-		{"step": mid_req, "ring_r": r_mid, "col": Color("#2563EB")},
-		{"step": core_req, "ring_r": r_core, "col": Color("#BE123C")}
-	]
+	var auth_locks := []
+	if mid_req <= auth_max:
+		auth_locks.append({"step": mid_req, "ring_r": r_mid, "col": Color("#2563EB")})
+	if core_req <= auth_max:
+		auth_locks.append({"step": core_req, "ring_r": r_core, "col": Color("#BE123C")})
 	for lk in auth_locks:
 		var lreq := int(lk["step"])
 		var lang := lerpf(left_a0, left_a1, float(lreq) / float(auth_max))
@@ -732,7 +795,7 @@ func _draw_global_tracks(center: Vector2, r_mid: float, r_core: float, k: float)
 			var lfsz := maxi(9, int(round(10.5 * k)))
 			draw_string(_db().font_num, badge_pt + Vector2(-23.0 * k, lfsz * 0.36), str(lreq), HORIZONTAL_ALIGNMENT_RIGHT, 10.0 * k, lfsz, lcol)
 
-	# C. 右侧【混乱 9 格警报弧】（下 -> 上：PI*0.24 -> -PI*0.24）+ 首达奖励大徽章
+	# C. 右侧【混乱警报弧】（下 -> 上：PI*0.24 -> -PI*0.24）+ 首达奖励大徽章
 	var right_a0 := PI * 0.24
 	var right_a1 := -PI * 0.24
 	var chaos_span := (right_a1 - right_a0) / float(chaos_max)
@@ -746,6 +809,8 @@ func _draw_global_tracks(center: Vector2, r_mid: float, r_core: float, k: float)
 	for b_idx in range(chaos_bonuses.size()):
 		var b_dict: Dictionary = chaos_bonuses[b_idx]
 		var b_step := int(b_dict.get("step", 0))
+		if b_step <= 0 or b_step > chaos_max:
+			continue
 		var bang := lerpf(right_a0, right_a1, float(b_step) / float(chaos_max))
 		var bdir := Vector2(cos(bang), sin(bang))
 		var bp := center + bdir * (arc_r + 17.5 * k)
@@ -813,8 +878,15 @@ func _draw_corridor_edges(k: float, active_frontier: Dictionary) -> void:
 		elif is_frontier_edge:
 			var from_pt := pa if self_lit_a else pb
 			var to_pt := pb if self_lit_a else pa
-			draw_line(from_pt, to_pt, Color("#10B981", 0.18), 6.0 * k, true)
-			_draw_animated_dashed_line(from_pt, to_pt, Color("#059669", 0.92), 2.5 * k, 6.5 * k, 4.5 * k, _anim_time * 24.0 * k)
+			var target_nid := id_b if self_lit_a else id_a
+			if _std_scout_mode and _selectable_set.has(target_nid):
+				draw_line(from_pt, to_pt, Color("#F59E0B", 0.20), 6.0 * k, true)
+				_draw_animated_dashed_line(from_pt, to_pt, Color("#D97706", 0.92), 2.4 * k, 6.0 * k, 4.0 * k, _anim_time * 18.0 * k)
+			elif _selectable_set.has(target_nid) or _can_afford_scout:
+				draw_line(from_pt, to_pt, Color("#10B981", 0.18), 6.0 * k, true)
+				_draw_animated_dashed_line(from_pt, to_pt, Color("#10B981", 0.92), 2.4 * k, 6.0 * k, 4.0 * k, _anim_time * 16.0 * k)
+			else:
+				_draw_dashed_line(from_pt, to_pt, Color("#94A3B8", 0.55), 1.5 * k, 4.5 * k, 4.0 * k)
 		else:
 			_draw_dashed_line(pa, pb, Color("#94A3B8", 0.32), 1.3 * k, 3.5 * k, 4.5 * k)
 
@@ -932,31 +1004,88 @@ func _draw_all_nodes(k: float, active_frontier: Dictionary) -> void:
 			_draw_room_name_tag(pos, raw_r, room_name, nid, k, "claimed", is_hov, is_opp_owner and multi_visual)
 
 		elif is_frontier:
-			var front_r := raw_r * 1.12
 			var san_pen := _compute_sanity_penalty(nd)
-			var halo_col := Color("#F59E0B") if san_pen > 0 else Color("#10B981")
+			if _std_scout_mode and is_sel:
+				# 态 3：【侦查路线】琥珀金双层虚线旋转瞄准圈 + 体力消耗八角小盾
+				var scout_r := raw_r * 1.12
+				var outer_ret_r := raw_r * 1.46
+				var inner_ret_r := raw_r * 1.25
+				var outer_rot := _anim_time * 0.85
+				var inner_rot := -_anim_time * 1.25
+				var outer_step := TAU / 12.0
+				for si in range(12):
+					var a0_o := outer_rot + float(si) * outer_step
+					draw_arc(pos, outer_ret_r, a0_o, a0_o + outer_step * 0.58, 5, Color("#F59E0B", 0.94), 2.2 * k, true)
+				var inner_step := TAU / 8.0
+				for si2 in range(8):
+					var a0_i := inner_rot + float(si2) * inner_step
+					draw_arc(pos, inner_ret_r, a0_i, a0_i + inner_step * 0.54, 4, Color("#FBBF24", 0.90), 1.5 * k, true)
+				for ti in range(4):
+					var tang := inner_rot + float(ti) * (PI * 0.5)
+					var tdir := Vector2(cos(tang), sin(tang))
+					draw_line(pos + tdir * (inner_ret_r + 1.0 * k), pos + tdir * (inner_ret_r - 4.2 * k), Color("#F59E0B", 0.95), 1.6 * k, true)
 
-			if is_sel or _can_afford_scout:
+				draw_circle(pos + Vector2(0, 2.2 * k), scout_r, Color(0.04, 0.08, 0.14, 0.22))
+				draw_circle(pos, scout_r, Color("#FFFBEB"))
+				draw_arc(pos, scout_r, 0.0, TAU, 36, Color("#D97706"), 2.6 * k, true)
+
+				_draw_node_reward_icons(pos, nd.get("reward", {}), k * 1.06, 1.0, false)
+				_draw_vp_badge(pos, scout_r, int(nd.get("vp", 0)), k, 1.0)
+				_draw_std_scout_cost_shield(pos, scout_r, k)
+
+				if san_pen > 0 and _db().font_num != null:
+					var pen_r3 := Rect2(pos.x - scout_r - 12.0 * k, pos.y + scout_r * 0.15, 26.0 * k, 13.5 * k)
+					_draw_rrect_filled(pen_r3, 6.5 * k, Color("#9F1239"))
+					_draw_rrect_stroke(pen_r3, 6.5 * k, Color("#FDA4AF"), 1.0)
+					var pfsz3 := maxi(8, int(round(8.8 * k)))
+					draw_string(_db().font_num, Vector2(pen_r3.position.x, pen_r3.position.y + pfsz3 + 1.2 * k), "-" + str(san_pen), HORIZONTAL_ALIGNMENT_CENTER, pen_r3.size.x, pfsz3, Color("#FFFFFF"))
+
+				_draw_room_name_tag(pos, scout_r, room_name, nid, k, "std_scout", is_hov, false)
+
+			elif is_sel or _can_afford_scout:
+				# 态 1：线索 >= 4（或卡牌/提示选点）翠绿呼吸可探路态（越权时外圈仍保持翠绿 #10B981，不与琥珀瞄准圈撞色）
+				var front_r := raw_r * 1.12
+				var breath_e := 0.5 + 0.5 * sin(_anim_time * 3.8)
+				var halo_col := Color("#10B981")
 				var expand_r := front_r + (3.5 + ripple * 11.5) * k
 				draw_arc(pos, expand_r, 0.0, TAU, 36, Color(halo_col.r, halo_col.g, halo_col.b, (1.0 - ripple) * 0.72), 1.9 * k, true)
-			draw_circle(pos, front_r + (4.2 + pulse * 2.0) * k, Color(halo_col.r, halo_col.g, halo_col.b, 0.20))
-			draw_arc(pos, front_r + (3.2 + pulse * 1.4) * k, 0.0, TAU, 36, Color(halo_col.r, halo_col.g, halo_col.b, 0.92), 2.1 * k, true)
+				draw_circle(pos, front_r + (4.2 + breath_e * 2.0) * k, Color(halo_col.r, halo_col.g, halo_col.b, 0.20))
+				draw_arc(pos, front_r + (3.2 + breath_e * 1.4) * k, 0.0, TAU, 36, Color(halo_col.r, halo_col.g, halo_col.b, lerpf(0.42, 0.88, breath_e)), 2.2 * k, true)
 
-			draw_circle(pos + Vector2(0, 2.2 * k), front_r, Color(0.04, 0.08, 0.14, 0.22))
-			draw_circle(pos, front_r, Color("#FFFFFF"))
-			draw_arc(pos, front_r, 0.0, TAU, 36, Color("#059669") if san_pen == 0 else Color("#D97706"), 2.8 * k, true)
+				draw_circle(pos + Vector2(0, 2.2 * k), front_r, Color(0.04, 0.08, 0.14, 0.22))
+				draw_circle(pos, front_r, Color("#FFFFFF"))
+				draw_arc(pos, front_r, 0.0, TAU, 36, Color("#059669"), 2.8 * k, true)
 
-			_draw_node_reward_icons(pos, nd.get("reward", {}), k * 1.08, 1.0, false)
-			_draw_vp_badge(pos, front_r, int(nd.get("vp", 0)), k, 1.0)
+				_draw_node_reward_icons(pos, nd.get("reward", {}), k * 1.08, 1.0, false)
+				_draw_vp_badge(pos, front_r, int(nd.get("vp", 0)), k, 1.0)
 
-			if san_pen > 0 and _db().font_num != null:
-				var pen_rect := Rect2(pos.x - front_r - 12.0 * k, pos.y - front_r * 0.72, 26.0 * k, 13.5 * k)
-				_draw_rrect_filled(pen_rect, 6.5 * k, Color("#9F1239"))
-				_draw_rrect_stroke(pen_rect, 6.5 * k, Color("#FDA4AF"), 1.0)
-				var pfsz := maxi(8, int(round(8.8 * k)))
-				draw_string(_db().font_num, Vector2(pen_rect.position.x, pen_rect.position.y + pfsz + 1.2 * k), "-" + str(san_pen), HORIZONTAL_ALIGNMENT_CENTER, pen_rect.size.x, pfsz, Color("#FFFFFF"))
+				if san_pen > 0 and _db().font_num != null:
+					var pen_rect := Rect2(pos.x - front_r - 12.0 * k, pos.y + front_r * 0.15, 26.0 * k, 13.5 * k)
+					_draw_rrect_filled(pen_rect, 6.5 * k, Color("#9F1239"))
+					_draw_rrect_stroke(pen_rect, 6.5 * k, Color("#FDA4AF"), 1.0)
+					var pfsz := maxi(8, int(round(8.8 * k)))
+					draw_string(_db().font_num, Vector2(pen_rect.position.x, pen_rect.position.y + pfsz + 1.2 * k), "-" + str(san_pen), HORIZONTAL_ALIGNMENT_CENTER, pen_rect.size.x, pfsz, Color("#FFFFFF"))
 
-			_draw_room_name_tag(pos, front_r, room_name, nid, k, "frontier", is_hov or is_sel, false)
+				_draw_room_name_tag(pos, front_r, room_name, nid, k, "frontier", is_hov or is_sel, false)
+
+			else:
+				# 态 2：线索 < 4 安静白色连通态（零呼吸光圈、零波纹、静态灰边）
+				var quiet_r := raw_r * 1.02
+				draw_circle(pos + Vector2(0, 1.5 * k), quiet_r, Color(0.04, 0.07, 0.12, 0.12))
+				draw_circle(pos, quiet_r, Color("#F8FAFC"))
+				draw_arc(pos, quiet_r, 0.0, TAU, 32, Color("#64748B") if is_hov else Color("#94A3B8"), 1.8 * k, true)
+
+				_draw_node_reward_icons(pos, nd.get("reward", {}), k * 0.96, 0.92 if is_hov else 0.76, false)
+				_draw_vp_badge(pos, quiet_r, int(nd.get("vp", 0)), k, 0.90)
+
+				if san_pen > 0 and _db().font_num != null:
+					var pen_q := Rect2(pos.x - quiet_r - 11.0 * k, pos.y + quiet_r * 0.15, 25.0 * k, 13.0 * k)
+					_draw_rrect_filled(pen_q, 6.2 * k, Color("#9F1239", 0.86))
+					_draw_rrect_stroke(pen_q, 6.2 * k, Color("#FDA4AF", 0.85), 1.0)
+					var pfsz_q := maxi(8, int(round(8.5 * k)))
+					draw_string(_db().font_num, Vector2(pen_q.position.x, pen_q.position.y + pfsz_q + 1.1 * k), "-" + str(san_pen), HORIZONTAL_ALIGNMENT_CENTER, pen_q.size.x, pfsz_q, Color("#FFFFFF", 0.94))
+
+				_draw_room_name_tag(pos, quiet_r, room_name, nid, k, "frontier_quiet", is_hov, false)
 
 		else:
 			var fog_r := raw_r * 0.86
@@ -998,6 +1127,29 @@ func _draw_faction_legend(_k: float) -> void:
 
 	_draw_diamond_poly(Vector2(70.0, mid_y), 6.2, COL_OPP_MAIN, Color("#FFFFFF"), 1.3)
 	draw_string(_db().font_num, Vector2(80.0, mid_y + 5.5), str(opp_cnt), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#FDBA74"))
+
+func _draw_std_scout_cost_shield(pos: Vector2, rad: float, k: float) -> void:
+	var sk := clampf(k, 0.92, 1.10)
+	var sw := 48.0 * sk
+	var sh := 22.0 * sk
+	var sx := pos.x + rad * 0.65
+	var sy := pos.y - rad - sh * 0.78
+	if sx + sw > size.x - 8.0:
+		sx = pos.x - rad * 0.65 - sw
+	if sy < 6.0:
+		sy = pos.y - sh * 0.5
+	var sh_rect := Rect2(sx, sy, sw, sh)
+	var is_disc := _std_scout_cost < _std_scout_base_cost
+	var bd_col := Color("#6EE7B7") if is_disc else Color("#F59E0B")
+	var fg_col := Color("#6EE7B7") if is_disc else Color("#FDE68A")
+	GameDBType.draw_octagon_badge(self, sh_rect, Color("#1E1B16", 0.96), bd_col, 1.6)
+	var sta_ic := _db().get_res_icon("stamina")
+	var ic_sz := 13.5 * sk
+	if sta_ic != null:
+		draw_texture_rect(sta_ic, Rect2(sh_rect.position.x + 4.5 * sk, sh_rect.position.y + (sh - ic_sz) * 0.5, ic_sz, ic_sz), false)
+	if _db().font_num != null:
+		var cfsz := maxi(11, int(round(12.5 * sk)))
+		draw_string(_db().font_num, Vector2(sh_rect.position.x + 18.5 * sk, sh_rect.position.y + sh * 0.5 + cfsz * 0.36), "-%d" % _std_scout_cost, HORIZONTAL_ALIGNMENT_CENTER, sw - 20.5 * sk, cfsz, fg_col)
 
 func _draw_vp_badge(pos: Vector2, rad: float, vp_val: int, k: float, alpha: float) -> void:
 	if vp_val <= 0:
@@ -1108,10 +1260,18 @@ func _draw_room_name_tag(node_pos: Vector2, radius: float, room_name: String, ni
 			bg_col = Color("#181C24", 0.92)
 			fg_col = Color("#F8FAFC")
 			bd_col = Color("#64748B", 0.80)
+	elif state_kind == "std_scout":
+		bg_col = Color("#78350F", 0.95) if hovered else Color("#FFFBEB", 0.97)
+		fg_col = Color("#FFFFFF") if hovered else Color("#92400E")
+		bd_col = Color("#F59E0B")
 	elif state_kind == "frontier":
 		bg_col = Color("#064E3B", 0.94) if hovered else Color("#FFFFFF", 0.96)
 		fg_col = Color("#FFFFFF") if hovered else Color("#064E3B")
 		bd_col = Color("#10B981")
+	elif state_kind == "frontier_quiet":
+		bg_col = Color("#1E293B", 0.90) if hovered else Color("#F8FAFC", 0.92)
+		fg_col = Color("#F8FAFC") if hovered else Color("#334155")
+		bd_col = Color("#94A3B8", 0.85)
 	else:
 		bg_col = Color("#E2E8F0", 0.65) if not hovered else Color("#181C24", 0.90)
 		fg_col = Color("#64748B", 0.78) if not hovered else Color("#F1F5F9")

@@ -14,12 +14,21 @@ import threading
 import time
 import webbrowser
 
+from card_text_synthesizer import (
+    synthesize_card_clean_ui,
+    synthesize_outside_node_reward_text,
+    synthesize_role_skill_text,
+    synthesize_talent_effect_text,
+    validate_game_data_texts,
+)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.normpath(os.path.join(HERE, ".."))
 GAME_DATA_PATH = os.path.join(REPO_ROOT, "godot", "data", "game_data.json")
 LIVE_JS_PATH = os.path.join(REPO_ROOT, "godot", "data", "game_data_live.js")
 WORKBENCH_MAIN_HTML = os.path.join(HERE, "04_白屋实时流派机制与数值策划工作台.html")
-WORKBENCH_COMPAT_HTML = os.path.join(HERE, "04_白屋204卡流派机制与数值策划工作台.html")
+ROUTE_MD_PATH = os.path.join(HERE, "02_白屋流派体系划分、组件梯队与角色天赋配合总览.md")
+MASTER_MD_PATH = os.path.join(HERE, "03_白屋角色天赋与全卡数值及原著词源总表.md")
 LAUNCHER_BAT_PATH = os.path.join(HERE, "启动实时策划工作台.bat")
 LEGACY_META_CACHE = os.path.join(HERE, ".workbench_meta_cache.json")
 ARTIFACT_HTML = r"C:\Users\Lilywit\.gemini\antigravity\brain\741ce441-7f1b-42f1-aafe-f908d7752c38\whiteroom_design_workbench.html"
@@ -31,7 +40,7 @@ NEW_CARD_META = {
     "C208": {"primaryRoute": "item", "routeTier": "engine", "scene": "基础牌包 · 病号服暗袋藏匿关键小物件周转"},
     "C209": {"primaryRoute": "truth", "routeTier": "engine", "scene": "基础牌包 · 多源线索与真相记录交叉比对"},
     "C210": {"primaryRoute": "trust", "routeTier": "engine", "scene": "基础牌包 · 顺应话事人话锋借交谈摸清动向"},
-    "C211": {"primaryRoute": "bond_high", "routeTier": "mid", "scene": "第四幕【1.4.4】隔阂冰释后重拾彼此信任与支撑"},
+    "C211": {"primaryRoute": "bond_high", "routeTier": "mid", "scene": "第四幕【1.4.4】低羁绊绝境下隔阂冰释后重拾彼此信任与支撑"},
     "C212": {"primaryRoute": "trust", "routeTier": "engine", "scene": "基础牌包 · 建立外围关系或交谈时套取线索"},
     "C213": {"primaryRoute": "psy", "routeTier": "mid", "scene": "第二幕【1.2.4】感知到隔壁第三个心灵的存在"},
     "C214": {"primaryRoute": "scheme_event", "routeTier": "mid", "scene": "第一幕【1.1.4】默数一千秒卡准巡逻换岗空窗"},
@@ -46,12 +55,16 @@ NEW_CARD_META = {
     "C223": {"primaryRoute": "truth", "routeTier": "mid", "scene": "第六幕【1.6.4】亲手摘下遮蔽真相的黑布"},
     "C224": {"primaryRoute": "bond_high", "routeTier": "finisher", "scene": "旧卷《忘川 · 虚妄的还魂诗》暴风雨夜归家正面相拥，跨过最后的羞怯与心扉"},
     "C225": {"primaryRoute": "bond_spend", "routeTier": "base", "scene": "基础牌包 · 高压禁闭下暂作退让换取独自周旋空当"},
-    "C226": {"primaryRoute": "bond_high", "routeTier": "mid", "scene": "基础牌包 · 低羁绊谷底积压的违心隐瞒在深夜决堤坦白"},
-    "C227": {"primaryRoute": "bond_high", "routeTier": "engine", "scene": "基础牌包 · 低羁绊下确认隔墙之人仍在守候重筑信任"},
+    "C226": {"primaryRoute": "bond_high", "routeTier": "mid", "scene": "基础牌包 · 压在心底的委屈与惊惧在深夜隔墙倾诉中化开"},
+    "C227": {"primaryRoute": "bond_high", "routeTier": "engine", "scene": "基础牌包 · 知道墙那头始终有人守候，迈向未知走廊不再发抖"},
     "C228": {"primaryRoute": "sanity_high", "routeTier": "engine", "scene": "第六幕【1.6.4】顺应个体已有意志的可能分支推波助澜"},
     "C229": {"primaryRoute": "psy", "routeTier": "engine", "scene": "第五幕【1.5.2】濒死解离后将实验体心感力场与玛茵之脑调谐"},
     "C230": {"primaryRoute": "bond_high", "routeTier": "engine", "scene": "第一幕【1.1.4】深夜心里不断传来单小伊的呼唤回响"},
     "C231": {"primaryRoute": "item", "routeTier": "engine", "scene": "第二幕【1.2.4】调光笔在白墙画出九只猫争抢毛线团"},
+    "C232": {"primaryRoute": "scheme_event", "routeTier": "base", "scene": "第三幕【1.3.4】手帕捂上来前深吸一口气屏息装晕争取走廊突围机会"},
+    "C233": {"primaryRoute": "scheme_event", "routeTier": "base", "scene": "第四幕【1.4.2】顺着话锋装出懵懂无知模样套取底细与隐患筹码"},
+    "C234": {"primaryRoute": "scheme_event", "routeTier": "base", "scene": "基础牌包 · 贴近门缝默算脚步折返拍点摸排换岗空当"},
+    "C235": {"primaryRoute": "scheme_event", "routeTier": "engine", "scene": "基础牌包 · 穿过走廊转角时用余光暗记门禁读卡器闪烁规律"},
 }
 
 REWORK_META_OVERRIDES = {
@@ -67,15 +80,31 @@ REWORK_META_OVERRIDES = {
 }
 
 
-def load_v240_baseline():
+def load_v240_baseline(labels=None, panels=None):
     try:
         raw = subprocess.check_output(
             ["git", "-C", REPO_ROOT, "show", "v2.4.0:godot/data/game_data.json"],
             stderr=subprocess.DEVNULL,
         ).decode("utf-8")
         old_gd = json.loads(raw)
+        use_labels = labels or old_gd.get("labels") or {}
+        use_panels = panels or (old_gd.get("balanceConfig") or {}).get("autonomyPanels") or []
+        tag_lab = use_labels.get("tags") or {}
         out = {}
         for c in old_gd.get("cards", []):
+            old_ui = synthesize_card_clean_ui(c, use_labels, use_panels, allow_legacy_snapshot=True)
+            type_cn = "蓝" if c.get("type") == "blue" else ("绿" if c.get("type") == "green" else "红")
+            tag_str = "/".join(tag_lab.get(t, t) for t in (c.get("tags") or []))
+            summary_parts = [
+                f"{c.get('cost', 0)}费",
+                type_cn,
+                tag_str,
+                old_ui["reqText"],
+                old_ui["immediateText"],
+                old_ui["passiveText"],
+                old_ui["actionText"],
+                old_ui["vpText"],
+            ]
             out[c["code"]] = {
                 "name": c.get("name", ""),
                 "type": c.get("type", ""),
@@ -87,6 +116,7 @@ def load_v240_baseline():
                 "blueAction": c.get("blueAction") or {},
                 "tokenRedeem": c.get("tokenRedeem") or {},
                 "vp": c.get("vp") or {},
+                "oldSummary": " · ".join(p for p in summary_parts if p),
             }
         return out
     except Exception:
@@ -122,21 +152,50 @@ def load_or_build_meta_cache():
     return cached
 
 
+def build_synthesized_ui_bundle(gd):
+    labels = gd.get("labels") or {}
+    panels = (gd.get("balanceConfig") or {}).get("autonomyPanels") or []
+    outside_list = gd.get("outsideNodes") or (gd.get("balanceConfig") or {}).get("outsideNodes") or []
+    return {
+        "cards": {
+            c["code"]: synthesize_card_clean_ui(c, labels, panels, allow_legacy_snapshot=False)
+            for c in (gd.get("cards") or [])
+        },
+        "roles": {
+            r["code"]: synthesize_role_skill_text(r, labels, panels)
+            for r in (gd.get("roles") or [])
+        },
+        "talents": {
+            t["code"]: synthesize_talent_effect_text(t, labels)
+            for t in (gd.get("talents") or [])
+        },
+        "outsideRewards": {
+            on["id"]: synthesize_outside_node_reward_text(on, labels)
+            for on in outside_list
+            if isinstance(on, dict) and on.get("id")
+        },
+    }
+
+
 def sync_live_js():
     with open(GAME_DATA_PATH, "r", encoding="utf-8") as f:
         raw_txt = f.read()
     gd = json.loads(raw_txt)
+    validate_game_data_texts(gd, raw_txt)
+    ui_bundle = build_synthesized_ui_bundle(gd)
     digest = hashlib.sha1(raw_txt.encode("utf-8")).hexdigest()[:16]
     synced_at = time.strftime("%Y-%m-%d %H:%M:%S")
     compact_json = json.dumps(gd, ensure_ascii=False)
+    compact_ui = json.dumps(ui_bundle, ensure_ascii=False)
     js_payload = (
         f"window.__WHITEROOM_LIVE_HASH__ = {json.dumps(digest)};\n"
         f"window.__WHITEROOM_LIVE_SYNCED_AT__ = {json.dumps(synced_at)};\n"
+        f"window.__WHITEROOM_LIVE_UI_BUNDLE__ = {compact_ui};\n"
         f"window.__WHITEROOM_LIVE_GAME_DATA__ = {compact_json};\n"
     )
     with open(LIVE_JS_PATH, "w", encoding="utf-8") as f:
         f.write(js_payload)
-    return gd, digest, synced_at
+    return gd, ui_bundle, digest, synced_at
 
 
 ROUTE_DEFINITIONS = [
@@ -160,7 +219,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light">
-<title>白屋 · 卡牌策划台</title>
+<title>白屋 · 卡牌策划台 v__GAME_VERSION__</title>
 <style>
 :root {
   color-scheme: light;
@@ -855,7 +914,7 @@ mark.hl {
     <div class="header-left">
       <div class="brand">
         <span>白屋</span>
-        <span class="ver-chip" id="verChip">v2.4.4</span>
+        <span class="ver-chip" id="verChip">v__GAME_VERSION__</span>
       </div>
       <nav class="nav-tabs" id="mainTabs">
         <button class="nav-tab active" data-tab="tab-routes">流派</button>
@@ -1010,7 +1069,7 @@ mark.hl {
         </div>
 
         <div class="form-grid">
-          <div class="field"><label>编号</label><input type="text" id="df_code" value="C232"></div>
+          <div class="field"><label>编号</label><input type="text" id="df_code" value="C236"></div>
           <div class="field"><label>名称</label><input type="text" id="df_name" value="新卡牌"></div>
           <div class="field"><label>牌型</label>
             <select id="df_type">
@@ -1131,6 +1190,7 @@ mark.hl {
               <option value="bond10">10 羁绊</option>
               <option value="tok1">1 标记</option>
               <option value="tok2">2 标记</option>
+              <option value="tok3">3 标记</option>
             </select>
           </div>
           <div class="field"><label>行动体力</label><input type="number" id="df_act_sta" value="0" min="0" max="15"></div>
@@ -1187,13 +1247,14 @@ mark.hl {
 const ROUTE_DEFS = __ROUTE_DEFS_JSON__;
 const CARD_META_HINTS = __CARD_META_JSON__;
 const BASELINE_V240 = __BASELINE_V240_JSON__;
+const EMBEDDED_UI_BUNDLE = __SYNTH_UI_BUNDLE_JSON__;
 const EMBEDDED_FALLBACK_DATA = __FALLBACK_GAME_DATA_JSON__;
 
 const DEFAULT_MODEL = {
   buyCost: 3.0, psyVal: 1.85, trustVal: 2.75, oppVal: 2.80, clueVal: 2.70, hazardVal: 2.25,
-  drawVal: 4.65, lookBase: 5.25, sanGainVal: 0.55, sanSpendCost: 0.55, bondGainVal: 0.40,
+  drawVal: 4.70, lookBase: 5.30, sanGainVal: 0.55, sanSpendCost: 0.55, bondGainVal: 0.44,
   bondLoseCost: 0.22, vpVal: 5.00, lightMapVal: 13.50, authVal: 12.00, chaosVal: 10.20,
-  freeSeatVal: 14.00, autoLimitVal: 10.00, nightsBase: 4.50, zeroBondMode: false
+  freeSeatVal: 14.00, autoLimitVal: 10.50, nightsBase: 4.60, zeroBondMode: false
 };
 
 let MODEL = Object.assign({}, DEFAULT_MODEL);
@@ -1240,89 +1301,7 @@ function highlightMatch(text, q) {
   }
 }
 
-// 完整精确规则合成（优先读取实机权威 uiText，无 uiText 的新草稿或历史快照按完整自然句式合成，绝不缩写阉割）
-function synthesizeEffectPartsFull(ef, labels, isAction) {
-  if (!ef || typeof ef !== "object") return [];
-  const tLab = labels.tags, aLab = labels.attributes, rLab = labels.resources;
-  const parts = [];
-
-  if (ef.burstResource) {
-    const br = ef.burstResource;
-    const rnm = rLab[br.resource || "hazard"] || "隐患";
-    const bmin = br.min || 1;
-    const bmax = br.max || 99;
-    const spu = br.staminaPerUnit || 4;
-    let sBr = bmax >= 50 ? `消耗至少 ${bmin} 点${rnm}，每点换 ${spu} 体力` : `消耗 ${bmin} 至 ${bmax} 点${rnm}，每点换 ${spu} 体力`;
-    if (br.bonusDrawAtLeast) sBr += `，满 ${br.bonusDrawAtLeast} 点额外摸 1 张牌`;
-    parts.push(sBr);
-    return parts;
-  }
-
-  if (isAction) {
-    const sps = [];
-    for (const [rk, rv] of Object.entries(ef.resourcesSpend || {})) if (rv > 0) sps.push(`消耗 ${rv} ${rLab[rk] || rk}`);
-    if (ef.sanitySpend) sps.push(`消耗 ${ef.sanitySpend} 理智`);
-    if (ef.bondLose) sps.push(`扣减 ${ef.bondLose} 羁绊`);
-    if (ef.spendSelfTokens) sps.push(`移去本牌 ${ef.spendSelfTokens} 枚专属标记`);
-    if (sps.length) parts.push(sps.join("，"));
-  } else {
-    for (const [rk, rv] of Object.entries(ef.resourcesSpend || {})) if (rv > 0) parts.push(`消耗 ${rv} ${rLab[rk] || rk}`);
-    if (ef.sanitySpend) parts.push(`消耗 ${ef.sanitySpend} 理智`);
-    if (ef.bondLose) parts.push(`扣减 ${ef.bondLose} 羁绊`);
-  }
-
-  for (const [ak, av] of Object.entries(ef.attributes || {})) {
-    if (av > 0) parts.push(`提升 ${av} ${aLab[ak] || ak}属性`);
-    else if (av < 0) parts.push(`降低 ${Math.abs(av)} ${aLab[ak] || ak}属性`);
-  }
-  for (const [rk, rv] of Object.entries(ef.resourcesGain || {})) {
-    if (rv > 0) parts.push(`获得 ${rv} ${rLab[rk] || rk}`);
-  }
-  if (ef.sanityGain) parts.push(`回复 ${ef.sanityGain} 理智`);
-  if (ef.bondGain) parts.push(`提升 ${ef.bondGain} 羁绊`);
-  if (ef.expValue) parts.push(`提升 ${ef.expValue} 实验价值`);
-  if (ef.advanceAuthority) parts.push(`提升 ${ef.advanceAuthority} 格权限`);
-  if (ef.advanceChaos) parts.push(`推进 ${ef.advanceChaos} 格混乱`);
-  if (ef.lightMapNodes) parts.push(`免费点亮 ${ef.lightMapNodes} 处相邻地图节点`);
-  if (ef.lightOuterMapNodes) parts.push(`免费点亮 ${ef.lightOuterMapNodes} 处外环相邻地图节点`);
-  if (ef.drawCards) parts.push(`摸 ${ef.drawCards} 张牌`);
-  if (ef.lookTopPickOne) parts.push(`看牌堆顶 ${ef.lookTopPickOne} 张，免费拿 1 张进手其余弃置`);
-  if (ef.salvageFromDiscard) parts.push(`从弃牌堆翻 ${ef.salvageFromDiscard} 张选 1 张拿回手牌`);
-  if (ef.extraAutonomyLimit) parts.push(`每日自主行动次数上限 +${ef.extraAutonomyLimit}`);
-  if (ef.freeRelationCategory) {
-    const fc = ef.freeRelationCategory;
-    if (fc === "person_except_ye") parts.push("免费与除叶老师外的任一话事人打好关系");
-    else if (fc === "person") parts.push("免费与任一话事人打好关系");
-    else if (fc === "place") parts.push("免费在任一特殊地点放置 1 枚常驻标记");
-    else parts.push("免费放置 1 枚外围常驻标记");
-  }
-  if (ef.settleOwnAutonomyBonus) parts.push("立即结算一次名下全部外围常驻收获");
-  if (ef.addSelfTokens) parts.push(`在本牌放 ${ef.addSelfTokens} 枚专属标记`);
-  if (ef.addAnyItemTokens) parts.push(`任选场上 1 张可放标记的物品牌放 ${ef.addAnyItemTokens} 枚标记`);
-
-  if (ef.scaledGain) {
-    const sg = ef.scaledGain;
-    const cap = sg.maxFactor ? `（最多计 ${sg.maxFactor} 项）` : "";
-    let fd = "每满足 1 项";
-    if (sg.perTag) fd = `在场每有 1 枚${tLab[sg.perTag] || sg.perTag}标志`;
-    else if (sg.perOwnLitNodes) fd = sg.includeOutside ? "每点亮 1 处院内或院外节点" : "每点亮 1 处院内节点";
-    else if (sg.perSettledEvent) fd = "每有 1 张已结算事件牌";
-    else if (sg.perAllAutonomySeats) fd = "全场每有 1 枚外围常驻标记";
-    else if (sg.perOwnAutonomySeats) fd = "名下每有 1 枚外围常驻标记";
-    else if (sg.consumeAllResource || sg.perAllSpendResource) {
-      const rk0 = sg.consumeAllResource || sg.perAllSpendResource;
-      fd = `消耗当前全部${rLab[rk0] || rk0}，每消耗 1 点`;
-    }
-    if (sg.attribute) {
-      parts.push(`${fd}提升 ${sg.amount || 1} ${aLab[sg.attribute] || sg.attribute}属性${cap}`);
-    } else {
-      const tr = sg.resource === "sanity" ? "理智" : (sg.resource === "bond" ? "羁绊" : (rLab[sg.resource || "stamina"] || "体力"));
-      parts.push(`${fd}获得 ${sg.amount || 2} ${tr}${cap}`);
-    }
-  }
-  return parts;
-}
-
+// 单一真源文案读取（由 card_text_synthesizer.py 统一合成校验并写入 game_data.json 与 UI_BUNDLE）
 function stripLeadingPrefix(txt, prefixes) {
   let s = String(txt || "").trim();
   for (const p of prefixes) {
@@ -1331,182 +1310,42 @@ function stripLeadingPrefix(txt, prefixes) {
   return s;
 }
 
-function synthesizeCardCleanUi(card, labels) {
-  if (card && card.uiText && typeof card.uiText === "object") {
-    const ut = card.uiText;
-    const hasAny = Boolean(ut.reqText || ut.immediateText || ut.passiveText || ut.blueActionText || ut.redeemText || ut.vpText);
-    if (hasAny || (!Object.keys(card.requirements || {}).length && !Object.keys(card.immediateEffect || {}).length && !Object.keys(card.passive || {}).length && !Object.keys(card.blueAction || {}).length && !Object.keys(card.vp || {}).length)) {
-      return {
-        reqText: stripLeadingPrefix(ut.reqText, ["条件："]),
-        immediateText: stripLeadingPrefix(ut.immediateText, ["打出："]),
-        passiveText: stripLeadingPrefix(ut.passiveText, ["被动："]),
-        actionText: stripLeadingPrefix(ut.blueActionText, ["行动：", "行动（每日1次）："]),
-        redeemText: stripLeadingPrefix(ut.redeemText, ["兑现："]),
-        vpText: stripLeadingPrefix(ut.vpText, ["终局："])
-      };
-    }
-  }
+function getActiveUiBundle() {
+  return window.__WHITEROOM_LIVE_UI_BUNDLE__ || EMBEDDED_UI_BUNDLE || { cards: {}, roles: {}, talents: {}, outsideRewards: {} };
+}
 
-  const tLab = labels.tags, rLab = labels.resources;
-  const panelNameMap = {};
-  if (DB && DB.balanceConfig && Array.isArray(DB.balanceConfig.autonomyPanels)) {
-    for (const p of DB.balanceConfig.autonomyPanels) panelNameMap[p.id] = p.name;
+function extractCardCleanUi(card) {
+  const ut = (card && card.uiText && typeof card.uiText === "object") ? card.uiText : null;
+  if (ut) {
+    return {
+      reqText: stripLeadingPrefix(ut.reqText, ["条件："]),
+      immediateText: stripLeadingPrefix(ut.immediateText, ["打出："]),
+      passiveText: stripLeadingPrefix(ut.passiveText, ["被动："]),
+      actionText: stripLeadingPrefix(ut.blueActionText, ["行动：", "行动（每日1次）："]),
+      redeemText: stripLeadingPrefix(ut.redeemText, ["兑现："]),
+      vpText: stripLeadingPrefix(ut.vpText, ["终局："])
+    };
   }
-  const req = card.requirements || {};
-  const imm = card.immediateEffect || {};
-  const pas = card.passive || {};
-  const act = card.blueAction || {};
-  const red = card.tokenRedeem || {};
-  const vp = card.vp || {};
+  const bundle = getActiveUiBundle();
+  if (card && card.code && bundle.cards && bundle.cards[card.code]) {
+    return bundle.cards[card.code];
+  }
+  return { reqText: "", immediateText: "", passiveText: "", actionText: "", redeemText: "", vpText: "" };
+}
 
-  const reqParts = [];
-  if (req.minTruth) reqParts.push(`需要至少 ${req.minTruth} 枚真相标志`);
-  if (req.minTag) reqParts.push(`需要至少 ${req.minTag.count} 枚${tLab[req.minTag.tag] || req.minTag.tag}标志`);
-  if (req.minSanity && !(imm.sanitySpend && req.minSanity <= imm.sanitySpend)) reqParts.push(`需要当前理智达到 ${req.minSanity}`);
-  if (req.maxSanity !== undefined) reqParts.push(`需要当前理智不超过 ${req.maxSanity}`);
-  if (req.minBond) reqParts.push(`需要当前羁绊达到 ${req.minBond}`);
-  if (req.maxBond !== undefined) reqParts.push(`需要当前羁绊不超过 ${req.maxBond}`);
-  if (req.minAuthority) reqParts.push(`需要全局权限达到 ${req.minAuthority}`);
-  if (req.maxAuthority !== undefined) reqParts.push(`需要全局权限不超过 ${req.maxAuthority}`);
-  if (req.minChaos) reqParts.push(`需要全局混乱达到 ${req.minChaos}`);
-  if (req.maxChaos !== undefined) reqParts.push(`需要全局混乱不超过 ${req.maxChaos}`);
-  if (req.minRoute) reqParts.push(`需要路线总进度达到 ${req.minRoute}`);
-  if (req.minOwnLitNodes) reqParts.push(`需要本人已点亮至少 ${req.minOwnLitNodes} 处地图节点`);
-  if (req.minPersonRelations) reqParts.push(`需要已与至少 ${req.minPersonRelations} 名话事人打好关系`);
-  if (req.minResource) {
-    for (const [rk, rv] of Object.entries(req.minResource)) reqParts.push(`需要拥有至少 ${rv} ${rLab[rk] || rk}`);
+function formatOutsideNodeReward(on) {
+  const bundle = getActiveUiBundle();
+  if (on && on.id && bundle.outsideRewards && bundle.outsideRewards[on.id]) {
+    return bundle.outsideRewards[on.id];
   }
-
-  const immParts = synthesizeEffectPartsFull(imm, labels, false);
-
-  const pasParts = [];
-  if (pas.globalCardDiscount) pasParts.push(`打所有牌少花 ${pas.globalCardDiscount} 体力`);
-  for (const [tk, tv] of Object.entries(pas.tagDiscounts || {})) pasParts.push(`打${tLab[tk] || tk}牌少花 ${tv} 体力`);
-  for (const it of (pas.anyTagDiscounts || [])) {
-    pasParts.push(`打含${(it.tags || []).map(t => tLab[t] || t).join("或")}标志的牌少花 ${it.amount} 体力`);
+  const parts = [`+${(on && on.vp) || 0} 因果力`];
+  const rw = (on && on.reward) || {};
+  for (const [rk, rv] of Object.entries(rw.resourcesGain || {})) {
+    if (rv > 0) parts.push(`获得 ${rv} ${RES_LABELS[rk] || rk}`);
   }
-  if (pas.psyRateBonus) pasParts.push(`打异能牌时每点异能多抵 ${pas.psyRateBonus} 体力`);
-  if (pas.trustRateBonus) pasParts.push(`打信任牌时每点信任度多抵 ${pas.trustRateBonus} 体力`);
-  if (pas.autonomyCursorBonus) pasParts.push(`访问外围面板时游标右移 ${pas.autonomyCursorBonus} 格结算`);
-  if (pas.allowDuplicateAutonomySeat) pasParts.push("允许在同一外围面板放置第 2 枚己方常驻标记");
-  if (pas.discardStaminaBonus) pasParts.push(`执行舍弃时每张手牌额外获得 ${pas.discardStaminaBonus} 体力`);
-  if (pas.buildRelationTrustDiscount) pasParts.push(`与话事人打好关系少花 ${pas.buildRelationTrustDiscount} 信任度`);
-  if (pas.standardActionDiscounts) {
-    const saNames = { scout_route: "侦查路线", sabotage: "蓄意破坏", cooperate: "配合实验" };
-    for (const [sk, sv] of Object.entries(pas.standardActionDiscounts)) pasParts.push(`标准行动${saNames[sk] || sk}少花 ${sv} 体力`);
-  }
-  if (pas.onSanityLostGainStamina) pasParts.push(`每次行动因效果或越权扣理智时，得 ${pas.onSanityLostGainStamina} 体力`);
-  if (pas.onSchemeOrAdvanceChaosGainHazard) pasParts.push(`打出筹谋牌或推进混乱时，得 ${pas.onSchemeOrAdvanceChaosGainHazard} 隐患`);
-  if (pas.onGainBonusTagTrigger) {
-    const gt = pas.onGainBonusTagTrigger;
-    const rw = Object.entries(gt.reward || {}).map(([k,v]) => `得 ${v} ${rLab[k] || k}`).join("，");
-    pasParts.push(`获得常驻${tLab[gt.tag] || gt.tag}标志时，${rw}`);
-  }
-  if (pas.onTrustTalkReward) {
-    const rw = Object.entries(pas.onTrustTalkReward).map(([k,v]) => `获得 ${v} ${rLab[k] || k}`).join("，");
-    pasParts.push(`花信任度与话事人交谈时，${rw}`);
-  }
-  if (pas.onLightMapNode) {
-    const lm = pas.onLightMapNode;
-    const sub = [];
-    if (lm.staminaGain) sub.push(`获得 ${lm.staminaGain} 体力`);
-    if (lm.innerRingClueGain) sub.push(`点亮中环或中枢额外获得 ${lm.innerRingClueGain} 线索`);
-    const autoN = lm.autoDrawPerTokens || pas.autoDrawPerTokens || 0;
-    if (lm.addSelfTokens && autoN) sub.push(`在本牌放 ${lm.addSelfTokens} 枚专属标记，满 ${autoN} 枚自动移去并摸 1 张牌`);
-    else if (lm.addSelfTokens) sub.push(`在本牌放 ${lm.addSelfTokens} 枚专属标记`);
-    pasParts.push(`${lm.includeOutside ? "每当你点亮地图节点或探明院外坐标时" : "每当你点亮地图节点时"}，${sub.join("，")}`);
-  }
-  if (pas.onAnyItemTokenGained) {
-    const rw = Object.entries(pas.onAnyItemTokenGained).map(([k,v]) => `获得 ${v} ${rLab[k] || k}`).join("，");
-    pasParts.push(`每当任意在场物品牌获得标记时，${rw}`);
-  }
-  if (pas.tokenRedeemBonus) pasParts.push(`所有物品牌移去标记兑现体力时，每枚额外获得 ${pas.tokenRedeemBonus} 体力`);
-
-  const fmtHook = (pfx, spec) => {
-    const rg = spec.resourcesGain || spec;
-    const s = [];
-    for (const [k, v] of Object.entries(rg)) if (rLab[k] && v > 0) s.push(`获得 ${v} ${rLab[k]}`);
-    if (spec.drawCards) s.push(`摸 ${spec.drawCards} 张牌`);
-    if (spec.addSelfTokens) s.push(`在本牌放 ${spec.addSelfTokens} 枚专属标记`);
-    if (s.length) pasParts.push(`${pfx}，${s.join("，")}`);
-  };
-  if (pas.onBuildAutonomySeat) fmtHook("每当你放置外围常驻标记时", pas.onBuildAutonomySeat);
-  if (pas.onPersonPanelTalk) fmtHook("每当你与话事人交谈时", pas.onPersonPanelTalk);
-  if (pas.onPersonPanelContact) fmtHook("每当你与话事人建立关系或交谈时", pas.onPersonPanelContact);
-
-  if (pas.nightHighSanityBonus) {
-    const nb = pas.nightHighSanityBonus;
-    const s = [];
-    if (nb.staminaGain) s.push(`${nb.staminaGain} 体力`);
-    if (nb.bondGain) s.push(`${nb.bondGain} 羁绊`);
-    pasParts.push(`夜间理智不低于 ${nb.minSanity || 75} 时，每晚额外获得 ${s.join("与")}`);
-  }
-  if (pas.onPlayMinCostDraw) pasParts.push(`每当你打出原价不低于 ${pas.onPlayMinCostDraw.minBaseCost} 费的牌时，摸 ${pas.onPlayMinCostDraw.drawCards} 张牌`);
-  for (const tr of (pas.onPlayTagTriggers || [])) {
-    const otherWord = tr.includeSelf ? "" : "其他";
-    const tNames = (tr.tags || []).map(t => tLab[t] || t).join("或");
-    const effs = [];
-    if (tr.reward) {
-      for (const [rk, rv] of Object.entries(tr.reward)) {
-        const nm = rk === "bond" ? "羁绊" : (rk === "sanity" ? "理智" : (rLab[rk] || rk));
-        effs.push(`获得 ${rv} ${nm}`);
-      }
-    }
-    if (tr.sanityGain) effs.push(`回复 ${tr.sanityGain} 理智`);
-    if (tr.autoChargeItemToken) effs.push(`为标记最少的在场物品牌放 ${tr.autoChargeItemToken} 枚标记`);
-    const autoN = tr.autoDrawPerTokens || pas.autoDrawPerTokens || 0;
-    if (tr.addSelfTokens && autoN) effs.push(`在本牌放 ${tr.addSelfTokens} 枚专属标记，满 ${autoN} 枚时自动移去并摸 1 张牌`);
-    else if (tr.addSelfTokens) effs.push(`在本牌放 ${tr.addSelfTokens} 枚专属标记`);
-    pasParts.push(`每当你打出${otherWord}含${tNames}标志的牌时，${effs.join("，")}`);
-  }
-  if (pas.addSelfTokenOnVisitPanels) {
-    const pIds = pas.addSelfTokenOnVisitPanels.panelIds || [];
-    const pNames = pIds.map(id => panelNameMap[id] || id).join("或") || "关联外围面板";
-    pasParts.push(`访问${pNames}时，在本牌放 ${pas.addSelfTokenOnVisitPanels.amount || 1} 枚专属标记`);
-  }
-
-  let actText = "";
-  if (Object.keys(act).length > 0) {
-    if (act.burstResource) {
-      const br = act.burstResource;
-      const rnm = rLab[br.resource || "hazard"] || "隐患";
-      actText = `批量消耗${rnm}换取体力与摸牌`;
-    } else if (act.chooseOne && act.chooseOne.length > 0) {
-      const baseSpends = synthesizeEffectPartsFull({ resourcesSpend: act.resourcesSpend, sanitySpend: act.sanitySpend, bondLose: act.bondLose, spendSelfTokens: act.spendSelfTokens }, labels, true);
-      const branches = act.chooseOne.map(ch => ch.label || synthesizeEffectPartsFull(ch.effect || {}, labels, true).join("，")).join("，或");
-      actText = baseSpends.length ? `${baseSpends.join("，")}，择一：${branches}` : `择一：${branches}`;
-    } else {
-      actText = synthesizeEffectPartsFull(act, labels, true).join("，");
-    }
-  }
-
-  let redeemText = "";
-  if (red && red.minTokens) {
-    redeemText = `满 ${red.minTokens} 枚标记可移去全部标记，每枚换 ${red.staminaPerToken} 体力`;
-  }
-
-  const vpParts = [];
-  if (vp.fixed) vpParts.push(`固定 ${vp.fixed} 点因果力`);
-  if (vp.perTag) {
-    const ptTag = typeof vp.perTag === "object" ? vp.perTag.tag : vp.perTag;
-    const div = (typeof vp.perTag === "object" ? vp.perTag.per : vp.multiplier) || 2;
-    const mult = (typeof vp.perTag === "object" ? (vp.multiplier || 1) : 1);
-    vpParts.push(`在场每满 ${div} 枚${tLab[ptTag] || ptTag}标志得 ${mult} 点因果力`);
-  }
-  if (vp.perBond) vpParts.push(`最终羁绊每满 ${vp.perBond} 点得 ${vp.multiplier || 1} 点因果力`);
-  if (vp.perSanity) vpParts.push(`最终理智每满 ${vp.perSanity} 点得 ${vp.multiplier || 1} 点因果力`);
-  if (vp.perSettledEvent) vpParts.push(`每满 ${vp.perSettledEvent} 张已结算事件牌得 ${vp.multiplier || 1} 点因果力`);
-  if (vp.perAllAutonomySeats) vpParts.push(`全场外围每满 ${vp.perAllAutonomySeats} 枚常驻标记得 ${vp.multiplier || 1} 点因果力`);
-  if (vp.perSelfToken) vpParts.push(`本牌每满 ${vp.perSelfToken} 枚专属标记得 ${vp.multiplier || 1} 点因果力`);
-
-  return {
-    reqText: reqParts.join("，"),
-    immediateText: immParts.join("，"),
-    passiveText: pasParts.join("，"),
-    actionText: actText,
-    redeemText: redeemText,
-    vpText: vpParts.join("，")
-  };
+  if (rw.sanityGain) parts.push(`回复 ${rw.sanityGain} 理智`);
+  if (rw.bondGain) parts.push(`提升 ${rw.bondGain} 羁绊`);
+  return parts.join(" · ");
 }
 
 function classifyCardDynamic(card) {
@@ -1524,7 +1363,7 @@ function classifyCardDynamic(card) {
   else if (isBondScorer || (imm.bondGain && imm.bondGain >= 15) || (act.bondGain && act.bondGain >= 8 && !card.hasItemTokens) || req.maxBond !== undefined || (req.minBond && req.minBond >= 25)) primaryRoute = "bond_high";
   else if ((imm.sanitySpend || act.sanitySpend || req.maxSanity !== undefined) && !card.hasItemTokens) primaryRoute = "sanity_spend";
   else if (imm.sanityGain || act.sanityGain || vp.perSanity || (req.minSanity && req.minSanity >= 70 && !imm.sanitySpend)) primaryRoute = "sanity_high";
-  else if ((card.hasItemTokens && !card.isAutoDrawCounter) || imm.addAnyItemTokens || (pas.tagDiscounts && pas.tagDiscounts.item) || pas.tokenRedeemBonus || pas.onAnyItemTokenGained) primaryRoute = "item";
+  else if ((card.hasItemTokens && !card.isAutoDrawCounter) || imm.addAnyItemTokens || (pas.tagDiscounts && pas.tagDiscounts.item) || pas.dailyFirstItemRedeemBonus || pas.onAnyItemTokenGained) primaryRoute = "item";
   else if (hint && hint.primaryRoute && !["bond_spend", "sanity_spend"].includes(hint.primaryRoute)) primaryRoute = hint.primaryRoute;
 
   if (!primaryRoute) {
@@ -1569,23 +1408,12 @@ function computeCardDiffVsBaseline(card) {
   const cmpKeys = ["name", "type", "cost", "tags", "requirements", "immediateEffect", "passive", "blueAction", "tokenRedeem", "vp"];
   const changedKeys = cmpKeys.filter(k => JSON.stringify(old[k] || (Array.isArray(card[k]) ? [] : {})) !== JSON.stringify(card[k] || (Array.isArray(old[k]) ? [] : {})));
   if (changedKeys.length === 0) return { kind: "unchanged", shortTag: "", oldName: old.name, oldSummary: "" };
-  const oldUi = synthesizeCardCleanUi(old, DB.labels);
-  const oldParts = [
-    `${old.cost}费`,
-    old.type === "blue" ? "蓝" : (old.type === "green" ? "绿" : "红"),
-    (old.tags || []).map(t => TAG_LABELS[t] || t).join("/"),
-    oldUi.reqText,
-    oldUi.immediateText,
-    oldUi.passiveText,
-    oldUi.actionText,
-    oldUi.vpText
-  ].filter(Boolean).join(" · ");
   return {
     kind: "reworked",
     shortTag: "改",
     oldName: old.name !== card.name ? old.name : "",
     oldFullName: old.name,
-    oldSummary: oldParts
+    oldSummary: old.oldSummary || ""
   };
 }
 
@@ -1594,9 +1422,10 @@ function ingestGameData(rawDb) {
   TAG_LABELS = DB.labels.tags;
   ATTR_LABELS = DB.labels.attributes;
   RES_LABELS = DB.labels.resources;
+  const bundle = getActiveUiBundle();
 
   for (const c of DB.cards) {
-    c.cleanUi = synthesizeCardCleanUi(c, DB.labels);
+    c.cleanUi = extractCardCleanUi(c);
     const cls = classifyCardDynamic(c);
     c.primaryRoute = cls.primaryRoute;
     c.routeTier = cls.routeTier;
@@ -1606,11 +1435,10 @@ function ingestGameData(rawDb) {
   }
   for (const r of DB.roles) {
     const rUi = r.uiText || {};
-    const syn = synthesizeCardCleanUi({ passive: r.passive || {}, blueAction: r.activeAction || {} }, DB.labels);
-    r.cleanSkill = stripLeadingPrefix(rUi.passiveText || rUi.actionText || "", ["被动：", "行动："]) || syn.passiveText || syn.actionText || "";
+    r.cleanSkill = stripLeadingPrefix(rUi.passiveText || rUi.actionText || "", ["被动：", "行动："]) || (bundle.roles && bundle.roles[r.code]) || "";
   }
   for (const t of DB.talents) {
-    t.cleanEffect = (t.uiText && t.uiText.effectText) || synthesizeEffectPartsFull(t.effect || {}, DB.labels, false).join("，");
+    t.cleanEffect = (t.uiText && t.uiText.effectText) || (bundle.talents && bundle.talents[t.code]) || "";
   }
 
   DB.routes = ROUTE_DEFS.map(rd => {
@@ -1717,18 +1545,18 @@ function getGateHorizon(card, m = MODEL) {
   const highChaos = req.minChaos || 0;
   const minAuth = req.minAuthority || 0;
   const minBond = req.minBond || 0;
-  const scale = m.nightsBase / 4.5;
+  const scale = m.nightsBase / 4.6;
 
-  if (tagReq >= 7 || minBond >= 90) return { nights: Math.max(1.1, 1.5 * scale), actTurns: 2.3, remPlays: 10.0 * scale };
-  if (tagReq >= 6 || highSan >= 78 || highChaos >= 7 || minBond >= 75) return { nights: Math.max(1.2, 1.6 * scale), actTurns: 2.5, remPlays: 11.5 * scale };
-  if (tagReq >= 5 || highSan >= 75 || minBond >= 50) return { nights: Math.max(1.8, 2.4 * scale), actTurns: 3.0, remPlays: 14.5 * scale };
-  if (tagReq >= 4 || highSan >= 72 || minAuth >= 3 || highChaos >= 5 || minBond >= 40) return { nights: Math.max(2.0, 2.7 * scale), actTurns: 3.2, remPlays: 17.5 * scale };
-  if (req.maxBond !== undefined) return { nights: Math.max(2.4, 3.2 * scale), actTurns: 3.5, remPlays: 19.5 * scale };
-  if (tagReq >= 3 || (req.minRoute || 0) >= 3 || (req.minOwnLitNodes || 0) >= 3) return { nights: Math.max(2.7, 3.6 * scale), actTurns: 3.7, remPlays: 21.5 * scale };
+  if (tagReq >= 7 || minBond >= 90) return { nights: Math.max(1.1, 1.4 * scale), actTurns: 2.1, remPlays: 12.5 * scale, entryDisc: 2.4, remLights: 1.8 * scale };
+  if (tagReq >= 6 || highSan >= 78 || highChaos >= 7 || minBond >= 75) return { nights: Math.max(1.2, 1.7 * scale), actTurns: 2.4, remPlays: 15.0 * scale, entryDisc: 2.2, remLights: 2.3 * scale };
+  if (tagReq >= 5 || highSan >= 75 || minBond >= 50) return { nights: Math.max(1.8, 2.3 * scale), actTurns: 2.9, remPlays: 19.5 * scale, entryDisc: 1.9, remLights: 3.2 * scale };
+  if (tagReq >= 4 || highSan >= 72 || minAuth >= 3 || highChaos >= 5 || minBond >= 40) return { nights: Math.max(2.0, 2.8 * scale), actTurns: 3.2, remPlays: 24.0 * scale, entryDisc: 1.6, remLights: 4.2 * scale };
+  if (req.maxBond !== undefined) return { nights: Math.max(2.4, 3.2 * scale), actTurns: 3.5, remPlays: 27.0 * scale, entryDisc: 1.2, remLights: 4.8 * scale };
+  if (tagReq >= 3 || (req.minRoute || 0) >= 3 || (req.minOwnLitNodes || 0) >= 3) return { nights: Math.max(2.7, 3.5 * scale), actTurns: 3.7, remPlays: 29.0 * scale, entryDisc: 1.3, remLights: 5.2 * scale };
   if (tagReq >= 2 || highSan >= 70 || minAuth >= 2 || (req.minPersonRelations || 0) >= 1 || (req.minOwnLitNodes || 0) >= 2 || minBond >= 25) {
-    return { nights: Math.max(2.9, 3.8 * scale), actTurns: 3.8, remPlays: 23.0 * scale };
+    return { nights: Math.max(2.9, 3.9 * scale), actTurns: 4.0, remPlays: 33.0 * scale, entryDisc: 1.0, remLights: 6.0 * scale };
   }
-  return { nights: m.nightsBase, actTurns: 4.2, remPlays: 25.5 * scale };
+  return { nights: m.nightsBase, actTurns: 4.5, remPlays: 38.0 * scale, entryDisc: 0.7, remLights: 7.2 * scale };
 }
 
 function evaluateCard(card, m = MODEL) {
@@ -1736,17 +1564,22 @@ function evaluateCard(card, m = MODEL) {
   const imm = card.immediateEffect || {};
   const pas = card.passive || {};
   const act = card.blueAction || {};
+  const red = card.tokenRedeem || {};
   const vp = card.vp || {};
   const gate = getCardGateTier(card);
   const hz = getGateHorizon(card, m);
   const nights = hz.nights;
   const actTurns = hz.actTurns;
   const remPlays = hz.remPlays;
+  const entryDisc = hz.entryDisc || 0;
+  const remLights = hz.remLights || 5.0;
 
   const costItems = [];
-  let totalCost = m.buyCost + (card.cost || 0);
+  const rawCost = card.cost || 0;
+  const effPrintCost = Math.max(0, rawCost - ((card.type === "blue" && rawCost >= 6) ? entryDisc * 0.60 : 0));
+  let totalCost = m.buyCost + effPrintCost;
   costItems.push({ label: "买牌留手", val: m.buyCost });
-  costItems.push({ label: "印刷费用", val: card.cost || 0 });
+  costItems.push({ label: "有效打出费用", val: effPrintCost });
 
   const resPrice = { stamina: 1.0, psy: m.psyVal, trust: m.trustVal, opp: m.oppVal, clue: m.clueVal, hazard: m.hazardVal };
   for (const [rkS, rvS] of Object.entries(imm.resourcesSpend || {})) {
@@ -1772,6 +1605,12 @@ function evaluateCard(card, m = MODEL) {
       totalCost += loss; costItems.push({ label: `降低 ${Math.abs(v)} ${ATTR_LABELS[k] || k}`, val: loss });
     }
   }
+
+  const redeemSpt = red.staminaPerToken || 0;
+  let selfTokVal = 2.35;
+  if (vp.perSelfToken) selfTokVal = Math.max(redeemSpt, m.vpVal / vp.perSelfToken);
+  else if (redeemSpt > 0) selfTokVal = redeemSpt + 0.45;
+  const anyItemTokVal = 3.35;
 
   const outItems = [];
   let immVal = 0;
@@ -1803,14 +1642,15 @@ function evaluateCard(card, m = MODEL) {
     immVal += v; outItems.push({ cat: "即时", label: `清空库存每点换 ${br.staminaPerUnit || 4} 体力`, val: v });
   }
 
-  const pureActionFuel = Boolean(card.hasItemTokens && !card.isAutoDrawCounter && !(card.tokenRedeem && card.tokenRedeem.minTokens) && !vp.perSelfToken && act.spendSelfTokens);
+  const pureActionFuel = Boolean(card.hasItemTokens && !card.isAutoDrawCounter && !(red && red.minTokens) && !vp.perSelfToken && act.spendSelfTokens);
   if (imm.addSelfTokens && !pureActionFuel) {
     let autoK = pas.autoDrawPerTokens || 2;
     for (const tr0 of (pas.onPlayTagTriggers || [])) if (tr0.autoDrawPerTokens) autoK = tr0.autoDrawPerTokens;
-    const v = card.isAutoDrawCounter ? (imm.addSelfTokens / autoK) * m.drawVal : imm.addSelfTokens * (vp.perSelfToken ? (m.vpVal / vp.perSelfToken) : 2.4);
+    if (pas.onLightMapNode && pas.onLightMapNode.autoDrawPerTokens) autoK = pas.onLightMapNode.autoDrawPerTokens;
+    const v = card.isAutoDrawCounter ? (imm.addSelfTokens / autoK) * m.drawVal : imm.addSelfTokens * selfTokVal;
     immVal += v; outItems.push({ cat: "标记", label: `预置 ${imm.addSelfTokens} 枚本牌标记`, val: v });
   }
-  if (imm.addAnyItemTokens) { const v = imm.addAnyItemTokens * 2.7; immVal += v; outItems.push({ cat: "标记", label: `任选物品牌 +${imm.addAnyItemTokens} 标`, val: v }); }
+  if (imm.addAnyItemTokens) { const v = imm.addAnyItemTokens * anyItemTokVal; immVal += v; outItems.push({ cat: "标记", label: `任选物品牌 +${imm.addAnyItemTokens} 标`, val: v }); }
   if (imm.scaledGain) {
     const sg = imm.scaledGain;
     let v = 0;
@@ -1819,12 +1659,12 @@ function evaluateCard(card, m = MODEL) {
     } else {
       const tr = sg.resource || "stamina";
       const unitP = tr === "sanity" ? m.sanGainVal : (tr === "bond" ? m.bondGainVal : (resPrice[tr] || 1.0));
-      let estF = Math.min(sg.maxFactor || 8, 3.5);
-      if (sg.perOwnLitNodes || sg.perSettledEvent) estF = Math.min(sg.maxFactor || 8, 5.2);
+      let estF = Math.min(sg.maxFactor || 8, 3.6);
+      if (sg.perOwnLitNodes || sg.perSettledEvent) estF = Math.min(sg.maxFactor || 8, 5.4);
       else if (sg.perAllAutonomySeats) estF = Math.min(sg.maxFactor || 8, 5.0);
       else if (sg.perOwnAutonomySeats) estF = Math.min(sg.maxFactor || 6, 4.2);
-      else if (sg.perTag) estF = Math.min(sg.maxFactor || 8, 4.5);
-      v = estF * (sg.amount || 2) * unitP * 0.78;
+      else if (sg.perTag) estF = Math.min(sg.maxFactor || 8, 4.6);
+      v = estF * (sg.amount || 2) * unitP * 0.80;
     }
     immVal += v; outItems.push({ cat: "倍率", label: "按场上规模即时收益", val: v });
   }
@@ -1838,8 +1678,9 @@ function evaluateCard(card, m = MODEL) {
   }
 
   let pasVal = 0;
+  const discEff = 0.72;
   if (pas.globalCardDiscount) {
-    const effCnt = remPlays * 0.88;
+    const effCnt = remPlays * 0.76;
     const v = pas.globalCardDiscount * effCnt;
     pasVal += v; outItems.push({ cat: "常驻", label: `全牌 -${pas.globalCardDiscount} 费 × ${effCnt.toFixed(1)}张`, val: v });
   }
@@ -1847,7 +1688,7 @@ function evaluateCard(card, m = MODEL) {
     for (const [tk, tv] of Object.entries(pas.tagDiscounts)) {
       const pe = biasedPlayProb(poolUnionProb([tk]));
       const hits = remPlays * pe;
-      const v = tv * hits * 0.85;
+      const v = tv * hits * discEff;
       pasVal += v; outItems.push({ cat: "常驻", label: `${TAG_LABELS[tk] || tk}牌 -${tv} 费 × ${hits.toFixed(1)}张`, val: v });
     }
   }
@@ -1855,46 +1696,53 @@ function evaluateCard(card, m = MODEL) {
     for (const it of pas.anyTagDiscounts) {
       const pe = biasedPlayProb(poolUnionProb(it.tags || []));
       const hits = remPlays * pe;
-      const v = (it.amount || 2) * hits * 0.85;
+      const v = (it.amount || 2) * hits * discEff;
       const tns = (it.tags || []).map(t => TAG_LABELS[t] || t).join("/");
       pasVal += v; outItems.push({ cat: "常驻", label: `${tns}牌 -${it.amount} 费 × ${hits.toFixed(1)}张`, val: v });
     }
   }
-  if (pas.psyRateBonus) { const v = 9.5 * pas.psyRateBonus; pasVal += v; outItems.push({ cat: "常驻", label: `异能抵扣效率 +${pas.psyRateBonus}`, val: v }); }
-  if (pas.trustRateBonus) { const v = 10.0 * pas.trustRateBonus; pasVal += v; outItems.push({ cat: "常驻", label: `信任抵扣效率 +${pas.trustRateBonus}`, val: v }); }
-  if (pas.autonomyCursorBonus) { pasVal += 11.5; outItems.push({ cat: "常驻", label: "访问面板游标 +1", val: 11.5 }); }
-  if (pas.extraAutonomyLimit) { const v = 10.0 * pas.extraAutonomyLimit; pasVal += v; outItems.push({ cat: "常驻", label: `自主行动上限 +${pas.extraAutonomyLimit}`, val: v }); }
-  if (pas.allowDuplicateAutonomySeat) { pasVal += 6.5; outItems.push({ cat: "常驻", label: "同面板可放第 2 席", val: 6.5 }); }
-  if (pas.discardStaminaBonus) { pasVal += 5.5; outItems.push({ cat: "常驻", label: "舍弃手牌额外体力", val: 5.5 }); }
-  if (pas.onTrustTalkReward) { pasVal += 7.5; outItems.push({ cat: "常驻", label: "信任交谈返体力", val: 7.5 }); }
+  if (pas.psyRateBonus) { const v = (2.5 * nights) * pas.psyRateBonus; pasVal += v; outItems.push({ cat: "常驻", label: `异能抵扣效率 +${pas.psyRateBonus}`, val: v }); }
+  if (pas.trustRateBonus) { const v = (2.4 * nights) * pas.trustRateBonus; pasVal += v; outItems.push({ cat: "常驻", label: `信任抵扣效率 +${pas.trustRateBonus}`, val: v }); }
+  if (pas.autonomyCursorBonus) { const v = 2.6 * actTurns; pasVal += v; outItems.push({ cat: "常驻", label: "访问面板游标 +1", val: v }); }
+  if (pas.extraAutonomyLimit) { const v = 2.4 * actTurns * pas.extraAutonomyLimit; pasVal += v; outItems.push({ cat: "常驻", label: `自主行动上限 +${pas.extraAutonomyLimit}`, val: v }); }
+  if (pas.allowDuplicateAutonomySeat) { pasVal += 7.0; outItems.push({ cat: "常驻", label: "同面板可放第 2 席", val: 7.0 }); }
+  if (pas.discardStaminaBonus) { const v = 1.3 * actTurns * pas.discardStaminaBonus; pasVal += v; outItems.push({ cat: "常驻", label: "舍弃手牌额外体力", val: v }); }
+  if (pas.onTrustTalkReward) {
+    let unitTr = 0; for (const [rk, rv] of Object.entries(pas.onTrustTalkReward)) if (resPrice[rk]) unitTr += rv * resPrice[rk];
+    const v = (0.95 * actTurns) * unitTr; pasVal += v; outItems.push({ cat: "常驻", label: "信任交谈回馈", val: v });
+  }
   if (pas.onLightMapNode) {
     const lm = pas.onLightMapNode;
+    const evCnt = remLights + (lm.includeOutside ? 1.2 : 0.0);
     const autoLm = lm.autoDrawPerTokens || pas.autoDrawPerTokens || 0;
-    let v = 11.5;
-    if (lm.addSelfTokens && autoLm) v = (lm.includeOutside ? 4.5 : 3.6) * ((lm.staminaGain || 0) + (lm.addSelfTokens / autoLm) * m.drawVal);
-    else if (lm.addSelfTokens) v = 3.6 * ((lm.staminaGain || 0) + lm.addSelfTokens * (pureActionFuel ? 0 : 2.1));
+    let v = evCnt * (lm.staminaGain || 0);
+    if (lm.addSelfTokens && autoLm) v = evCnt * ((lm.staminaGain || 0) + (lm.addSelfTokens / autoLm) * m.drawVal);
+    else if (lm.addSelfTokens) v = evCnt * ((lm.staminaGain || 0) + lm.addSelfTokens * (pureActionFuel ? 0 : selfTokVal));
     pasVal += v; outItems.push({ cat: "常驻", label: "点亮节点被动触发", val: v });
   }
   if (pas.onAnyItemTokenGained) {
     let u = 0; for (const [rk, rv] of Object.entries(pas.onAnyItemTokenGained)) if (resPrice[rk]) u += rv * resPrice[rk];
-    const v = 5.2 * u; pasVal += v; outItems.push({ cat: "常驻", label: "物品牌获标联动", val: v });
+    const v = (2.8 * actTurns) * u; pasVal += v; outItems.push({ cat: "常驻", label: "物品牌获标联动", val: v });
   }
-  if (pas.tokenRedeemBonus) { const v = 7.5 * pas.tokenRedeemBonus; pasVal += v; outItems.push({ cat: "常驻", label: `标记兑现每枚 +${pas.tokenRedeemBonus} 体力`, val: v }); }
+  if (pas.dailyFirstItemRedeemBonus) {
+    const v = (1.25 * actTurns) * pas.dailyFirstItemRedeemBonus;
+    pasVal += v; outItems.push({ cat: "常驻", label: `每张物品牌每日首次兑现 +${pas.dailyFirstItemRedeemBonus} 体力`, val: v });
+  }
   if (pas.onBuildAutonomySeat) {
     const bsp = pas.onBuildAutonomySeat, rgp = bsp.resourcesGain || bsp;
     let u = (bsp.drawCards || 0) * m.drawVal;
     for (const [rk, rv] of Object.entries(rgp)) if (resPrice[rk]) u += rv * resPrice[rk];
-    const v = 3.2 * u; pasVal += v; outItems.push({ cat: "常驻", label: "放常驻标记回馈", val: v });
+    const v = 3.0 * u; pasVal += v; outItems.push({ cat: "常驻", label: "放常驻标记回馈", val: v });
   }
   if (pas.onPersonPanelTalk) {
     const rgp = pas.onPersonPanelTalk.resourcesGain || pas.onPersonPanelTalk;
     let u = 0; for (const [rk, rv] of Object.entries(rgp)) if (resPrice[rk]) u += rv * resPrice[rk];
-    const v = 3.8 * u; pasVal += v; outItems.push({ cat: "常驻", label: "话事人交谈回馈", val: v });
+    const v = (1.10 * actTurns) * u; pasVal += v; outItems.push({ cat: "常驻", label: "话事人交谈回馈", val: v });
   }
   if (pas.onPersonPanelContact) {
     const rgp = pas.onPersonPanelContact.resourcesGain || pas.onPersonPanelContact;
     let u = 0; for (const [rk, rv] of Object.entries(rgp)) if (resPrice[rk]) u += rv * resPrice[rk];
-    const v = 4.8 * u; pasVal += v; outItems.push({ cat: "常驻", label: "结交与交谈回馈", val: v });
+    const v = (1.35 * actTurns) * u; pasVal += v; outItems.push({ cat: "常驻", label: "结交与交谈回馈", val: v });
   }
   if (pas.nightHighSanityBonus) {
     const nb = pas.nightHighSanityBonus;
@@ -1905,7 +1753,7 @@ function evaluateCard(card, m = MODEL) {
     const pool = DB ? getPoolCards(ACTIVE_POOL) : [];
     const minC = pas.onPlayMinCostDraw.minBaseCost || 16;
     const pHi = pool.length ? (pool.filter(c => c.cost >= minC).length / pool.length) : 0.13;
-    const hitsHi = remPlays * biasedPlayProb(pHi, 1.50);
+    const hitsHi = remPlays * biasedPlayProb(pHi, 1.45);
     const v = hitsHi * (pas.onPlayMinCostDraw.drawCards || 1) * m.drawVal;
     pasVal += v; outItems.push({ cat: "常驻", label: `高费牌摸牌 × ${hitsHi.toFixed(1)}次`, val: v });
   }
@@ -1926,40 +1774,42 @@ function evaluateCard(card, m = MODEL) {
       if (pureActionFuel) {
         trigFuelTokens += hits * tr.addSelfTokens;
       } else {
-        const tokU = vp.perSelfToken ? (m.vpVal / vp.perSelfToken) : 2.2;
-        const v = hits * tr.addSelfTokens * tokU;
+        const v = hits * tr.addSelfTokens * selfTokVal;
         pasVal += v; outItems.push({ cat: "常驻", label: `期望触发 ${hits.toFixed(1)} 次叠标`, val: v });
       }
     }
     if (tr.autoChargeItemToken) {
-      const v = hits * tr.autoChargeItemToken * 2.3;
+      const v = hits * tr.autoChargeItemToken * anyItemTokVal * 0.85;
       pasVal += v; outItems.push({ cat: "常驻", label: `期望触发 ${hits.toFixed(1)} 次器物充能`, val: v });
     }
     if (tr.sanityGain) {
-      const v = hits * tr.sanityGain * m.sanGainVal;
+      const v = hits * tr.sanityGain * m.sanGainVal * 0.72;
       pasVal += v; outItems.push({ cat: "常驻", label: `期望触发 ${hits.toFixed(1)} 次回理智`, val: v });
     }
     if (tr.reward) {
       const rw = tr.reward;
-      const s = (rw.stamina || 0) + (rw.bond || 0) * m.bondGainVal + (rw.sanity || 0) * m.sanGainVal + (rw.clue || 0) * m.clueVal + (rw.hazard || 0) * m.hazardVal + (rw.psy || 0) * m.psyVal + (rw.trust || 0) * m.trustVal + (rw.opp || 0) * m.oppVal;
+      const s = (rw.stamina || 0) + (rw.bond || 0) * m.bondGainVal + (rw.sanity || 0) * m.sanGainVal * 0.72 + (rw.clue || 0) * m.clueVal + (rw.hazard || 0) * m.hazardVal + (rw.psy || 0) * m.psyVal + (rw.trust || 0) * m.trustVal + (rw.opp || 0) * m.oppVal;
       const loopM = autoK ? (1.0 / Math.max(0.5, 1.0 - (0.78 * p0) / autoK)) : 1.0;
       const effHits = hits * loopM;
       const v = effHits * s;
       pasVal += v; outItems.push({ cat: "常驻", label: `期望触发 ${effHits.toFixed(1)} 次资源回馈`, val: v });
     }
   }
-  if (pas.addSelfTokenOnVisitPanels && !pureActionFuel) { pasVal += 6.9; outItems.push({ cat: "常驻", label: "访问面板叠标", val: 6.9 }); }
+  if (pas.addSelfTokenOnVisitPanels && !pureActionFuel) {
+    const v = (1.10 * actTurns) * selfTokVal;
+    pasVal += v; outItems.push({ cat: "常驻", label: "访问面板叠标", val: v });
+  }
 
   let actVal = 0;
   if (Object.keys(act).length > 0) {
     if (act.burstResource) {
-      actVal += 9.5; outItems.push({ cat: "行动", label: "批量隐患转化", val: 9.5 });
+      actVal += 10.5; outItems.push({ cat: "行动", label: "批量隐患转化", val: 10.5 });
     } else {
       let spend = 0;
       for (const [rk, rv] of Object.entries(act.resourcesSpend || {})) spend += rv * (resPrice[rk] || 1.0);
       if (act.sanitySpend) spend += act.sanitySpend * m.sanSpendCost;
       if (act.bondLose) spend += m.zeroBondMode ? 0 : Math.min(2.2, act.bondLose * m.bondLoseCost);
-      if (act.spendSelfTokens && !pureActionFuel) spend += act.spendSelfTokens * 1.8;
+      if (act.spendSelfTokens && !pureActionFuel) spend += act.spendSelfTokens * Math.max(1.8, redeemSpt);
 
       const evalSub = (ef, isBr) => {
         let g = 0;
@@ -1967,7 +1817,7 @@ function evaluateCard(card, m = MODEL) {
         if (isBr) {
           for (const [rk, rv] of Object.entries(ef.resourcesSpend || {})) g -= rv * (resPrice[rk] || 1.0);
           if (ef.sanitySpend) g -= ef.sanitySpend * m.sanSpendCost;
-          if (ef.spendSelfTokens) g -= ef.spendSelfTokens * 1.8;
+          if (ef.spendSelfTokens) g -= ef.spendSelfTokens * Math.max(1.8, redeemSpt);
         }
         if (ef.sanityGain) g += ef.sanityGain * m.sanGainVal;
         if (ef.bondGain) g += ef.bondGain * m.bondGainVal;
@@ -1976,9 +1826,9 @@ function evaluateCard(card, m = MODEL) {
         if (ef.advanceAuthority) g += ef.advanceAuthority * m.authVal;
         if (ef.advanceChaos) g += ef.advanceChaos * m.chaosVal;
         if (ef.lightMapNodes) g += ef.lightMapNodes * m.lightMapVal;
-        if (ef.addSelfTokens) g += ef.addSelfTokens * (vp.perSelfToken ? (m.vpVal / vp.perSelfToken) : 2.4);
-        if (ef.addAnyItemTokens) g += ef.addAnyItemTokens * 2.7;
-        if (ef.scaledGain) g += Math.min(ef.scaledGain.maxFactor || 6, 3.6) * (ef.scaledGain.amount || 2) * (resPrice[ef.scaledGain.resource || "stamina"] || 1.0);
+        if (ef.addSelfTokens) g += ef.addSelfTokens * selfTokVal;
+        if (ef.addAnyItemTokens) g += ef.addAnyItemTokens * anyItemTokVal;
+        if (ef.scaledGain) g += Math.min(ef.scaledGain.maxFactor || 6, 3.8) * (ef.scaledGain.amount || 2) * (resPrice[ef.scaledGain.resource || "stamina"] || 1.0);
         return g;
       };
 
@@ -1990,10 +1840,10 @@ function evaluateCard(card, m = MODEL) {
       }
       let effTurns = actTurns;
       if (pureActionFuel) {
-        const sup = (imm.addSelfTokens || 0) + trigFuelTokens + (pas.addSelfTokenOnVisitPanels ? 2.4 : 0) + ((pas.onLightMapNode && pas.onLightMapNode.addSelfTokens) ? 3.2 : 0);
-        effTurns = Math.min(actTurns, (sup / act.spendSelfTokens) * 0.85);
+        const sup = (imm.addSelfTokens || 0) + trigFuelTokens + (pas.addSelfTokenOnVisitPanels ? 1.20 * actTurns : 0) + ((pas.onLightMapNode && pas.onLightMapNode.addSelfTokens) ? remLights : 0);
+        effTurns = Math.min(actTurns, (sup / act.spendSelfTokens) * 0.88);
       } else if (spend >= 5.0) {
-        effTurns = Math.min(actTurns, 2.0);
+        effTurns = Math.min(actTurns, 2.2);
       }
       const net = Math.max(0, gain - spend);
       const v = net * effTurns;
@@ -2009,24 +1859,24 @@ function evaluateCard(card, m = MODEL) {
     const mult = vp.multiplier || 1;
     const narrow = new Set(["trust","sanity","clue","freedom"]);
     const selfSameCnt = card.type !== "red" ? tags.filter(t => t === ptTag).length : 0;
-    const baseNorm = narrow.has(ptTag) ? 7 : 9;
-    const baseHigh = narrow.has(ptTag) ? 11 : 15;
+    const baseNorm = narrow.has(ptTag) ? 8 : 10;
+    const baseHigh = narrow.has(ptTag) ? 12 : 16;
     nonSelfVpNorm += Math.floor((baseNorm + selfSameCnt) / div) * mult;
     nonSelfVpHigh += Math.floor((baseHigh + selfSameCnt) / div) * mult;
   }
   if (vp.perBond) {
-    const estBond = ((req.minBond || 0) >= 45 || ((req.minTag && req.minTag.count) || 0) >= 5) ? 82 : 68;
+    const estBond = ((req.minBond || 0) >= 45 || ((req.minTag && req.minTag.count) || 0) >= 4) ? 86 : 60;
     nonSelfVpNorm += Math.floor(estBond / vp.perBond) * (vp.multiplier || 1);
     nonSelfVpHigh += Math.floor(100 / vp.perBond) * (vp.multiplier || 1);
   }
   if (vp.perSanity) { nonSelfVpNorm += Math.floor(84 / vp.perSanity) * (vp.multiplier || 1); nonSelfVpHigh += Math.floor(96 / vp.perSanity) * (vp.multiplier || 1); }
-  if (vp.perSettledEvent) { nonSelfVpNorm += Math.floor(10 / vp.perSettledEvent) * (vp.multiplier || 1); nonSelfVpHigh += Math.floor(16 / vp.perSettledEvent) * (vp.multiplier || 1); }
-  if (vp.perAllAutonomySeats) { nonSelfVpNorm += Math.floor(10 / vp.perAllAutonomySeats) * (vp.multiplier || 1); nonSelfVpHigh += Math.floor(16 / vp.perAllAutonomySeats) * (vp.multiplier || 1); }
+  if (vp.perSettledEvent) { nonSelfVpNorm += Math.floor(11 / vp.perSettledEvent) * (vp.multiplier || 1); nonSelfVpHigh += Math.floor(16 / vp.perSettledEvent) * (vp.multiplier || 1); }
+  if (vp.perAllAutonomySeats) { nonSelfVpNorm += Math.floor(8 / vp.perAllAutonomySeats) * (vp.multiplier || 1); nonSelfVpHigh += Math.floor(14 / vp.perAllAutonomySeats) * (vp.multiplier || 1); }
 
   let vpNormPts = nonSelfVpNorm, vpHighPts = nonSelfVpHigh;
   let extNormSE = 0, extHighSE = 0;
   if (vp.perSelfToken) {
-    const extNorm = card.hasItemTokens ? 2 : 0, extHigh = card.hasItemTokens ? 5 : 0;
+    const extNorm = card.hasItemTokens ? 2.6 : 0, extHigh = card.hasItemTokens ? 5.5 : 0;
     const totNorm = (imm.addSelfTokens || 0) + Math.round((act.addSelfTokens || 0) * actTurns) + extNorm;
     const totHigh = (imm.addSelfTokens || 0) + Math.round((act.addSelfTokens || 0) * (actTurns + 1.5)) + extHigh;
     extNormSE = (extNorm / vp.perSelfToken) * m.vpVal;
@@ -2521,7 +2371,7 @@ function renderBoardTab() {
           ${outsideList.map(on => {
             const grp = on.group || on.poolGroup || "A";
             const reqTxt = on.reqTag ? `${TAG_LABELS[on.reqTag] || on.reqTag} ≥ ${on.reqCount || 1}` : "-";
-            const rew = [`+${on.vp || 0} 因果力`].concat(synthesizeEffectPartsFull(on.reward || {}, DB.labels, false)).join(" · ");
+            const rew = formatOutsideNodeReward(on);
             return `<tr>
               <td><span class="badge ${grp === 'A' ? 'b-blue' : 'b-green'}">${grp}</span></td>
               <td style="font-weight:700;">${escapeHtml(on.name)}</td>
@@ -2908,6 +2758,7 @@ function buildDraftCardFromForm() {
       if (actType === "bond10") ba.bondLose = 10;
       if (actType === "tok1") ba.spendSelfTokens = 1;
       if (actType === "tok2") ba.spendSelfTokens = 2;
+      if (actType === "tok3") ba.spendSelfTokens = 3;
       const arg = {};
       if (num("df_act_sta") > 0) arg.stamina = num("df_act_sta");
       if (num("df_act_psy") > 0) arg.psy = num("df_act_psy");
@@ -3043,6 +2894,7 @@ window.loadCardIntoDesigner = function(code) {
     else if (ba.bondLose) setVal("df_act_cost_type", "bond10");
     else if (ba.spendSelfTokens === 1) setVal("df_act_cost_type", "tok1");
     else if (ba.spendSelfTokens === 2) setVal("df_act_cost_type", "tok2");
+    else if (ba.spendSelfTokens === 3) setVal("df_act_cost_type", "tok3");
     else setVal("df_act_cost_type", "free");
     const srcEf = (ba.chooseOne && ba.chooseOne[0]) ? (ba.chooseOne[0].effect || {}) : ba;
     const brg = srcEf.resourcesGain || {};
@@ -3119,7 +2971,7 @@ document.getElementById("clearDraftFormBtn").addEventListener("click", () => {
   document.querySelectorAll("#tab-designer input[type='number']").forEach(el => {
     el.value = el.id === "df_cost" ? 12 : (el.id === "df_vp_div" ? 2 : 0);
   });
-  document.getElementById("df_code").value = "C" + ((DB ? DB.cards.length : 231) + 1 + DRAFT_BASKET.length);
+  document.getElementById("df_code").value = "C" + ((DB ? DB.cards.length : 235) + 1 + DRAFT_BASKET.length);
   document.getElementById("df_name").value = "新卡牌";
   document.getElementById("df_vp_dyn_type").value = "";
   document.getElementById("df_act_cost_type").value = "";
@@ -3250,22 +3102,374 @@ function refreshAllViews() {
 """
 
 
+def _classify_primary_route_py(card, card_meta):
+    hint = (card_meta or {}).get(card.get("code"), {})
+    tags = card.get("tags") or []
+    imm = card.get("immediateEffect") or {}
+    pas = card.get("passive") or {}
+    act = card.get("blueAction") or {}
+    vp = card.get("vp") or {}
+    req = card.get("requirements") or {}
+
+    pt = vp.get("perTag")
+    pt_tag = pt.get("tag") if isinstance(pt, dict) else pt
+    is_bond_scorer = bool(vp.get("perBond") or pt_tag == "bond")
+    primary_route = ""
+    if imm.get("bondLose") or act.get("bondLose"):
+        primary_route = "bond_spend"
+    elif (
+        is_bond_scorer
+        or (imm.get("bondGain", 0) >= 15)
+        or (act.get("bondGain", 0) >= 8 and not card.get("hasItemTokens"))
+        or ("maxBond" in req)
+        or (req.get("minBond", 0) >= 25)
+    ):
+        primary_route = "bond_high"
+    elif (imm.get("sanitySpend") or act.get("sanitySpend") or ("maxSanity" in req)) and not card.get("hasItemTokens"):
+        primary_route = "sanity_spend"
+    elif imm.get("sanityGain") or act.get("sanityGain") or vp.get("perSanity") or (req.get("minSanity", 0) >= 70 and not imm.get("sanitySpend")):
+        primary_route = "sanity_high"
+    elif (
+        (card.get("hasItemTokens") and not card.get("isAutoDrawCounter"))
+        or imm.get("addAnyItemTokens")
+        or ((pas.get("tagDiscounts") or {}).get("item"))
+        or pas.get("dailyFirstItemRedeemBonus")
+        or pas.get("onAnyItemTokenGained")
+    ):
+        primary_route = "item"
+    elif hint.get("primaryRoute") and hint.get("primaryRoute") not in {"bond_spend", "sanity_spend"}:
+        primary_route = hint["primaryRoute"]
+
+    if not primary_route:
+        if "truth" in tags:
+            primary_route = "truth"
+        elif "item" in tags or card.get("hasItemTokens"):
+            primary_route = "item"
+        elif "psy" in tags:
+            primary_route = "psy"
+        elif "trust" in tags:
+            primary_route = "trust"
+        elif "bond" in tags:
+            primary_route = "bond_high"
+        elif "sanity" in tags:
+            primary_route = "sanity_high"
+        elif "outside" in tags or "freedom" in tags:
+            primary_route = "outside_freedom"
+        elif "place" in tags or "clue" in tags:
+            primary_route = "place_clue"
+        else:
+            primary_route = "scheme_event"
+    return primary_route
+
+
+def _classify_route_tier_py(card, card_meta):
+    hint = (card_meta or {}).get(card.get("code"), {})
+    vp = card.get("vp") or {}
+    req = card.get("requirements") or {}
+    has_dyn_vp = bool(
+        vp.get("perTag")
+        or vp.get("perBond")
+        or vp.get("perSanity")
+        or vp.get("perSettledEvent")
+        or vp.get("perAllAutonomySeats")
+        or vp.get("perSelfToken")
+    )
+    route_tier = hint.get("routeTier") or ""
+    if not route_tier:
+        if has_dyn_vp or (vp.get("fixed") or 0) >= 4:
+            route_tier = "finisher"
+        else:
+            if card.get("type") == "blue":
+                route_tier = "engine"
+            elif len(req) > 0 or card.get("cost", 0) >= 13:
+                route_tier = "mid"
+            else:
+                route_tier = "base"
+    if card.get("type") == "blue" and not has_dyn_vp and route_tier == "mid":
+        route_tier = "engine"
+    return route_tier
+
+
+def sync_markdown_route_overview(gd, meta_cache):
+    from card_text_synthesizer import SEMI_ASCII, SEMI_FULLWIDTH
+
+    labels = gd.get("labels") or {}
+    t_lab = labels.get("tags") or {}
+    panels = (gd.get("balanceConfig") or {}).get("autonomyPanels") or []
+    cards = gd.get("cards") or []
+    ver = gd.get("version", "2.4.7")
+    card_meta = (meta_cache or {}).get("cardMeta") or {}
+
+    route_buckets = {
+        r["id"]: {"def": r, "tiers": {"base": [], "engine": [], "mid": [], "finisher": []}, "total": 0}
+        for r in ROUTE_DEFINITIONS
+    }
+
+    for c in cards:
+        rid = _classify_primary_route_py(c, card_meta)
+        rtier = _classify_route_tier_py(c, card_meta)
+        bucket = route_buckets.get(rid) or route_buckets["scheme_event"]
+        if rtier not in bucket["tiers"]:
+            rtier = "base"
+        bucket["tiers"][rtier].append(c)
+        bucket["total"] += 1
+
+    counts_expr = " + ".join(str(route_buckets[r["id"]]["total"]) for r in ROUTE_DEFINITIONS)
+    lines = [
+        f"# 白屋流派体系划分、组件梯队与角色天赋配合总览（{len(cards)}卡 v{ver} 实时同步版）",
+        "",
+        (
+            f"本文档由 `../godot/data/game_data.json` 实机唯一真源自动同步生成，"
+            f"将全部 **{len(cards)} 张卡牌** 按非对称中盘滚雪球与终局机制划分为 **{len(ROUTE_DEFINITIONS)} 条构筑路线**"
+            f"（`{counts_expr} = {len(cards)}` 张，零重复、零遗漏）。"
+        ),
+        "",
+        "---",
+        "",
+        "## 一、十一条构筑路线宏观总览表",
+        "",
+        "| 序号 | 构筑路线名称 | 主归属张数 | 核心标志 | 夜间支撑属性 | 适配角色 | 联动外围面板 | 关联里程碑与奖项 |",
+        "| :---: | :--- | :---: | :---: | :---: | :--- | :--- | :--- |",
+    ]
+
+    for idx, r in enumerate(ROUTE_DEFINITIONS, 1):
+        b = route_buckets[r["id"]]
+        ctags_cn = "·".join(t_lab.get(tg, tg) for tg in r["coreTags"])
+        attrs_cn = "·".join(r["coreAttrs"])
+        roles_cn = "、".join(r["roles"])
+        panels_cn = "、".join(r["panels"])
+        ma_cn = "、".join(list(r["milestones"]) + list(r["awards"]))
+        lines.append(
+            f"| {idx} | **{r['name']}** | `{b['total']}` 张 | {ctags_cn} | {attrs_cn} | {roles_cn} | {panels_cn} | {ma_cn} |"
+        )
+
+    lines.extend([
+        "",
+        "---",
+        "",
+        "## 二、十一条构筑路线逐项拆解与四级组件梯队",
+    ])
+
+    tier_titles = [
+        ("base", "第一梯队：无门槛基础发育与铺垫牌"),
+        ("engine", "第二梯队：常驻减费、充能、抽牌与中盘滚雪球蓝牌"),
+        ("mid", "第三梯队：中门槛过渡、反转与全局突破牌"),
+        ("finisher", "第四梯队：高门槛终局收官与因果力核心牌"),
+    ]
+    type_cn_map = {"green": "绿牌", "blue": "蓝牌", "red": "红牌"}
+
+    for idx, r in enumerate(ROUTE_DEFINITIONS, 1):
+        b = route_buckets[r["id"]]
+        ma_cn = "、".join(list(r["milestones"]) + list(r["awards"]))
+        lines.extend([
+            "",
+            f"### {idx}. {r['name']}（主归属 `{b['total']}` 张）",
+            f"- **适配角色**：{'、'.join(r['roles'])}",
+            f"- **适配天赋**：{'、'.join(r['talents'])}",
+            f"- **联动外围面板**：{'、'.join(r['panels'])}",
+            f"- **关联里程碑与奖项**：{ma_cn}",
+        ])
+        for tkey, tlabel in tier_titles:
+            tcards = b["tiers"][tkey]
+            lines.append(f"- **{tlabel}（`{len(tcards)}` 张）**：")
+            for c in tcards:
+                pack_lbl = "基础包" if c.get("pack") == "base" else (c.get("storyEpisode") or "扩展")
+                ctype = type_cn_map.get(c.get("type", "green"), "绿牌")
+                ctags = "·".join(t_lab.get(tg, tg) for tg in (c.get("tags") or [])) or "无"
+                cui = synthesize_card_clean_ui(c, labels, panels, allow_legacy_snapshot=False)
+                segs = []
+                if cui["reqText"]:
+                    segs.append(f"条件：{cui['reqText']}")
+                if cui["immediateText"]:
+                    segs.append(f"打出：{cui['immediateText']}")
+                if cui["passiveText"]:
+                    segs.append(f"被动：{cui['passiveText']}")
+                if cui["actionText"]:
+                    segs.append(f"行动：{cui['actionText']}")
+                if cui["redeemText"]:
+                    segs.append(f"兑现：{cui['redeemText']}")
+                if cui["vpText"]:
+                    segs.append(f"终局：{cui['vpText']}")
+                eff_str = " / ".join(segs) or "无"
+                lines.append(f"  - `{c['code']} {c['name']}`（{pack_lbl} · {ctype} · `{c.get('cost', 0)}` 费 · `{ctags}`）：{eff_str}")
+
+    md_content = "\n".join(lines) + "\n"
+    assert SEMI_ASCII not in md_content and SEMI_FULLWIDTH not in md_content, "02 流派总览生成结果包含违规分号"
+    with open(ROUTE_MD_PATH, "w", encoding="utf-8") as f:
+        f.write(md_content)
+
+
+def sync_markdown_master_table(gd, meta_cache):
+    from verify_balance import S1_EPS, evaluate_card
+    from card_text_synthesizer import SEMI_ASCII, SEMI_FULLWIDTH, strip_leading_prefix
+
+    labels = gd.get("labels") or {}
+    t_lab = labels.get("tags") or {}
+    a_lab = labels.get("attributes") or {}
+    r_lab = labels.get("resources") or {}
+    panels = (gd.get("balanceConfig") or {}).get("autonomyPanels") or []
+    cards = gd.get("cards") or []
+    roles = gd.get("roles") or []
+    talents = gd.get("talents") or []
+    outside_nodes = gd.get("outsideNodes") or []
+    ver = gd.get("version", "2.4.7")
+
+    base_cnt = sum(1 for c in cards if c.get("pack") == "base")
+    s1_mem_cnt = sum(1 for c in cards if c.get("storyEpisode") in S1_EPS)
+    s1_pool = [c for c in cards if c.get("pack") == "base" or c.get("storyEpisode") in S1_EPS]
+    exp_cnt = len(cards) - len(s1_pool)
+    last_code = cards[-1]["code"] if cards else "C235"
+
+    route_name_map = {r["id"]: r["name"] for r in ROUTE_DEFINITIONS}
+    chapter_map = {ch["key"]: ch["title"] for ch in (gd.get("memoryChapters") or []) if isinstance(ch, dict) and ch.get("key")}
+    card_meta = (meta_cache or {}).get("cardMeta") or {}
+
+    lines = [
+        f"# 白屋角色天赋与全卡数值及原著词源总表（v{ver} 实时同步版）",
+        "",
+        (
+            f"本表由 `../godot/data/game_data.json` 实机唯一权威真源直接生成。"
+            f"全表涵盖 **{len(roles)} 名角色（`R01 ～ R0{len(roles)}`）**、**{len(talents)} 项起始天赋（`T01 ～ T{len(talents):02d}`）**、"
+            f"**{len(outside_nodes)} 处院外探明坐标** 与 **{len(cards)} 张卡牌（`C01 ～ {last_code}`）**，"
+            f"其中通用基础牌包 `{base_cnt}` 张、第一卷六幕主线记忆 `{s1_mem_cnt}` 张（与基础包组成 `{len(s1_pool)}` 张第一卷标准池）、四套外传扩展 `{exp_cnt}` 张。"
+        ),
+        "",
+        "---",
+        "",
+        f"## 一、{len(roles)} 名可选角色实机面板总表（`R01 ～ R0{len(roles)}`）",
+        "",
+        "| 编号 | 角色名称 | 起始体力 | 起始理智 | 固有标志 | 起始属性与资源 | 专属被动或每日主动技能 | 牌面台词 |",
+        "| :--- | :--- | :---: | :---: | :---: | :--- | :--- | :--- |",
+    ]
+
+    for r in roles:
+        rcode = r["code"]
+        rname = r["name"]
+        sta = r.get("startingStamina", 40)
+        san = r.get("startingSanity", 60)
+        rtags = "·".join(t_lab.get(t, t) for t in (r.get("tags") or [])) or "无"
+        ar_parts = []
+        for ak, av in (r.get("startingAttributes") or {}).items():
+            if av > 0:
+                ar_parts.append(f"{a_lab.get(ak, ak)}+{av}")
+            elif av < 0:
+                ar_parts.append(f"{a_lab.get(ak, ak)}{av}")
+        for rk, rv in (r.get("startingResources") or {}).items():
+            if rk != "stamina" and rv != 0:
+                sign = "+" if rv > 0 else ""
+                ar_parts.append(f"{r_lab.get(rk, rk)}{sign}{rv}")
+        ar_str = "、".join(ar_parts) or "无"
+        rui = r.get("uiText") or {}
+        if rui.get("passiveText"):
+            skill_str = str(rui["passiveText"]).strip()
+        elif rui.get("actionText"):
+            skill_str = strip_leading_prefix(rui["actionText"], ("行动：", "行动（每日1次）："))
+        else:
+            skill_str = synthesize_role_skill_text(r, labels, panels)
+        rquote = str(r.get("quote") or r.get("memoryQuote") or "").strip()
+        lines.append(f"| `{rcode}` | **{rname}** | `{sta}` | `{san}` | {rtags} | {ar_str} | {skill_str} | {rquote} |")
+
+    lines.extend([
+        "",
+        "---",
+        "",
+        f"## 二、{len(talents)} 项起始天赋实机数值总表（`T01 ～ T{len(talents):02d}`）",
+        "",
+        "| 编号 | 天赋名称 | 自带标志 | 开局即时效果 | 牌面台词 |",
+        "| :--- | :--- | :---: | :--- | :--- |",
+    ])
+
+    for t in talents:
+        tcode = t["code"]
+        tname = t["name"]
+        ttags = "·".join(t_lab.get(tg, tg) for tg in (t.get("tags") or [])) or "无"
+        teff = synthesize_talent_effect_text(t, labels)
+        tquote = str(t.get("quote") or t.get("memoryQuote") or "").strip()
+        lines.append(f"| `{tcode}` | **{tname}** | {ttags} | {teff} | {tquote} |")
+
+    lines.extend([
+        "",
+        "---",
+        "",
+        f"## 三、{len(cards)} 卡全牌库逐卡数值、路线、效果与原著词源总表（`C01 ～ {last_code}`）",
+        "",
+        "| 编号 | 牌名 | 牌型 | 费用 | 牌面标志 | 主路线 | 前置条件 | 完整实机效果与终局因果力 | 总投入 / 常规产出（比值） | 牌包与原著具体场景出处 |",
+        "| :--- | :--- | :---: | :---: | :--- | :---: | :--- | :--- | :---: | :--- |",
+    ])
+
+    type_cn_map = {"green": "绿牌", "blue": "蓝牌", "red": "红牌"}
+    for c in cards:
+        ccode = c["code"]
+        cname = c["name"]
+        ctype = type_cn_map.get(c.get("type", "green"), "绿牌")
+        ccost = c.get("cost", 0)
+        ctags = "·".join(t_lab.get(tg, tg) for tg in (c.get("tags") or [])) or "无"
+        proute_id = _classify_primary_route_py(c, card_meta)
+        proute_cn = route_name_map.get(proute_id, "真相")
+        cui = synthesize_card_clean_ui(c, labels, panels, allow_legacy_snapshot=False)
+        req_str = cui["reqText"] or "无"
+
+        eff_segs = []
+        if cui["immediateText"]:
+            eff_segs.append(f"打出：{cui['immediateText']}")
+        if cui["passiveText"]:
+            eff_segs.append(f"被动：{cui['passiveText']}")
+        if cui["actionText"]:
+            eff_segs.append(f"行动：{cui['actionText']}")
+        if cui["redeemText"]:
+            eff_segs.append(f"兑现：{cui['redeemText']}")
+        if cui["vpText"]:
+            eff_segs.append(f"**终局：{cui['vpText']}**")
+        eff_str = " / ".join(eff_segs) or "无"
+
+        tc, ov, ratio = evaluate_card(c, s1_pool)
+        val_str = f"`{tc:.1f}` / `{ov:.1f}`（`{ratio:.2f}x`）"
+
+        hint = card_meta.get(ccode) or {}
+        origin = hint.get("origin") or {}
+        full_sub_cat = "通用基础牌包" if c.get("pack") == "base" else (chapter_map.get(c.get("storyEpisode", "")) or c.get("storyEpisode") or "记忆牌包")
+        scene_raw = str(origin.get("scene") or "").strip()
+        if c.get("pack") == "base":
+            if scene_raw.startswith(("通用基础牌包", "基础牌包", "第一幕", "第二幕", "第三幕", "第四幕", "第五幕", "第六幕", "第七幕", "旧卷", "第二卷", "番外", "旧稿")):
+                scene_str = scene_raw
+            elif scene_raw:
+                scene_str = f"通用基础牌包 · {scene_raw}"
+            else:
+                scene_str = full_sub_cat
+        else:
+            scene_str = scene_raw or full_sub_cat
+
+        lines.append(
+            f"| `{ccode}` | **{cname}** | {ctype} | `{ccost}` | {ctags} | {proute_cn} | {req_str} | {eff_str} | {val_str} | {scene_str} |"
+        )
+
+    md_content = "\n".join(lines) + "\n"
+    assert SEMI_ASCII not in md_content and SEMI_FULLWIDTH not in md_content, "03 总表生成结果包含违规分号"
+    with open(MASTER_MD_PATH, "w", encoding="utf-8") as f:
+        f.write(md_content)
+
+
 def build_all():
-    gd, digest, _ = sync_live_js()
+    gd, ui_bundle, digest, _ = sync_live_js()
     meta_cache = load_or_build_meta_cache()
-    baseline_v240 = load_v240_baseline()
+    sync_markdown_route_overview(gd, meta_cache)
+    sync_markdown_master_table(gd, meta_cache)
+    baseline_v240 = load_v240_baseline(
+        gd.get("labels"),
+        (gd.get("balanceConfig") or {}).get("autonomyPanels"),
+    )
 
     html = (
         HTML_TEMPLATE
+        .replace("__GAME_VERSION__", str(gd.get("version", "2.4.7")))
         .replace("__ROUTE_DEFS_JSON__", json.dumps(ROUTE_DEFINITIONS, ensure_ascii=False))
         .replace("__CARD_META_JSON__", json.dumps(meta_cache.get("cardMeta", {}), ensure_ascii=False))
         .replace("__BASELINE_V240_JSON__", json.dumps(baseline_v240, ensure_ascii=False))
+        .replace("__SYNTH_UI_BUNDLE_JSON__", json.dumps(ui_bundle, ensure_ascii=False))
         .replace("__FALLBACK_GAME_DATA_JSON__", json.dumps(gd, ensure_ascii=False))
     )
 
     with open(WORKBENCH_MAIN_HTML, "w", encoding="utf-8") as f:
-        f.write(html)
-    with open(WORKBENCH_COMPAT_HTML, "w", encoding="utf-8") as f:
         f.write(html)
     if os.path.exists(os.path.dirname(ARTIFACT_HTML)):
         with open(ARTIFACT_HTML, "w", encoding="utf-8") as f:

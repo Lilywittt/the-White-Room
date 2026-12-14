@@ -16,6 +16,7 @@ signal toggle_mute_pressed()
 signal toggle_fullscreen_pressed()
 signal open_archive_pressed()
 signal open_codex_pressed()
+signal reset_context_tips_pressed()
 signal back_to_box_pressed()
 signal filter_target_clicked(target_key: String)
 signal jump_section_requested(section_key: String)
@@ -41,6 +42,7 @@ var played_total_count: int = 0
 var active_section: String = "board"
 var can_undo_flag: bool = false
 var is_fullscreen_flag: bool = true
+var is_tutorial_v247: bool = false
 var scores_snapshot: Array = []
 
 var _active_filter_target: String = ""
@@ -120,6 +122,8 @@ func sync_bar(data: Dictionary) -> void:
 		_undo_grace_ratio = clampf(float(data["undo_grace_ratio"]), 0.0, 1.0)
 	if data.has("active_filter_target"):
 		_active_filter_target = String(data["active_filter_target"])
+	if data.has("is_tutorial_v247"):
+		is_tutorial_v247 = bool(data["is_tutorial_v247"])
 	is_fullscreen_flag = bool(data.get("is_fullscreen", DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN))
 	if data.has("scores"):
 		scores_snapshot = data["scores"]
@@ -164,6 +168,39 @@ func get_track_global_pos(track_key: String) -> Vector2:
 		var r: Rect2 = _track_rects[track_key]
 		return global_position + r.get_center()
 	return global_position + Vector2(size.x * 0.5, 34.0)
+
+func get_track_box_global_rect(track_key: String) -> Rect2:
+	if _track_rects.has(track_key):
+		var r: Rect2 = _track_rects[track_key]
+		return Rect2(global_position + r.position, r.size)
+	match track_key:
+		"route": return Rect2(global_position + Vector2(376.0, 9.0), Vector2(304.0, 50.0))
+		"authority": return Rect2(global_position + Vector2(690.0, 9.0), Vector2(304.0, 50.0))
+		"chaos": return Rect2(global_position + Vector2(1004.0, 9.0), Vector2(304.0, 50.0))
+	return Rect2(global_position + Vector2(376.0, 9.0), Vector2(932.0, 50.0))
+
+func get_day_pod_global_rect() -> Rect2:
+	return Rect2(global_position + Vector2(14.0, 9.0), Vector2(198.0, 50.0))
+
+func get_score_global_rect() -> Rect2:
+	if _score_rect.size.x > 1.0:
+		return Rect2(global_position + _score_rect.position, _score_rect.size)
+	return Rect2(global_position + Vector2(220.0, 9.0), Vector2(144.0, 50.0))
+
+func get_right_utility_global_rect() -> Rect2:
+	return Rect2(global_position + Vector2(1312.0, 6.0), Vector2(598.0, 56.0))
+
+func get_undo_button_global_rect() -> Rect2:
+	if _btn_rects.has("undo"):
+		var r: Rect2 = _btn_rects["undo"]
+		return Rect2(global_position + r.position, r.size)
+	return Rect2(global_position + Vector2(size.x - 332.0, 11.0), Vector2(86.0, 46.0))
+
+func get_menu_button_global_rect() -> Rect2:
+	if _btn_rects.has("menu"):
+		var r: Rect2 = _btn_rects["menu"]
+		return Rect2(global_position + r.position, r.size)
+	return Rect2(global_position + Vector2(size.x - 92.0, 11.0), Vector2(78.0, 46.0))
 
 
 func get_score_global_pos() -> Vector2:
@@ -251,6 +288,7 @@ func _input(event: InputEvent) -> void:
 					"guide": open_guide_pressed.emit()
 					"mute": toggle_mute_pressed.emit()
 					"win_mode": toggle_fullscreen_pressed.emit()
+					"reset_tips": reset_context_tips_pressed.emit()
 					"box": back_to_box_pressed.emit()
 				return
 		if not _btn_rects.get("menu", Rect2()).has_point(lpos2):
@@ -408,6 +446,8 @@ func _draw() -> void:
 	GameDB.draw_pill(self, Rect2(20, 17, 4, 34), Color("#60A5FA"), Color(0, 0, 0, 0), 0, 2)
 
 	var day_txt := ("第 %d/%d 天" % [day, max_days]) if mode == "solo" else ("第 %d 天" % day)
+	if is_tutorial_v247 and day > max_days:
+		day_txt = "第 %d 天" % day
 	var day_txt_w := 164.0 if mode == "solo" else 132.0
 	draw_string(GameDB.font_bold, Vector2(31, 42), day_txt, HORIZONTAL_ALIGNMENT_LEFT, day_txt_w, 19, Color("#F8FAFC"))
 
@@ -515,8 +555,8 @@ func _draw() -> void:
 		var bar_w := box.size.x - 20.0
 		var seg_gap := 2.8 if seg_count >= 12 else 3.4
 		var seg_w := (bar_w - seg_gap * float(seg_count - 1)) / float(seg_count)
-		var chaos_marks := [4, 8, 12] if chaos_max >= 12 else [3, 6, 8]
-		var auth_marks := [3, 6] if auth_max >= 8 else [3, 5]
+		var chaos_marks := [4, 8, 12] if chaos_max >= 12 else ([3, 6, 8] if chaos_max >= 8 else [])
+		var auth_marks := [3, 6] if auth_max >= 8 else ([3, 5] if auth_max >= 5 else ([1] if is_tutorial_v247 else []))
 		for s in range(seg_count):
 			var sx := bar_x + float(s) * (seg_w + seg_gap)
 			var srect := Rect2(sx, bar_y, seg_w, 9.5)
@@ -609,12 +649,13 @@ func _draw_popovers() -> void:
 		_draw_undo_micro_tag(_btn_rects["undo"] as Rect2)
 
 	if _menu_open:
-		var m_w := 206.0
+		var m_w := 216.0
 		var items := [
 			{"id": "archive", "label": "病历档案"},
 			{"id": "guide", "label": "规则说明"},
 			{"id": "mute", "label": "开启音效" if Sfx.muted else "静音模式"},
 			{"id": "win_mode", "label": "切换窗口" if is_fullscreen_flag else "切换全屏"},
+			{"id": "reset_tips", "label": "重置新手情境提示"},
 			{"id": "box", "label": "返回主菜单"}
 		]
 		var m_h := 16.0 + float(items.size()) * 42.0

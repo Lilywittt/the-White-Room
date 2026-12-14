@@ -683,17 +683,6 @@ func _score_effect_value(engine: WhiteRoomEngine, player: Dictionary, eff: Dicti
 		if sg.has("perTag"):
 			var p_tags: Dictionary = engine.count_player_tags(pid)
 			factor = float(p_tags.get(String(sg["perTag"]), 0))
-		elif sg.has("perAllSpendResource"):
-			var sp_res: String = String(sg["perAllSpendResource"])
-			factor = float(p_res.get(sp_res, 0))
-			if sg.has("maxFactor"):
-				factor = minf(factor, float(sg["maxFactor"]))
-			var sp_cost_w: float = 1.70
-			if sp_res == "opp":
-				sp_cost_w = 2.20
-			elif sp_res == "hazard":
-				sp_cost_w = 1.95 if int(tracks.get("chaos", 0)) < chaos_max else 0.40
-			score -= factor * sp_cost_w
 		elif bool(sg.get("perSettledEvent", false)):
 			factor = float((player.get("settledEvents", []) as Array).size()) + (1.0 if prospective_draft else 0.0)
 		elif bool(sg.get("perOwnLitNodes", false)):
@@ -719,7 +708,6 @@ func _score_effect_value(engine: WhiteRoomEngine, player: Dictionary, eff: Dicti
 		var b_min: int = maxi(1, int(bs.get("min", 2)))
 		var b_max: int = maxi(b_min, int(bs.get("max", 4)))
 		var sta_per: float = float(bs.get("staminaPerUnit", 3))
-		var bonus_at: int = int(bs.get("bonusDrawAtLeast", 0))
 		var cur_avail: int = int(p_res.get(b_rk, 0))
 		var res_keep_w: float = 1.45
 		match b_rk:
@@ -736,15 +724,13 @@ func _score_effect_value(engine: WhiteRoomEngine, player: Dictionary, eff: Dicti
 		if cur_avail >= b_min:
 			var use_u: int = mini(b_max, cur_avail)
 			var b_gain: float = float(use_u) * sta_per * 1.08 - float(use_u) * res_keep_w
-			if bonus_at > 0 and use_u >= bonus_at:
-				b_gain += draw_w
 			score += maxf(1.5, b_gain)
 		elif prospective_draft and nights_left >= 2.0:
 			var match_attr: String = "scheme" if b_rk == "hazard" else ("perception" if b_rk == "clue" else ("freedom" if b_rk == "opp" else ("compute" if b_rk == "psy" else "charm")))
 			var attr_v: float = float(p_attrs.get(match_attr, 0))
 			var est_u: float = clampf(float(cur_avail) + attr_v * 1.15 + 1.2, 0.0, float(b_max))
 			if est_u >= float(b_min) * 0.8:
-				score += maxf(2.2, est_u * (sta_per * 1.02 - res_keep_w * 0.85) + (1.8 if bonus_at > 0 else 0.0))
+				score += maxf(2.2, est_u * (sta_per * 1.02 - res_keep_w * 0.85))
 
 	if eff.has("resourcesSpend"):
 		var rsp: Dictionary = eff["resourcesSpend"]
@@ -783,16 +769,14 @@ func _score_effect_value(engine: WhiteRoomEngine, player: Dictionary, eff: Dicti
 		score += float(eff["drawCards"]) * draw_w
 	if eff.has("drawThenDiscard"):
 		score += float(eff["drawThenDiscard"]) * 1.65
-	if eff.has("lookTopPickOne") or bool(eff.get("peekTop2Pick1Free", false)):
-		var look_n: int = maxi(2, int(eff.get("lookTopPickOne", 2)))
+	if int(eff.get("lookTopPickOne", 0)) > 0:
+		var look_n: int = maxi(2, int(eff["lookTopPickOne"]))
 		score += draw_w + float(look_n - 1) * 0.90
 	if eff.has("salvageFromDiscard"):
 		var disc_non_empty: bool = not (engine.state.get("discardPile", []) as Array).is_empty()
 		score += (draw_w + 1.2) if disc_non_empty else 0.5
-	if int(eff.get("peekTopBuyCount", 0)) > 0 or bool(eff.get("peekTopBuyOrDiscard", false)):
+	if bool(eff.get("peekTopBuyOrDiscard", false)):
 		score += 2.6
-	if eff.has("discardHand"):
-		score -= float(eff["discardHand"]) * 2.0
 	if eff.has("freeRelationCategory"):
 		score += 16.5 if String(eff["freeRelationCategory"]) == "any_allow_duplicate" else 14.0
 	if bool(eff.get("settleOwnAutonomyBonus", false)):
@@ -900,8 +884,8 @@ func _score_passive_value(engine: WhiteRoomEngine, player: Dictionary, pas: Dict
 	if pas.has("onAnyItemTokenGained"):
 		score += maxf(1.5, nights) * 3.4
 
-	if pas.has("tokenRedeemBonus"):
-		score += maxf(1.4, nights * 0.85) * float(pas["tokenRedeemBonus"]) * 3.2
+	if pas.has("dailyFirstItemRedeemBonus"):
+		score += maxf(1.4, nights * 0.85) * float(pas["dailyFirstItemRedeemBonus"]) * 1.45
 
 	if pas.has("onBuildAutonomySeat"):
 		score += maxf(1.3, nights * 0.70) * 4.5
@@ -1008,7 +992,7 @@ func _score_card_for_draft(engine: WhiteRoomEngine, player: Dictionary, card_id:
 		var ba_val: float = _score_effect_value(engine, player, ba_dict, nights, true)
 		if ba_val > 0.0:
 			score += ba_val * maxf(1.25, nights * 0.82)
-			if nights >= 2.5 and (int(ba_dict.get("drawCards", 0)) > 0 or int(ba_dict.get("lookTopPickOne", 0)) > 0 or bool(ba_dict.get("peekTop2Pick1Free", false))):
+			if nights >= 2.5 and (int(ba_dict.get("drawCards", 0)) > 0 or int(ba_dict.get("lookTopPickOne", 0)) > 0):
 				score += 5.2
 
 	var aff_tags_c: Dictionary = _get_player_affinity_tags(engine, player)
@@ -1703,7 +1687,7 @@ func _score_play_card_now(engine: WhiteRoomEngine, player: Dictionary, card_id: 
 		var hurts_high_bond: bool = (bond_strat == "high_bond") and int(imm_d.get("bondLose", 0)) >= 10
 		if imm_sta_gain > sta_paid + 1.5 and not hurts_high_bond:
 			score += 22.0
-		if not is_final_closing and sta_paid <= 3.0 and (int(imm_d.get("drawCards", 0)) > 0 or int(imm_d.get("lookTopPickOne", 0)) > 0 or bool(imm_d.get("peekTop2Pick1Free", false))):
+		if not is_final_closing and sta_paid <= 3.0 and (int(imm_d.get("drawCards", 0)) > 0 or int(imm_d.get("lookTopPickOne", 0)) > 0):
 			score += 13.5
 
 	if card.has("passive") and card["passive"] != null and not is_final_closing:
@@ -1932,7 +1916,7 @@ func _step_day_action(engine: WhiteRoomEngine, player: Dictionary) -> Dictionary
 			var r_eff: Dictionary = sk.get("effect", {})
 			var net_r: float = _score_effect_value(engine, player, r_eff, nights_rem, false)
 			var r_sc: float = (50.0 + net_r * 1.50) if not r_eff.is_empty() else 62.0
-			var r_draws: bool = int(r_eff.get("drawCards", 0)) > 0 or int(r_eff.get("lookTopPickOne", 0)) > 0 or bool(r_eff.get("peekTop2Pick1Free", false))
+			var r_draws: bool = int(r_eff.get("drawCards", 0)) > 0 or int(r_eff.get("lookTopPickOne", 0)) > 0
 			if r_draws and (rem_total_tracks > 0 or cur_sta >= 6):
 				r_sc += 26.0
 			if r_sc > 22.0:
@@ -1944,15 +1928,12 @@ func _step_day_action(engine: WhiteRoomEngine, player: Dictionary) -> Dictionary
 				var b_sc: float = 44.0 + net_b * 1.50
 				var rsp_b: Dictionary = b_eff.get("resourcesSpend", {}) if b_eff.get("resourcesSpend") != null else {}
 				var zero_sta_act: bool = int(rsp_b.get("stamina", 0)) == 0
-				var draws_cards_b: bool = int(b_eff.get("drawCards", 0)) > 0 or int(b_eff.get("lookTopPickOne", 0)) > 0 or bool(b_eff.get("peekTop2Pick1Free", false)) or int(b_eff.get("salvageFromDiscard", 0)) > 0
+				var draws_cards_b: bool = int(b_eff.get("drawCards", 0)) > 0 or int(b_eff.get("lookTopPickOne", 0)) > 0 or int(b_eff.get("salvageFromDiscard", 0)) > 0
 				if zero_sta_act and draws_cards_b and (rem_total_tracks > 0 or cur_sta >= 6):
 					# 先手过牌铁律：零体力抽牌滤牌蓝卡必须在花光体力或卖废牌之前率先启动
 					b_sc += 28.0
 				if b_eff.has("burstResource") and typeof(b_eff["burstResource"]) == TYPE_DICTIONARY:
-					var bs_a: Dictionary = b_eff["burstResource"]
-					var b_avail_a: int = int(p_res.get(String(bs_a.get("resource", "hazard")), 0))
-					var b_bonus_at: int = int(bs_a.get("bonusDrawAtLeast", 99))
-					if b_avail_a >= b_bonus_at or cur_sta <= 20 or rem_total_tracks <= 3:
+					if cur_sta <= 20 or rem_total_tracks <= 3:
 						b_sc += 24.0
 				if b_eff.has("sanitySpend") and cur_san - int(b_eff["sanitySpend"]) < 20:
 					b_sc -= 32.0

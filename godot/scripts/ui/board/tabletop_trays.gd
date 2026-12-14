@@ -542,13 +542,40 @@ class FloatingPaymentBar extends Control:
 	var psy_rate: int = 2
 	var trust_rate: int = 3
 	var cur_plan: Dictionary = {"stamina": 0, "psy": 0, "trust": 0, "valid": true}
+	var amber_no_item_notice: bool = false
+	var _amber_notice_pulse: float = 0.0
 	var _btn_rects: Dictionary = {}
 	var _hover_k: String = ""
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
+		clip_contents = false
 		z_index = 152
 		visible = false
+		set_process(true)
+
+	func _process(delta: float) -> void:
+		if _amber_notice_pulse > 0.0:
+			_amber_notice_pulse = maxf(0.0, _amber_notice_pulse - delta / 0.18)
+			queue_redraw()
+
+	func set_amber_no_item_notice(active: bool) -> void:
+		if amber_no_item_notice == active:
+			return
+		amber_no_item_notice = active
+		if not active:
+			_amber_notice_pulse = 0.0
+		queue_redraw()
+
+	func pulse_amber_no_item_notice() -> void:
+		amber_no_item_notice = true
+		_amber_notice_pulse = 1.0
+		queue_redraw()
+
+	func get_amber_notice_global_rect() -> Rect2:
+		if not visible or not amber_no_item_notice:
+			return Rect2()
+		return Rect2(global_position + Vector2(0.0, -42.0), Vector2(344.0, 36.0))
 
 	func open_for_card(cid: String, cname: String, play_check: Dictionary, plan: Dictionary) -> void:
 		card_id = cid
@@ -658,8 +685,39 @@ class FloatingPaymentBar extends Control:
 					return
 			accept_event()
 
+	func _draw_amber_empty_item_notice() -> void:
+		var base_r := Rect2(0.0, -42.0, 344.0, 36.0)
+		var pulse_sc := 1.0 + 0.04 * sin(_amber_notice_pulse * PI) if _amber_notice_pulse > 0.0 else 1.0
+		var nr := base_r
+		if absf(pulse_sc - 1.0) > 0.001:
+			var nsz := base_r.size * pulse_sc
+			nr = Rect2(base_r.get_center() - nsz * 0.5, nsz)
+		GameDB.draw_panel_pod(self, nr, Color("#171C26", 0.97), Color("#F59E0B"), 10, 12, 0.36, 2)
+		var ic_r := Rect2(nr.position.x + 14.0, nr.position.y + (nr.size.y - 16.0) * 0.5, 16.0, 16.0)
+		var c_dash := Color("#FBBF24")
+		draw_line(Vector2(ic_r.position.x + 2.0, ic_r.position.y), Vector2(ic_r.position.x + 6.5, ic_r.position.y), c_dash, 1.4)
+		draw_line(Vector2(ic_r.end.x - 6.5, ic_r.position.y), Vector2(ic_r.end.x - 2.0, ic_r.position.y), c_dash, 1.4)
+		draw_line(Vector2(ic_r.position.x + 2.0, ic_r.end.y), Vector2(ic_r.position.x + 6.5, ic_r.end.y), c_dash, 1.4)
+		draw_line(Vector2(ic_r.end.x - 6.5, ic_r.end.y), Vector2(ic_r.end.x - 2.0, ic_r.end.y), c_dash, 1.4)
+		draw_line(Vector2(ic_r.position.x, ic_r.position.y + 2.0), Vector2(ic_r.position.x, ic_r.position.y + 6.5), c_dash, 1.4)
+		draw_line(Vector2(ic_r.position.x, ic_r.end.y - 6.5), Vector2(ic_r.position.x, ic_r.end.y - 2.0), c_dash, 1.4)
+		draw_line(Vector2(ic_r.end.x, ic_r.position.y + 2.0), Vector2(ic_r.end.x, ic_r.position.y + 6.5), c_dash, 1.4)
+		draw_line(Vector2(ic_r.end.x, ic_r.end.y - 6.5), Vector2(ic_r.end.x, ic_r.end.y - 2.0), c_dash, 1.4)
+		draw_arc(ic_r.get_center(), 2.5, 0.0, TAU, 14, Color("#F59E0B"), 1.3, true)
+		draw_string(
+			GameDB.font_bold,
+			Vector2(ic_r.end.x + 10.0, nr.position.y + 23.0),
+			"场上暂无可放标记的物品牌",
+			HORIZONTAL_ALIGNMENT_LEFT,
+			nr.size.x - 46.0,
+			13,
+			Color("#FDE68A")
+		)
+
 	func _draw() -> void:
 		_btn_rects.clear()
+		if amber_no_item_notice:
+			_draw_amber_empty_item_notice()
 		var r := Rect2(Vector2.ZERO, size)
 		GameDB.draw_panel_pod(self, r, Color("#161A22", 0.98), Color("#F59E0B"), 16, 18, 0.42, 2)
 
@@ -713,7 +771,9 @@ class FloatingPaymentBar extends Control:
 		_btn_rects["play"] = play_r
 		_btn_rects["cancel"] = cancel_r
 
-		GameDB.draw_pill(self, play_r, (Color("#1F7A5C") if _hover_k == "play" else Color("#23785E")) if valid else Color("#475569"), Color("#6EE7B7") if valid else Color(0, 0, 0, 0), 1, 10)
+		var play_bg := (Color("#D97706") if _hover_k == "play" else Color("#B45309")) if amber_no_item_notice else (Color("#1F7A5C") if _hover_k == "play" else Color("#23785E"))
+		var play_bd := Color("#FDE68A") if amber_no_item_notice else Color("#6EE7B7")
+		GameDB.draw_pill(self, play_r, play_bg if valid else Color("#475569"), play_bd if valid else Color(0, 0, 0, 0), 1, 10)
 		draw_string(GameDB.font_bold, Vector2(play_r.position.x, play_r.position.y + 22), "确认打出", HORIZONTAL_ALIGNMENT_CENTER, play_r.size.x, 14, Color("#FFFFFF"))
 
 		GameDB.draw_pill(self, cancel_r, Color("#3B4559") if _hover_k == "cancel" else Color("#252C3B"), Color("#64748B"), 1, 10)
@@ -750,7 +810,9 @@ class FloatingPaymentBar extends Control:
 class ClinicalPromptTray extends Control:
 	signal morning_draft_submitted(card_id: String)
 	signal morning_buy_submitted(card_ids: Array)
+	signal morning_card_toggled(card_id: String, selected: bool, card_bottom_center_global: Vector2)
 	signal prompt_resolved(payload: Dictionary)
+	signal burst_cancel_requested()
 
 	const PAGE_LIMIT := 6
 
@@ -767,6 +829,14 @@ class ClinicalPromptTray extends Control:
 	var prompt_kind: String = ""
 	var tray_page: int = 0
 	var tutorial_lock_minimize_and_require_pick: bool = false
+	var tutorial_require_all_candidates: bool = false
+
+	var burst_res_key: String = "hazard"
+	var burst_min: int = 1
+	var burst_max: int = 1
+	var burst_cur: int = 1
+	var burst_rate: int = 3
+	var burst_stock: int = 0
 
 	var selected_ids: Array = []
 	var _card_nodes: Array[PhysicalCard] = []
@@ -775,14 +845,148 @@ class ClinicalPromptTray extends Control:
 	var _collapse_rect: Rect2 = Rect2()
 	var _prev_page_rect: Rect2 = Rect2()
 	var _next_page_rect: Rect2 = Rect2()
+	var _burst_minus_rect: Rect2 = Rect2()
+	var _burst_plus_rect: Rect2 = Rect2()
+	var _burst_track_rect: Rect2 = Rect2()
+	var _burst_slider_hit_rect: Rect2 = Rect2()
+	var _burst_min_btn_rect: Rect2 = Rect2()
+	var _burst_max_btn_rect: Rect2 = Rect2()
+	var _burst_cancel_btn_rect: Rect2 = Rect2()
+
 	var _minimized: bool = false
 	var _hover_id: String = ""
+	var _opt_scroll_y: float = 0.0
+	var _opt_max_scroll_y: float = 0.0
+
+	var _burst_dragging_slider: bool = false
+	var _burst_step_hold_dir: int = 0
+	var _burst_step_hold_timer: float = 0.0
+	var _burst_step_repeat_timer: float = 0.0
+	var _burst_gain_bounce_t: float = 0.0
+
+	var _peek_pressing: bool = false
+	var _peek_press_elapsed: float = 0.0
+	var _peeking_hold_active: bool = false
+
+	var _submit_bounce_t: float = 0.0
+	var _local_toast_text: String = ""
+	var _local_toast_timer: float = 0.0
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		clip_contents = false
 		z_index = 135
 		visible = false
+		set_process(true)
+		set_process_input(true)
+
+	func _process(delta: float) -> void:
+		if not visible:
+			return
+		var dirty := false
+		if _peek_pressing:
+			_peek_press_elapsed += delta
+			if not _peeking_hold_active and _peek_press_elapsed >= 0.16:
+				_peeking_hold_active = true
+				modulate.a = 0.12
+				dirty = true
+		if _burst_step_hold_dir != 0 and mode == "burst_slider" and not _minimized:
+			_burst_step_hold_timer += delta
+			if _burst_step_hold_timer >= 0.32:
+				_burst_step_repeat_timer += delta
+				while _burst_step_repeat_timer >= 0.055:
+					_burst_step_repeat_timer -= 0.055
+					set_burst_amount(burst_cur + _burst_step_hold_dir)
+		if _burst_gain_bounce_t > 0.0:
+			_burst_gain_bounce_t = maxf(0.0, _burst_gain_bounce_t - delta / 0.16)
+			dirty = true
+		if _submit_bounce_t > 0.0:
+			_submit_bounce_t = maxf(0.0, _submit_bounce_t - delta / 0.24)
+			dirty = true
+		if _local_toast_timer > 0.0:
+			_local_toast_timer = maxf(0.0, _local_toast_timer - delta)
+			if _local_toast_timer <= 0.0:
+				_local_toast_text = ""
+			dirty = true
+		if dirty:
+			queue_redraw()
+
+	func _input(event: InputEvent) -> void:
+		if not visible:
+			return
+		if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			if _peek_pressing:
+				var was_hold := _peeking_hold_active
+				_peek_pressing = false
+				_peek_press_elapsed = 0.0
+				if was_hold:
+					_peeking_hold_active = false
+					modulate.a = 1.0
+					queue_redraw()
+				else:
+					_toggle_minimize_animated()
+				if is_inside_tree():
+					get_viewport().set_input_as_handled()
+				return
+			if _burst_dragging_slider or _burst_step_hold_dir != 0:
+				_burst_dragging_slider = false
+				_burst_step_hold_dir = 0
+				_burst_step_hold_timer = 0.0
+				_burst_step_repeat_timer = 0.0
+				queue_redraw()
+				return
+		if event is InputEventMouseMotion and _burst_dragging_slider and mode == "burst_slider" and not _minimized:
+			var lpos := get_global_transform().affine_inverse() * (event as InputEventMouseMotion).global_position
+			if DisplayServer.get_name() == "headless":
+				lpos = (event as InputEventMouseMotion).position
+			_update_burst_from_local_x(lpos.x)
+			return
+		if mode == "burst_slider" and not _minimized and event is InputEventKey:
+			var kev := event as InputEventKey
+			if kev.pressed and not kev.echo:
+				match kev.keycode:
+					KEY_LEFT, KEY_DOWN:
+						set_burst_amount(burst_cur - 1)
+						if is_inside_tree():
+							get_viewport().set_input_as_handled()
+					KEY_RIGHT, KEY_UP:
+						set_burst_amount(burst_cur + 1)
+						if is_inside_tree():
+							get_viewport().set_input_as_handled()
+					KEY_HOME:
+						set_burst_amount(burst_min)
+						if is_inside_tree():
+							get_viewport().set_input_as_handled()
+					KEY_END:
+						set_burst_amount(burst_max)
+						if is_inside_tree():
+							get_viewport().set_input_as_handled()
+					KEY_ENTER, KEY_KP_ENTER:
+						confirm_burst_amount()
+						if is_inside_tree():
+							get_viewport().set_input_as_handled()
+					KEY_ESCAPE:
+						if _can_burst_undo():
+							_request_burst_cancel_undo()
+							if is_inside_tree():
+								get_viewport().set_input_as_handled()
+
+	func _reset_transient_states() -> void:
+		_minimized = false
+		_opt_scroll_y = 0.0
+		_opt_max_scroll_y = 0.0
+		_burst_dragging_slider = false
+		_burst_step_hold_dir = 0
+		_burst_step_hold_timer = 0.0
+		_burst_step_repeat_timer = 0.0
+		_burst_gain_bounce_t = 0.0
+		_peek_pressing = false
+		_peek_press_elapsed = 0.0
+		_peeking_hold_active = false
+		_submit_bounce_t = 0.0
+		_local_toast_text = ""
+		_local_toast_timer = 0.0
+		modulate.a = 1.0
 
 	func _is_hotseat_pvp() -> bool:
 		var par := get_parent()
@@ -801,10 +1005,86 @@ class ClinicalPromptTray extends Control:
 				return String((st_raw as Dictionary).get("mode", "solo")) == "pvp"
 		return false
 
+	func _can_burst_undo() -> bool:
+		var par := get_parent()
+		if par != null:
+			var eng: Variant = par.get("engine")
+			if eng != null and typeof(eng) == TYPE_OBJECT and eng.has_method("can_undo"):
+				return bool(eng.call("can_undo"))
+		return false
+
+	func _request_burst_cancel_undo() -> void:
+		if not _can_burst_undo():
+			Sfx.play_error()
+			return
+		Sfx.play_button()
+		_reset_transient_states()
+		_clear_cards()
+		visible = false
+		if burst_cancel_requested.get_connections().size() > 0:
+			burst_cancel_requested.emit()
+			return
+		var par := get_parent()
+		if par != null:
+			if par.has_method("_on_undo_pressed"):
+				par.call("_on_undo_pressed")
+			else:
+				var eng: Variant = par.get("engine")
+				if eng != null and typeof(eng) == TYPE_OBJECT and eng.has_method("undo"):
+					eng.call("undo")
+
+	static func _burst_accent_color(res_k: String) -> Color:
+		match res_k:
+			"hazard": return Color("#E11D48")
+			"clue": return Color("#10B981")
+			"opp": return Color("#6366F1")
+			"psy": return Color("#7C3AED")
+			"trust": return Color("#0891B2")
+		return Color("#60A5FA")
+
+	func set_burst_amount(next_val: int, silent: bool = false) -> void:
+		var clamped := clampi(next_val, burst_min, burst_max)
+		if clamped == burst_cur:
+			return
+		burst_cur = clamped
+		_burst_gain_bounce_t = 1.0
+		if not silent:
+			Sfx.play_chip_clink(1)
+		queue_redraw()
+
+	func get_burst_amount() -> int:
+		return burst_cur
+
+	func get_burst_stamina_gain() -> int:
+		return burst_cur * burst_rate
+
+	func confirm_burst_amount() -> void:
+		if mode != "burst_slider":
+			return
+		Sfx.play_stamp()
+		var chosen_amt := burst_cur
+		_reset_transient_states()
+		_clear_cards()
+		visible = false
+		prompt_resolved.emit({"amount": chosen_amt})
+
+	func set_peek_hold_for_test(active: bool) -> void:
+		_peeking_hold_active = active
+		modulate.a = 0.12 if active else 1.0
+		queue_redraw()
+
+	func _update_burst_from_local_x(local_x: float) -> void:
+		if burst_max <= burst_min:
+			set_burst_amount(burst_max)
+			return
+		var ratio := clampf((local_x - 108.0) / 368.0, 0.0, 1.0)
+		var mapped := int(round(lerpf(float(burst_min), float(burst_max), ratio)))
+		set_burst_amount(mapped)
+
 	func open_morning_draft(player_name: String, pack_cards: Array, is_hotseat: bool = false) -> void:
+		_reset_transient_states()
 		mode = "morning_draft"
 		prompt_kind = ""
-		_minimized = false
 		tray_page = 0
 		var show_name := is_hotseat or _is_hotseat_pvp()
 		title_text = ("晨间轮抽 · %s" % player_name) if (show_name and not player_name.is_empty()) else "晨间轮抽"
@@ -819,9 +1099,9 @@ class ClinicalPromptTray extends Control:
 		_layout_tray()
 
 	func open_morning_buy(_player_name: String, drawn_cards: Array, cur_stamina: int, buy_cost: int) -> void:
+		_reset_transient_states()
 		mode = "morning_buy"
 		prompt_kind = ""
-		_minimized = false
 		tray_page = 0
 		title_text = "晨间留牌"
 		subtitle_text = ""
@@ -836,7 +1116,7 @@ class ClinicalPromptTray extends Control:
 		_layout_tray()
 
 	func open_prompt(prompt: Dictionary, cur_player: Dictionary) -> void:
-		_minimized = false
+		_reset_transient_states()
 		tray_page = 0
 		prompt_kind = String(prompt.get("kind", ""))
 		selected_ids.clear()
@@ -844,7 +1124,7 @@ class ClinicalPromptTray extends Control:
 		options_list.clear()
 		cost_per_card = 0
 		available_stamina = int(cur_player.get("resources", {}).get("stamina", 0))
-		var src := String(prompt.get("sourceLabel", "效果结算"))
+		var src := String(prompt.get("sourceLabel", prompt.get("source_label", "效果结算")))
 
 		match prompt_kind:
 			"choose_effect":
@@ -867,7 +1147,7 @@ class ClinicalPromptTray extends Control:
 				mode = "card_pick"
 				title_text = src
 				subtitle_text = ""
-				for cid in prompt.get("candidateCardIds", []):
+				for cid in prompt.get("candidateCardIds", prompt.get("candidate_card_ids", [])):
 					if GameDB.cards_by_id.has(String(cid)):
 						candidate_cards.append(GameDB.cards_by_id[String(cid)])
 				multi_select = false
@@ -880,8 +1160,8 @@ class ClinicalPromptTray extends Control:
 				var bcost := int(GameDB.balance.get("cardBuyCost", 3))
 				title_text = src
 				subtitle_text = ""
-				var top_id := String(prompt.get("cardId", ""))
-				var top_ids: Array = prompt.get("candidateCardIds", [top_id] if not top_id.is_empty() else [])
+				var top_id := String(prompt.get("cardId", prompt.get("card_id", "")))
+				var top_ids: Array = prompt.get("candidateCardIds", prompt.get("candidate_card_ids", [top_id] if not top_id.is_empty() else []))
 				for cid in top_ids:
 					if GameDB.cards_by_id.has(String(cid)):
 						candidate_cards.append(GameDB.cards_by_id[String(cid)])
@@ -893,7 +1173,7 @@ class ClinicalPromptTray extends Control:
 				mode = "card_pick"
 				title_text = src
 				subtitle_text = ""
-				for cid in prompt.get("candidateCardIds", []):
+				for cid in prompt.get("candidateCardIds", prompt.get("candidate_card_ids", [])):
 					if GameDB.cards_by_id.has(String(cid)):
 						candidate_cards.append(GameDB.cards_by_id[String(cid)])
 				multi_select = false
@@ -909,20 +1189,16 @@ class ClinicalPromptTray extends Control:
 					var pdef: Dictionary = GameDB.panels_by_id.get(String(pid), {})
 					options_list.append({"id": String(pid), "label": String(pdef.get("name", pid))})
 			"choose_burst_amount":
-				mode = "choose_effect"
-				var b_res := String(prompt.get("resource", "psy"))
-				var b_min := int(prompt.get("min", 1))
-				var b_max := int(prompt.get("max", 1))
-				var sta_per := int(prompt.get("stamina_per_unit", 2))
-				var bonus_at := int(prompt.get("bonus_draw_at_least", 0))
-				var r_lbl := GameDB.res_label(b_res)
+				mode = "burst_slider"
+				burst_res_key = String(prompt.get("resource", "hazard"))
+				burst_min = maxi(1, int(prompt.get("min", 1)))
+				burst_max = maxi(burst_min, int(prompt.get("max", burst_min)))
+				burst_rate = maxi(1, int(prompt.get("stamina_per_unit", prompt.get("staminaPerUnit", 3))))
+				var p_res: Dictionary = cur_player.get("resources", {}) if typeof(cur_player.get("resources")) == TYPE_DICTIONARY else {}
+				burst_stock = maxi(burst_max, int(p_res.get(burst_res_key, burst_max)))
+				burst_cur = burst_max
 				title_text = src
 				subtitle_text = ""
-				for amt in range(b_min, b_max + 1):
-					var desc := "%s -%d  ➔  体力 +%d" % [r_lbl, amt, amt * sta_per]
-					if bonus_at > 0 and amt >= bonus_at:
-						desc += "  ·  牌 +1"
-					options_list.append({"id": str(amt), "label": desc})
 
 		_layout_tray()
 
@@ -932,18 +1208,150 @@ class ClinicalPromptTray extends Control:
 				c.queue_free()
 		_card_nodes.clear()
 
+	func get_candidate_card_nodes() -> Array[PhysicalCard]:
+		return _card_nodes
+
+	func get_option_local_rects() -> Dictionary:
+		return _opt_rects.duplicate()
+
+	func _compute_choose_effect_geometry() -> Dictionary:
+		var opt_cnt := options_list.size()
+		var has_sub := not subtitle_text.is_empty()
+		var header_h := 88.0 if has_sub else 64.0
+		if opt_cnt >= 6:
+			var cols := 2
+			var rows := int(ceil(float(opt_cnt) / 2.0))
+			var panel_w := 920.0
+			var panel_x := 688.0
+			var pad_x := 24.0
+			var col_gap := 16.0
+			var opt_w := (panel_w - pad_x * 2.0 - col_gap) * 0.5
+			var opt_h := 46.0 if rows >= 13 else (50.0 if rows >= 8 else 54.0)
+			var row_gap := 6.0 if rows >= 13 else (8.0 if rows >= 8 else 10.0)
+			var content_h := float(rows) * opt_h + float(maxi(0, rows - 1)) * row_gap
+			var raw_h := header_h + content_h + 22.0
+			var panel_h := clampf(raw_h, 280.0, 860.0)
+			var panel_y := clampf(540.0 - panel_h * 0.5, 84.0, 1060.0 - panel_h)
+			return {
+				"two_col": true,
+				"cols": cols,
+				"rows": rows,
+				"x": panel_x,
+				"y": panel_y,
+				"w": panel_w,
+				"h": panel_h,
+				"pad_x": pad_x,
+				"header_h": header_h,
+				"col_gap": col_gap,
+				"row_gap": row_gap,
+				"opt_w": opt_w,
+				"opt_h": opt_h,
+				"max_scroll": maxf(0.0, raw_h - panel_h)
+			}
+		var s_w := 760.0
+		var s_x := 768.0
+		var s_pad_x := 24.0
+		var s_opt_h := 54.0
+		var s_gap := 10.0
+		var s_raw_h := header_h + float(maxi(1, opt_cnt)) * s_opt_h + float(maxi(0, opt_cnt - 1)) * s_gap + 24.0
+		var s_h := clampf(s_raw_h, 210.0, 820.0)
+		var s_y := clampf(520.0 - s_h * 0.5, 92.0, 1060.0 - s_h)
+		return {
+			"two_col": false,
+			"cols": 1,
+			"rows": maxi(1, opt_cnt),
+			"x": s_x,
+			"y": s_y,
+			"w": s_w,
+			"h": s_h,
+			"pad_x": s_pad_x,
+			"header_h": header_h,
+			"col_gap": 0.0,
+			"row_gap": s_gap,
+			"opt_w": s_w - s_pad_x * 2.0,
+			"opt_h": s_opt_h,
+			"max_scroll": 0.0
+		}
+
+	func _rebuild_option_rects_now() -> void:
+		_opt_rects.clear()
+		if _minimized or mode != "choose_effect":
+			return
+		var g := _compute_choose_effect_geometry()
+		_opt_max_scroll_y = float(g["max_scroll"])
+		_opt_scroll_y = clampf(_opt_scroll_y, 0.0, _opt_max_scroll_y)
+		var cols := int(g["cols"])
+		var pad_x := float(g["pad_x"])
+		var header_h := float(g["header_h"])
+		var col_gap := float(g["col_gap"])
+		var row_gap := float(g["row_gap"])
+		var opt_w := float(g["opt_w"])
+		var opt_h := float(g["opt_h"])
+		var max_bottom := float(g["h"]) - 12.0
+		for i in range(options_list.size()):
+			var opt: Dictionary = options_list[i]
+			var oid := String(opt.get("id", str(i)))
+			var col_i := i % cols
+			var row_i := int(i / cols)
+			var ox := pad_x + float(col_i) * (opt_w + col_gap)
+			var oy := header_h + float(row_i) * (opt_h + row_gap) - _opt_scroll_y
+			var orect := Rect2(ox, oy, opt_w, opt_h)
+			if orect.position.y >= header_h - 2.0 and orect.end.y <= max_bottom + 2.0:
+				_opt_rects[oid] = orect
+
 	func _layout_tray() -> void:
 		_clear_cards()
 		_prev_page_rect = Rect2()
 		_next_page_rect = Rect2()
+		_burst_minus_rect = Rect2()
+		_burst_plus_rect = Rect2()
+		_burst_track_rect = Rect2()
+		_burst_slider_hit_rect = Rect2()
+		_burst_min_btn_rect = Rect2()
+		_burst_max_btn_rect = Rect2()
+		_burst_cancel_btn_rect = Rect2()
+
 		if mode == "card_pick" and prompt_kind == "discard_hand":
 			subtitle_text = ("%d / %d" % [selected_ids.size(), required_count]) if multi_select else ""
 
-		position = Vector2(510, 226 if not _minimized else 1012)
-		size = Vector2(1260, 486 if not _minimized else 52)
+		if mode == "burst_slider":
+			if _minimized:
+				position = Vector2(856.0, 1012.0)
+				size = Vector2(584.0, 52.0)
+			else:
+				position = Vector2(856.0, 342.0)
+				size = Vector2(584.0, 356.0)
+				_burst_minus_rect = Rect2(22.0, 212.0, 68.0, 44.0)
+				_burst_plus_rect = Rect2(494.0, 212.0, 68.0, 44.0)
+				_burst_track_rect = Rect2(108.0, 229.0, 368.0, 10.0)
+				_burst_slider_hit_rect = Rect2(98.0, 208.0, 388.0, 52.0)
+				_burst_min_btn_rect = Rect2(22.0, 292.0, 88.0, 44.0)
+				_burst_max_btn_rect = Rect2(118.0, 292.0, 112.0, 44.0)
+				if _can_burst_undo():
+					_burst_cancel_btn_rect = Rect2(292.0, 292.0, 94.0, 44.0)
+				_submit_rect = Rect2(396.0, 290.0, 166.0, 48.0)
+			visible = true
+			queue_redraw()
+			return
+
+		if mode == "choose_effect":
+			var g := _compute_choose_effect_geometry()
+			if _minimized:
+				position = Vector2(float(g["x"]), 1012.0)
+				size = Vector2(float(g["w"]), 52.0)
+			else:
+				position = Vector2(float(g["x"]), float(g["y"]))
+				size = Vector2(float(g["w"]), float(g["h"]))
+			_rebuild_option_rects_now()
+			visible = true
+			queue_redraw()
+			return
+
+		position = Vector2(510.0, 226.0 if not _minimized else 1012.0)
+		size = Vector2(1260.0, 486.0 if not _minimized else 52.0)
 		visible = true
 
-		if not _minimized and mode != "choose_effect" and not candidate_cards.is_empty():
+		if not _minimized and not candidate_cards.is_empty():
 			var total_cnt := candidate_cards.size()
 			var total_pages := maxi(1, int(ceil(float(total_cnt) / float(PAGE_LIMIT))))
 			tray_page = clampi(tray_page, 0, total_pages - 1)
@@ -1006,22 +1414,48 @@ class ClinicalPromptTray extends Control:
 
 	func _on_tray_card_clicked(cid: String) -> void:
 		Sfx.play_button()
+		var changed := false
 		if multi_select:
 			if selected_ids.has(cid):
 				selected_ids.erase(cid)
+				changed = true
 			else:
 				if required_count > 0 and selected_ids.size() >= required_count:
 					selected_ids.pop_front()
 				if cost_per_card == 0 or (selected_ids.size() + 1) * cost_per_card <= available_stamina:
 					selected_ids.append(cid)
+					changed = true
 				else:
 					Sfx.play_error()
 		else:
 			selected_ids = [cid]
+			changed = true
 		_layout_tray()
+		if changed and mode == "morning_buy":
+			var is_now_sel := selected_ids.has(cid)
+			morning_card_toggled.emit(cid, is_now_sel, get_card_global_bottom_center(cid))
+
+	func _toggle_minimize_animated() -> void:
+		Sfx.play_button()
+		_minimized = not _minimized
+		var old_y := position.y
+		_layout_tray()
+		if is_inside_tree() and DisplayServer.get_name() != "headless":
+			var target_y := position.y
+			position.y = old_y
+			var tw_c := create_tween()
+			tw_c.tween_property(self, "position:y", target_y, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 	func is_minimized() -> bool:
 		return _minimized
+
+	func is_peek_hold_active() -> bool:
+		return _peeking_hold_active
+
+	func get_panel_global_rect() -> Rect2:
+		var w := size.x if size.x > 100.0 else 1260.0
+		var h := size.y if size.y > 100.0 else 486.0
+		return Rect2(global_position, Vector2(w, h))
 
 	func get_morning_spotlight_global_rect() -> Rect2:
 		var w := size.x if size.x > 100.0 else 1260.0
@@ -1032,6 +1466,8 @@ class ClinicalPromptTray extends Control:
 		return Rect2(global_position + Vector2(pad_x, 52.0), Vector2(w - pad_x * 2.0, h - 62.0))
 
 	func get_submit_button_global_rect() -> Rect2:
+		if mode == "burst_slider":
+			return Rect2(global_position + Vector2(396.0, 290.0), Vector2(166.0, 48.0))
 		return Rect2(global_position + Vector2((size.x - 220.0) * 0.5, size.y - 58.0), Vector2(220.0, 44.0))
 
 	func get_selected_card_count() -> int:
@@ -1045,11 +1481,21 @@ class ClinicalPromptTray extends Control:
 			return _card_nodes[0].get_global_transform() * (_card_nodes[0].size * 0.5)
 		return global_position + Vector2(size.x * 0.5, size.y * 0.45)
 
+	func get_card_global_bottom_center(card_id: String) -> Vector2:
+		for pcard in _card_nodes:
+			if is_instance_valid(pcard) and pcard.get_card_id() == card_id:
+				return pcard.get_global_transform() * Vector2(pcard.size.x * 0.5, pcard.size.y + 8.0)
+		return global_position + Vector2(size.x * 0.5, size.y - 84.0)
+
 	func _can_submit() -> bool:
 		if mode == "choose_effect":
 			return false
+		if mode == "burst_slider":
+			return burst_cur >= burst_min and burst_cur <= burst_max
 		if cost_per_card > 0 and selected_ids.size() * cost_per_card > available_stamina:
 			return false
+		if tutorial_require_all_candidates and mode == "morning_buy":
+			return not candidate_cards.is_empty() and selected_ids.size() == candidate_cards.size()
 		if tutorial_lock_minimize_and_require_pick and mode == "morning_buy":
 			return not selected_ids.is_empty()
 		if allow_zero:
@@ -1059,11 +1505,28 @@ class ClinicalPromptTray extends Control:
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseMotion:
 			var mpos: Vector2 = event.position
+			if _burst_dragging_slider and mode == "burst_slider" and not _minimized:
+				_update_burst_from_local_x(mpos.x)
+				accept_event()
+				return
 			var h := ""
 			if _collapse_rect.has_point(mpos):
 				h = "collapse"
 			elif _submit_rect.has_point(mpos):
 				h = "submit"
+			elif mode == "burst_slider" and not _minimized:
+				if _burst_minus_rect.has_point(mpos):
+					h = "b_minus"
+				elif _burst_plus_rect.has_point(mpos):
+					h = "b_plus"
+				elif _burst_slider_hit_rect.has_point(mpos):
+					h = "b_slider"
+				elif _burst_min_btn_rect.has_point(mpos):
+					h = "b_min"
+				elif _burst_max_btn_rect.has_point(mpos):
+					h = "b_max"
+				elif _burst_cancel_btn_rect.size.x > 0.0 and _burst_cancel_btn_rect.has_point(mpos):
+					h = "b_cancel"
 			elif _prev_page_rect.has_point(mpos):
 				h = "prev_p"
 			elif _next_page_rect.has_point(mpos):
@@ -1072,11 +1535,100 @@ class ClinicalPromptTray extends Control:
 				for k in _opt_rects.keys():
 					if (_opt_rects[k] as Rect2).has_point(mpos):
 						h = "o:" + k
+						break
+			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if not h.is_empty() else Control.CURSOR_ARROW
 			if h != _hover_id:
 				_hover_id = h
 				queue_redraw()
 
 		elif event is InputEventMouseButton and event.pressed:
+			var mpos: Vector2 = event.position
+			if mode == "burst_slider":
+				if event.button_index == MOUSE_BUTTON_RIGHT:
+					if _can_burst_undo():
+						_request_burst_cancel_undo()
+					accept_event()
+					return
+				if not _minimized:
+					if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+						set_burst_amount(burst_cur + 1)
+						accept_event()
+						return
+					elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+						set_burst_amount(burst_cur - 1)
+						accept_event()
+						return
+				if event.button_index == MOUSE_BUTTON_LEFT:
+					if _collapse_rect.has_point(mpos):
+						if _minimized:
+							_toggle_minimize_animated()
+						else:
+							_peek_pressing = true
+							_peek_press_elapsed = 0.0
+							_peeking_hold_active = false
+						accept_event()
+						return
+					if _minimized:
+						accept_event()
+						return
+					if _burst_minus_rect.has_point(mpos):
+						if burst_cur > burst_min:
+							set_burst_amount(burst_cur - 1)
+							_burst_step_hold_dir = -1
+							_burst_step_hold_timer = 0.0
+							_burst_step_repeat_timer = 0.0
+						else:
+							Sfx.play_error()
+						accept_event()
+						return
+					if _burst_plus_rect.has_point(mpos):
+						if burst_cur < burst_max:
+							set_burst_amount(burst_cur + 1)
+							_burst_step_hold_dir = 1
+							_burst_step_hold_timer = 0.0
+							_burst_step_repeat_timer = 0.0
+						else:
+							Sfx.play_error()
+						accept_event()
+						return
+					if _burst_slider_hit_rect.has_point(mpos):
+						_burst_dragging_slider = true
+						_update_burst_from_local_x(mpos.x)
+						accept_event()
+						return
+					if _burst_min_btn_rect.has_point(mpos):
+						set_burst_amount(burst_min)
+						accept_event()
+						return
+					if _burst_max_btn_rect.has_point(mpos):
+						set_burst_amount(burst_max)
+						accept_event()
+						return
+					if _burst_cancel_btn_rect.size.x > 0.0 and _burst_cancel_btn_rect.has_point(mpos):
+						_request_burst_cancel_undo()
+						accept_event()
+						return
+					if _submit_rect.has_point(mpos):
+						confirm_burst_amount()
+						accept_event()
+						return
+				accept_event()
+				return
+
+			if not _minimized and mode == "choose_effect" and _opt_max_scroll_y > 0.5:
+				if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+					_opt_scroll_y = clampf(_opt_scroll_y + 58.0, 0.0, _opt_max_scroll_y)
+					_rebuild_option_rects_now()
+					queue_redraw()
+					accept_event()
+					return
+				elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
+					_opt_scroll_y = clampf(_opt_scroll_y - 58.0, 0.0, _opt_max_scroll_y)
+					_rebuild_option_rects_now()
+					queue_redraw()
+					accept_event()
+					return
+
 			if not _minimized and candidate_cards.size() > PAGE_LIMIT:
 				if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 					tray_page += 1
@@ -1089,17 +1641,14 @@ class ClinicalPromptTray extends Control:
 
 			if event.button_index != MOUSE_BUTTON_LEFT:
 				return
-			var mpos: Vector2 = event.position
-			if not tutorial_lock_minimize_and_require_pick and _collapse_rect.has_point(mpos):
-				Sfx.play_button()
-				_minimized = not _minimized
-				var old_y := position.y
-				_layout_tray()
-				if is_inside_tree() and DisplayServer.get_name() != "headless":
-					var target_y := position.y
-					position.y = old_y
-					var tw_c := create_tween()
-					tw_c.tween_property(self, "position:y", target_y, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			if not tutorial_lock_minimize_and_require_pick and not tutorial_require_all_candidates and _collapse_rect.has_point(mpos):
+				if _minimized:
+					_toggle_minimize_animated()
+				else:
+					_peek_pressing = true
+					_peek_press_elapsed = 0.0
+					_peeking_hold_active = false
+				accept_event()
 				return
 			if _minimized:
 				return
@@ -1117,46 +1666,225 @@ class ClinicalPromptTray extends Control:
 			for k in _opt_rects.keys():
 				if (_opt_rects[k] as Rect2).has_point(mpos):
 					Sfx.play_button()
+					_reset_transient_states()
 					_clear_cards()
 					visible = false
 					if prompt_kind == "free_relation":
 						prompt_resolved.emit({"panelId": String(k)})
-					elif prompt_kind == "choose_burst_amount":
-						prompt_resolved.emit({"amount": int(k)})
 					else:
 						prompt_resolved.emit({"optionId": String(k)})
 					return
 
 			if _submit_rect.has_point(mpos):
 				if not _can_submit():
+					if tutorial_require_all_candidates and mode == "morning_buy" and selected_ids.size() < candidate_cards.size():
+						if Sfx.has_method("play_quiet_clue_tap"):
+							Sfx.play_quiet_clue_tap()
+						else:
+							Sfx.play_error()
+						_submit_bounce_t = 1.0
+						_local_toast_text = "请先勾选全部 %d 张新牌" % candidate_cards.size()
+						_local_toast_timer = 1.20
+						queue_redraw()
+						return
 					Sfx.play_error()
 					if tutorial_lock_minimize_and_require_pick and mode == "morning_buy" and selected_ids.is_empty():
-						var par_m := get_parent()
-						if par_m != null and par_m.get("vfx") != null:
-							par_m.get("vfx").call("spawn_floating_text", global_position + Vector2(size.x * 0.5, size.y - 76.0), "请先勾选至少 1 张心仪卡牌体验晨间留牌", GameDB.COL_TEAL_BRIGHT)
+						_submit_bounce_t = 1.0
+						_local_toast_text = "请先勾选至少 1 张卡牌"
+						_local_toast_timer = 1.20
+						queue_redraw()
 					return
 				Sfx.play_stamp()
+				var picked_copy := selected_ids.duplicate()
+				_reset_transient_states()
 				_clear_cards()
 				visible = false
 				if mode == "morning_draft":
-					morning_draft_submitted.emit(String(selected_ids[0]))
+					morning_draft_submitted.emit(String(picked_copy[0]))
 				elif mode == "morning_buy":
-					morning_buy_submitted.emit(selected_ids.duplicate())
+					morning_buy_submitted.emit(picked_copy)
 				else:
 					match prompt_kind:
 						"discard_hand":
-							prompt_resolved.emit({"cardIds": selected_ids.duplicate()})
+							prompt_resolved.emit({"cardIds": picked_copy})
 						"salvage_discard", "peek_two_pick_one", "place_item_token":
-							prompt_resolved.emit({"cardId": String(selected_ids[0]) if not selected_ids.is_empty() else ""})
+							prompt_resolved.emit({"cardId": String(picked_copy[0]) if not picked_copy.is_empty() else ""})
 						"peek_buy_top":
-							prompt_resolved.emit({"buy": not selected_ids.is_empty(), "cardIds": selected_ids.duplicate()})
+							prompt_resolved.emit({"buy": not picked_copy.is_empty(), "cardIds": picked_copy})
+
+	func _draw_burst_slider_panel(w: float, h: float) -> void:
+		var acc := _burst_accent_color(burst_res_key)
+		if not _minimized and not _peeking_hold_active:
+			var inv := get_global_transform().affine_inverse()
+			var right_dim := Rect2(inv * Vector2(360.0, 68.0), Vector2(1560.0, 1012.0))
+			draw_rect(right_dim, Color(0.04, 0.07, 0.12, 0.22), true)
+
+		var shell_bd := Color("#4B5A70").lerp(acc, 0.38)
+		GameDB.draw_panel_pod(self, Rect2(0.0, 0.0, w, h), Color("#161A22", 0.97), shell_bd, 16, 22, 0.48, 2)
+		GameDB.draw_pill(self, Rect2(14.0, 2.0, w - 28.0, 3.0), acc, Color.TRANSPARENT, 0, 2)
+		GameDB.draw_pill(self, Rect2(14.0, 15.0, 3.5, 20.0), acc, Color.TRANSPARENT, 0, 2)
+		draw_string(GameDB.font_bold, Vector2(24.0, 32.0), title_text, HORIZONTAL_ALIGNMENT_LEFT, w - 150.0, 18, Color("#F8FAFC"))
+
+		_collapse_rect = Rect2(w - 110.0, 10.0, 94.0, 30.0)
+		var col_bg := Color("#1F7A5C") if _minimized else (Color("#286684") if _hover_id == "collapse" else Color("#242B38"))
+		var col_bd := Color("#6EE7B7") if _minimized else Color("#60A5FA")
+		GameDB.draw_pill(self, _collapse_rect, col_bg, col_bd, 1, 10)
+		draw_string(GameDB.font_bold, Vector2(_collapse_rect.position.x, _collapse_rect.position.y + 20.0), "展开 ▲" if _minimized else "牌桌 ▾", HORIZONTAL_ALIGNMENT_CENTER, 94.0, 12, Color("#FFFFFF"))
+
+		if _minimized:
+			return
+
+		draw_line(Vector2(18.0, 50.0), Vector2(w - 18.0, 50.0), Color("#2A3344"), 1.0)
+
+		# 左舱：消耗副资源
+		var left_pod := Rect2(22.0, 66.0, 236.0, 124.0)
+		GameDB.draw_pill(self, left_pod, Color("#1E2430"), Color(acc.r, acc.g, acc.b, 0.82), 2, 12)
+		var res_lbl := GameDB.res_label(burst_res_key)
+		draw_string(GameDB.font_bold, Vector2(left_pod.position.x + 14.0, left_pod.position.y + 24.0), res_lbl, HORIZONTAL_ALIGNMENT_LEFT, 120.0, 13, Color("#CBD5E1"))
+		var rem_stock := maxi(0, burst_stock - burst_cur)
+		var rem_pill := Rect2(left_pod.end.x - 74.0, left_pod.position.y + 8.0, 64.0, 22.0)
+		GameDB.draw_pill(self, rem_pill, Color("#131720"), Color("#334155"), 1, 7)
+		draw_string(GameDB.font_bold, Vector2(rem_pill.position.x, rem_pill.position.y + 15.5), "余 %d" % rem_stock, HORIZONTAL_ALIGNMENT_CENTER, 64.0, 12, Color("#94A3B8"))
+
+		var r_ic := GameDB.get_res_icon(burst_res_key)
+		if r_ic != null:
+			draw_texture_rect(r_ic, Rect2(left_pod.position.x + 22.0, left_pod.position.y + 48.0, 38.0, 38.0), false)
+		draw_string(
+			GameDB.font_num,
+			Vector2(left_pod.position.x + 68.0, left_pod.position.y + 82.0),
+			"-%d" % burst_cur,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			154.0,
+			34,
+			acc.lightened(0.30)
+		)
+
+		# 中轴：青蓝转换箭头与单价比例
+		var hub_c := Vector2(292.0, 124.0)
+		draw_circle(hub_c, 18.0, Color("#1E2634"))
+		draw_arc(hub_c, 18.0, 0.0, TAU, 24, Color("#38BDF8", 0.55), 1.3, true)
+		draw_string(GameDB.font_bold, Vector2(hub_c.x - 18.0, hub_c.y + 7.0), "➔", HORIZONTAL_ALIGNMENT_CENTER, 36.0, 20, Color("#38BDF8"))
+		draw_string(GameDB.font_num, Vector2(hub_c.x - 24.0, hub_c.y + 34.0), "1 : %d" % burst_rate, HORIZONTAL_ALIGNMENT_CENTER, 48.0, 12, Color("#94A3B8"))
+
+		# 右舱：获得体力（带跳档弹性微弹）
+		var right_pod := Rect2(326.0, 66.0, 236.0, 124.0)
+		GameDB.draw_pill(self, right_pod, Color("#1F242D"), Color("#F59E0B", 0.88), 2, 12)
+		draw_string(GameDB.font_bold, Vector2(right_pod.position.x + 14.0, right_pod.position.y + 24.0), "体力", HORIZONTAL_ALIGNMENT_LEFT, 120.0, 13, Color("#FDE68A"))
+		var plate_g := GameDB.get_icon("plate_stamina_gold")
+		var sh_r := Rect2(right_pod.position.x + 20.0, right_pod.position.y + 46.0, 40.0, 40.0)
+		if plate_g != null:
+			draw_texture_rect(plate_g, sh_r, false)
+		else:
+			GameDB.draw_octagon_badge(self, sh_r, Color("#D97706"), Color("#FEF08A"), 1.6)
+		var sta_ic := GameDB.get_res_icon("stamina")
+		if sta_ic != null:
+			draw_texture_rect(sta_ic, Rect2(sh_r.position.x + 9.0, sh_r.position.y + 9.0, 22.0, 22.0), false)
+
+		var gain_val := burst_cur * burst_rate
+		var gain_txt := "+%d" % gain_val
+		var bounce_sc := 1.0 + 0.16 * sin(_burst_gain_bounce_t * PI) if _burst_gain_bounce_t > 0.0 else 1.0
+		var gain_fs := int(round(36.0 * bounce_sc))
+		draw_string(
+			GameDB.font_num,
+			Vector2(right_pod.position.x + 66.0, right_pod.position.y + 83.0 + (bounce_sc - 1.0) * 10.0),
+			gain_txt,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			156.0,
+			gain_fs,
+			Color("#FDE047")
+		)
+
+		# 横向滑条与步进按钮
+		_burst_minus_rect = Rect2(22.0, 212.0, 68.0, 44.0)
+		_burst_plus_rect = Rect2(494.0, 212.0, 68.0, 44.0)
+		_burst_track_rect = Rect2(108.0, 229.0, 368.0, 10.0)
+		_burst_slider_hit_rect = Rect2(98.0, 208.0, 388.0, 52.0)
+
+		var can_dec := burst_cur > burst_min
+		var can_inc := burst_cur < burst_max
+		var m_hov := (_hover_id == "b_minus") and can_dec
+		var p_hov := (_hover_id == "b_plus") and can_inc
+		GameDB.draw_pill(self, _burst_minus_rect, (Color("#286684") if m_hov else Color("#222A38")) if can_dec else Color("#181D27"), Color("#60A5FA") if can_dec else Color("#2E3748"), 1, 10)
+		draw_string(GameDB.font_num, Vector2(_burst_minus_rect.position.x, _burst_minus_rect.position.y + 29.0), "-1", HORIZONTAL_ALIGNMENT_CENTER, 68.0, 18, Color("#FFFFFF") if can_dec else Color("#475569"))
+
+		GameDB.draw_pill(self, _burst_plus_rect, (Color("#286684") if p_hov else Color("#222A38")) if can_inc else Color("#181D27"), Color("#60A5FA") if can_inc else Color("#2E3748"), 1, 10)
+		draw_string(GameDB.font_num, Vector2(_burst_plus_rect.position.x, _burst_plus_rect.position.y + 29.0), "+1", HORIZONTAL_ALIGNMENT_CENTER, 68.0, 18, Color("#FFFFFF") if can_inc else Color("#475569"))
+
+		GameDB.draw_pill(self, _burst_track_rect, Color("#0F131A"), Color("#334155"), 1, 5)
+		var u := 1.0 if burst_max <= burst_min else clampf(float(burst_cur - burst_min) / float(burst_max - burst_min), 0.0, 1.0)
+		var fill_w := maxf(10.0, _burst_track_rect.size.x * u)
+		var fill_col := acc.lerp(Color("#F59E0B"), u * 0.55)
+		GameDB.draw_pill(self, Rect2(_burst_track_rect.position, Vector2(fill_w, _burst_track_rect.size.y)), fill_col, Color.TRANSPARENT, 0, 5)
+
+		var span := burst_max - burst_min
+		if span >= 1 and span <= 20:
+			for step_i in range(span + 1):
+				var tu := float(step_i) / float(span)
+				var tx := _burst_track_rect.position.x + _burst_track_rect.size.x * tu
+				var lit := (burst_min + step_i) <= burst_cur
+				draw_line(Vector2(tx, 243.0), Vector2(tx, 248.5), Color("#CBD5E1") if lit else Color("#475569"), 1.5)
+		elif span > 20:
+			for mj in range(5):
+				var tu2 := float(mj) / 4.0
+				var tx2 := _burst_track_rect.position.x + _burst_track_rect.size.x * tu2
+				draw_line(Vector2(tx2, 243.0), Vector2(tx2, 249.5), Color("#94A3B8"), 1.6)
+		draw_string(GameDB.font_num, Vector2(_burst_track_rect.position.x - 14.0, 263.0), str(burst_min), HORIZONTAL_ALIGNMENT_CENTER, 28.0, 11, Color("#94A3B8"))
+		draw_string(GameDB.font_num, Vector2(_burst_track_rect.end.x - 14.0, 263.0), str(burst_max), HORIZONTAL_ALIGNMENT_CENTER, 28.0, 11, Color("#94A3B8"))
+
+		var thumb_c := Vector2(_burst_track_rect.position.x + _burst_track_rect.size.x * u, _burst_track_rect.get_center().y)
+		var thumb_r := 15.5 if (_burst_dragging_slider or _hover_id == "b_slider") else 14.0
+		draw_circle(thumb_c + Vector2(0.0, 2.0), thumb_r + 1.0, Color(0.0, 0.0, 0.0, 0.38))
+		draw_circle(thumb_c, thumb_r, Color("#F8FAFC"))
+		draw_circle(thumb_c, thumb_r - 2.4, Color("#1E293B"))
+		draw_arc(thumb_c, thumb_r - 2.4, 0.0, TAU, 24, acc.lightened(0.24), 2.2, true)
+		draw_circle(thumb_c, 4.2, Color("#FDE047"))
+
+		# 底栏快捷档位与主确认按钮
+		_burst_min_btn_rect = Rect2(22.0, 292.0, 88.0, 44.0)
+		_burst_max_btn_rect = Rect2(118.0, 292.0, 112.0, 44.0)
+		var is_at_min := (burst_cur == burst_min)
+		var is_at_max := (burst_cur == burst_max)
+
+		GameDB.draw_pill(
+			self,
+			_burst_min_btn_rect,
+			Color("#286684") if (_hover_id == "b_min") else (Color("#273244") if is_at_min else Color("#1E2430")),
+			Color("#93C5FD") if is_at_min else Color("#475569"),
+			1,
+			10
+		)
+		draw_string(GameDB.font_bold, Vector2(_burst_min_btn_rect.position.x, _burst_min_btn_rect.position.y + 28.0), "最小", HORIZONTAL_ALIGNMENT_CENTER, 88.0, 14, Color("#F8FAFC"))
+
+		GameDB.draw_pill(
+			self,
+			_burst_max_btn_rect,
+			Color("#B45309") if (_hover_id == "b_max" or is_at_max) else Color("#1E2430"),
+			Color("#FDE68A") if is_at_max else Color("#475569"),
+			1,
+			10
+		)
+		draw_string(GameDB.font_bold, Vector2(_burst_max_btn_rect.position.x, _burst_max_btn_rect.position.y + 28.0), "全部兑换", HORIZONTAL_ALIGNMENT_CENTER, 112.0, 14, Color("#FFFFFF"))
+
+		if _can_burst_undo():
+			_burst_cancel_btn_rect = Rect2(292.0, 292.0, 94.0, 44.0)
+			GameDB.draw_pill(self, _burst_cancel_btn_rect, Color("#3B4559") if _hover_id == "b_cancel" else Color("#222938"), Color("#64748B"), 1, 10)
+			draw_string(GameDB.font_bold, Vector2(_burst_cancel_btn_rect.position.x, _burst_cancel_btn_rect.position.y + 28.0), "取消", HORIZONTAL_ALIGNMENT_CENTER, 94.0, 14, Color("#CBD5E1"))
+		else:
+			_burst_cancel_btn_rect = Rect2()
+
+		_submit_rect = Rect2(396.0, 290.0, 166.0, 48.0)
+		GameDB.draw_pill(self, _submit_rect, Color("#15803D") if _hover_id == "submit" else Color("#1F7A5C"), Color("#6EE7B7"), 2, 12)
+		draw_string(GameDB.font_bold, Vector2(_submit_rect.position.x, _submit_rect.position.y + 31.0), "确认", HORIZONTAL_ALIGNMENT_CENTER, 166.0, 17, Color("#FFFFFF"))
 
 	func _draw() -> void:
-		_opt_rects.clear()
 		var w := size.x
 		var h := size.y
+		if mode == "burst_slider":
+			_opt_rects.clear()
+			_draw_burst_slider_panel(w, h)
+			return
 
-		if not _minimized:
+		if not _minimized and not _peeking_hold_active:
 			var inv := get_global_transform().affine_inverse()
 			var vp_dim := Rect2(inv * Vector2(0.0, 68.0), Vector2(1920.0, 1012.0))
 			draw_rect(vp_dim, Color(0.04, 0.07, 0.12, 0.34), true)
@@ -1164,16 +1892,17 @@ class ClinicalPromptTray extends Control:
 		GameDB.draw_panel_pod(self, Rect2(0, 0, w, h), Color("#161A22", 0.96), Color("#60A5FA"), 16, 24, 0.48, 2)
 
 		draw_string(GameDB.font_bold, Vector2(22, 32), title_text, HORIZONTAL_ALIGNMENT_LEFT, w - 220, 17, Color("#F8FAFC"))
-		if tutorial_lock_minimize_and_require_pick:
+		if tutorial_lock_minimize_and_require_pick or tutorial_require_all_candidates:
 			_collapse_rect = Rect2()
 		else:
 			_collapse_rect = Rect2(w - 114, 10, 96, 32)
 			var col_bg := Color("#1F7A5C") if _minimized else (Color("#286684") if _hover_id == "collapse" else Color("#242B38"))
 			var col_bd := Color("#6EE7B7") if _minimized else Color("#60A5FA")
 			GameDB.draw_pill(self, _collapse_rect, col_bg, col_bd, 1, 10)
-			draw_string(GameDB.font_bold, Vector2(_collapse_rect.position.x, _collapse_rect.position.y + 21), "展开 ▲" if _minimized else "牌桌 ▼", HORIZONTAL_ALIGNMENT_CENTER, 96, 12, Color("#FFFFFF"))
+			draw_string(GameDB.font_bold, Vector2(_collapse_rect.position.x, _collapse_rect.position.y + 21), "展开 ▲" if _minimized else "牌桌 ▾", HORIZONTAL_ALIGNMENT_CENTER, 96, 12, Color("#FFFFFF"))
 
 		if _minimized:
+			_opt_rects.clear()
 			return
 
 		draw_line(Vector2(20, 48), Vector2(w - 20, 48), Color("#2E3748"), 1.0)
@@ -1182,18 +1911,30 @@ class ClinicalPromptTray extends Control:
 			draw_string(GameDB.font_sans, Vector2(22, 74), subtitle_text, HORIZONTAL_ALIGNMENT_LEFT, w - 44, 13, Color("#93C5FD"))
 
 		if mode == "choose_effect":
-			var oy := 98.0 if has_sub else 70.0
+			_rebuild_option_rects_now()
 			for opt in options_list:
 				var oid := String(opt.get("id", ""))
-				var olbl := String(opt.get("label", opt.get("text", oid)))
-				var orect := Rect2(28, oy, w - 56, 54)
-				_opt_rects[oid] = orect
+				if not _opt_rects.has(oid):
+					continue
+				var orect: Rect2 = _opt_rects[oid]
+				var olbl := "▸  " + String(opt.get("label", opt.get("text", oid)))
 				var ohov := _hover_id == ("o:" + oid)
 				GameDB.draw_pill(self, orect, Color("#286684") if ohov else Color("#202634"), Color("#93C5FD") if ohov else Color("#3B465A"), 2 if ohov else 1, 12)
-				draw_string(GameDB.font_bold, Vector2(orect.position.x + 20, orect.position.y + 33), "▸  " + olbl, HORIZONTAL_ALIGNMENT_LEFT, orect.size.x - 40, 15, Color("#F8FAFC"))
-				oy += 64.0
+				var fsz := 15
+				var max_tw := orect.size.x - 32.0
+				while fsz > 12 and GameDB.font_bold.get_string_size(olbl, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x > max_tw:
+					fsz -= 1
+				var baseline_y := orect.position.y + orect.size.y * 0.5 + float(fsz) * 0.36
+				draw_string(GameDB.font_bold, Vector2(orect.position.x + 16.0, baseline_y), olbl, HORIZONTAL_ALIGNMENT_LEFT, max_tw, fsz, Color("#F8FAFC"))
+			if _opt_max_scroll_y > 0.5:
+				var sb_track_y := 64.0
+				var sb_track_h := h - sb_track_y - 18.0
+				var thumb_h := maxf(36.0, sb_track_h * (sb_track_h / (sb_track_h + _opt_max_scroll_y)))
+				var thumb_y := sb_track_y + (sb_track_h - thumb_h) * (_opt_scroll_y / _opt_max_scroll_y)
+				GameDB.draw_pill(self, Rect2(w - 10.0, thumb_y, 4.0, thumb_h), Color("#60A5FA", 0.72), Color.TRANSPARENT, 0, 2)
 			return
 
+		_opt_rects.clear()
 		var total_pages := maxi(1, int(ceil(float(candidate_cards.size()) / float(PAGE_LIMIT))))
 		if total_pages > 1:
 			_prev_page_rect = Rect2(10, 200, 34, 68)
@@ -1205,7 +1946,8 @@ class ClinicalPromptTray extends Control:
 			draw_string(GameDB.font_num, Vector2(w - 130, 74 if has_sub else 32), "%d / %d 页" % [tray_page + 1, total_pages], HORIZONTAL_ALIGNMENT_RIGHT, 108, 13, Color("#CBD5E1"))
 
 		var ok := _can_submit()
-		_submit_rect = Rect2((w - 220.0) * 0.5, h - 58.0, 220.0, 44.0)
+		var bounce_dx := sin(_submit_bounce_t * TAU * 1.5) * 6.0 * _submit_bounce_t if _submit_bounce_t > 0.0 else 0.0
+		_submit_rect = Rect2((w - 220.0) * 0.5 + bounce_dx, h - 58.0, 220.0, 44.0)
 		GameDB.draw_pill(self, _submit_rect, (Color("#1F7A5C") if _hover_id == "submit" else Color("#23785E")) if ok else Color("#334155"), Color("#6EE7B7") if ok else Color(0, 0, 0, 0), 1, 12)
 		if (mode == "morning_buy" or prompt_kind == "peek_buy_top") and not selected_ids.is_empty():
 			var pay_sta := selected_ids.size() * cost_per_card if mode == "morning_buy" else cost_per_card
@@ -1215,18 +1957,26 @@ class ClinicalPromptTray extends Control:
 			var c_tw := GameDB.font_num.get_string_size(c_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 			var tot_bw := b_tw + 8.0 + 18.0 + 4.0 + c_tw
 			var bsx := _submit_rect.position.x + (_submit_rect.size.x - tot_bw) * 0.5
-			draw_string(GameDB.font_bold, Vector2(bsx, _submit_rect.position.y + 28.0), b_lbl, HORIZONTAL_ALIGNMENT_LEFT, b_tw + 4.0, 15, Color("#FFFFFF"))
+			var txt_col := Color("#FFFFFF") if ok else Color("#CBD5E1")
+			draw_string(GameDB.font_bold, Vector2(bsx, _submit_rect.position.y + 28.0), b_lbl, HORIZONTAL_ALIGNMENT_LEFT, b_tw + 4.0, 15, txt_col)
 			var sta_ic_b := GameDB.get_res_icon("stamina")
 			if sta_ic_b != null:
 				draw_texture_rect(sta_ic_b, Rect2(bsx + b_tw + 8.0, _submit_rect.position.y + 13.0, 18.0, 18.0), false)
-			draw_string(GameDB.font_num, Vector2(bsx + b_tw + 30.0, _submit_rect.position.y + 28.5), c_str, HORIZONTAL_ALIGNMENT_LEFT, c_tw + 6.0, 15, Color("#FDE047"))
+			draw_string(GameDB.font_num, Vector2(bsx + b_tw + 30.0, _submit_rect.position.y + 28.5), c_str, HORIZONTAL_ALIGNMENT_LEFT, c_tw + 6.0, 15, Color("#FDE047") if ok else Color("#94A3B8"))
 		else:
 			var btn_txt := "跳过" if (mode == "morning_buy" or prompt_kind == "peek_buy_top") else "确认"
 			var btn_fg := Color("#FFFFFF")
-			if tutorial_lock_minimize_and_require_pick and mode == "morning_buy" and selected_ids.is_empty():
-				btn_txt = "请先选牌"
+			if (tutorial_require_all_candidates or tutorial_lock_minimize_and_require_pick) and mode == "morning_buy" and not ok:
+				btn_txt = "确认购买"
 				btn_fg = Color("#94A3B8")
 			draw_string(GameDB.font_bold, Vector2(_submit_rect.position.x, _submit_rect.position.y + 28.0), btn_txt, HORIZONTAL_ALIGNMENT_CENTER, _submit_rect.size.x, 15, btn_fg)
+
+		if _local_toast_timer > 0.0 and not _local_toast_text.is_empty():
+			var ta := clampf(_local_toast_timer / 0.25, 0.0, 1.0)
+			var tw_t := GameDB.font_bold.get_string_size(_local_toast_text, HORIZONTAL_ALIGNMENT_CENTER, -1, 13).x + 28.0
+			var toast_r := Rect2((w - tw_t) * 0.5, _submit_rect.position.y - 38.0, tw_t, 30.0)
+			GameDB.draw_pill(self, toast_r, Color("#141923", 0.96 * ta), Color("#34D399", ta), 1, 9)
+			draw_string(GameDB.font_bold, Vector2(toast_r.position.x, toast_r.position.y + 20.0), _local_toast_text, HORIZONTAL_ALIGNMENT_CENTER, tw_t, 13, Color("#A7F3D0", ta))
 
 
 class MilestonesAndArchiveDrawer extends Control:

@@ -54,7 +54,7 @@ var _ref_tab_rects: Dictionary = {}
 var _step_tab_rects: Dictionary = {}
 var _hand_sort_rects: Dictionary = {}
 
-var _show_setup_tip: bool = true
+var _show_setup_tip: bool = false
 var _hover_btn: String = ""
 var _anim_t: float = 0.0
 
@@ -70,7 +70,7 @@ var _vital_delta: Dictionary = {
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_show_setup_tip = not FileAccess.file_exists(SETUP_TIP_CFG_PATH)
+	_show_setup_tip = false
 
 	_card_container = Control.new()
 	_card_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -163,8 +163,6 @@ func show_draft_step(
 	if not was_visible or phase != p_phase:
 		peeking_board = false
 	_apply_peek_mouse_filter()
-	if not FileAccess.file_exists(SETUP_TIP_CFG_PATH):
-		_show_setup_tip = true
 	phase = p_phase
 	active_player_name = p_name
 	draft_kind = kind
@@ -194,8 +192,6 @@ func show_final_select(
 	peeking_board = false
 	waiting_opponent = false
 	_apply_peek_mouse_filter()
-	if not FileAccess.file_exists(SETUP_TIP_CFG_PATH):
-		_show_setup_tip = true
 	phase = "setup_select"
 	select_step = 1
 	active_player_name = p_name
@@ -778,10 +774,6 @@ func _eval_setup_card_req_met(req: Dictionary, card_data: Dictionary = {}) -> bo
 			return false
 	if req.has("minPersonRelations") and int(req["minPersonRelations"]) > 0:
 		return false
-	if req.has("familiarWithPanelOrMinTag"):
-		var fp: Dictionary = req["familiarWithPanelOrMinTag"]
-		if int(tags.get(String(fp.get("tag", "")), 0)) < int(fp.get("count", 1)):
-			return false
 	return true
 
 
@@ -914,7 +906,7 @@ func _gui_input(event: InputEvent) -> void:
 			return
 
 		if _back_box_rect.has_point(mpos):
-			_show_setup_tip = not FileAccess.file_exists(SETUP_TIP_CFG_PATH)
+			_show_setup_tip = false
 			Sfx.play_button()
 			back_to_title_requested.emit()
 			return

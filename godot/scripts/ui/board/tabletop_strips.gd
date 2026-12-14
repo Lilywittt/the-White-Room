@@ -343,6 +343,7 @@ class StandardActionStrip extends Control:
 	var std_actions: Array = []
 	var madness_active: bool = false
 	var breakout_ready: bool = false
+	var active_action_key: String = ""
 	var _highlighted_actions: Dictionary = {}
 	var _std_rects: Dictionary = {}
 	var _hover_ak: String = ""
@@ -395,12 +396,37 @@ class StandardActionStrip extends Control:
 				_highlighted_actions[nk] = true
 		queue_redraw()
 
+	func set_active_action(ak: String) -> void:
+		var norm := _normalize_ak(ak) if not ak.is_empty() else ""
+		if active_action_key == norm:
+			return
+		active_action_key = norm
+		queue_redraw()
+
+	func get_action_button_global_rect(action_key: String) -> Rect2:
+		var norm := _normalize_ak(action_key)
+		for k in _std_rects.keys():
+			if _normalize_ak(String(k)) == norm:
+				var lr: Rect2 = _std_rects[k]
+				return Rect2(global_position + lr.position, lr.size)
+		var items := _visible_actions()
+		if not items.is_empty():
+			var cnt := items.size()
+			var pad_x := 5.0
+			var gap := 8.0
+			var tile_w := (size.x - pad_x * 2.0 - gap * float(maxi(0, cnt - 1))) / float(cnt)
+			for i in range(cnt):
+				var it: Dictionary = items[i]
+				if _normalize_ak(String(it.get("key", ""))) == norm:
+					return Rect2(global_position + Vector2(pad_x + float(i) * (tile_w + gap), 4.0), Vector2(tile_w, size.y - 8.0))
+		return Rect2(global_position, Vector2(220.0, size.y))
+
 	func _process(delta: float) -> void:
 		if not is_visible_in_tree():
 			return
 		var prev_t := _pulse_t
 		_pulse_t += delta
-		if madness_active or breakout_ready or not _highlighted_actions.is_empty():
+		if madness_active or breakout_ready or not active_action_key.is_empty() or not _highlighted_actions.is_empty():
 			if int(prev_t * 24.0) != int(_pulse_t * 24.0):
 				queue_redraw()
 
@@ -507,17 +533,20 @@ class StandardActionStrip extends Control:
 			var gcol: Color = gs["col"]
 			var hi_col: Color = gs["hi_col"]
 			var is_filter_hi := _highlighted_actions.has(nk)
+			var is_active_pick := (not active_action_key.is_empty() and nk == active_action_key)
 			var is_cuddle_unlocked := (nk == "cuddle" and breakout_ready and ok)
 
 			var face_r := trect
 			if ok:
 				# 底部 3.5px #8896A8 实体键座 + 微暖骨瓷键帽 #F5F3EE
-				var base_col := Color("#BE185D") if is_cuddle_unlocked else (Color("#1E526B") if is_hov else Color("#8896A8"))
+				var base_col := Color("#D97706") if is_active_pick else (Color("#BE185D") if is_cuddle_unlocked else (Color("#1E526B") if is_hov else Color("#8896A8")))
 				GameDB.draw_pill(self, trect, base_col, Color(0, 0, 0, 0), 0, 9)
-				var press_y := 1.0 if is_hov else 0.0
+				var press_y := 1.5 if is_active_pick else (1.0 if is_hov else 0.0)
 				face_r = Rect2(trect.position.x, trect.position.y + press_y, trect.size.x, trect.size.y - 3.5)
 				var cap_bg := Color("#F5F3EE")
-				if is_filter_hi:
+				if is_active_pick:
+					cap_bg = Color("#FEF3C7")
+				elif is_filter_hi:
 					cap_bg = hi_col.lerp(Color("#F5F3EE"), 0.86)
 				elif is_cuddle_unlocked:
 					cap_bg = Color("#FDF2F8") if not is_hov else Color("#FCE7F3")
@@ -528,7 +557,10 @@ class StandardActionStrip extends Control:
 
 				var cap_bd := Color("#C5D0DD")
 				var cap_bw := 1
-				if is_filter_hi:
+				if is_active_pick:
+					cap_bd = Color("#F59E0B")
+					cap_bw = 2
+				elif is_filter_hi:
 					cap_bd = hi_col
 					cap_bw = 2
 				elif is_cuddle_unlocked:
@@ -544,7 +576,10 @@ class StandardActionStrip extends Control:
 				var dis_bd := hi_col if is_filter_hi else Color("#B8C3D2")
 				GameDB.draw_pill(self, trect, Color("#CBD3DF"), dis_bd, 2 if is_filter_hi else 1, 9)
 
-			if is_filter_hi:
+			if is_active_pick:
+				var glow_a := Rect2(trect.position - Vector2(2.5, 2.5), trect.size + Vector2(5.0, 5.0))
+				GameDB.draw_pill(self, glow_a, Color(0.96, 0.62, 0.04, 0.14 + 0.14 * breath), Color("#F59E0B"), 2, 11)
+			elif is_filter_hi:
 				var glow_r := Rect2(trect.position - Vector2(2.5, 2.5), trect.size + Vector2(5.0, 5.0))
 				GameDB.draw_pill(self, glow_r, Color(hi_col.r, hi_col.g, hi_col.b, 0.10 + 0.12 * breath), hi_col, 1, 11)
 
@@ -657,6 +692,7 @@ class FirstScreenBlueStrip extends Control:
 	var _active_filter_target: String = ""
 	var _targetable_item_ids: Dictionary = {}
 	var _synergy_card_ids: Dictionary = {}
+	var _hidden_latch_card_ids: Dictionary = {}
 
 	var _blue_nodes: Array[PhysicalCard] = []
 	var _slot_rects: Array[Rect2] = []
@@ -738,6 +774,12 @@ class FirstScreenBlueStrip extends Control:
 				return c.global_position + c.size * 0.5
 		return global_position + Vector2(size.x * 0.5, 54.0)
 
+	func get_blue_card_node(card_id: String) -> PhysicalCard:
+		for c in _blue_nodes:
+			if is_instance_valid(c) and c.get_card_id() == card_id:
+				return c
+		return null
+
 	func get_blue_card_global_rect(card_id: String) -> Rect2:
 		for pc in _blue_nodes:
 			if is_instance_valid(pc) and pc.get_card_id() == card_id:
@@ -770,17 +812,29 @@ class FirstScreenBlueStrip extends Control:
 			return float(res_v) > 0.0
 		return false
 
+	func set_card_hidden_for_latch(card_id: String, hidden: bool) -> void:
+		if card_id.is_empty():
+			return
+		if hidden:
+			_hidden_latch_card_ids[card_id] = true
+		else:
+			_hidden_latch_card_ids.erase(card_id)
+		for pc in _blue_nodes:
+			if is_instance_valid(pc) and pc.get_card_id() == card_id:
+				_apply_card_filter(pc)
+
 	func _apply_card_filter(pc: PhysicalCard) -> void:
 		if pc == null or not is_instance_valid(pc):
 			return
+		var hidden_a := 0.0 if _hidden_latch_card_ids.has(pc.get_card_id()) else 1.0
 		if _active_filter_target.is_empty():
-			pc.modulate = Color.WHITE
+			pc.modulate = Color(1.0, 1.0, 1.0, hidden_a)
 			if pc.has_method("set_filter_highlight"):
 				pc.call("set_filter_highlight", false)
 			return
 		var matched := _card_matches_filter(pc.get_card_id(), pc.get_card_data())
 		var hi_col := GameDB.target_color(_active_filter_target)
-		pc.modulate = Color.WHITE if matched else Color(1.0, 1.0, 1.0, 0.56)
+		pc.modulate = Color(1.0, 1.0, 1.0, (1.0 if matched else 0.56) * hidden_a)
 		if pc.has_method("set_filter_highlight"):
 			pc.call("set_filter_highlight", matched, hi_col)
 
@@ -789,11 +843,11 @@ class FirstScreenBlueStrip extends Control:
 			_apply_card_filter(c)
 
 	func sync_blues(p_blues: Array, player_ctx: Dictionary = {}) -> void:
-		var ctx_res_sig := str(player_ctx.get("resources", {})) + ":" + str(player_ctx.get("sanity", -1)) + ":" + str(player_ctx.get("madness", false))
+		var ctx_res_sig := str(player_ctx.get("resources", {})) + ":" + str(player_ctx.get("sanity", -1)) + ":" + str(player_ctx.get("madness", false)) + ":" + str(player_ctx.get("daily_first_item_redeem_bonus", 0)) + ":" + str(player_ctx.get("redeemed_wall_bonus_cards_today", []))
 		var sig_parts: Array[String] = [str(_targetable_item_ids.keys()), ctx_res_sig]
 		for b in p_blues:
 			var bd: Dictionary = b
-			sig_parts.append("%s:%s:%s:%d:%s:%s:%d:%s" % [
+			sig_parts.append("%s:%s:%s:%d:%s:%s:%d:%s:%s" % [
 				String(bd.get("id", "")),
 				str(bool(bd.get("can_act", false))),
 				str(bool(bd.get("used_today", false))),
@@ -801,7 +855,8 @@ class FirstScreenBlueStrip extends Control:
 				str(bool(bd.get("can_redeem", false))),
 				String(bd.get("missing_res", "")),
 				int(bd.get("missing_amt", 0)),
-				String(bd.get("lock_tag", ""))
+				String(bd.get("lock_tag", "")),
+				str(bool(bd.get("can_claim_daily_redeem_bonus", false)))
 			])
 		var next_sig := "||".join(sig_parts)
 		blue_entries = p_blues.duplicate(true)
@@ -975,6 +1030,10 @@ class FirstScreenBlueStrip extends Control:
 				"synergy_resonance": _synergy_card_ids.has(cid),
 				"player_context": p_ctx
 			}
+			if e.has("daily_redeem_bonus") or p_ctx.has("daily_first_item_redeem_bonus"):
+				st_info["daily_first_item_redeem_bonus"] = int(e.get("daily_redeem_bonus", p_ctx.get("daily_first_item_redeem_bonus", 0)))
+			if e.has("can_claim_daily_redeem_bonus"):
+				st_info["can_claim_daily_redeem_bonus"] = bool(e["can_claim_daily_redeem_bonus"])
 			if toks >= 0:
 				st_info["tokens"] = toks
 
@@ -1654,6 +1713,7 @@ class TabletopTableauZone extends Control:
 	var _active_filter_target: String = ""
 	var _targetable_item_ids: Dictionary = {}
 	var _synergy_card_ids: Dictionary = {}
+	var _hidden_latch_card_ids: Dictionary = {}
 
 	var _blue_nodes: Array[PhysicalCard] = []
 	var _green_nodes: Array[PhysicalCard] = []
@@ -1773,17 +1833,29 @@ class TabletopTableauZone extends Control:
 			return float(res_v) > 0.0
 		return false
 
+	func set_card_hidden_for_latch(card_id: String, hidden: bool) -> void:
+		if card_id.is_empty():
+			return
+		if hidden:
+			_hidden_latch_card_ids[card_id] = true
+		else:
+			_hidden_latch_card_ids.erase(card_id)
+		for pc in _blue_nodes:
+			if is_instance_valid(pc) and pc.get_card_id() == card_id:
+				_apply_card_filter(pc)
+
 	func _apply_card_filter(pc: PhysicalCard) -> void:
 		if pc == null or not is_instance_valid(pc):
 			return
+		var hidden_a := 0.0 if _hidden_latch_card_ids.has(pc.get_card_id()) else 1.0
 		if _active_filter_target.is_empty():
-			pc.modulate = Color.WHITE
+			pc.modulate = Color(1.0, 1.0, 1.0, hidden_a)
 			if pc.has_method("set_filter_highlight"):
 				pc.call("set_filter_highlight", false)
 			return
 		var matched := _card_matches_filter(pc.get_card_id(), pc.get_card_data())
 		var hi_col := GameDB.target_color(_active_filter_target)
-		pc.modulate = Color.WHITE if matched else Color(1.0, 1.0, 1.0, 0.56)
+		pc.modulate = Color(1.0, 1.0, 1.0, (1.0 if matched else 0.56) * hidden_a)
 		if pc.has_method("set_filter_highlight"):
 			pc.call("set_filter_highlight", matched, hi_col)
 

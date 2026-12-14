@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-白屋 231 卡牌库（v2.4.6）结构纯度合规与统一体力折算平衡性自动化校验脚本
+白屋 235 卡牌库（v2.4.7）结构纯度合规与统一体力折算平衡性自动化校验脚本
 直连实机唯一权威数据源 ../godot/data/game_data.json
 """
 import json
 import os
 import sys
+
+from card_text_synthesizer import validate_game_data_texts
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME_DATA_PATH = os.path.normpath(os.path.join(HERE, "..", "godot", "data", "game_data.json"))
@@ -29,6 +31,10 @@ def _biased_play_prob(p0, gamma=1.55):
 
 
 def _gate_horizon(card):
+    """
+    v2.4.7 平衡态双模组加权周期参数（加权总出牌 ~48 张/局）：
+    返回: (nights, act_turns, rem_plays, entry_disc_credit, rem_lights)
+    """
     req = card.get("requirements") or {}
     imm = card.get("immediateEffect") or {}
     tag_req = req.get("minTruth") or (req.get("minTag") or {}).get("count", 0) or 0
@@ -38,17 +44,17 @@ def _gate_horizon(card):
     min_bond = req.get("minBond", 0)
 
     if tag_req >= 7 or min_bond >= 90:
-        return 1.5, 2.3, 10.0
+        return 1.4, 2.1, 12.5, 2.4, 1.8
     if tag_req >= 6 or high_san >= 78 or high_chaos >= 7 or min_bond >= 75:
-        return 1.6, 2.5, 11.5
+        return 1.7, 2.4, 15.0, 2.2, 2.3
     if tag_req >= 5 or high_san >= 75 or min_bond >= 50:
-        return 2.4, 3.0, 14.5
+        return 2.3, 2.9, 19.5, 1.9, 3.2
     if tag_req >= 4 or high_san >= 72 or min_auth >= 3 or high_chaos >= 5 or min_bond >= 40:
-        return 2.7, 3.2, 17.5
+        return 2.8, 3.2, 24.0, 1.6, 4.2
     if "maxBond" in req:
-        return 3.2, 3.5, 19.5
+        return 3.2, 3.5, 27.0, 1.2, 4.8
     if tag_req >= 3 or req.get("minRoute", 0) >= 3 or req.get("minOwnLitNodes", 0) >= 3:
-        return 3.6, 3.7, 21.5
+        return 3.5, 3.7, 29.0, 1.3, 5.2
     if (
         tag_req >= 2
         or high_san >= 70
@@ -57,8 +63,8 @@ def _gate_horizon(card):
         or req.get("minOwnLitNodes", 0) >= 2
         or min_bond >= 25
     ):
-        return 3.8, 3.8, 23.0
-    return 4.5, 4.2, 25.5
+        return 3.9, 4.0, 33.0, 1.0, 6.0
+    return 4.6, 4.5, 38.0, 0.7, 7.2
 
 
 def evaluate_card(card, ref_pool=None):
@@ -71,15 +77,19 @@ def evaluate_card(card, ref_pool=None):
     imm = card.get("immediateEffect") or {}
     pas = card.get("passive") or {}
     act = card.get("blueAction") or {}
+    red = card.get("tokenRedeem") or {}
     vp = card.get("vp") or {}
 
-    nights, act_turns, rem_plays = _gate_horizon(card)
+    nights, act_turns, rem_plays, entry_disc, rem_lights = _gate_horizon(card)
 
     psy_val, trust_val, opp_val, clue_val, hazard_val = 1.85, 2.75, 2.80, 2.70, 2.25
-    draw_val, look_base, san_val, bond_gain_val, bond_lose_cost, vp_val = 4.65, 5.25, 0.55, 0.40, 0.22, 5.00
+    draw_val, look_base, san_val, bond_gain_val, bond_lose_cost, vp_val = 4.70, 5.30, 0.55, 0.44, 0.22, 5.00
     res_price = {"stamina": 1.0, "psy": psy_val, "trust": trust_val, "opp": opp_val, "clue": clue_val, "hazard": hazard_val}
 
-    total_cost = 3.0 + float(card.get("cost", 0))
+    raw_cost = float(card.get("cost", 0))
+    eff_print_cost = max(0.0, raw_cost - (entry_disc * 0.60 if card.get("type") == "blue" and raw_cost >= 6 else 0.0))
+    total_cost = 3.0 + eff_print_cost
+
     for rk_s, rv_s in (imm.get("resourcesSpend") or {}).items():
         if rv_s > 0:
             total_cost += rv_s * res_price.get(rk_s, 1.0)
@@ -99,6 +109,16 @@ def evaluate_card(card, ref_pool=None):
     for k, v in (imm.get("attributes") or {}).items():
         if v < 0:
             total_cost += abs(v) * attr_night.get(k, 1.0) * nights
+
+    redeem_spt = float(red.get("staminaPerToken", 0))
+    if vp.get("perSelfToken"):
+        self_tok_val = max(redeem_spt, vp_val / float(vp["perSelfToken"]))
+    elif redeem_spt > 0:
+        self_tok_val = redeem_spt + 0.45
+    else:
+        self_tok_val = 2.35
+
+    any_item_tok_val = 3.35
 
     out_val = 0.0
     for rk, rv in (imm.get("resourcesGain") or {}).items():
@@ -123,7 +143,7 @@ def evaluate_card(card, ref_pool=None):
     if imm.get("advanceChaos"):
         out_val += imm["advanceChaos"] * 10.2
     if imm.get("extraAutonomyLimit"):
-        out_val += imm["extraAutonomyLimit"] * 10.0
+        out_val += imm["extraAutonomyLimit"] * 10.5
     if imm.get("freeRelationCategory"):
         out_val += 14.0
     if imm.get("settleOwnAutonomyBonus"):
@@ -138,7 +158,7 @@ def evaluate_card(card, ref_pool=None):
     pure_action_fuel = bool(
         card.get("hasItemTokens")
         and not card.get("isAutoDrawCounter")
-        and not card.get("tokenRedeem")
+        and not red
         and not vp.get("perSelfToken")
         and act.get("spendSelfTokens")
     )
@@ -148,12 +168,13 @@ def evaluate_card(card, ref_pool=None):
             for tr0 in (pas.get("onPlayTagTriggers") or []):
                 if tr0.get("autoDrawPerTokens"):
                     auto_k = tr0["autoDrawPerTokens"]
+            if (pas.get("onLightMapNode") or {}).get("autoDrawPerTokens"):
+                auto_k = pas["onLightMapNode"]["autoDrawPerTokens"]
             out_val += (imm["addSelfTokens"] / float(auto_k)) * draw_val
         else:
-            tok_u = (vp_val / vp["perSelfToken"]) if vp.get("perSelfToken") else 2.4
-            out_val += imm["addSelfTokens"] * tok_u
+            out_val += imm["addSelfTokens"] * self_tok_val
     if imm.get("addAnyItemTokens"):
-        out_val += imm["addAnyItemTokens"] * 2.7
+        out_val += imm["addAnyItemTokens"] * any_item_tok_val
     if imm.get("scaledGain"):
         sg = imm["scaledGain"]
         if sg.get("attribute"):
@@ -164,77 +185,81 @@ def evaluate_card(card, ref_pool=None):
             target_r = sg.get("resource", "stamina")
             unit_p = san_val if target_r == "sanity" else (bond_gain_val if target_r == "bond" else res_price.get(target_r, 1.0))
             if sg.get("perOwnLitNodes") or sg.get("perSettledEvent"):
-                est_f = min(sg.get("maxFactor", 8), 5.2)
+                est_f = min(sg.get("maxFactor", 8), 5.4)
             elif sg.get("perAllAutonomySeats"):
                 est_f = min(sg.get("maxFactor", 8), 5.0)
             elif sg.get("perOwnAutonomySeats"):
                 est_f = min(sg.get("maxFactor", 6), 4.2)
             elif sg.get("perTag"):
-                est_f = min(sg.get("maxFactor", 8), 4.5)
+                est_f = min(sg.get("maxFactor", 8), 4.6)
             else:
-                est_f = min(sg.get("maxFactor", 8), 3.5)
-            out_val += est_f * sg.get("amount", 2) * unit_p * 0.78
+                est_f = min(sg.get("maxFactor", 8), 3.6)
+            out_val += est_f * sg.get("amount", 2) * unit_p * 0.80
 
     for k, v in (imm.get("attributes") or {}).items():
         if v > 0:
             out_val += v * attr_night.get(k, 1.0) * nights
 
+    disc_eff = 0.72
     if pas.get("globalCardDiscount"):
-        out_val += pas["globalCardDiscount"] * rem_plays * 0.88
+        out_val += pas["globalCardDiscount"] * rem_plays * 0.76
     for tk, tv in (pas.get("tagDiscounts") or {}).items():
         pe = _biased_play_prob(_pool_union_prob([tk], ref_pool))
-        out_val += tv * (rem_plays * pe) * 0.85
+        out_val += tv * (rem_plays * pe) * disc_eff
     for item in (pas.get("anyTagDiscounts") or []):
         pe = _biased_play_prob(_pool_union_prob(item.get("tags") or [], ref_pool))
-        out_val += item.get("amount", 2) * (rem_plays * pe) * 0.85
+        out_val += item.get("amount", 2) * (rem_plays * pe) * disc_eff
 
     if pas.get("psyRateBonus"):
-        out_val += 9.5 * pas["psyRateBonus"]
+        out_val += (2.5 * nights) * pas["psyRateBonus"]
     if pas.get("trustRateBonus"):
-        out_val += 10.0 * pas["trustRateBonus"]
+        out_val += (2.4 * nights) * pas["trustRateBonus"]
     if pas.get("autonomyCursorBonus"):
-        out_val += 11.5
+        out_val += 2.6 * act_turns
     if pas.get("extraAutonomyLimit"):
-        out_val += 10.0 * pas["extraAutonomyLimit"]
+        out_val += 2.4 * act_turns * pas["extraAutonomyLimit"]
     if pas.get("allowDuplicateAutonomySeat"):
-        out_val += 6.5
+        out_val += 7.0
     if pas.get("discardStaminaBonus"):
-        out_val += 5.5
+        out_val += 1.3 * act_turns * pas["discardStaminaBonus"]
     if pas.get("onTrustTalkReward"):
-        out_val += 7.5
+        tr_rw = pas["onTrustTalkReward"]
+        unit_tr = sum(rv * res_price.get(rk, 1.0) for rk, rv in tr_rw.items() if rk in res_price)
+        out_val += (0.95 * act_turns) * unit_tr
     if pas.get("onLightMapNode"):
         lm = pas["onLightMapNode"]
+        ev_cnt = rem_lights + (1.2 if lm.get("includeOutside") else 0.0)
         auto_lm = lm.get("autoDrawPerTokens") or pas.get("autoDrawPerTokens") or 0
         if lm.get("addSelfTokens") and auto_lm:
-            ev_cnt = 4.5 if lm.get("includeOutside") else 3.6
             out_val += ev_cnt * (lm.get("staminaGain", 0) + (lm["addSelfTokens"] / float(auto_lm)) * draw_val)
         elif lm.get("addSelfTokens"):
-            tok_w_lm = 0.0 if pure_action_fuel else 2.1
-            out_val += 3.6 * (lm.get("staminaGain", 0) + lm["addSelfTokens"] * tok_w_lm)
+            tok_w_lm = 0.0 if pure_action_fuel else self_tok_val
+            out_val += ev_cnt * (lm.get("staminaGain", 0) + lm["addSelfTokens"] * tok_w_lm)
         else:
-            out_val += 11.5
+            out_val += ev_cnt * lm.get("staminaGain", 0)
     if pas.get("onAnyItemTokenGained"):
         ig = pas["onAnyItemTokenGained"]
-        out_val += 5.2 * sum(rv * res_price.get(rk, 1.0) for rk, rv in ig.items() if rk in res_price)
-    if pas.get("tokenRedeemBonus"):
-        out_val += 7.5 * pas["tokenRedeemBonus"]
+        est_tok_events = 2.8 * act_turns
+        out_val += est_tok_events * sum(rv * res_price.get(rk, 1.0) for rk, rv in ig.items() if rk in res_price)
+    if pas.get("dailyFirstItemRedeemBonus"):
+        out_val += (1.25 * act_turns) * pas["dailyFirstItemRedeemBonus"]
     if pas.get("onBuildAutonomySeat"):
         bs_p = pas["onBuildAutonomySeat"]
         bs_rg = bs_p.get("resourcesGain") or bs_p
-        out_val += 3.2 * (sum(rv * res_price.get(rk, 1.0) for rk, rv in bs_rg.items() if rk in res_price) + bs_p.get("drawCards", 0) * draw_val)
+        out_val += 3.0 * (sum(rv * res_price.get(rk, 1.0) for rk, rv in bs_rg.items() if rk in res_price) + bs_p.get("drawCards", 0) * draw_val)
     if pas.get("onPersonPanelTalk"):
         pt_p = pas["onPersonPanelTalk"].get("resourcesGain") or pas["onPersonPanelTalk"]
-        out_val += 3.8 * sum(rv * res_price.get(rk, 1.0) for rk, rv in pt_p.items() if rk in res_price)
+        out_val += (1.10 * act_turns) * sum(rv * res_price.get(rk, 1.0) for rk, rv in pt_p.items() if rk in res_price)
     if pas.get("onPersonPanelContact"):
         pc_p = pas["onPersonPanelContact"].get("resourcesGain") or pas["onPersonPanelContact"]
-        out_val += 4.8 * sum(rv * res_price.get(rk, 1.0) for rk, rv in pc_p.items() if rk in res_price)
+        out_val += (1.35 * act_turns) * sum(rv * res_price.get(rk, 1.0) for rk, rv in pc_p.items() if rk in res_price)
     if pas.get("nightHighSanityBonus"):
         nb = pas["nightHighSanityBonus"]
         out_val += (nb.get("staminaGain", 0) + nb.get("bondGain", 0) * bond_gain_val) * nights
     if pas.get("onPlayMinCostDraw"):
         min_c = (pas["onPlayMinCostDraw"] or {}).get("minBaseCost", 16)
         p_hi = sum(1 for c in ref_pool if c.get("cost", 0) >= min_c) / float(max(1, len(ref_pool)))
-        pe_hi = _biased_play_prob(p_hi, 1.50)
+        pe_hi = _biased_play_prob(p_hi, 1.45)
         out_val += (rem_plays * pe_hi) * (pas["onPlayMinCostDraw"].get("drawCards", 1)) * draw_val
 
     trig_fuel_tokens = 0.0
@@ -252,18 +277,17 @@ def evaluate_card(card, ref_pool=None):
             if pure_action_fuel:
                 trig_fuel_tokens += hits * tr["addSelfTokens"]
             else:
-                tok_u = (vp_val / vp["perSelfToken"]) if vp.get("perSelfToken") else 2.2
-                out_val += hits * tr["addSelfTokens"] * tok_u
+                out_val += hits * tr["addSelfTokens"] * self_tok_val
         if tr.get("autoChargeItemToken"):
-            out_val += hits * tr["autoChargeItemToken"] * 2.3
+            out_val += hits * tr["autoChargeItemToken"] * any_item_tok_val * 0.85
         if tr.get("sanityGain"):
-            out_val += hits * tr["sanityGain"] * san_val
+            out_val += hits * tr["sanityGain"] * san_val * 0.72
         if tr.get("reward"):
             rw = tr["reward"]
             unit_rw = (
                 rw.get("stamina", 0)
                 + rw.get("bond", 0) * bond_gain_val
-                + rw.get("sanity", 0) * san_val
+                + rw.get("sanity", 0) * san_val * 0.72
                 + rw.get("clue", 0) * clue_val
                 + rw.get("hazard", 0) * hazard_val
                 + rw.get("psy", 0) * psy_val
@@ -277,11 +301,11 @@ def evaluate_card(card, ref_pool=None):
             out_val += hits_for_rw * unit_rw
 
     if pas.get("addSelfTokenOnVisitPanels") and not pure_action_fuel:
-        out_val += 3.0 * 2.3
+        out_val += (1.10 * act_turns) * self_tok_val
 
     if act:
         if act.get("burstResource"):
-            out_val += 9.5
+            out_val += 10.5
         else:
             spend = sum(rv * res_price.get(rk, 1.0) for rk, rv in (act.get("resourcesSpend") or {}).items())
             if act.get("sanitySpend"):
@@ -289,7 +313,7 @@ def evaluate_card(card, ref_pool=None):
             if act.get("bondLose"):
                 spend += min(2.2, act["bondLose"] * bond_lose_cost)
             if act.get("spendSelfTokens") and not pure_action_fuel:
-                spend += act["spendSelfTokens"] * 1.8
+                spend += act["spendSelfTokens"] * max(1.8, redeem_spt)
 
             def sub_g(ef, is_branch=False):
                 g = sum(rv * res_price.get(rk, 1.0) for rk, rv in (ef.get("resourcesGain") or {}).items())
@@ -298,7 +322,7 @@ def evaluate_card(card, ref_pool=None):
                     if ef.get("sanitySpend"):
                         g -= ef["sanitySpend"] * san_val
                     if ef.get("spendSelfTokens"):
-                        g -= ef["spendSelfTokens"] * 1.8
+                        g -= ef["spendSelfTokens"] * max(1.8, redeem_spt)
                 if ef.get("sanityGain"):
                     g += ef["sanityGain"] * san_val
                 if ef.get("bondGain"):
@@ -314,13 +338,12 @@ def evaluate_card(card, ref_pool=None):
                 if ef.get("lightMapNodes"):
                     g += ef["lightMapNodes"] * 13.5
                 if ef.get("addSelfTokens"):
-                    tok_u = (vp_val / vp["perSelfToken"]) if vp.get("perSelfToken") else 2.4
-                    g += ef["addSelfTokens"] * tok_u
+                    g += ef["addSelfTokens"] * self_tok_val
                 if ef.get("addAnyItemTokens"):
-                    g += ef["addAnyItemTokens"] * 2.7
+                    g += ef["addAnyItemTokens"] * any_item_tok_val
                 if ef.get("scaledGain"):
                     sg_a = ef["scaledGain"]
-                    est_fa = min(sg_a.get("maxFactor", 6), 3.6)
+                    est_fa = min(sg_a.get("maxFactor", 6), 3.8)
                     g += est_fa * sg_a.get("amount", 2) * res_price.get(sg_a.get("resource", "stamina"), 1.0)
                 return g
 
@@ -332,12 +355,12 @@ def evaluate_card(card, ref_pool=None):
                 tok_supply = (
                     imm.get("addSelfTokens", 0)
                     + trig_fuel_tokens
-                    + (2.4 if pas.get("addSelfTokenOnVisitPanels") else 0.0)
-                    + (3.2 if (pas.get("onLightMapNode") or {}).get("addSelfTokens") else 0.0)
+                    + (1.20 * act_turns if pas.get("addSelfTokenOnVisitPanels") else 0.0)
+                    + (rem_lights if (pas.get("onLightMapNode") or {}).get("addSelfTokens") else 0.0)
                 )
-                eff_act_turns = min(act_turns, (tok_supply / float(act["spendSelfTokens"])) * 0.85)
+                eff_act_turns = min(act_turns, (tok_supply / float(act["spendSelfTokens"])) * 0.88)
             elif spend >= 5.0:
-                eff_act_turns = min(act_turns, 2.0)
+                eff_act_turns = min(act_turns, 2.2)
             out_val += max(0.0, gain - spend) * eff_act_turns
 
     tags = card.get("tags") or []
@@ -347,20 +370,20 @@ def evaluate_card(card, ref_pool=None):
         pt_tag = pt.get("tag") if isinstance(pt, dict) else pt
         div = (pt.get("per", 2) if isinstance(pt, dict) else vp.get("multiplier", 2)) or 2
         self_same_cnt = sum(1 for t in tags if t == pt_tag) if card.get("type") != "red" else 0
-        base_other = 7 if pt_tag in {"trust", "sanity", "clue", "freedom"} else 9
+        base_other = 8 if pt_tag in {"trust", "sanity", "clue", "freedom"} else 10
         nc = base_other + self_same_cnt
         vp_pts += (nc // div) * vp.get("multiplier", 1)
     if vp.get("perBond"):
-        est_bond = 82 if (req.get("minBond", 0) >= 45 or (req.get("minTag") or {}).get("count", 0) >= 5) else 68
+        est_bond = 86 if (req.get("minBond", 0) >= 45 or (req.get("minTag") or {}).get("count", 0) >= 4) else 60
         vp_pts += (est_bond // vp["perBond"]) * vp.get("multiplier", 1)
     if vp.get("perSanity"):
         vp_pts += (84 // vp["perSanity"]) * vp.get("multiplier", 1)
     if vp.get("perSettledEvent"):
-        vp_pts += (10 // vp["perSettledEvent"]) * vp.get("multiplier", 1)
+        vp_pts += (11 // vp["perSettledEvent"]) * vp.get("multiplier", 1)
     if vp.get("perAllAutonomySeats"):
-        vp_pts += (10 // vp["perAllAutonomySeats"]) * vp.get("multiplier", 1)
+        vp_pts += (8 // vp["perAllAutonomySeats"]) * vp.get("multiplier", 1)
 
-    ext = 2 if (vp.get("perSelfToken") and card.get("hasItemTokens")) else 0
+    ext = 2.6 if (vp.get("perSelfToken") and card.get("hasItemTokens")) else 0.0
     out_val += vp_pts * vp_val + ((ext / vp["perSelfToken"]) * vp_val if vp.get("perSelfToken") else 0.0)
 
     if card.get("type") != "red":
@@ -397,31 +420,37 @@ def main():
         raw_txt = f.read()
     assert chr(59) not in raw_txt and chr(65307) not in raw_txt, "game_data.json 存在违规分号"
     gd = json.loads(raw_txt)
+    validate_game_data_texts(gd, raw_txt)
 
     bc = gd["balanceConfig"]
     cards = gd["cards"]
     roles = gd["roles"]
     talents = gd["talents"]
 
-    assert gd.get("version") == "2.4.6", f"版本号应为 2.4.6，实际为 {gd.get('version')}"
-    assert len(cards) == 231, f"卡牌总数应为 231，实际为 {len(cards)}"
-    assert len({c["id"] for c in cards}) == 231, "存在重复卡牌 ID"
-    assert len({c["name"] for c in cards}) == 231, "存在重复卡牌名称"
-    assert len({(c.get("memoryQuote") or "").strip() for c in cards}) == 231, "存在重复卡牌台词 memoryQuote"
+    assert gd.get("version") == "2.4.7", f"版本号应为 2.4.7，实际为 {gd.get('version')}"
+    assert len(cards) == 235, f"卡牌总数应为 235，实际为 {len(cards)}"
+    assert len({c["id"] for c in cards}) == 235, "存在重复卡牌 ID"
+    assert len({c["name"] for c in cards}) == 235, "存在重复卡牌名称"
+    assert len({(c.get("memoryQuote") or "").strip() for c in cards}) == 235, "存在重复卡牌台词 memoryQuote"
     assert len(roles) == 8, f"角色总数应为 8，实际为 {len(roles)}"
     assert len(talents) == 14, f"天赋总数应为 14，实际为 {len(talents)}"
     assert bc["routeMax"] + bc["authorityMax"] + bc["chaosMax"] == 34, "三轨总格数应为 34"
     for bad_w in ("实扣", "扣除最多", "含多个对应标志"):
         assert bad_w not in raw_txt, f"game_data.json 存在违规生造词或程序黑话: {bad_w}"
 
+    ms_by_id = {m["id"]: m for m in bc.get("milestones", [])}
+    assert ms_by_id["ms_stock"]["targetValue"] == 20 and ms_by_id["ms_stock"].get("soloTargetValue") == 22, "ms_stock 目标阈值应为 20 / solo 22"
+    sa = bc.get("standardActions", {})
+    assert sa.get("cuddleStaminaCost") == 12 and sa.get("cuddleBondGain") == 10, "标准行动贴贴参数应为 12 体力 / +10 羁绊"
+
     base_cards = [c for c in cards if c["pack"] == "base"]
-    assert len(base_cards) == 103, f"基础包应为 103 张，实际为 {len(base_cards)}"
+    assert len(base_cards) == 105, f"基础包应为 105 张，实际为 {len(base_cards)}"
 
     expected_s1_counts = {
         "Episode-01": 15,
         "Episode-02": 15,
-        "Episode-03": 14,
-        "Episode-04": 14,
+        "Episode-03": 15,
+        "Episode-04": 15,
         "Episode-05": 15,
         "Episode-06": 15,
     }
@@ -442,6 +471,7 @@ def main():
     }
 
     mech_sigs = {}
+    max_bond_codes = set()
     for c in cards:
         tags = c.get("tags") or []
         code = c["code"]
@@ -454,6 +484,9 @@ def main():
 
         assert not imm.get("bondSpend") and not act.get("bondSpend"), f"{code} 残留已废除的 bondSpend"
         assert not ("minSanity" in req and req["minSanity"] < 70), f"{code} 残留程序员式伪理智前置条件 {req}"
+        if "maxBond" in req:
+            assert c["type"] == "red", f"{code} 非红牌不可携带 maxBond 低羁绊锁"
+            max_bond_codes.add(code)
 
         sig_k = json.dumps({"req": req, "imm": imm, "pas": pas, "act": act, "red": red}, sort_keys=True, ensure_ascii=False)
         assert sig_k not in mech_sigs, f"{code} 与 {mech_sigs[sig_k]} 发生机械克隆"
@@ -521,21 +554,23 @@ def main():
         elif len(pos_attrs) == 1 and len(pos_res) == 1 and pos_clauses == 2:
             assert (pos_attrs[0], pos_res[0]) in allowed_starter_pairs, f"{code} 存在跨轴属性资源杂糅"
 
+    assert max_bond_codes == {"C190", "C211"}, f"maxBond 低羁绊红牌集合应为 C190 与 C211，实际为 {max_bond_codes}"
+
     s1_cards = [c for c in cards if c["pack"] == "base" or c.get("storyEpisode") in S1_EPS]
     ratios = [evaluate_card(c, s1_cards)[2] for c in cards]
     s1_ratios = [evaluate_card(c, s1_cards)[2] for c in s1_cards]
 
-    print("=== 白屋 231 卡（v2.4.6）实机数据、结构纯度与平衡性核验通过 ===")
-    print(f"数据源版本: {gd.get('version')} | 总卡数: {len(cards)} (基础 103 + 第一卷 88 + 扩展 40)")
+    print("=== 白屋 235 卡（v2.4.7）实机数据、结构纯度与平衡性核验通过 ===")
+    print(f"数据源版本: {gd.get('version')} | 总卡数: {len(cards)} (基础 105 + 第一卷 90 + 扩展 40)")
     print(f"全局三轨: 路线 {bc['routeMax']} + 权限 {bc['authorityMax']} + 混乱 {bc['chaosMax']} = 34 格")
-    print(f"第一卷标准池 (191张) ROI: min={min(s1_ratios):.2f}x | mean={sum(s1_ratios)/len(s1_ratios):.2f}x | max={max(s1_ratios):.2f}x")
-    print(f"全牌池 (231张)       ROI: min={min(ratios):.2f}x | mean={sum(ratios)/len(ratios):.2f}x | max={max(ratios):.2f}x")
+    print(f"第一卷标准池 (195张) ROI: min={min(s1_ratios):.2f}x | mean={sum(s1_ratios)/len(s1_ratios):.2f}x | max={max(s1_ratios):.2f}x")
+    print(f"全牌池 (235张)       ROI: min={min(ratios):.2f}x | mean={sum(ratios)/len(ratios):.2f}x | max={max(ratios):.2f}x")
 
     if "--no-sync" not in sys.argv:
         sync_script = os.path.join(HERE, "sync_workbench_live.py")
         if os.path.exists(sync_script):
             import subprocess
-            subprocess.run([sys.executable, sync_script, "--build"], check=True)
+            subprocess.run([sys.executable, sync_script, "--once"], check=True)
 
 
 if __name__ == "__main__":

@@ -11,6 +11,7 @@ extends Control
 signal play_again_requested()
 signal back_to_box_requested()
 signal back_to_archive_requested()
+signal start_first_standard_match_requested()
 
 const PhysicalCardScript := preload("res://scripts/ui/cards/physical_card.gd")
 const HospitalMapBoardScript := preload("res://scripts/ui/board/hospital_map_board.gd")
@@ -139,6 +140,8 @@ func show_results(state_data: Dictionary, score_list: Array, engine_state: Dicti
 		)
 
 	_rebuild_sub_views()
+	var init_w := size.x if size.x > 400.0 else 1920.0
+	_sync_footer_button_rects(init_w)
 	queue_redraw()
 
 
@@ -165,6 +168,18 @@ func _process(delta: float) -> void:
 
 
 # ==================== 数据权威提取与向后兼容兜底 ====================
+
+func is_tutorial_v247_result() -> bool:
+	return bool(full_engine_state.get("isTutorialV247", match_state.get("is_tutorial_v247", false)))
+
+
+func get_start_formal_button_rect() -> Rect2:
+	return _again_rect
+
+
+func get_back_box_button_rect() -> Rect2:
+	return _box_rect
+
 
 func _get_player_dict(pid: String) -> Dictionary:
 	var players: Array = full_engine_state.get("players", [])
@@ -562,6 +577,14 @@ func _rebuild_sub_views() -> void:
 		var trks: Dictionary = full_engine_state.get("tracks", match_state.get("tracks", {}))
 		var is_2p := (String(full_engine_state.get("mode", match_state.get("mode", "solo"))) != "solo") or (full_engine_state.get("players", []) as Array).size() >= 2
 		_recap_map.set_perspective("p1", is_2p, "")
+		if is_tutorial_v247_result() and _recap_map.has_method("set_track_caps_and_locks"):
+			_recap_map.set_track_caps_and_locks(
+				int(full_engine_state.get("route_max", 3)),
+				int(full_engine_state.get("authority_max", 2)),
+				int(full_engine_state.get("chaos_max", 2)),
+				int(full_engine_state.get("mid_ring_authority_req", 1)),
+				true
+			)
 		_recap_map.sync_board_state(
 			full_engine_state.get("mapNodeOwners", {}),
 			int(trks.get("route", 0)),
@@ -659,7 +682,11 @@ func _gui_input(event: InputEvent) -> void:
 		if _again_rect.has_point(mpos):
 			Sfx.play_button()
 			_clear_sub_views()
-			play_again_requested.emit()
+			if is_tutorial_v247_result() and not bool(history_context.get("is_history", false)):
+				visible = false
+				start_first_standard_match_requested.emit()
+			else:
+				play_again_requested.emit()
 			return
 		if _box_rect.size.x > 0.0 and _box_rect.has_point(mpos):
 			Sfx.play_button()
@@ -943,10 +970,14 @@ func _build_hero_subtitle(mode: String, escaped: bool) -> String:
 	var r_v := int(trks.get("route", 0))
 	var a_v := int(trks.get("authority", 0))
 	var c_v := int(trks.get("chaos", 0))
-	var r_max := int(GameDB.balance.get("routeMax", 12))
-	var a_max := int(GameDB.balance.get("authorityMax", 8))
-	var c_max := int(GameDB.balance.get("chaosMax", 14))
-	var solo_days := int(GameDB.balance.get("soloMaxDays", 10))
+	var r_max := int(full_engine_state.get("route_max", match_state.get("route_max", GameDB.balance.get("routeMax", 12))))
+	var a_max := int(full_engine_state.get("authority_max", match_state.get("authority_max", GameDB.balance.get("authorityMax", 8))))
+	var c_max := int(full_engine_state.get("chaos_max", match_state.get("chaos_max", GameDB.balance.get("chaosMax", 14))))
+	var solo_days := int(full_engine_state.get("max_days", GameDB.balance.get("soloMaxDays", 10)))
+
+	if is_tutorial_v247_result():
+		var tut_pts := int(_enriched_scores[0].get("total_vp", 0)) if not _enriched_scores.is_empty() else 0
+		return "第 %d 天完成三日逃脱序章  ·  总分 %d 分  ·  路线 %d/%d  权限 %d/%d  混乱 %d/%d" % [day_n, tut_pts, r_v, r_max, a_v, a_max, c_v, c_max]
 
 	if mode != "solo":
 		var s0 := int(_enriched_scores[0].get("total_vp", 0)) if _enriched_scores.size() >= 1 else 0
@@ -992,14 +1023,31 @@ func _get_solo_thresholds() -> Dictionary:
 	return out
 
 
-func _draw_footer_buttons(w: float) -> void:
+func _sync_footer_button_rects(w: float) -> void:
 	var foot_y := 1006.0
 	var is_hist := bool(history_context.get("is_history", false))
 	if is_hist:
 		_archive_back_rect = Rect2(w * 0.5 - 328.0, foot_y, 212.0, 52.0)
 		_again_rect = Rect2(w * 0.5 - 100.0, foot_y, 200.0, 52.0)
 		_copy_code_rect = Rect2(w * 0.5 + 116.0, foot_y, 196.0, 52.0)
+		_box_rect = Rect2()
+	elif is_tutorial_v247_result():
+		_archive_back_rect = Rect2()
+		_again_rect = Rect2(w * 0.5 - 246.0, foot_y, 240.0, 54.0)
+		_box_rect = Rect2(w * 0.5 + 10.0, foot_y, 212.0, 54.0)
+		_copy_code_rect = Rect2()
+	else:
+		_archive_back_rect = Rect2()
+		_again_rect = Rect2(w * 0.5 - 328.0, foot_y, 208.0, 52.0)
+		_box_rect = Rect2(w * 0.5 - 104.0, foot_y, 208.0, 52.0)
+		_copy_code_rect = Rect2(w * 0.5 + 120.0, foot_y, 196.0, 52.0)
 
+
+func _draw_footer_buttons(w: float) -> void:
+	var foot_y := 1006.0
+	var is_hist := bool(history_context.get("is_history", false))
+	_sync_footer_button_rects(w)
+	if is_hist:
 		GameDB.draw_pill(self, _archive_back_rect, Color("#286684") if _hover_id == "archive_back" else Color("#1F7A5C"), Color("#93C5FD") if _hover_id == "archive_back" else Color("#6EE7B7"), 2, 14)
 		draw_string(GameDB.font_bold, Vector2(_archive_back_rect.position.x, foot_y + 33.0), "◂ 返回病历档案", HORIZONTAL_ALIGNMENT_CENTER, _archive_back_rect.size.x, 17, Color("#FFFFFF"))
 
@@ -1009,11 +1057,13 @@ func _draw_footer_buttons(w: float) -> void:
 		GameDB.draw_pill(self, _copy_code_rect, Color("#286684") if _hover_id == "copy_code" else Color("#181E2A", 0.94), Color("#93C5FD") if _hover_id == "copy_code" else Color("#475569"), 1, 14)
 		var clbl := _copy_notice if not _copy_notice.is_empty() else "复制病历码"
 		draw_string(GameDB.font_bold, Vector2(_copy_code_rect.position.x, foot_y + 33.0), clbl, HORIZONTAL_ALIGNMENT_CENTER, _copy_code_rect.size.x, 16, Color("#6EE7B7") if not _copy_notice.is_empty() else Color("#E2E8F0"))
-	else:
-		_again_rect = Rect2(w * 0.5 - 328.0, foot_y, 208.0, 52.0)
-		_box_rect = Rect2(w * 0.5 - 104.0, foot_y, 208.0, 52.0)
-		_copy_code_rect = Rect2(w * 0.5 + 120.0, foot_y, 196.0, 52.0)
+	elif is_tutorial_v247_result():
+		GameDB.draw_pill(self, _again_rect, Color("#3B82B6") if _hover_id == "again" else Color("#286684"), Color("#BAE6FD") if _hover_id == "again" else Color("#7DD3FC"), 2, 14)
+		draw_string(GameDB.font_bold, Vector2(_again_rect.position.x, foot_y + 34.0), "开启第一场正式逃脱", HORIZONTAL_ALIGNMENT_CENTER, _again_rect.size.x, 18, Color("#FFFFFF"))
 
+		GameDB.draw_pill(self, _box_rect, Color("#283449") if _hover_id == "box" else Color("#181E2A", 0.94), Color("#93C5FD") if _hover_id == "box" else Color("#64748B"), 1, 14)
+		draw_string(GameDB.font_bold, Vector2(_box_rect.position.x, foot_y + 34.0), "返回主界面", HORIZONTAL_ALIGNMENT_CENTER, _box_rect.size.x, 18, Color("#F8FAFC"))
+	else:
 		GameDB.draw_pill(self, _again_rect, Color("#D97706") if _hover_id == "again" else Color("#1F7A5C"), Color("#FEF08A") if _hover_id == "again" else Color("#6EE7B7"), 2, 14)
 		draw_string(GameDB.font_bold, Vector2(_again_rect.position.x, foot_y + 33.0), "再来一局", HORIZONTAL_ALIGNMENT_CENTER, _again_rect.size.x, 18, Color("#FFFFFF"))
 
@@ -1528,9 +1578,9 @@ func _draw_tracks_progress_chart(card_box: Rect2, plot_r: Rect2) -> void:
 		draw_line(Vector2(plot_r.position.x, gy), Vector2(plot_r.end.x, gy), Color("#334155", 0.50), 1.0)
 		draw_string(GameDB.font_num, Vector2(plot_r.position.x - 44.0, gy + 4.0), "%d%%" % int(ratio * 100.0), HORIZONTAL_ALIGNMENT_RIGHT, 38.0, 11, Color("#94A3B8"))
 
-	var r_max_i := int(GameDB.balance.get("routeMax", 12))
-	var a_max_i := int(GameDB.balance.get("authorityMax", 8))
-	var c_max_i := int(GameDB.balance.get("chaosMax", 14))
+	var r_max_i := int(full_engine_state.get("route_max", match_state.get("route_max", GameDB.balance.get("routeMax", 12))))
+	var a_max_i := int(full_engine_state.get("authority_max", match_state.get("authority_max", GameDB.balance.get("authorityMax", 8))))
+	var c_max_i := int(full_engine_state.get("chaos_max", match_state.get("chaos_max", GameDB.balance.get("chaosMax", 14))))
 	var specs := [
 		{"arr": r_arr, "max": float(maxi(1, r_max_i)), "col": Color("#10B981"), "lbl": "路线", "y_off": -2.6, "w": 3.2},
 		{"arr": a_arr, "max": float(maxi(1, a_max_i)), "col": Color("#3B82F6"), "lbl": "权限", "y_off": 0.0, "w": 2.6},

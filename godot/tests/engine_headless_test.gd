@@ -19,6 +19,7 @@ func _init() -> void:
 	_test_v242_milestones_awards_overhaul()
 	_test_v243_asymmetric_snowball_primitives()
 	_test_v246_bond_ecosystem_and_new_primitives()
+	_test_v247_wall_bonus_tutorial_and_master_guards()
 	_test_solo_full_matches()
 	_test_vs_ai_full_matches()
 
@@ -100,9 +101,9 @@ func _verify_card_conservation(engine: WhiteRoomEngine, expected_total: int, tag
 
 
 func _test_database_and_chapters() -> void:
-	print("-> [1/8] 校验 231 张模块化卡池、角色、天赋与面板加载...")
+	print("-> [1/9] 校验 235 张模块化卡池、角色、天赋与面板加载...")
 	var engine := WhiteRoomEngine.new()
-	_assert_eq(engine._cards_list.size(), 231, "总卡牌数应为 231")
+	_assert_eq(engine._cards_list.size(), 235, "总卡牌数应为 235")
 	_assert_eq(engine._roles_list.size(), 8, "总角色数应为 8")
 	_assert_eq(engine._talents_list.size(), 14, "总天赋数应为 14")
 	_assert_eq(engine._map_nodes_by_id.size(), 16, "地图节点总数应为 16")
@@ -112,7 +113,10 @@ func _test_database_and_chapters() -> void:
 	var raw_db_txt: String = FileAccess.get_file_as_string("res://data/game_data.json")
 	_assert_true(not raw_db_txt.contains(String.chr(59)) and not raw_db_txt.contains(String.chr(65307)), "game_data.json 严禁包含任何中英文分号")
 	var raw_db_json: Dictionary = JSON.parse_string(raw_db_txt)
-	_assert_eq(String(raw_db_json.get("version", "")), "2.4.6", "数据包版本应为 2.4.6")
+	_assert_eq(String(raw_db_json.get("version", "")), "2.4.7", "数据包版本应为 2.4.7")
+	var ms_stock_def: Dictionary = engine._milestones_by_id.get("ms_stock", {})
+	_assert_eq(int(ms_stock_def.get("targetValue", 0)), 20, "暗藏机锋 ms_stock 双人门槛应为 20")
+	_assert_eq(int(ms_stock_def.get("soloTargetValue", 0)), 22, "暗藏机锋 ms_stock 单人门槛应为 22")
 	var name_seen: Dictionary = {}
 	for c_raw in engine._cards_list:
 		var c_d: Dictionary = c_raw
@@ -136,15 +140,15 @@ func _test_database_and_chapters() -> void:
 
 	engine.start_new_match("solo", [], false, 42)
 	var base_total: int = (engine.get_player("p1")["draftedCards"] as Array).size() + (engine.state["drawPile"] as Array).size()
-	_assert_eq(base_total, 103, "仅基础包卡池应为 103 张")
+	_assert_eq(base_total, 105, "仅基础包卡池应为 105 张")
 
 	engine.start_new_match("solo", ["s1_standard"], false, 42)
 	var s1_total: int = (engine.get_player("p1")["draftedCards"] as Array).size() + (engine.state["drawPile"] as Array).size()
-	_assert_eq(s1_total, 191, "第一卷六幕标准卡池应为 191 张")
+	_assert_eq(s1_total, 195, "第一卷六幕标准卡池应为 195 张")
 
 	engine.start_new_match("solo", ["all"], false, 42)
 	var full_total: int = (engine.get_player("p1")["draftedCards"] as Array).size() + (engine.state["drawPile"] as Array).size()
-	_assert_eq(full_total, 231, "全扩展卡池应为 231 张")
+	_assert_eq(full_total, 235, "全扩展卡池应为 235 张")
 
 
 func _test_dual_role_and_preview_parity() -> void:
@@ -645,14 +649,15 @@ func _test_v243_asymmetric_snowball_primitives() -> void:
 	_assert_eq(int(eng.get_player("p1")["bond"]), 14, "C44 结算后羁绊由 30 降至 14 且未触发苏醒呼唤")
 
 	_assert_eq(bool(eng.play_card("p1", "C211")["ok"]), true, "羁绊降至 14 时立即解锁破镜重圆 C211")
-	_assert_eq(int(eng.get_player("p1")["bond"]), 48, "破镜重圆 C211 提升 28 羁绊并触发在场苏醒呼唤 +6 羁绊")
+	_assert_eq(int(eng.get_player("p1")["bond"]), 37, "破镜重圆 C211 提升 20 羁绊并触发在场苏醒呼唤 +3 羁绊")
 
-	# 2. isAutoDrawCounter 隔离 + C207 零弹窗自动充能 + C208 获标得 2 体力 + C209 自动抽牌 + C215 兑现 +2
+	# 2. isAutoDrawCounter 隔离 + C207 零弹窗自动充能 + C208 获标得 1 体力 + C209 自动抽牌 + C215 每日每张物品牌首次兑现 +2
 	var s2: Dictionary = eng._clone_canonical_state(eng.state)
 	var p2_s: Dictionary = (s2["players"] as Array)[0]
 	p2_s["inPlayBlues"] = ["C209", "C207", "C208", "C215", "C53", "C54"]
 	p2_s["cardTokens"] = {"C209": 1, "C53": 2, "C54": 0}
-	p2_s["hand"] = ["C19"]
+	p2_s["hand"] = ["C19", "C27"]
+	p2_s["actionsTakenThisTurn"] = 0
 	(p2_s["resources"] as Dictionary)["stamina"] = 50
 	(p2_s["resources"] as Dictionary)["opp"] = 1
 	s2["drawPile"] = ["C01", "C02", "C03", "C04"]
@@ -660,19 +665,28 @@ func _test_v243_asymmetric_snowball_primitives() -> void:
 
 	var play_c19: Dictionary = eng.play_card("p1", "C19")
 	_assert_eq(bool(play_c19["ok"]), true, "打出真相牌 C19 应成功")
-	_assert_eq(eng.get_pending_prompt(), null, "C207 被动自动充能与 C209 自动过牌全程 0 弹窗")
+	_assert_eq(eng.get_pending_prompt(), null, "C209 自动过牌全程 0 弹窗")
 	var p_after_c19: Dictionary = eng.get_player("p1")
 	var toks_after: Dictionary = p_after_c19["cardTokens"]
 	_assert_eq(int(toks_after.get("C209", -1)), 0, "C209 满 2 枚标记自动移去摸 1 张牌")
-	_assert_eq(int(toks_after.get("C54", -1)), 1, "C207 自动定向为标记最少的物品牌 C54 充入 1 枚标记且不碰计数器 C209")
-	_assert_eq(int((p_after_c19["resources"] as Dictionary)["stamina"]), 46, "C19 花 6 体力且 C208 仅对物品牌 C54 获标触发 +2 体力")
+	_assert_eq(int(toks_after.get("C54", -1)), 0, "C207 仅响应物品牌，打出非物品牌 C19 不误充")
 	_assert_eq(int((p_after_c19["resources"] as Dictionary)["opp"]), 0, "C19 准确消耗 1 机会")
-	_assert_eq((p_after_c19["hand"] as Array).size(), 1, "C19 纯产 4 线索 + C209 自动过牌摸 1 张 = 手牌 1 张")
 
-	_assert_eq(eng.get_player_token_redeem_bonus("p1"), 2, "荧光漆墙 C215 提供 +2 标记兑现加成")
+	var play_c27: Dictionary = eng.play_card("p1", "C27")
+	_assert_eq(bool(play_c27["ok"]), true, "打出物品牌 C27 应成功")
+	_assert_eq(eng.get_pending_prompt(), null, "C207 被动自动充能全程 0 弹窗")
+	var p_after_c27: Dictionary = eng.get_player("p1")
+	var toks_after_27: Dictionary = p_after_c27["cardTokens"]
+	_assert_eq(int(toks_after_27.get("C54", -1)), 2, "C207 自动定向充入 1 枚标记 + v2.4.7 调光笔 C54 自身响应物品牌获 1 枚标记 = 2 枚且不碰计数器 C209")
+	_assert_eq(int((p_after_c27["resources"] as Dictionary)["stamina"]), 39, "50 - 6(C19) - 7(C27) + 2(C208 响应两次获标) = 39 体力")
+	_assert_eq((p_after_c27["hand"] as Array).size(), 1, "C209 自动过牌摸 1 张 = 手牌剩余 1 张")
+
+	_assert_eq(eng.get_player_daily_first_item_redeem_bonus("p1"), 2, "荧光漆墙 C215 提供每张物品牌每日首次兑现 +2 体力加成")
+	_assert_eq(eng.can_card_claim_daily_redeem_bonus("p1", "C53"), true, "C53 今日尚未兑现时可领取漆墙 +2 体力")
 	var red_c53: Dictionary = eng.redeem_item_tokens("p1", "C53")
 	_assert_eq(bool(red_c53["ok"]), true, "兑现 C53 标记成功")
-	_assert_eq(int(red_c53["stamina_gain"]), 10, "C215 在场时 2 枚标记按每枚 5 体力兑现获得 10 体力")
+	_assert_eq(int(red_c53["stamina_gain"]), 8, "C215 在场时 C53 今日首次兑现 2 枚标记获得 2*3+2 = 8 体力")
+	_assert_eq(eng.can_card_claim_daily_redeem_bonus("p1", "C53"), false, "C53 今日已领取过漆墙首次兑现加成")
 
 	# 补充校验：场上只有纯计数器 C209 时，打出 C207 进场 addAnyItemTokens 应自动跳过不可充能计数器且 0 弹窗
 	var s2_b: Dictionary = eng._clone_canonical_state(eng.state)
@@ -732,7 +746,7 @@ func _test_v243_asymmetric_snowball_primitives() -> void:
 	(s4["autonomyPanels"]["nurse"] as Dictionary)["visitedTodayBy"] = null
 	var p4_s: Dictionary = (s4["players"] as Array)[0]
 	p4_s["inPlayBlues"] = ["C210", "C212", "C104", "C217", "C57"]
-	p4_s["cardTokens"] = {"C217": 1}
+	p4_s["cardTokens"] = {"C217": 2}
 	p4_s["bonusTags"] = bonus_tags_s4
 	p4_s["autonomyUsedToday"] = 0
 	p4_s["hand"] = []
@@ -761,9 +775,9 @@ func _test_v243_asymmetric_snowball_primitives() -> void:
 	var out_sta_rw: int = int(((out_def.get("reward", {}) as Dictionary).get("resourcesGain", {}) as Dictionary).get("stamina", 0))
 	_assert_eq(bool(eng.explore_outside_node("p1", "out_yueting_customs")["ok"]), true, "探明院外坐标成功")
 	var p_after_out: Dictionary = eng.get_player("p1")
-	_assert_eq(int((p_after_out["resources"] as Dictionary)["stamina"]) - sta_pre_out, out_sta_rw + 3, "探明院外坐标触发 C57(+3体力) 且 C217 纯攒标不夹带体力")
-	_assert_eq(int((p_after_out["cardTokens"] as Dictionary).get("C217", -1)), 0, "C217 探明院外坐标满 2 标记自动移去")
-	_assert_eq((p_after_out["hand"] as Array).size() - hand_pre_out, 1 + int((out_def.get("reward", {}) as Dictionary).get("drawCards", 0)), "C217 满 2 标记自动摸 1 张牌")
+	_assert_eq(int((p_after_out["resources"] as Dictionary)["stamina"]) - sta_pre_out, out_sta_rw + 2, "探明院外坐标触发 C57(+2体力) 且 C217 纯攒标不夹带体力")
+	_assert_eq(int((p_after_out["cardTokens"] as Dictionary).get("C217", -1)), 0, "C217 探明院外坐标满 3 标记自动移去")
+	_assert_eq((p_after_out["hand"] as Array).size() - hand_pre_out, 1 + int((out_def.get("reward", {}) as Dictionary).get("drawCards", 0)), "C217 满 3 标记自动摸 1 张牌")
 
 	# 5. 五张主动与触发蓝卡完整子步骤闭环（C103 / C231 / C206 / C197 / C143）
 	var s5: Dictionary = eng._clone_canonical_state(eng.state)
@@ -776,7 +790,7 @@ func _test_v243_asymmetric_snowball_primitives() -> void:
 	p5_s["sanity"] = 60
 	p5_s["inPlayBlues"] = ["C103", "C231", "C206", "C197", "C143", "C53"]
 	p5_s["activatedBluesToday"] = []
-	p5_s["cardTokens"] = {"C231": 2, "C206": 2, "C53": 0}
+	p5_s["cardTokens"] = {"C231": 3, "C206": 3, "C53": 0}
 	p5_s["hand"] = []
 	p5_s["actionsTakenThisTurn"] = 0
 	(p5_s["resources"] as Dictionary)["stamina"] = 20
@@ -791,15 +805,15 @@ func _test_v243_asymmetric_snowball_primitives() -> void:
 	_assert_eq(int((eng.get_player("p1")["resources"] as Dictionary)["psy"]), 2, "C103 准确消耗 3 异能")
 
 	_assert_eq(bool(eng.activate_blue_card("p1", "C231")["ok"]), true, "激活九龙戏珠 C231 成功")
-	_assert_eq(eng.get_pending_prompt(), null, "C231 移去 2 标记摸 2 牌零弹窗")
-	_assert_eq(int((eng.get_player("p1")["cardTokens"] as Dictionary).get("C231", -1)), 0, "C231 准确移去本牌 2 枚标记")
+	_assert_eq(eng.get_pending_prompt(), null, "C231 移去 3 标记摸 2 牌零弹窗")
+	_assert_eq(int((eng.get_player("p1")["cardTokens"] as Dictionary).get("C231", -1)), 0, "C231 准确移去本牌 3 枚标记")
 	_assert_eq((eng.get_player("p1")["hand"] as Array).size(), 2, "C231 准确摸 2 张牌")
 
 	_assert_eq(bool(eng.activate_blue_card("p1", "C206")["ok"]), true, "激活手推餐车 C206 成功")
 	_assert_eq(String(eng.get_pending_prompt()["kind"]), "light_map_node", "C206 弹出点亮相邻房间提示")
 	var valid_c206_nid: String = String((eng.get_pending_prompt()["valid_node_ids"] as Array)[0])
 	_assert_eq(bool(eng.resolve_pending_prompt({"node_id": valid_c206_nid})["ok"]), true, "C206 完成房间点亮闭环")
-	_assert_eq(int((eng.get_player("p1")["cardTokens"] as Dictionary).get("C206", -1)), 0, "C206 准确移去 2 枚标记且仅在访问面板时单通道充能")
+	_assert_eq(int((eng.get_player("p1")["cardTokens"] as Dictionary).get("C206", -1)), 0, "C206 准确移去 3 枚标记且仅在访问面板时单通道充能")
 
 	var sta_pre_197: int = int((eng.get_player("p1")["resources"] as Dictionary)["stamina"])
 	_assert_eq(bool(eng.activate_blue_card("p1", "C197")["ok"]), true, "激活环形廊道喝彩 C197 成功")
@@ -927,7 +941,248 @@ func _test_v246_bond_ecosystem_and_new_primitives() -> void:
 	_assert_eq(bool(eng.perform_standard_action("p1", "cuddle")["ok"]), true, "执行标准行动贴贴成功")
 	_assert_eq(int((eng.get_player("p1")["resources"] as Dictionary)["stamina"]), 8, "贴贴准确消耗 12 体力")
 	_assert_eq(int(eng.get_player("p1")["bond"]), 30, "贴贴准确提升 10 羁绊")
+
+	# 6. C22 撬锁 minResource 门槛校验与荒废木屋 peekTopBuyOrDiscard 现行标准原语回归
+	var s_cabin: Dictionary = eng._clone_canonical_state(eng.state)
+	(s_cabin["autonomyPanels"]["wooden_cabin"] as Dictionary)["seats"] = ["p1"]
+	(s_cabin["autonomyPanels"]["wooden_cabin"] as Dictionary)["visitedTodayBy"] = null
+	s_cabin["drawPile"] = ["C01", "C02"]
+	s_cabin["discardPile"] = []
+	var p_cabin: Dictionary = (s_cabin["players"] as Array)[0]
+	p_cabin["actionsTakenThisTurn"] = 0
+	p_cabin["autonomyUsedToday"] = 0
+	p_cabin["hand"] = ["C22"]
+	(p_cabin["resources"] as Dictionary)["stamina"] = 20
+	(p_cabin["resources"] as Dictionary)["opp"] = 1
+	(p_cabin["resources"] as Dictionary)["hazard"] = 0
+	eng._set_state(s_cabin)
+	_assert_eq(bool(eng.can_play_card("p1", "C22")["ok"]), true, "v2.4.7 C22 撬锁解除 3 隐患枷锁后 0 隐患即可打出")
+	_assert_eq(int(eng.can_play_card("p1", "C22")["effective_cost"]), 9, "C22 撬锁基础费用为 9")
+	_assert_eq(bool(eng.visit_autonomy_panel("p1", "wooden_cabin", "opp")["ok"]), true, "访问荒废木屋触发常驻收获")
+	_assert_eq(String(eng.get_pending_prompt()["kind"]), "peek_buy_top", "荒废木屋 peekTopBuyOrDiscard 弹出看顶买牌提示")
+	_assert_eq(bool(eng.resolve_pending_prompt({"buy": true})["ok"]), true, "确认花 3 体力买下牌堆顶卡牌")
 	_verify_no_semicolons_in_logs(eng, "v2.4.6 羁绊生态与去克隆新原语专项测试")
+
+
+func _test_v247_wall_bonus_tutorial_and_master_guards() -> void:
+	print("-> [4.98/9] 校验 v2.4.7 荧光漆墙每日每卡限一次加成、4 张新筹谋牌、三日序章全账本通关与大师人机防昏招守卫...")
+
+	# 1. 校验 4 张新筹谋牌（C232~C235）与两张低羁绊红牌（C190 / C211）
+	var eng := WhiteRoomEngine.new()
+	for new_cid in ["C232", "C233", "C234", "C235"]:
+		_assert_true(eng._cards_by_id.has(new_cid), "v2.4.7 必须包含新增筹谋牌 " + new_cid)
+		_assert_true((eng._cards_by_id[new_cid].get("tags", []) as Array).has("scheme"), new_cid + " 必须携带筹谋标志")
+	_assert_eq(String(eng._cards_by_id["C211"].get("type", "")), "red", "C211 破镜重圆应转为一次性事件红牌")
+	_assert_eq(int((eng._cards_by_id["C211"].get("immediateEffect", {}) as Dictionary).get("bondGain", 0)), 20, "C211 破镜重圆提升 20 羁绊")
+	_assert_eq(int((eng._cards_by_id["C190"].get("immediateEffect", {}) as Dictionary).get("advanceChaos", 0)), 2, "C190 心景之刃推进 2 格混乱")
+
+	# 2. 校验 C215《荧光漆墙》每张物品牌每天首次兑现 +2 体力、同卡同日二次不重复、异卡同日照享、次日重置
+	eng.start_new_match("solo", ["all"], false, 20261247)
+	var p_init: Dictionary = eng.get_player("p1")
+	p_init["draftedRoles"] = ["R01", "R02", "R04", "R08"]
+	p_init["draftedTalents"] = ["T01", "T02", "T03", "T04"]
+	_assert_eq(bool(eng.confirm_setup_loadout("p1", ["R08"], ["T01", "T04"], [])["ok"]), true, "v2.4.7 漆墙测试开局选配成功")
+
+	var sw: Dictionary = eng._clone_canonical_state(eng.state)
+	sw["phase"] = "day_action"
+	sw["isSetupResolution"] = false
+	var pw: Dictionary = (sw["players"] as Array)[0]
+	pw["inPlayBlues"] = ["C215", "C53", "C54"]
+	pw["cardTokens"] = {"C53": 2, "C54": 2}
+	pw["redeemedWallBonusCardsToday"] = []
+	(pw["resources"] as Dictionary)["stamina"] = 10
+	eng._set_state(sw)
+
+	_assert_eq(eng.can_card_claim_daily_redeem_bonus("p1", "C53"), true, "C53 当日首次兑现前可享 C215 +2 加成")
+	_assert_eq(eng.can_card_claim_daily_redeem_bonus("p1", "C54"), true, "C54 当日首次兑现前可享 C215 +2 加成")
+
+	var r1: Dictionary = eng.redeem_item_tokens("p1", "C53")
+	_assert_eq(bool(r1["ok"]), true, "C53 首次兑现成功")
+	_assert_eq(int(r1["stamina_gain"]), 8, "C53 首次兑现 2 枚标记获 2*3+2 = 8 体力")
+	_assert_eq(int(r1.get("daily_bonus_applied", -1)), 2, "C53 首次兑现记录 +2 加成")
+	_assert_eq(eng.can_card_claim_daily_redeem_bonus("p1", "C53"), false, "C53 当日兑现后不可再次领 +2")
+	_assert_eq(eng.can_card_claim_daily_redeem_bonus("p1", "C54"), true, "C53 兑现不影响另一张物品牌 C54 的首次加成资格")
+
+	# 同日给 C53 重新补 2 枚标记再次兑现：不再叠加 +2
+	var sw2: Dictionary = eng._clone_canonical_state(eng.state)
+	(((sw2["players"] as Array)[0] as Dictionary)["cardTokens"] as Dictionary)["C53"] = 2
+	eng._set_state(sw2)
+	var r2: Dictionary = eng.redeem_item_tokens("p1", "C53")
+	_assert_eq(bool(r2["ok"]), true, "C53 同日第二次兑现成功")
+	_assert_eq(int(r2["stamina_gain"]), 6, "C53 同日第二次兑现仅获基础 2*3 = 6 体力")
+	_assert_eq(int(r2.get("daily_bonus_applied", -1)), 0, "C53 同日第二次兑现加成应为 0")
+
+	# 同日首次兑现另一张物品牌 C54（每枚换 2 体力）：仍享 +2 体力
+	var r3: Dictionary = eng.redeem_item_tokens("p1", "C54")
+	_assert_eq(bool(r3["ok"]), true, "C54 同日首次兑现成功")
+	_assert_eq(int(r3["stamina_gain"]), 6, "C54 同日首次兑现 2 枚标记获 2*2+2 = 6 体力")
+	_assert_eq(eng.can_card_claim_daily_redeem_bonus("p1", "C54"), false, "C54 兑现后当日资格标记已用")
+
+	# 入夜进入第 2 天后，所有物品牌的每日首次加成资格自动重置
+	_assert_eq(bool(eng.pass_turn("p1")["ok"]), true, "漆墙测试第 1 天入夜结算成功")
+	_assert_eq(bool(eng.submit_morning_buy("p1", [])["ok"]), true, "第 2 天晨间跳过买牌进入日间")
+	_assert_eq(eng.can_card_claim_daily_redeem_bonus("p1", "C53"), true, "入夜跨天后 C53 首次兑现加成资格已重置")
+	_assert_eq(eng.can_card_claim_daily_redeem_bonus("p1", "C54"), true, "入夜跨天后 C54 首次兑现加成资格已重置")
+	_verify_no_semicolons_in_logs(eng, "v2.4.7 荧光漆墙专项测试")
+
+	# 3. 校验三日新手序章确定性发牌与逐步资源账本 100% 通关
+	var tut := WhiteRoomEngine.new()
+	tut.start_tutorial_v247_match()
+	_verify_card_conservation(tut, 195, "三日序章开局守恒")
+	_assert_eq(tut.is_tutorial_v247(), true, "三日序章标记开启")
+	_assert_eq(tut.get_route_max(), 3, "序章微缩路线轨上限应为 3")
+	_assert_eq(tut.get_authority_max(), 2, "序章微缩权限轨上限应为 2")
+	_assert_eq(tut.get_chaos_max(), 2, "序章微缩混乱轨上限应为 2")
+	_assert_eq(tut.get_mid_ring_authority_req(), 1, "序章微缩中环免扣理智权限要求应为 1")
+
+	var tp1: Dictionary = tut.get_player("p1")
+	_assert_eq(String(tp1["roleId"]), "R01", "序章主角固定为 R01 单小林")
+	_assert_eq((tp1["talentIds"] as Array).size(), 0, "序章无天赋")
+	_assert_eq(tp1["hand"], ["C165"], "序章第 1 天起始手牌仅 C165 缸中之脑")
+	_assert_eq(int((tp1["resources"] as Dictionary)["stamina"]), 40, "序章起始体力 40")
+	_assert_eq(int(tp1["sanity"]), 62, "序章起始理智 62")
+	_assert_eq(int(tp1["bond"]), 25, "序章起始羁绊 25")
+	_assert_eq(int((tp1["resources"] as Dictionary)["clue"]), 3, "序章起始线索 3")
+	_assert_eq(int((tp1["resources"] as Dictionary)["opp"]), 1, "序章起始机会 1")
+
+	# 第 1 天：打缸中之脑 -> 4 线索点亮配餐间(o_nw) -> 滑入并打贴墙夜谈(C48) + 发动技能 -> 入夜
+	_assert_eq(bool(tut.play_card("p1", "C165")["ok"]), true, "序章第 1 步打出缸中之脑")
+	_assert_eq(int((tut.get_player("p1")["resources"] as Dictionary)["stamina"]), 34, "缸中之脑后体力 34")
+	_assert_eq(int((tut.get_player("p1")["resources"] as Dictionary)["psy"]), 5, "缸中之脑后异能 5")
+	_assert_eq(int((tut.get_player("p1")["resources"] as Dictionary)["clue"]), 4, "单小林被动触发后线索 4")
+
+	_assert_eq(bool(tut.advance_route_with_clues("p1", "o_nw")["ok"]), true, "序章第 2 步 4 线索点亮配餐间 o_nw")
+	_assert_eq(int((tut.state["tracks"] as Dictionary)["route"]), 1, "路线推进至 1/3")
+	_assert_eq(int((tut.get_player("p1")["resources"] as Dictionary)["stamina"]), 38, "配餐间奖励 +4 体力至 38")
+
+	_assert_eq(bool(tut.inject_tutorial_step_card("C48")["ok"]), true, "序章第 3 步事件发放 C48 贴墙夜谈")
+	_verify_card_conservation(tut, 195, "序章注入 C48 后卡牌守恒")
+	_assert_eq(bool(tut.play_card("p1", "C48")["ok"]), true, "打出贴墙夜谈 C48")
+	_assert_eq(bool(tut.activate_blue_card("p1", "C48")["ok"]), true, "发动贴墙夜谈主动行动")
+	_assert_eq(int(tut.get_player("p1")["bond"]), 34, "贴墙夜谈提升 9 羁绊至 34")
+	_assert_eq(int((tut.get_player("p1")["resources"] as Dictionary)["opp"]), 0, "贴墙夜谈消耗 1 机会至 0")
+
+	_assert_eq(bool(tut.pass_turn("p1")["ok"]), true, "序章第 4 步第一夜结算")
+	_assert_eq(tut.get_phase(), "morning_buy", "第 2 天进入清晨选牌")
+	_assert_eq(tut.get_player("p1")["morningCandidates"], ["C108", "C61", "C11", "C77"], "第 2 天清晨固定 4 张候选牌")
+	_assert_eq(int((tut.get_player("p1")["resources"] as Dictionary)["stamina"]), 54, "第 2 天清晨买牌前体力 33+21=54")
+
+	# 第 2 天：全买 4 张 -> 偷听(C108) -> 脑电图(C61, 2异能抵满) -> 白大褂(C11) -> 幽闭恐惧(C77) -> 入夜
+	_assert_eq(bool(tut.submit_morning_buy("p1", ["C108", "C61", "C11", "C77"])["ok"]), true, "序章第 5 步买下全部 4 张牌")
+	_assert_eq(int((tut.get_player("p1")["resources"] as Dictionary)["stamina"]), 42, "买 4 张牌后体力 42")
+	_assert_eq(bool(tut.play_card("p1", "C108")["ok"]), true, "序章第 6 步打出偷听 C108")
+	_assert_eq(bool(tut.play_card("p1", "C61")["ok"]), true, "序章第 7 步用 2 异能 0 体力打出脑电图 C61")
+	_assert_eq(int((tut.get_player("p1")["resources"] as Dictionary)["stamina"]), 30, "脑电图异能全额抵扣不扣体力")
+	_assert_eq(int((tut.get_player("p1")["resources"] as Dictionary)["psy"]), 4, "脑电图消耗 2 异能剩 4")
+	_assert_eq(bool(tut.play_card("p1", "C11")["ok"]), true, "序章第 8 步打出白大褂 C11")
+	_assert_eq(int((tut.state["tracks"] as Dictionary)["authority"]), 1, "权限推进至 1/2")
+	_assert_eq(bool(tut.play_card("p1", "C77")["ok"]), true, "序章第 9 步打出幽闭恐惧 C77")
+	_assert_eq(int((tut.state["tracks"] as Dictionary)["chaos"]), 1, "混乱推进至 1/2")
+	_assert_eq(int(tut.get_player("p1")["sanity"]), 54, "幽闭恐惧消耗 8 理智至 54")
+
+	_assert_eq(bool(tut.pass_turn("p1")["ok"]), true, "第二夜结算")
+	_assert_eq(int(tut.get_player("p1")["sanity"]), 57, "第二夜闲置 1 机会自动回 3 理智至 57")
+	_assert_eq(tut.get_player("p1")["morningCandidates"], ["C40", "C216", "C43", "C168"], "第 3 天清晨固定 4 张候选牌")
+
+	# 第 3 天：全买 4 张 -> 条件反射(C40) -> 同心圆环(C216 摸 C69) -> 纪念碑走廊(C43) -> 点亮走廊(o_n 摸 C22) -> 空病房(C69 免扣理智点测试室 m_nw) -> 镜中之人(C168) -> 撬锁(C22) -> 入夜通关
+	_assert_eq(bool(tut.submit_morning_buy("p1", ["C40", "C216", "C43", "C168"])["ok"]), true, "序章第 10 步买下第 3 天 4 张牌")
+	_assert_eq(bool(tut.play_card("p1", "C40")["ok"]), true, "打出条件反射 C40")
+	_assert_eq(bool(tut.play_card("p1", "C216")["ok"]), true, "打出同心圆环 C216 触发条件反射自动摸牌")
+	_assert_true((tut.get_player("p1")["hand"] as Array).has("C69"), "条件反射首次满 2 标自动摸到牌堆顶 C69 空病房")
+	_assert_eq(bool(tut.play_card("p1", "C43")["ok"]), true, "打出纪念碑走廊 C43 爆发回体力")
+	_assert_eq(bool(tut.advance_route_with_clues("p1", "o_n")["ok"]), true, "花 4 线索点亮走廊 o_n")
+	_assert_true((tut.get_player("p1")["hand"] as Array).has("C22"), "走廊奖励摸牌准确摸到 C22 撬锁")
+
+	var san_before_mid: int = int(tut.get_player("p1")["sanity"])
+	_assert_eq(bool(tut.play_card("p1", "C69")["ok"]), true, "同心圆环减 2 费后打出空病房 C69")
+	_assert_eq(String(tut.get_pending_prompt()["kind"]), "light_map_node", "空病房提示选择相邻节点")
+	_assert_eq(bool(tut.resolve_pending_prompt({"node_id": "m_nw"})["ok"]), true, "点亮中环测试室 m_nw")
+	_assert_eq(int(tut.get_player("p1")["sanity"]), san_before_mid, "权限 1 满足序章中环权限门槛 1，零理智惩罚")
+	_assert_eq(int((tut.state["tracks"] as Dictionary)["route"]), 3, "路线轨 3/3 推满")
+
+	_assert_eq(bool(tut.play_card("p1", "C168")["ok"]), true, "测试室 +3 异能抵扣打出镜中之人 C168")
+	_assert_eq(int((tut.state["tracks"] as Dictionary)["authority"]), 2, "权限轨 2/2 推满")
+	_assert_eq(bool(tut.play_card("p1", "C22")["ok"]), true, "同心圆环减 2 费后打出撬锁 C22")
+	_assert_eq(int((tut.state["tracks"] as Dictionary)["chaos"]), 2, "混乱轨 2/2 推满")
+
+	_assert_eq(bool(tut.pass_turn("p1")["ok"]), true, "第 3 天入夜触发三轨全满通关")
+	_assert_eq(tut.get_phase(), "game_over", "三日序章第 3 夜成功完赛")
+	_assert_eq(bool(tut.state["escapeSucceeded"]), true, "三日序章判定逃离成功")
+	_verify_card_conservation(tut, 195, "三日序章完赛卡牌守恒")
+	_verify_no_semicolons_in_logs(tut, "三日序章全流程日志")
+
+	# 4. 校验序章第 3 天入夜未推满三轨时自动顺延 1 天而不判负的兜底规则
+	var tut_fb := WhiteRoomEngine.new()
+	tut_fb.start_tutorial_v247_match()
+	_assert_eq(bool(tut_fb.pass_turn("p1")["ok"]), true, "兜底测试第 1 夜")
+	_assert_eq(bool(tut_fb.submit_morning_buy("p1", [])["ok"]), true, "兜底测试第 2 晨")
+	_assert_eq(bool(tut_fb.pass_turn("p1")["ok"]), true, "兜底测试第 2 夜")
+	_assert_eq(bool(tut_fb.submit_morning_buy("p1", [])["ok"]), true, "兜底测试第 3 晨")
+	_assert_eq(bool(tut_fb.pass_turn("p1")["ok"]), true, "兜底测试第 3 夜未满轨顺延")
+	_assert_eq(tut_fb.get_phase(), "morning_buy", "序章第 3 夜未满轨不判负，顺延进入第 4 天清晨")
+	_assert_eq(int(tut_fb.state["day"]), 4, "序章顺延至第 4 天")
+	_assert_eq(tut_fb.state["escapeSucceeded"], null, "顺延期间未判负")
+	_assert_eq(bool(tut_fb.state["tutorialGraceExtended"]), true, "记录序章顺延标记")
+	_verify_no_semicolons_in_logs(tut_fb, "序章顺延兜底日志")
+
+	# 5. 校验大师人机两项防昏招守卫（C155 强迫观念不烧最后 4 线索 + 体力 > 42 不怀揣巨款空过）
+	var ai_eng := WhiteRoomEngine.new()
+	var master := WhiteRoomAiMasterPlanner.new()
+	ai_eng.start_new_match("vs_ai", ["s1_standard"], false, 20261248, "master")
+	var sa_guard: Dictionary = ai_eng._clone_canonical_state(ai_eng.state)
+	sa_guard["phase"] = "day_action"
+	sa_guard["day"] = 2
+	sa_guard["activePlayerIndex"] = 1
+	sa_guard["pendingPrompt"] = null
+	sa_guard["deferredQueue"] = []
+	sa_guard["tracks"] = {"route": 1, "authority": 1, "chaos": 1}
+	var p2_g: Dictionary = (sa_guard["players"] as Array)[1]
+	p2_g["roleId"] = "R01"
+	p2_g["roleIds"] = ["R01"]
+	p2_g["talentIds"] = []
+	p2_g["sanity"] = 70
+	p2_g["bond"] = 25
+	p2_g["hand"] = ["C155"]
+	p2_g["inPlayBlues"] = []
+	p2_g["inPlayGreens"] = []
+	p2_g["settledEvents"] = []
+	p2_g["passedToday"] = false
+	p2_g["actionsTakenThisTurn"] = 0
+	p2_g["autonomyUsedToday"] = 2
+	p2_g["resources"] = {"stamina": 5, "psy": 0, "trust": 0, "opp": 0, "clue": 4, "hazard": 0}
+	ai_eng._set_state(sa_guard)
+
+	var dec_clue_guard: Dictionary = master.compute_decision(ai_eng, "p2")
+	var picked_c155_with_4_clues: bool = String(dec_clue_guard.get("kind", "")) == "play_card" and String(dec_clue_guard.get("id", "")) == "C155"
+	_assert_eq(picked_c155_with_4_clues, false, "路线未满且可探路时大师人机严禁用 C155 烧穿最后 4 点线索")
+
+	# 当手握 6 点线索进入 C155 爆发选择提示时，最多只允许烧 2 点，保留 4 点探路刚需线索
+	var sa_pr: Dictionary = ai_eng._clone_canonical_state(ai_eng.state)
+	(((sa_pr["players"] as Array)[1] as Dictionary)["resources"] as Dictionary)["clue"] = 6
+	sa_pr["pendingPrompt"] = {
+		"kind": "choose_burst_amount",
+		"player_id": "p2",
+		"playerId": "p2",
+		"resource": "clue",
+		"min": 1,
+		"max": 6,
+		"stamina_per_unit": 5,
+		"source_label": "强迫观念"
+	}
+	ai_eng._set_state(sa_pr)
+	var dec_burst_pr: Dictionary = master.compute_decision(ai_eng, "p2")
+	_assert_true(int((dec_burst_pr.get("payload", {}) as Dictionary).get("amount", 99)) <= 2, "6 点线索下 C155 最多消耗 2 点线索以保留 4 点探路线索")
+
+	# 爆发换钱后体力 > 42（无手牌、无机会、无线索隐患），必须主动执行标准行动推轨/里程碑/开奖而绝不 pass_turn
+	var sa_rich: Dictionary = ai_eng._clone_canonical_state(ai_eng.state)
+	sa_rich["pendingPrompt"] = null
+	var p2_rich: Dictionary = (sa_rich["players"] as Array)[1]
+	p2_rich["hand"] = []
+	p2_rich["autonomyUsedToday"] = 2
+	p2_rich["resources"] = {"stamina": 52, "psy": 0, "trust": 0, "opp": 0, "clue": 0, "hazard": 0}
+	ai_eng._set_state(sa_rich)
+	var dec_rich: Dictionary = master.compute_decision(ai_eng, "p2")
+	_assert_true(String(dec_rich.get("kind", "pass_turn")) != "pass_turn", "体力 > 42 时大师人机动态放开推轨/目标转化，绝不怀揣巨款空过")
 
 
 func _test_solo_full_matches() -> void:

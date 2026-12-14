@@ -34,6 +34,14 @@ const PRIO_DRAW_THEN_DISCARD: int = 30
 const PRIO_PEEK_TOP_BUY: int = 35
 const PRIO_RESET_PANEL_CURSOR: int = 50
 
+const TUTORIAL_V247_ROUTE_MAX: int = 3
+const TUTORIAL_V247_AUTHORITY_MAX: int = 2
+const TUTORIAL_V247_CHAOS_MAX: int = 2
+const TUTORIAL_V247_MID_RING_AUTH_REQ: int = 1
+const TUTORIAL_V247_DAY2_MORNING: Array[String] = ["C108", "C61", "C11", "C77"]
+const TUTORIAL_V247_DAY3_MORNING: Array[String] = ["C40", "C216", "C43", "C168"]
+const TUTORIAL_V247_DAY3_TOP_DECK: Array[String] = ["C69", "C22"]
+
 static var _fallback_db_loaded: bool = false
 static var _fb_balance: Dictionary = {}
 static var _fb_labels: Dictionary = {}
@@ -274,6 +282,7 @@ func _clone_canonical_player(p: Dictionary) -> Dictionary:
 		"autonomyUsedToday": int(p["autonomyUsedToday"]),
 		"activatedBluesToday": (p["activatedBluesToday"] as Array).duplicate(),
 		"activatedRolesToday": (p["activatedRolesToday"] as Array).duplicate(),
+		"redeemedWallBonusCardsToday": (p.get("redeemedWallBonusCardsToday", []) as Array).duplicate(),
 		"passedToday": bool(p["passedToday"]),
 		"actionsTakenThisTurn": int(p["actionsTakenThisTurn"]),
 		"draftPack": (p["draftPack"] as Array).duplicate(),
@@ -314,6 +323,8 @@ func _clone_canonical_state(s: Dictionary) -> Dictionary:
 		"aiDifficulty": _normalize_ai_difficulty(String(s.get("aiDifficulty", "normal"))),
 		"dualRoleMode": bool(s["dualRoleMode"]),
 		"isSetupResolution": bool(s.get("isSetupResolution", false)),
+		"isTutorialV247": bool(s.get("isTutorialV247", false)),
+		"tutorialGraceExtended": bool(s.get("tutorialGraceExtended", false)),
 		"seed": int(s["seed"]),
 		"rngState": int(s["rngState"]),
 		"enabledMemoryIds": (s["enabledMemoryIds"] as Array).duplicate(),
@@ -365,6 +376,9 @@ func _attach_player_aliases(p: Dictionary, is_first_p: bool = false) -> void:
 	p["autonomy_used_today"] = p["autonomyUsedToday"]
 	p["activated_blues_today"] = p["activatedBluesToday"]
 	p["activated_roles_today"] = p["activatedRolesToday"]
+	if not p.has("redeemedWallBonusCardsToday") or typeof(p["redeemedWallBonusCardsToday"]) != TYPE_ARRAY:
+		p["redeemedWallBonusCardsToday"] = []
+	p["redeemed_wall_bonus_cards_today"] = p["redeemedWallBonusCardsToday"]
 	p["passed_today"] = p["passedToday"]
 	p["actions_taken_this_turn"] = p["actionsTakenThisTurn"]
 	p["draft_pack"] = p["draftPack"]
@@ -392,6 +406,14 @@ func _attach_state_aliases(s: Dictionary) -> void:
 	s["ai_difficulty"] = s["aiDifficulty"]
 	s["dual_role"] = s["dualRoleMode"]
 	s["dual_role_mode"] = s["dualRoleMode"]
+	s["isTutorialV247"] = bool(s.get("isTutorialV247", false))
+	s["is_tutorial_v247"] = s["isTutorialV247"]
+	s["tutorialGraceExtended"] = bool(s.get("tutorialGraceExtended", false))
+	s["tutorial_grace_extended"] = s["tutorialGraceExtended"]
+	s["route_max"] = _get_route_max(s)
+	s["authority_max"] = _get_authority_max(s)
+	s["chaos_max"] = _get_chaos_max(s)
+	s["mid_ring_authority_req"] = _get_mid_ring_authority_req(s)
 	s["rng_state"] = s["rngState"]
 	s["enabled_memory_ids"] = s["enabledMemoryIds"]
 	s["first_player_index"] = s["firstPlayerIndex"]
@@ -688,6 +710,7 @@ func _create_empty_player(pid: String, p_name: String, p_color: String, init_exp
 		"autonomyUsedToday": 0,
 		"activatedBluesToday": [],
 		"activatedRolesToday": [],
+		"redeemedWallBonusCardsToday": [],
 		"passedToday": false,
 		"actionsTakenThisTurn": 0,
 		"draftPack": [],
@@ -863,6 +886,8 @@ func _create_deck_box_state(mode: String, selected_chapters: Array, dual_role: b
 		"aiDifficulty": norm_diff,
 		"dualRoleMode": dual_role,
 		"isSetupResolution": false,
+		"isTutorialV247": false,
+		"tutorialGraceExtended": false,
 		"seed": seed_val,
 		"rngState": seed_val,
 		"enabledMemoryIds": enabled_mems,
@@ -1041,22 +1066,22 @@ func start_new_match(mode: String, selected_chapters: Array = [], dual_role: boo
 	_set_state(s)
 
 
-func start_tutorial_match() -> void:
+func start_tutorial_v247_match() -> void:
 	_bind_database()
 	_undo_stack.clear()
+	_last_undo_block_reason = ""
 	visual_events.clear()
 
-	var tut_seed: int = 20261206
-	var s: Dictionary = _create_deck_box_state("solo", ["season1", "C123"], false, tut_seed)
+	var tut_seed: int = 20261247
+	var s: Dictionary = _create_deck_box_state("solo", ["season1"], false, tut_seed)
+	s["isTutorialV247"] = true
+	s["tutorialGraceExtended"] = false
 	s["activeOutsideNodeIds"] = ["out_wangyou_bridge", "out_xingluo_pier", "out_qianling_city", "out_baiye_garden"]
 	s["outsideNodeOwners"] = {}
-	var enabled_mems: Array = s["enabledMemoryIds"]
-	if not enabled_mems.has("C123"):
-		enabled_mems.append("C123")
 
 	var rng := SeededRng.new(tut_seed)
 	var enabled_set: Dictionary = {}
-	for mid in enabled_mems:
+	for mid in s["enabledMemoryIds"]:
 		enabled_set[String(mid)] = true
 
 	var deck_ids: Array = []
@@ -1068,13 +1093,19 @@ func start_tutorial_match() -> void:
 	var shuffled_deck: Array = rng.shuffle(deck_ids)
 	s["rngState"] = rng.get_state()
 
-	var tut_hand: Array[String] = ["C123", "C95", "C63", "C27"]
-	var tut_top: Array[String] = ["C11", "C19", "C09", "C154", "C51"]
+	var tut_hand: Array[String] = ["C165"]
+	var tut_step3_card: String = "C48"
+	var tut_top: Array[String] = []
+	tut_top.append_array(TUTORIAL_V247_DAY2_MORNING)
+	tut_top.append_array(TUTORIAL_V247_DAY3_MORNING)
+	tut_top.append_array(TUTORIAL_V247_DAY3_TOP_DECK)
+
 	var remove_set: Dictionary = {}
 	for cid in tut_hand:
 		remove_set[cid] = true
 	for cid in tut_top:
 		remove_set[cid] = true
+	remove_set[tut_step3_card] = true
 
 	var filtered_pile: Array = []
 	for cid in shuffled_deck:
@@ -1086,47 +1117,134 @@ func start_tutorial_match() -> void:
 	for cid in tut_top:
 		final_draw_pile.append(cid)
 	final_draw_pile.append_array(filtered_pile)
+	final_draw_pile.append(tut_step3_card)
 	s["drawPile"] = final_draw_pile
 	s["discardPile"] = []
 
 	var p1: Dictionary = (s["players"] as Array)[0]
+	p1["name"] = "单小林"
+	p1["roleId"] = "R01"
+	p1["roleIds"] = ["R01"]
+	p1["talentIds"] = []
 	p1["draftedRoles"] = ["R01"]
 	p1["initialDealtRoles"] = ["R01"]
-	p1["draftedTalents"] = ["T02", "T04"]
-	p1["initialDealtTalents"] = ["T02", "T04"]
-	p1["draftedCards"] = ["C123", "C95", "C63", "C27"]
-	var sel: Dictionary = p1["setupSelection"]
-	sel["roleIds"] = ["R01"]
-	sel["roleId"] = "R01"
-	sel["talentIds"] = ["T02", "T04"]
+	p1["draftedTalents"] = []
+	p1["initialDealtTalents"] = []
+	p1["draftedCards"] = ["C165"]
+	p1["sanity"] = 62
+	p1["bond"] = 25
+	p1["expValue"] = 20
+	p1["attributes"] = {
+		"physique": 0,
+		"compute": 1,
+		"charm": 0,
+		"freedom": 1,
+		"perception": 1,
+		"scheme": 0
+	}
+	p1["resources"] = {
+		"stamina": 40,
+		"psy": 0,
+		"trust": 0,
+		"opp": 1,
+		"clue": 3,
+		"hazard": 0
+	}
+	p1["hand"] = ["C165"]
+	p1["setupSelection"] = {
+		"roleId": "R01",
+		"roleIds": ["R01"],
+		"talentIds": [],
+		"boughtCardIds": ["C165"],
+		"confirmed": true
+	}
 
-	s["phase"] = "setup_select"
+	s["day"] = 1
+	s["phase"] = "day_action"
+	s["firstPlayerIndex"] = 0
+	s["activePlayerIndex"] = 0
+	_record_daily_snapshot(s, "开局")
+	(s["logs"] as Array).append("新手三日序章开始，第 1 天进入日间阶段")
 	_set_state(s)
 
-	confirm_setup_loadout("p1", ["R01"], ["T02", "T04"], ["C123", "C95", "C63", "C27"])
 
-	var cur_draw: Array = state["drawPile"]
-	var need_fix_top: bool = cur_draw.size() < tut_top.size()
-	if not need_fix_top:
-		for i in range(tut_top.size()):
-			if String(cur_draw[i]) != tut_top[i]:
-				need_fix_top = true
-				break
-	if need_fix_top:
-		var fixed_s: Dictionary = _clone_canonical_state(state)
-		var dp: Array = fixed_s["drawPile"]
-		for cid in tut_top:
-			dp.erase(cid)
-		var rebuilt: Array = []
-		for cid in tut_top:
-			rebuilt.append(cid)
-		rebuilt.append_array(dp)
-		fixed_s["drawPile"] = rebuilt
-		_set_state(fixed_s)
+func start_tutorial_match() -> void:
+	start_tutorial_v247_match()
 
+
+func inject_tutorial_step_card(card_id: String = "C48", player_id: String = "p1") -> Dictionary:
+	if not bool(state.get("isTutorialV247", false)):
+		return {"ok": false, "reason": "仅限新手序章模式调用"}
+	if not _cards_by_id.has(card_id):
+		return {"ok": false, "reason": "未找到对应卡牌"}
+	var s: Dictionary = _clone_canonical_state(state)
+	var p_idx: int = _find_player_index(s, player_id)
+	if p_idx < 0:
+		return {"ok": false, "reason": "未找到对应玩家"}
+	var player: Dictionary = (s["players"] as Array)[p_idx]
+	var hand_arr: Array = player["hand"]
+	if hand_arr.has(card_id):
+		return {"ok": true, "already_in_hand": true, "card_id": card_id}
+	var dp: Array = s["drawPile"]
+	var disc: Array = s["discardPile"]
+	var dp_idx: int = dp.find(card_id)
+	if dp_idx >= 0:
+		dp.remove_at(dp_idx)
+	else:
+		var dc_idx: int = disc.find(card_id)
+		if dc_idx >= 0:
+			disc.remove_at(dc_idx)
+	hand_arr.append(card_id)
 	_undo_stack.clear()
 	_last_undo_block_reason = ""
-	visual_events.clear()
+	_set_state(s)
+	visual_events.append({
+		"type": "card_drawn",
+		"player_id": player_id,
+		"count": 1,
+		"card_ids": [card_id]
+	})
+	return {"ok": true, "card_id": card_id}
+
+
+func _deal_tutorial_fixed_cards_mutable(s: Dictionary, fixed_ids: Array[String], fallback_count: int) -> Array[String]:
+	var out: Array[String] = []
+	var dp: Array = s["drawPile"]
+	var disc: Array = s["discardPile"]
+	for cid in fixed_ids:
+		var dp_idx: int = dp.find(cid)
+		if dp_idx >= 0:
+			dp.remove_at(dp_idx)
+			out.append(cid)
+		else:
+			var dc_idx: int = disc.find(cid)
+			if dc_idx >= 0:
+				disc.remove_at(dc_idx)
+				out.append(cid)
+	if out.size() < fallback_count:
+		out.append_array(_draw_cards_mutable(s, fallback_count - out.size()))
+	return out
+
+
+func _pin_tutorial_top_deck_mutable(s: Dictionary, top_ids: Array[String]) -> void:
+	var dp: Array = s["drawPile"]
+	var disc: Array = s["discardPile"]
+	var pinned: Array = []
+	for cid in top_ids:
+		var dp_idx: int = dp.find(cid)
+		if dp_idx >= 0:
+			dp.remove_at(dp_idx)
+			pinned.append(cid)
+		else:
+			var dc_idx: int = disc.find(cid)
+			if dc_idx >= 0:
+				disc.remove_at(dc_idx)
+				pinned.append(cid)
+	if not pinned.is_empty():
+		var rebuilt: Array = []
+		rebuilt.append_array(pinned)
+		rebuilt.append_array(dp)
+		s["drawPile"] = rebuilt
 
 
 func submit_draft_pick(player_id: String, picked_id: String) -> Dictionary:
@@ -1709,6 +1827,50 @@ func get_phase() -> String:
 	return String(state.get("phase", "deck_box"))
 
 
+func is_tutorial_v247() -> bool:
+	return bool(state.get("isTutorialV247", false))
+
+
+func _get_route_max(s: Dictionary) -> int:
+	if bool(s.get("isTutorialV247", false)):
+		return TUTORIAL_V247_ROUTE_MAX
+	return int(_balance.get("routeMax", 12))
+
+
+func _get_authority_max(s: Dictionary) -> int:
+	if bool(s.get("isTutorialV247", false)):
+		return TUTORIAL_V247_AUTHORITY_MAX
+	return int(_balance.get("authorityMax", 8))
+
+
+func _get_chaos_max(s: Dictionary) -> int:
+	if bool(s.get("isTutorialV247", false)):
+		return TUTORIAL_V247_CHAOS_MAX
+	return int(_balance.get("chaosMax", 14))
+
+
+func _get_mid_ring_authority_req(s: Dictionary) -> int:
+	if bool(s.get("isTutorialV247", false)):
+		return TUTORIAL_V247_MID_RING_AUTH_REQ
+	return int(_balance.get("midRingAuthorityReq", 3))
+
+
+func get_route_max() -> int:
+	return _get_route_max(state)
+
+
+func get_authority_max() -> int:
+	return _get_authority_max(state)
+
+
+func get_chaos_max() -> int:
+	return _get_chaos_max(state)
+
+
+func get_mid_ring_authority_req() -> int:
+	return _get_mid_ring_authority_req(state)
+
+
 func get_pending_prompt() -> Variant:
 	return state.get("pendingPrompt", null)
 
@@ -1904,7 +2066,7 @@ func _get_discard_card_stamina_gain(player: Dictionary) -> int:
 	var bonus: int = 0
 	for entry in _get_player_passive_entries(player):
 		var pas: Dictionary = entry["passive"]
-		bonus += int(pas.get("discardStaminaBonus", pas.get("discardCardStaminaBonus", 0)))
+		bonus += int(pas.get("discardStaminaBonus", 0))
 	return maxi(1, base_gain + bonus)
 
 
@@ -2014,26 +2176,50 @@ func _get_chargeable_item_blue_ids(player: Dictionary) -> Array[String]:
 	return item_blues
 
 
-func _get_player_token_redeem_bonus(player: Dictionary) -> int:
+func _get_player_daily_first_item_redeem_bonus(player: Dictionary) -> int:
 	var bonus: int = 0
 	for entry in _get_player_passive_entries(player):
 		var pas: Dictionary = entry["passive"]
-		bonus += int(pas.get("tokenRedeemBonus", 0))
+		bonus += int(pas.get("dailyFirstItemRedeemBonus", 0))
 	return bonus
 
 
-func get_player_token_redeem_bonus(player_id: String) -> int:
+func get_player_daily_first_item_redeem_bonus(player_id: String) -> int:
 	var p: Dictionary = get_player(player_id)
 	if p.is_empty():
 		return 0
-	return _get_player_token_redeem_bonus(p)
+	return _get_player_daily_first_item_redeem_bonus(p)
 
 
-func _get_effective_stamina_per_token(player: Dictionary, card: Dictionary) -> int:
+func get_player_token_redeem_bonus(_player_id: String) -> int:
+	return 0
+
+
+func _can_card_claim_daily_redeem_bonus_dict(player: Dictionary, card_id: String) -> bool:
+	if _get_player_daily_first_item_redeem_bonus(player) <= 0:
+		return false
+	if not (player.get("inPlayBlues", []) as Array).has(card_id) or not _cards_by_id.has(card_id):
+		return false
+	var card: Dictionary = _cards_by_id[card_id]
+	var tr: Dictionary = card.get("tokenRedeem", {})
+	if tr.is_empty() or int(tr.get("minTokens", 0)) <= 0:
+		return false
+	var claimed_today: Array = player.get("redeemedWallBonusCardsToday", [])
+	return not claimed_today.has(card_id)
+
+
+func can_card_claim_daily_redeem_bonus(player_id: String, card_id: String) -> bool:
+	var p: Dictionary = get_player(player_id)
+	if p.is_empty():
+		return false
+	return _can_card_claim_daily_redeem_bonus_dict(p, card_id)
+
+
+func _get_effective_stamina_per_token(_player: Dictionary, card: Dictionary) -> int:
 	var tr: Dictionary = card.get("tokenRedeem", {})
 	if tr.is_empty():
 		return 0
-	return maxi(0, int(tr.get("staminaPerToken", 0)) + _get_player_token_redeem_bonus(player))
+	return maxi(0, int(tr.get("staminaPerToken", 0)))
 
 
 func _get_card_auto_draw_per_tokens(card_id: String) -> int:
@@ -2220,9 +2406,6 @@ func _compute_scaled_gain_factor(s: Dictionary, player: Dictionary, sg: Dictiona
 	if sg.has("perTag"):
 		var t_counts: Dictionary = _count_player_in_play_tags(player)
 		factor = int(t_counts.get(String(sg["perTag"]), 0))
-	elif sg.has("perAllSpendResource"):
-		var sp_r: String = String(sg["perAllSpendResource"])
-		factor = int((player["resources"] as Dictionary).get(sp_r, 0))
 	elif bool(sg.get("perSettledEvent", false)):
 		factor = (player.get("settledEvents", []) as Array).size()
 	elif bool(sg.get("perOwnLitNodes", false)):
@@ -2240,8 +2423,6 @@ func _resolve_scaled_gain_mutable(s: Dictionary, player: Dictionary, sg: Diction
 	if sg.is_empty():
 		return
 	var factor: int = _compute_scaled_gain_factor(s, player, sg)
-	if sg.has("perAllSpendResource") and factor > 0:
-		_change_res_mutable(player, String(sg["perAllSpendResource"]), -factor, step_events)
 	var total_gain: int = factor * int(sg.get("amount", 0))
 	if total_gain <= 0:
 		return
@@ -2476,15 +2657,6 @@ func _check_card_requirements(s: Dictionary, player: Dictionary, card: Dictionar
 						person_seats += 1
 			if person_seats < int(req["minPersonRelations"]):
 				return {"ok": false, "reason": "需要先与至少 %d 名话事人打好关系" % int(req["minPersonRelations"])}
-		if req.has("familiarWithPanelOrMinTag"):
-			var fp: Dictionary = req["familiarWithPanelOrMinTag"]
-			var pan_id: String = String(fp["panelId"])
-			var t_k: String = String(fp["tag"])
-			var t_c: int = int(fp["count"])
-			var pan_st2: Dictionary = (s["autonomyPanels"] as Dictionary).get(pan_id, {})
-			var has_fam: bool = (pan_st2.get("seats", []) as Array).has(String(player["id"]))
-			if not has_fam and int(tags.get(t_k, 0)) < t_c:
-				return {"ok": false, "reason": "需要熟悉指定地点或满足标志数量要求"}
 
 	var imm: Dictionary = card.get("immediateEffect", {})
 	var san_spend_req: int = int(imm.get("sanitySpend", 0))
@@ -2596,7 +2768,7 @@ func can_play_card(player_id: String, card_id: String) -> Dictionary:
 		var auth_boost: int = int(imm.get("advanceAuthority", 0))
 		var outer_only: bool = target_mode == "map_outer"
 		var valid_nodes: Array = _get_valid_next_map_nodes(state, player, san_res, outer_only, auth_boost)
-		var route_max: int = int(_balance.get("routeMax", 12))
+		var route_max: int = _get_route_max(state)
 		if valid_nodes.is_empty() and int((state["tracks"] as Dictionary)["route"]) < route_max:
 			base_info["reason"] = "当前没有可负担理智代价点亮的相邻地图节点"
 			return base_info
@@ -2685,7 +2857,7 @@ func _get_panel_max_seats(panel_def: Dictionary) -> int:
 func _get_map_node_sanity_cost_for_state(s: Dictionary, node_def: Dictionary, auth_boost: int = 0) -> int:
 	var eff_auth: int = int((s["tracks"] as Dictionary)["authority"]) + auth_boost
 	var ring: int = int(node_def.get("ring", 1))
-	if ring == 2 and eff_auth < int(_balance.get("midRingAuthorityReq", 3)):
+	if ring == 2 and eff_auth < _get_mid_ring_authority_req(s):
 		return int(_balance.get("midRingSanityPenalty", 15))
 	if ring == 3 and eff_auth < int(_balance.get("coreRingAuthorityReq", 6)):
 		return int(_balance.get("coreRingSanityPenalty", 28))
@@ -2841,7 +3013,7 @@ func _grant_bonus_tag_mutable(s: Dictionary, player: Dictionary, tag_key: String
 
 func _advance_authority_mutable(s: Dictionary, player: Dictionary, steps: int, step_events: Array[Dictionary]) -> void:
 	var tracks: Dictionary = s["tracks"]
-	var auth_max: int = int(_balance.get("authorityMax", 8))
+	var auth_max: int = _get_authority_max(s)
 	var pid: String = String(player["id"])
 	for _i in range(steps):
 		var old_v: int = int(tracks["authority"])
@@ -2857,8 +3029,8 @@ func _advance_authority_mutable(s: Dictionary, player: Dictionary, steps: int, s
 
 func _advance_chaos_mutable(s: Dictionary, player: Dictionary, steps: int, suppress_passive: bool, step_events: Array[Dictionary]) -> void:
 	var tracks: Dictionary = s["tracks"]
-	var chaos_max: int = int(_balance.get("chaosMax", 14))
-	var auth_max: int = int(_balance.get("authorityMax", 8))
+	var chaos_max: int = _get_chaos_max(s)
+	var auth_max: int = _get_authority_max(s)
 	var pid: String = String(player["id"])
 	var advanced_any: bool = false
 
@@ -2930,7 +3102,7 @@ func _light_specific_map_node_mutable(s: Dictionary, player: Dictionary, node_id
 		_record_moment(s, pid, "ring", "进入中枢 · %s" % String(node_def["name"]))
 
 	var tracks: Dictionary = s["tracks"]
-	var route_max: int = int(_balance.get("routeMax", 12))
+	var route_max: int = _get_route_max(s)
 	var old_route: int = int(tracks["route"])
 	if old_route < route_max:
 		var new_route: int = old_route + 1
@@ -2962,9 +3134,6 @@ func _trigger_on_light_map_node_passives_mutable(s: Dictionary, player: Dictiona
 		var sg: int = int(lm.get("staminaGain", 0))
 		if sg > 0:
 			_change_res_mutable(player, "stamina", sg, step_events)
-		var cg: int = int(lm.get("innerRingClueGain", 0))
-		if not is_outside and (ring == 2 or ring == 3) and cg > 0:
-			_change_res_mutable(player, "clue", cg, step_events)
 		var tok_added: int = 0
 		var auto_drew: int = 0
 		var add_tok: int = int(lm.get("addSelfTokens", 0))
@@ -3190,8 +3359,8 @@ func _apply_effect_mutable(
 			"sourceLabel": source_label
 		})
 
-	if effect.has("lookTopPickOne") or bool(effect.get("peekTop2Pick1Free", false)):
-		var look_n: int = int(effect.get("lookTopPickOne", 2))
+	if int(effect.get("lookTopPickOne", 0)) > 0:
+		var look_n: int = int(effect["lookTopPickOne"])
 		_enqueue_task(s, {
 			"priority": PRIO_LOOK_TOP_PICK_ONE,
 			"playerId": pid,
@@ -3218,15 +3387,7 @@ func _apply_effect_mutable(
 			"sourceLabel": source_label
 		})
 
-	if int(effect.get("peekTopBuyCount", 0)) > 0:
-		_enqueue_task(s, {
-			"priority": PRIO_PEEK_TOP_BUY,
-			"playerId": pid,
-			"kind": "peek_buy_top",
-			"amount": int(effect["peekTopBuyCount"]),
-			"sourceLabel": source_label
-		})
-	elif bool(effect.get("peekTopBuyOrDiscard", false)):
+	if bool(effect.get("peekTopBuyOrDiscard", false)):
 		_enqueue_task(s, {
 			"priority": PRIO_PEEK_TOP_BUY,
 			"playerId": pid,
@@ -3368,7 +3529,6 @@ func _drain_deferred_queue_mutable(s: Dictionary, step_events: Array[Dictionary]
 			var b_min: int = int(bs["min"])
 			var b_max: int = int(bs["max"])
 			var sta_per: int = int(bs["staminaPerUnit"])
-			var bonus_at: int = int(bs.get("bonusDrawAtLeast", 0))
 			var avail: int = int((player["resources"] as Dictionary).get(b_res, 0))
 			if avail < b_min:
 				continue
@@ -3376,9 +3536,6 @@ func _drain_deferred_queue_mutable(s: Dictionary, step_events: Array[Dictionary]
 			if max_allow == b_min:
 				_change_res_mutable(player, b_res, -b_min, step_events)
 				_change_res_mutable(player, "stamina", b_min * sta_per, step_events)
-				if bonus_at > 0 and b_min >= bonus_at:
-					var dr: Array[String] = _draw_cards_mutable(s, 1, pid, step_events)
-					(player["hand"] as Array).append_array(dr)
 				continue
 			s["pendingPrompt"] = {
 				"kind": "choose_burst_amount",
@@ -3389,8 +3546,6 @@ func _drain_deferred_queue_mutable(s: Dictionary, step_events: Array[Dictionary]
 				"max": max_allow,
 				"stamina_per_unit": sta_per,
 				"staminaPerUnit": sta_per,
-				"bonus_draw_at_least": bonus_at,
-				"bonusDrawAtLeast": bonus_at,
 				"source_label": src_lbl,
 				"sourceLabel": src_lbl
 			}
@@ -3853,15 +4008,11 @@ func resolve_pending_prompt(choice_payload: Dictionary) -> Dictionary:
 		var b_min: int = int(prompt["min"])
 		var b_max: int = int(prompt["max"])
 		var sta_per: int = int(prompt["stamina_per_unit"])
-		var bonus_at: int = int(prompt.get("bonus_draw_at_least", 0))
 		if amt < b_min or amt > b_max or int((player["resources"] as Dictionary).get(b_res, 0)) < amt:
 			return {"ok": false, "reason": "所选爆发数量不在有效范围内"}
 		_change_res_mutable(player, b_res, -amt, step_events)
 		var sta_gain: int = amt * sta_per
 		_change_res_mutable(player, "stamina", sta_gain, step_events)
-		if bonus_at > 0 and amt >= bonus_at:
-			var dr_b: Array[String] = _draw_cards_mutable(s, 1, pid, step_events)
-			(player["hand"] as Array).append_array(dr_b)
 		(s["logs"] as Array).append("%s 消耗 %d 点资源换取 %d 点体力" % [String(player["name"]), amt, sta_gain])
 		s["pendingPrompt"] = null
 
@@ -3975,21 +4126,6 @@ func play_card(player_id: String, card_id: String, payment_plan: Dictionary = {}
 	for entry in _get_player_passive_entries(player):
 		var pas2: Dictionary = entry["passive"]
 		var src_cid: String = String(entry["sourceCardId"])
-
-		if pas2.has("onPlayTagTrigger"):
-			var leg: Dictionary = pas2["onPlayTagTrigger"]
-			var leg_tag: String = String(leg.get("tag", ""))
-			if leg_tag != "" and src_cid != card_id and c_tags.has(leg_tag):
-				var leg_rew: Dictionary = leg.get("reward", {})
-				for rk in leg_rew.keys():
-					var rk_s: String = String(rk)
-					var rv: int = int(leg_rew[rk])
-					if rk_s == "sanity" or rk_s == "bond":
-						_change_vital_mutable(player, rk_s, rv, step_events)
-					else:
-						_change_res_mutable(player, rk_s, rv, step_events)
-				if src_cid != "":
-					step_events.append({"type": "blue_passive_triggered", "player_id": player_id, "source_card_id": src_cid, "trigger_card_id": card_id, "tokens_added": 0, "auto_drew": 0})
 
 		if pas2.has("onPlayTagTriggers"):
 			for trig in pas2["onPlayTagTriggers"]:
@@ -4182,7 +4318,7 @@ func _check_blue_card_usable(s: Dictionary, player: Dictionary, card_id: String)
 	if int(act.get("lightMapNodes", 0)) > 0 or int(act.get("lightOuterMapNodes", 0)) > 0:
 		var outer_only_b: bool = int(act.get("lightOuterMapNodes", 0)) > 0
 		var valid_nodes_b: Array = _get_valid_next_map_nodes(s, player, int(act.get("sanitySpend", 0)), outer_only_b, int(act.get("advanceAuthority", 0)))
-		var route_max_b: int = int(_balance.get("routeMax", 12))
+		var route_max_b: int = _get_route_max(s)
 		if valid_nodes_b.is_empty() and int((s["tracks"] as Dictionary)["route"]) < route_max_b:
 			return {"ok": false, "reason": "当前没有可负担理智代价点亮的相邻地图节点"}
 	if act.keys().size() == 1 and act.has("scaledGain"):
@@ -4200,9 +4336,9 @@ func _check_token_redeem_usable(player: Dictionary, card_id: String) -> Dictiona
 	if not (player["inPlayBlues"] as Array).has(card_id) or not _cards_by_id.has(card_id):
 		return {"ok": false, "reason": "该蓝牌不在场"}
 	var card: Dictionary = _cards_by_id[card_id]
-	if not card.has("tokenRedeem"):
+	var tr: Dictionary = card.get("tokenRedeem", {})
+	if tr.is_empty() or int(tr.get("minTokens", 0)) <= 0:
 		return {"ok": false, "reason": "该蓝牌不支持标记兑现"}
-	var tr: Dictionary = card["tokenRedeem"]
 	var cur: int = int((player["cardTokens"] as Dictionary).get(card_id, 0))
 	if cur < int(tr["minTokens"]):
 		return {"ok": false, "reason": "标记数量未达兑现门槛"}
@@ -4241,7 +4377,7 @@ func get_activatable_skills(player_id: String) -> Array[Dictionary]:
 		if not _cards_by_id.has(cs):
 			continue
 		var card: Dictionary = _cards_by_id[cs]
-		if card.has("blueAction"):
+		if card.has("blueAction") and typeof(card["blueAction"]) == TYPE_DICTIONARY and not (card["blueAction"] as Dictionary).is_empty():
 			var chk_b: Dictionary = _check_blue_card_usable(state, p, cs)
 			var ok_b: bool = turn_ok and bool(chk_b["ok"])
 			var b_reason: String = String(chk_b["reason"]) if not bool(chk_b["ok"]) else ("" if turn_ok else "当前未轮到该玩家行动")
@@ -4260,10 +4396,12 @@ func get_activatable_skills(player_id: String) -> Array[Dictionary]:
 				"missing_amt": int(chk_b.get("missing_amt", 0)),
 				"effect": card["blueAction"]
 			})
-		if card.has("tokenRedeem"):
+		if card.has("tokenRedeem") and typeof(card["tokenRedeem"]) == TYPE_DICTIONARY and not (card["tokenRedeem"] as Dictionary).is_empty():
 			var chk_t: Dictionary = _check_token_redeem_usable(p, cs)
 			var ok_t: bool = turn_ok and bool(chk_t["ok"])
 			var t_reason: String = String(chk_t["reason"]) if not bool(chk_t["ok"]) else ("" if turn_ok else "当前未轮到该玩家行动")
+			var can_daily_bonus: bool = _can_card_claim_daily_redeem_bonus_dict(p, cs)
+			var daily_bonus_v: int = _get_player_daily_first_item_redeem_bonus(p) if can_daily_bonus else 0
 			out.append({
 				"kind": "token_redeem",
 				"id": cs,
@@ -4271,6 +4409,8 @@ func get_activatable_skills(player_id: String) -> Array[Dictionary]:
 				"name": String(card["name"]),
 				"tokens": int((p["cardTokens"] as Dictionary).get(cs, 0)),
 				"stamina_per_token": _get_effective_stamina_per_token(p, card),
+				"can_claim_daily_redeem_bonus": can_daily_bonus,
+				"daily_redeem_bonus": daily_bonus_v,
 				"token_name": String(card.get("tokenName", "标记")),
 				"ok": ok_t,
 				"can_activate": ok_t,
@@ -4325,11 +4465,6 @@ func get_synergy_blue_card_ids_for_hand_card(player_id: String, card_id: String)
 							break
 				if matched:
 					break
-
-		if not matched and pas.has("onPlayTagTrigger") and typeof(pas["onPlayTagTrigger"]) == TYPE_DICTIONARY:
-			var ltag: String = String((pas["onPlayTagTrigger"] as Dictionary).get("tag", ""))
-			if ltag != "" and c_tags.has(ltag):
-				matched = true
 
 		if not matched and pas.has("onPlayTagTriggers") and typeof(pas["onPlayTagTriggers"]) == TYPE_ARRAY:
 			for trig in pas["onPlayTagTriggers"]:
@@ -4456,15 +4591,37 @@ func redeem_item_tokens(player_id: String, card_id: String) -> Dictionary:
 	var card: Dictionary = _cards_by_id[card_id]
 	var c_toks: Dictionary = player["cardTokens"]
 	var cur: int = int(c_toks.get(card_id, 0))
-	var sta_gain: int = cur * _get_effective_stamina_per_token(player, card)
+	var base_sta: int = cur * _get_effective_stamina_per_token(player, card)
+	var wall_bonus: int = 0
+	if _can_card_claim_daily_redeem_bonus_dict(player, card_id):
+		wall_bonus = _get_player_daily_first_item_redeem_bonus(player)
+		if not player.has("redeemedWallBonusCardsToday") or typeof(player["redeemedWallBonusCardsToday"]) != TYPE_ARRAY:
+			player["redeemedWallBonusCardsToday"] = []
+		(player["redeemedWallBonusCardsToday"] as Array).append(card_id)
+	var sta_gain: int = base_sta + wall_bonus
 	c_toks[card_id] = 0
 
 	var step_events: Array[Dictionary] = []
 	_change_res_mutable(player, "stamina", sta_gain, step_events)
-	(s["logs"] as Array).append("%s 移去【%s】上的 %d 枚标记，换取 %d 点体力" % [String(player["name"]), String(card["name"]), cur, sta_gain])
+	if wall_bonus > 0:
+		for entry in _get_player_passive_entries(player):
+			var pas_w: Dictionary = entry["passive"]
+			var src_w: String = String(entry.get("sourceCardId", ""))
+			if int(pas_w.get("dailyFirstItemRedeemBonus", 0)) > 0 and src_w != "":
+				step_events.append({
+					"type": "blue_passive_triggered",
+					"player_id": player_id,
+					"source_card_id": src_w,
+					"trigger_card_id": card_id,
+					"tokens_added": 0,
+					"auto_drew": 0
+				})
+		(s["logs"] as Array).append("%s 移去【%s】上的 %d 枚标记，换取 %d 点体力（含今日首次兑现加成 %d 点）" % [String(player["name"]), String(card["name"]), cur, sta_gain, wall_bonus])
+	else:
+		(s["logs"] as Array).append("%s 移去【%s】上的 %d 枚标记，换取 %d 点体力" % [String(player["name"]), String(card["name"]), cur, sta_gain])
 
 	_commit_day_mutation(prev_s, s, step_events)
-	return {"ok": true, "redeemed": cur, "stamina_gain": sta_gain}
+	return {"ok": true, "redeemed": cur, "stamina_gain": sta_gain, "daily_bonus_applied": wall_bonus}
 
 
 # ==================== 外围自主面板访问与常驻关系 ====================
@@ -4878,7 +5035,7 @@ func advance_route_with_clues(player_id: String, target_node_id: String = "") ->
 func can_advance_chaos_with_hazards(player_id: String) -> Dictionary:
 	var cost: int = int(_balance.get("advanceChaosHazardCost", 4))
 	var cur_chaos: int = int((state["tracks"] as Dictionary)["chaos"])
-	var chaos_max: int = int(_balance.get("chaosMax", 14))
+	var chaos_max: int = _get_chaos_max(state)
 	var p: Dictionary = get_player(player_id)
 	if p.is_empty():
 		return {"ok": false, "reason": "未找到对应玩家", "hazard_cost": cost, "current_chaos": cur_chaos, "chaos_max": chaos_max}
@@ -5136,10 +5293,13 @@ func get_standard_actions_status(player_id: String) -> Array[Dictionary]:
 	var p_sta: int = int((p["resources"] as Dictionary)["stamina"])
 
 	var disc_gain_v: int = _get_discard_card_stamina_gain(p)
+	var r_max_sa: int = _get_route_max(state)
+	var a_max_sa: int = _get_authority_max(state)
+	var c_max_sa: int = _get_chaos_max(state)
 	var all_tracks_full: bool = (
-		int(tracks["route"]) >= int(_balance.get("routeMax", 12))
-		and int(tracks["authority"]) >= int(_balance.get("authorityMax", 8))
-		and int(tracks["chaos"]) >= int(_balance.get("chaosMax", 14))
+		int(tracks["route"]) >= r_max_sa
+		and int(tracks["authority"]) >= a_max_sa
+		and int(tracks["chaos"]) >= c_max_sa
 	)
 	var defs: Array[Dictionary] = [
 		{"key": "discard_card", "name": "舍弃", "icon": "stamina", "base": 0, "summary": "舍弃 1 张手牌换取 %d 点体力" % disc_gain_v, "gain_per_card": disc_gain_v},
@@ -5182,13 +5342,13 @@ func get_standard_actions_status(player_id: String) -> Array[Dictionary]:
 			elif a_key == "meditate" and int(p["sanity"]) >= int(_balance.get("maxSanity", 100)):
 				ok_flag = false
 				reason = "当前理智已满"
-			elif a_key == "cooperate_exp" and int(tracks["authority"]) >= int(_balance.get("authorityMax", 8)):
+			elif a_key == "cooperate_exp" and int(tracks["authority"]) >= a_max_sa:
 				ok_flag = false
 				reason = "全局权限进度已满"
 			elif a_key == "scout_route" and _get_valid_next_map_nodes(state, p).is_empty():
 				ok_flag = false
 				reason = "当前没有可点亮的相邻地图节点"
-			elif a_key == "sabotage" and int(tracks["chaos"]) >= int(_balance.get("chaosMax", 14)):
+			elif a_key == "sabotage" and int(tracks["chaos"]) >= c_max_sa:
 				ok_flag = false
 				reason = "全局混乱进度已满"
 
@@ -5736,9 +5896,9 @@ func _run_night_phase_mutable(s: Dictionary, step_events: Array[Dictionary]) -> 
 
 	var tracks: Dictionary = s["tracks"]
 	var all_tracks_max: bool = (
-		int(tracks["route"]) >= int(_balance.get("routeMax", 12))
-		and int(tracks["authority"]) >= int(_balance.get("authorityMax", 8))
-		and int(tracks["chaos"]) >= int(_balance.get("chaosMax", 14))
+		int(tracks["route"]) >= _get_route_max(s)
+		and int(tracks["authority"]) >= _get_authority_max(s)
+		and int(tracks["chaos"]) >= _get_chaos_max(s)
 	)
 
 	if all_tracks_max:
@@ -5755,7 +5915,28 @@ func _run_night_phase_mutable(s: Dictionary, step_events: Array[Dictionary]) -> 
 		})
 		return
 
-	if String(s["mode"]) == "solo" and from_day >= int(_balance.get("soloMaxDays", 10)):
+	var tutorial_grace_triggered: bool = false
+	if bool(s.get("isTutorialV247", false)):
+		var tut_max_days: int = 4 if bool(s.get("tutorialGraceExtended", false)) else 3
+		if from_day >= tut_max_days:
+			if not bool(s.get("tutorialGraceExtended", false)):
+				s["tutorialGraceExtended"] = true
+				tutorial_grace_triggered = true
+				(s["logs"] as Array).append("第 %d 天入夜，尚未推满全部进度，序章自动顺延 1 天继续尝试" % from_day)
+			else:
+				s["phase"] = "game_over"
+				s["escapeSucceeded"] = false
+				var p1_tut_id: String = String((s["players"] as Array)[0]["id"])
+				_record_moment(s, p1_tut_id, "crisis", "封锁合拢，未能在规定天数内逃离")
+				(s["logs"] as Array).append("第 %d 天入夜，已达天数上限仍未推满全部轨道，逃离失败" % from_day)
+				step_events.append({
+					"type": "night_transition",
+					"from_day": from_day,
+					"to_day": from_day,
+					"summary": {"game_over": true, "escape_succeeded": false}
+				})
+				return
+	elif String(s["mode"]) == "solo" and from_day >= int(_balance.get("soloMaxDays", 10)):
 		s["phase"] = "game_over"
 		s["escapeSucceeded"] = false
 		var p1_id: String = String((s["players"] as Array)[0]["id"])
@@ -5844,6 +6025,7 @@ func _run_night_phase_mutable(s: Dictionary, step_events: Array[Dictionary]) -> 
 		p["autonomyUsedToday"] = 0
 		p["activatedBluesToday"] = []
 		p["activatedRolesToday"] = []
+		p["redeemedWallBonusCardsToday"] = []
 		p["passedToday"] = false
 		p["actionsTakenThisTurn"] = 0
 
@@ -5857,7 +6039,13 @@ func _run_night_phase_mutable(s: Dictionary, step_events: Array[Dictionary]) -> 
 	var m_draw: int = int(_balance.get("morningDrawCount", 4))
 	if String(s["mode"]) == "solo":
 		var p1: Dictionary = players_arr[0]
-		p1["morningCandidates"] = _draw_cards_mutable(s, m_draw)
+		if bool(s.get("isTutorialV247", false)) and to_day == 2:
+			p1["morningCandidates"] = _deal_tutorial_fixed_cards_mutable(s, TUTORIAL_V247_DAY2_MORNING, m_draw)
+		elif bool(s.get("isTutorialV247", false)) and to_day == 3:
+			p1["morningCandidates"] = _deal_tutorial_fixed_cards_mutable(s, TUTORIAL_V247_DAY3_MORNING, m_draw)
+			_pin_tutorial_top_deck_mutable(s, TUTORIAL_V247_DAY3_TOP_DECK)
+		else:
+			p1["morningCandidates"] = _draw_cards_mutable(s, m_draw)
 		p1["morningSelection"] = {"boughtCardIds": [], "confirmed": false}
 		s["phase"] = "morning_buy"
 		(s["logs"] as Array).append("第 %d 天晨间，抽取 %d 张候选牌" % [to_day, (p1["morningCandidates"] as Array).size()])
@@ -5888,6 +6076,7 @@ func _run_night_phase_mutable(s: Dictionary, step_events: Array[Dictionary]) -> 
 		"to_day": to_day,
 		"summary": {
 			"game_over": false,
+			"tutorial_grace_extended": tutorial_grace_triggered,
 			"players": summary_players,
 			"advanced_panels": advanced_panels
 		}

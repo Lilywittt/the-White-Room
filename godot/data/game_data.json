@@ -1,5 +1,5 @@
 {
-  "version": "2.4.6",
+  "version": "2.4.7",
   "labels": {
     "tags": {
       "psy": "异能",
@@ -704,8 +704,9 @@
         "name": "暗藏机锋",
         "iconTag": "clue",
         "metric": "sub_resources_stock",
-        "targetValue": 14,
-        "vp": 6
+        "targetValue": 20,
+        "vp": 6,
+        "soloTargetValue": 22
       },
       {
         "id": "ms_exp",
@@ -1872,7 +1873,7 @@
       "pack": "base",
       "memoryQuote": "护士忙完她的事情之后，回来陪我聊天，姑且打发时间。",
       "type": "blue",
-      "cost": 6,
+      "cost": 8,
       "tags": [
         "trust",
         "freedom"
@@ -2153,22 +2154,17 @@
       "name": "撬锁",
       "pack": "base",
       "type": "green",
-      "cost": 8,
+      "cost": 9,
       "tags": [
         "scheme",
         "place"
       ],
-      "requirements": {
-        "minResource": {
-          "resource": "hazard",
-          "count": 3
-        }
-      },
+      "requirements": {},
       "immediateEffect": {
         "advanceChaos": 1
       },
       "uiText": {
-        "reqText": "需要拥有至少 hazard resource，需要拥有至少 3 count",
+        "reqText": "",
         "immediateText": "推进 1 格混乱",
         "blueActionText": "",
         "passiveText": "",
@@ -2438,7 +2434,7 @@
       "passive": {
         "nightHighSanityBonus": {
           "minSanity": 78,
-          "bondGain": 8
+          "bondGain": 5
         }
       },
       "vp": {
@@ -2449,7 +2445,7 @@
         "reqText": "需要当前理智达到 78",
         "immediateText": "",
         "blueActionText": "",
-        "passiveText": "被动：夜间理智达到 78 时，每晚获得 8 羁绊",
+        "passiveText": "被动：夜间理智达到 78 时，每晚获得 5 羁绊",
         "vpText": "最终理智每满 12 点得 1 点因果力",
         "redeemText": ""
       }
@@ -2521,7 +2517,7 @@
       "chapterIndex": 2,
       "memoryQuote": "“痛楚这种东西，一人分一半承担，就会没有那么难以忍受。”",
       "type": "red",
-      "cost": 3,
+      "cost": 2,
       "tags": [
         "psy",
         "bond",
@@ -2529,15 +2525,15 @@
       ],
       "requirements": {},
       "immediateEffect": {
-        "sanitySpend": 10,
-        "bondGain": 18
+        "sanitySpend": 8,
+        "bondGain": 14
       },
       "vp": {
         "fixed": 1
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "消耗 10 理智，提升 18 羁绊",
+        "immediateText": "消耗 8 理智，提升 14 羁绊",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "固定 1 点因果力",
@@ -2743,7 +2739,7 @@
       "name": "条件反射",
       "pack": "base",
       "type": "blue",
-      "cost": 15,
+      "cost": 16,
       "tags": [
         "truth",
         "psy"
@@ -2765,14 +2761,14 @@
         ]
       },
       "vp": {
-        "fixed": 2
+        "fixed": 1
       },
       "uiText": {
         "reqText": "需要至少 3 枚真相标志",
         "immediateText": "在本牌放 1 枚专属标记",
         "blueActionText": "",
         "passiveText": "被动：每当你打出其他含真相或异能标志的牌时，在本牌放 1 枚专属标记，满 2 枚时自动移去并摸 1 张牌",
-        "vpText": "固定 2 点因果力",
+        "vpText": "固定 1 点因果力",
         "redeemText": ""
       },
       "hasItemTokens": true,
@@ -2822,7 +2818,7 @@
       "pack": "base",
       "memoryQuote": "“这种东西一旦失控，岂不是要翻了天，整个圣心你说了算。”",
       "type": "blue",
-      "cost": 14,
+      "cost": 13,
       "tags": [
         "truth",
         "psy"
@@ -2835,14 +2831,14 @@
         "globalCardDiscount": 2
       },
       "vp": {
-        "fixed": 2
+        "fixed": 3
       },
       "uiText": {
         "reqText": "需要至少 7 枚真相标志",
         "immediateText": "",
         "blueActionText": "",
         "passiveText": "被动：打所有牌少花 2 体力",
-        "vpText": "固定 2 点因果力",
+        "vpText": "固定 3 点因果力",
         "redeemText": ""
       }
     },
@@ -2983,11 +2979,11 @@
       ],
       "requirements": {},
       "immediateEffect": {
-        "bondGain": 16
+        "bondGain": 10
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 16 羁绊",
+        "immediateText": "提升 10 羁绊",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "固定 1 点因果力",
@@ -3004,7 +3000,7 @@
       "pack": "base",
       "memoryQuote": "她睡不着，于是找我聊天。",
       "type": "blue",
-      "cost": 6,
+      "cost": 5,
       "tags": [
         "bond",
         "sanity"
@@ -3014,12 +3010,12 @@
         "resourcesSpend": {
           "opp": 1
         },
-        "bondGain": 11
+        "bondGain": 9
       },
       "uiText": {
         "reqText": "",
         "immediateText": "",
-        "blueActionText": "消耗 1 机会，提升 11 羁绊",
+        "blueActionText": "消耗 1 机会，提升 9 羁绊",
         "passiveText": "",
         "vpText": "固定 1 点因果力",
         "redeemText": ""
@@ -3069,7 +3065,7 @@
       "pack": "base",
       "memoryQuote": "“嘘——别出声，用心灵来说话。”",
       "type": "blue",
-      "cost": 14,
+      "cost": 13,
       "tags": [
         "bond",
         "psy"
@@ -3085,7 +3081,7 @@
       "uiText": {
         "reqText": "需要至少 1 枚异能标志",
         "immediateText": "",
-        "blueActionText": "消耗 1 异能，提升 11 羁绊",
+        "blueActionText": "消耗 1 异能，提升 8 羁绊",
         "passiveText": "",
         "vpText": "在场每满 2 枚羁绊标志得 1 点因果力",
         "redeemText": ""
@@ -3100,7 +3096,7 @@
         "resourcesSpend": {
           "psy": 1
         },
-        "bondGain": 11
+        "bondGain": 8
       }
     },
     {
@@ -3112,7 +3108,7 @@
       "chapterIndex": 3,
       "memoryQuote": "指缝间漏下金黄，那是久违的阳光啊。",
       "type": "blue",
-      "cost": 14,
+      "cost": 13,
       "tags": [
         "bond",
         "outside"
@@ -3122,7 +3118,7 @@
         "resourcesSpend": {
           "opp": 1
         },
-        "bondGain": 12
+        "bondGain": 8
       },
       "vp": {
         "perBond": 12,
@@ -3131,7 +3127,7 @@
       "uiText": {
         "reqText": "需要当前羁绊达到 50",
         "immediateText": "",
-        "blueActionText": "消耗 1 机会，提升 12 羁绊",
+        "blueActionText": "消耗 1 机会，提升 8 羁绊",
         "passiveText": "",
         "vpText": "最终羁绊每满 12 点得 1 点因果力",
         "redeemText": ""
@@ -3147,7 +3143,7 @@
       "pack": "base",
       "memoryQuote": "“我要回家……呜……我们回家。”",
       "type": "green",
-      "cost": 12,
+      "cost": 15,
       "tags": [
         "bond",
         "outside"
@@ -3159,7 +3155,7 @@
         }
       },
       "immediateEffect": {
-        "bondGain": 10
+        "bondGain": 6
       },
       "vp": {
         "fixed": 1,
@@ -3171,7 +3167,7 @@
       },
       "uiText": {
         "reqText": "需要至少 4 枚羁绊标志",
-        "immediateText": "提升 10 羁绊",
+        "immediateText": "提升 6 羁绊",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "固定 1 点因果力，在场每满 2 枚羁绊标志得 1 点因果力",
@@ -3187,7 +3183,7 @@
       "chapterIndex": 2,
       "memoryQuote": "“吃这个，温开水送服，有助于恢复记忆。”",
       "type": "blue",
-      "cost": 9,
+      "cost": 11,
       "tags": [
         "item",
         "sanity"
@@ -3233,7 +3229,7 @@
       "chapterIndex": 2,
       "memoryQuote": "白色的笔尖在墙上接触到哪里，哪里就发光，黑色的则是熄灭。",
       "type": "blue",
-      "cost": 8,
+      "cost": 9,
       "tags": [
         "item",
         "freedom"
@@ -3255,23 +3251,17 @@
           }
         ]
       },
-      "blueAction": {
-        "resourcesSpend": {
-          "opp": 1
-        },
-        "addSelfTokens": 2
-      },
       "tokenRedeem": {
         "minTokens": 2,
-        "staminaPerToken": 3
+        "staminaPerToken": 2
       },
       "uiText": {
         "reqText": "",
         "immediateText": "在本牌放 1 枚专属标记",
-        "blueActionText": "消耗 1 机会，在本牌放 2 枚专属标记",
+        "blueActionText": "",
         "passiveText": "被动：每当你打出其他含物品标志的牌时，在本牌放 1 枚专属标记",
         "vpText": "",
-        "redeemText": "满 2 枚标记可移去全部标记，每枚换 3 体力"
+        "redeemText": "满 2 枚标记可移去全部标记，每枚换 2 体力"
       }
     },
     {
@@ -3343,7 +3333,7 @@
       "pack": "base",
       "memoryQuote": "所以我们决定躲开所有人。",
       "type": "blue",
-      "cost": 7,
+      "cost": 8,
       "tags": [
         "place",
         "clue"
@@ -3352,14 +3342,14 @@
       "passive": {
         "onLightMapNode": {
           "includeOutside": true,
-          "staminaGain": 3
+          "staminaGain": 2
         }
       },
       "uiText": {
         "reqText": "",
         "immediateText": "",
         "blueActionText": "",
-        "passiveText": "被动：每当你点亮地图节点或探明院外坐标时，获得 3 体力",
+        "passiveText": "被动：每当你点亮地图节点或探明院外坐标时，获得 2 体力",
         "vpText": "",
         "redeemText": ""
       },
@@ -3406,18 +3396,18 @@
       "chapterIndex": 6,
       "memoryQuote": "“好想吃一个汉堡啊。”",
       "type": "red",
-      "cost": 6,
+      "cost": 8,
       "tags": [
         "outside",
         "item",
         "event"
       ],
       "immediateEffect": {
-        "addAnyItemTokens": 4
+        "addAnyItemTokens": 3
       },
       "uiText": {
         "reqText": "需要全局权限达到 2",
-        "immediateText": "任选场上 1 张可放标记的物品牌放 4 枚标记",
+        "immediateText": "任选场上 1 张可放标记的物品牌放 3 枚标记",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "固定 1 点因果力",
@@ -3577,7 +3567,7 @@
       "name": "吊桥效应",
       "pack": "base",
       "type": "red",
-      "cost": 3,
+      "cost": 4,
       "tags": [
         "bond",
         "scheme",
@@ -3588,11 +3578,11 @@
       },
       "immediateEffect": {
         "sanitySpend": 10,
-        "bondGain": 26
+        "bondGain": 16
       },
       "uiText": {
         "reqText": "需要全局混乱达到 4",
-        "immediateText": "消耗 10 理智，提升 26 羁绊",
+        "immediateText": "消耗 10 理智，提升 16 羁绊",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "固定 2 点因果力",
@@ -4111,11 +4101,11 @@
         "maxChaos": 6
       },
       "immediateEffect": {
-        "bondGain": 18
+        "bondGain": 12
       },
       "uiText": {
         "reqText": "需要全局混乱不超过 6",
-        "immediateText": "提升 18 羁绊",
+        "immediateText": "提升 12 羁绊",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "固定 2 点因果力",
@@ -4230,7 +4220,7 @@
         "item"
       ],
       "immediateEffect": {
-        "addSelfTokens": 2
+        "addSelfTokens": 1
       },
       "blueAction": {
         "resourcesGain": {
@@ -4251,7 +4241,7 @@
       "tokenName": "剂量",
       "uiText": {
         "reqText": "",
-        "immediateText": "在本牌放 2 枚专属标记",
+        "immediateText": "在本牌放 1 枚专属标记",
         "blueActionText": "移去本牌 1 枚专属标记，获得 2 异能",
         "passiveText": "被动：访问岸本或护士时，在本牌放 1 枚专属标记",
         "vpText": "",
@@ -4270,17 +4260,17 @@
       "name": "顺手牵羊",
       "pack": "base",
       "type": "red",
-      "cost": 5,
+      "cost": 6,
       "tags": [
         "item",
         "event"
       ],
       "immediateEffect": {
-        "addAnyItemTokens": 3
+        "addAnyItemTokens": 2
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "任选场上 1 张可放标记的物品牌放 3 枚标记",
+        "immediateText": "任选场上 1 张可放标记的物品牌放 2 枚标记",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "固定 1 点因果力",
@@ -4492,12 +4482,12 @@
         "resourcesSpend": {
           "psy": 1
         },
-        "bondGain": 10
+        "bondGain": 7
       },
       "uiText": {
         "reqText": "",
         "immediateText": "",
-        "blueActionText": "消耗 1 异能，提升 10 羁绊",
+        "blueActionText": "消耗 1 异能，提升 7 羁绊",
         "passiveText": "",
         "vpText": "固定 1 点因果力",
         "redeemText": ""
@@ -4543,7 +4533,7 @@
       "chapterIndex": 1,
       "memoryQuote": "“都过去一整天了，担心死我了。”",
       "type": "blue",
-      "cost": 7,
+      "cost": 8,
       "tags": [
         "bond",
         "sanity"
@@ -4560,7 +4550,7 @@
             ],
             "includeSelf": false,
             "reward": {
-              "bond": 6
+              "bond": 3
             }
           }
         ]
@@ -4569,7 +4559,7 @@
         "reqText": "需要当前羁绊达到 25",
         "immediateText": "",
         "blueActionText": "",
-        "passiveText": "被动：每当你打出其他含羁绊标志的牌时，获得 6 羁绊",
+        "passiveText": "被动：每当你打出其他含羁绊标志的牌时，获得 3 羁绊",
         "vpText": "固定 1 点因果力",
         "redeemText": ""
       },
@@ -5124,7 +5114,7 @@
       "chapterIndex": 7,
       "memoryQuote": "火堆边的夜，众人聊起天来，讲述着穹窿里，或穹窿外的故事。",
       "type": "blue",
-      "cost": 6,
+      "cost": 5,
       "tags": [
         "trust",
         "bond"
@@ -5134,12 +5124,12 @@
         "resourcesSpend": {
           "trust": 1
         },
-        "bondGain": 12
+        "bondGain": 9
       },
       "uiText": {
         "reqText": "",
         "immediateText": "",
-        "blueActionText": "消耗 1 信任度，提升 12 羁绊",
+        "blueActionText": "消耗 1 信任度，提升 9 羁绊",
         "passiveText": "",
         "vpText": "固定 1 点因果力",
         "redeemText": ""
@@ -5158,7 +5148,7 @@
       "chapterIndex": 7,
       "memoryQuote": "当阴鱼和阳鱼的距离由远及近时，原本晦暗的玉会越来越亮，温度也会变暖、变烫。",
       "type": "blue",
-      "cost": 8,
+      "cost": 9,
       "tags": [
         "psy",
         "bond",
@@ -5172,7 +5162,7 @@
         "reqText": "",
         "immediateText": "",
         "blueActionText": "",
-        "passiveText": "被动：每当你打出其他含异能或物品标志的牌时，获得 3 羁绊",
+        "passiveText": "被动：每当你打出其他含异能或物品标志的牌时，获得 2 羁绊",
         "vpText": "固定 1 点因果力",
         "redeemText": ""
       },
@@ -5186,7 +5176,7 @@
             ],
             "includeSelf": false,
             "reward": {
-              "bond": 3
+              "bond": 2
             }
           }
         ]
@@ -5311,11 +5301,11 @@
         "bond"
       ],
       "immediateEffect": {
-        "bondGain": 20
+        "bondGain": 13
       },
       "uiText": {
         "reqText": "需要至少 2 枚物品标志",
-        "immediateText": "提升 20 羁绊",
+        "immediateText": "提升 13 羁绊",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "固定 1 点因果力",
@@ -5544,7 +5534,7 @@
       "immediateEffect": {},
       "passive": {
         "tagDiscounts": {
-          "sanity": 3
+          "sanity": 1
         }
       },
       "vp": {
@@ -5554,7 +5544,7 @@
         "reqText": "",
         "immediateText": "",
         "blueActionText": "",
-        "passiveText": "被动：打理智牌少花 3 体力",
+        "passiveText": "被动：打理智牌少花 1 体力",
         "vpText": "固定 1 点因果力",
         "redeemText": ""
       }
@@ -5736,11 +5726,11 @@
         "bond"
       ],
       "immediateEffect": {
-        "bondGain": 20
+        "bondGain": 13
       },
       "uiText": {
         "reqText": "需要当前羁绊达到 30",
-        "immediateText": "提升 20 羁绊",
+        "immediateText": "提升 13 羁绊",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "固定 1 点因果力",
@@ -5866,7 +5856,7 @@
       "chapterIndex": 9,
       "memoryQuote": "圣心把幸福从我的生活中夺走，由我亲自夺回。",
       "type": "blue",
-      "cost": 7,
+      "cost": 6,
       "tags": [
         "trust",
         "freedom"
@@ -5908,11 +5898,11 @@
         "event"
       ],
       "immediateEffect": {
-        "bondGain": 20
+        "bondGain": 14
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 20 羁绊",
+        "immediateText": "提升 14 羁绊",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "固定 1 点因果力",
@@ -6097,7 +6087,7 @@
       "chapterIndex": 10,
       "memoryQuote": "小伊在白板上写下第三行字，接着画出三个箭头，同时指向一个问号。",
       "type": "blue",
-      "cost": 9,
+      "cost": 12,
       "tags": [
         "psy",
         "truth"
@@ -6170,7 +6160,7 @@
       "chapterIndex": 10,
       "memoryQuote": "孤儿院这些天的氛围有些不一样，节日的气息洋溢，我们到访的时候，小喵正在一只又一只地折着小小的纸船，门框之类的地方，也挂上了叮铃铃的风铃。",
       "type": "blue",
-      "cost": 7,
+      "cost": 9,
       "tags": [
         "bond",
         "item"
@@ -6178,20 +6168,18 @@
       "hasItemTokens": true,
       "tokenName": "纸船",
       "vp": {
-        "perSelfToken": 1,
+        "perSelfToken": 2,
         "multiplier": 1
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "在本牌放 1 枚专属标记",
+        "immediateText": "",
         "blueActionText": "",
         "passiveText": "被动：每当你打出其他含羁绊标志的牌时，在本牌放 1 枚专属标记",
-        "vpText": "本牌每有 1 枚专属标记得 1 点因果力",
+        "vpText": "本牌每满 2 枚专属标记得 1 点因果力",
         "redeemText": ""
       },
-      "immediateEffect": {
-        "addSelfTokens": 1
-      },
+      "immediateEffect": {},
       "requirements": {},
       "passive": {
         "onPlayTagTriggers": [
@@ -6634,7 +6622,7 @@
       "pack": "base",
       "memoryQuote": "隔着一道白墙，两张病床上的呼吸频率在深夜渐渐同步。",
       "type": "blue",
-      "cost": 7,
+      "cost": 8,
       "tags": [
         "bond",
         "freedom",
@@ -6651,7 +6639,7 @@
         "reqText": "需要当前理智达到 70",
         "immediateText": "",
         "blueActionText": "",
-        "passiveText": "被动：每当你打出其他含理智标志的牌时，获得 5 羁绊",
+        "passiveText": "被动：每当你打出其他含理智标志的牌时，获得 3 羁绊",
         "vpText": "固定 1 点因果力",
         "redeemText": ""
       },
@@ -6663,7 +6651,7 @@
             ],
             "includeSelf": false,
             "reward": {
-              "bond": 5
+              "bond": 3
             }
           }
         ]
@@ -7214,11 +7202,11 @@
       ],
       "requirements": {},
       "immediateEffect": {
-        "bondGain": 22
+        "bondGain": 13
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "提升 22 羁绊",
+        "immediateText": "提升 13 羁绊",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "固定 1 点因果力",
@@ -7340,7 +7328,7 @@
       "chapterIndex": 2,
       "memoryQuote": "“不要着急，spp-301试剂有一定的副作用，需要控制服用剂量和间隔时间。”",
       "type": "green",
-      "cost": 6,
+      "cost": 8,
       "tags": [
         "truth",
         "item",
@@ -7350,14 +7338,14 @@
         "minTruth": 2
       },
       "immediateEffect": {
-        "addAnyItemTokens": 3
+        "addAnyItemTokens": 2
       },
       "vp": {
         "fixed": 1
       },
       "uiText": {
         "reqText": "需要至少 2 枚真相标志",
-        "immediateText": "任选场上 1 张可放标记的物品牌放 3 枚标记",
+        "immediateText": "任选场上 1 张可放标记的物品牌放 2 枚标记",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "固定 1 点因果力",
@@ -7373,7 +7361,7 @@
       "chapterIndex": 2,
       "memoryQuote": "我换了一面空白的墙，画了好多好多兔子，有蹲着的，有趴着的，有提着前爪竖起耳朵的。",
       "type": "blue",
-      "cost": 11,
+      "cost": 15,
       "tags": [
         "item",
         "bond",
@@ -7382,14 +7370,14 @@
       "hasItemTokens": true,
       "tokenName": "荧光画",
       "requirements": {
-        "minBond": 40,
+        "minBond": 50,
         "minTag": {
           "tag": "item",
           "count": 3
         }
       },
       "immediateEffect": {
-        "addSelfTokens": 2
+        "addSelfTokens": 1
       },
       "passive": {
         "onPlayTagTriggers": [
@@ -7407,8 +7395,8 @@
         "multiplier": 1
       },
       "uiText": {
-        "reqText": "需要至少 3 枚物品标志，需要当前羁绊达到 40",
-        "immediateText": "在本牌放 2 枚专属标记",
+        "reqText": "需要至少 3 枚物品标志，需要当前羁绊达到 50",
+        "immediateText": "在本牌放 1 枚专属标记",
         "blueActionText": "",
         "passiveText": "被动：每当你打出其他含物品标志的牌时，在本牌放 1 枚专属标记",
         "vpText": "本牌每有 1 枚专属标记得 1 点因果力",
@@ -7438,7 +7426,7 @@
         }
       },
       "immediateEffect": {
-        "bondGain": 10
+        "bondGain": 8
       },
       "vp": {
         "perBond": 10,
@@ -7446,7 +7434,7 @@
       },
       "uiText": {
         "reqText": "需要至少 3 枚羁绊标志，需要当前羁绊达到 65",
-        "immediateText": "提升 10 羁绊",
+        "immediateText": "提升 8 羁绊",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "最终羁绊每满 10 点得 1 点因果力",
@@ -7620,7 +7608,7 @@
       "vp": {
         "perTag": {
           "tag": "bond",
-          "per": 1
+          "per": 2
         },
         "multiplier": 1
       },
@@ -7629,7 +7617,7 @@
         "immediateText": "提升 10 羁绊",
         "blueActionText": "",
         "passiveText": "",
-        "vpText": "在场每有 1 枚羁绊标志得 1 点因果力",
+        "vpText": "在场每满 2 枚羁绊标志得 1 点因果力",
         "redeemText": ""
       }
     },
@@ -7642,25 +7630,25 @@
       "chapterIndex": 4,
       "memoryQuote": "我将心景幻成之利刃，刺向自己的心灵。",
       "type": "red",
-      "cost": 3,
+      "cost": 5,
       "tags": [
         "psy",
-        "bond",
+        "sanity",
         "event"
       ],
       "requirements": {
-        "maxBond": 20
+        "maxBond": 15
       },
       "immediateEffect": {
-        "sanitySpend": 14,
-        "bondGain": 38
+        "sanitySpend": 12,
+        "advanceChaos": 2
       },
       "vp": {
         "fixed": 1
       },
       "uiText": {
-        "reqText": "需要当前羁绊不超过 20",
-        "immediateText": "消耗 14 理智，提升 38 羁绊",
+        "reqText": "需要当前羁绊不超过 15",
+        "immediateText": "消耗 12 理智，推进 2 格混乱",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "固定 1 点因果力",
@@ -7948,14 +7936,14 @@
         "minBond": 45
       },
       "immediateEffect": {
-        "bondGain": 22
+        "bondGain": 14
       },
       "vp": {
         "fixed": 2
       },
       "uiText": {
         "reqText": "需要当前羁绊达到 45",
-        "immediateText": "提升 22 羁绊",
+        "immediateText": "提升 14 羁绊",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "固定 2 点因果力",
@@ -7971,7 +7959,7 @@
       "chapterIndex": 6,
       "memoryQuote": "“如果说人的选择是生长的植株，我可以催动想要的枝叶快速蔓延，让不想要的分支发育缓慢。但想从没有枝叶的地方长出枝叶，是不可能的。”",
       "type": "blue",
-      "cost": 11,
+      "cost": 10,
       "tags": [
         "psy",
         "sanity",
@@ -7994,7 +7982,7 @@
             ],
             "includeSelf": false,
             "addSelfTokens": 1,
-            "autoDrawPerTokens": 2
+            "autoDrawPerTokens": 3
           }
         ]
       },
@@ -8005,7 +7993,7 @@
         "reqText": "需要当前理智达到 75",
         "immediateText": "在本牌放 1 枚专属标记",
         "blueActionText": "",
-        "passiveText": "被动：每当你打出其他含理智或外界标志的牌时，在本牌放 1 枚专属标记，满 2 枚时自动移去并摸 1 张牌",
+        "passiveText": "被动：每当你打出其他含理智或外界标志的牌时，在本牌放 1 枚专属标记，满 3 枚时自动移去并摸 1 张牌",
         "vpText": "固定 1 点因果力",
         "redeemText": ""
       },
@@ -8045,7 +8033,7 @@
       },
       "uiText": {
         "reqText": "需要至少 4 枚地点标志",
-        "immediateText": "每点亮 1 处院内节点获得 3 体力，最多计 8 项",
+        "immediateText": "每点亮 1 处院内或院外节点获得 3 体力，最多计 8 项",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "固定 2 点因果力",
@@ -8105,11 +8093,11 @@
         "minPersonRelations": 1
       },
       "immediateEffect": {
-        "bondGain": 22
+        "bondGain": 14
       },
       "uiText": {
         "reqText": "需要已与至少 1 名话事人打好关系",
-        "immediateText": "提升 22 羁绊",
+        "immediateText": "提升 14 羁绊",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "固定 1 点因果力",
@@ -8146,15 +8134,12 @@
           }
         ]
       },
-      "vp": {
-        "fixed": 1
-      },
       "uiText": {
         "reqText": "需要至少 4 枚真相标志",
         "immediateText": "",
         "blueActionText": "",
         "passiveText": "被动：打含筹谋或事件标志的牌少花 3 体力",
-        "vpText": "固定 1 点因果力",
+        "vpText": "",
         "redeemText": ""
       }
     },
@@ -8165,7 +8150,7 @@
       "pack": "base",
       "memoryQuote": "越是在退无可退的紧要关头孤注一掷，越能从密不透风的封锁里撞出一线转机。",
       "type": "blue",
-      "cost": 7,
+      "cost": 9,
       "tags": [
         "scheme",
         "freedom"
@@ -8179,7 +8164,7 @@
       "immediateEffect": {},
       "passive": {
         "onPlayMinCostDraw": {
-          "minBaseCost": 14,
+          "minBaseCost": 16,
           "drawCards": 1
         }
       },
@@ -8187,7 +8172,7 @@
         "reqText": "需要至少 2 枚筹谋标志",
         "immediateText": "",
         "blueActionText": "",
-        "passiveText": "被动：每当你打出原价不低于 14 费的牌时，摸 1 张牌",
+        "passiveText": "被动：每当你打出原价不低于 16 费的牌时，摸 1 张牌",
         "vpText": "",
         "redeemText": ""
       }
@@ -8219,7 +8204,7 @@
             ],
             "includeSelf": false,
             "reward": {
-              "stamina": 3
+              "stamina": 2
             }
           }
         ]
@@ -8228,7 +8213,7 @@
         "reqText": "需要至少 2 枚筹谋标志",
         "immediateText": "",
         "blueActionText": "",
-        "passiveText": "被动：每当你打出其他含事件标志的牌时，获得 3 体力",
+        "passiveText": "被动：每当你打出其他含事件标志的牌时，获得 2 体力",
         "vpText": "",
         "redeemText": ""
       }
@@ -8240,7 +8225,7 @@
       "pack": "base",
       "memoryQuote": "金属轮子骨碌碌滚过无缝的白墙，每一次停靠都在替人丈量走廊的弧度。",
       "type": "blue",
-      "cost": 8,
+      "cost": 9,
       "tags": [
         "item",
         "place"
@@ -8248,9 +8233,7 @@
       "hasItemTokens": true,
       "tokenName": "轮印",
       "requirements": {},
-      "immediateEffect": {
-        "addSelfTokens": 2
-      },
+      "immediateEffect": {},
       "passive": {
         "addSelfTokenOnVisitPanels": {
           "panelIds": [
@@ -8261,13 +8244,13 @@
         }
       },
       "blueAction": {
-        "spendSelfTokens": 2,
+        "spendSelfTokens": 3,
         "lightMapNodes": 1
       },
       "uiText": {
         "reqText": "",
-        "immediateText": "在本牌放 2 枚专属标记",
-        "blueActionText": "移去本牌 2 枚专属标记，免费点亮 1 处相邻地图节点",
+        "immediateText": "",
+        "blueActionText": "移去本牌 3 枚专属标记，免费点亮 1 处相邻地图节点",
         "passiveText": "被动：访问护士或刘岚时，在本牌放 1 枚专属标记",
         "vpText": "",
         "redeemText": ""
@@ -8280,7 +8263,7 @@
       "pack": "base",
       "memoryQuote": "到了十点整，四面墙壁和天花板发出的白光准时熄灭。病房里漆黑一片，只有某处的电子仪器发出些微的蓝色光晕。",
       "type": "blue",
-      "cost": 9,
+      "cost": 11,
       "tags": [
         "item",
         "scheme"
@@ -8296,8 +8279,7 @@
         "onPlayTagTriggers": [
           {
             "tags": [
-              "item",
-              "truth"
+              "item"
             ],
             "includeSelf": false,
             "autoChargeItemToken": 1
@@ -8308,7 +8290,7 @@
         "reqText": "需要至少 2 枚物品标志",
         "immediateText": "",
         "blueActionText": "",
-        "passiveText": "被动：每当你打出其他含物品或真相标志的牌时，为标记最少的在场物品牌放 1 枚标记",
+        "passiveText": "被动：每当你打出其他含物品标志的牌时，为标记最少的在场物品牌放 1 枚标记",
         "vpText": "",
         "redeemText": ""
       }
@@ -8329,14 +8311,14 @@
       "immediateEffect": {},
       "passive": {
         "onAnyItemTokenGained": {
-          "stamina": 2
+          "stamina": 1
         }
       },
       "uiText": {
         "reqText": "",
         "immediateText": "",
         "blueActionText": "",
-        "passiveText": "被动：每当任意在场物品牌获得标记时，获得 2 体力",
+        "passiveText": "被动：每当任意在场物品牌获得标记时，获得 1 体力",
         "vpText": "",
         "redeemText": ""
       }
@@ -8348,7 +8330,7 @@
       "pack": "base",
       "memoryQuote": "把每个人随口漏出的半句真话拼在一起，谎言的接缝就藏不住了。",
       "type": "blue",
-      "cost": 13,
+      "cost": 15,
       "tags": [
         "truth",
         "clue"
@@ -8357,10 +8339,7 @@
       "isAutoDrawCounter": true,
       "tokenName": "佐证",
       "requirements": {
-        "minTag": {
-          "tag": "clue",
-          "count": 2
-        }
+        "minTruth": 3
       },
       "immediateEffect": {
         "addSelfTokens": 1
@@ -8379,7 +8358,7 @@
         ]
       },
       "uiText": {
-        "reqText": "需要至少 2 枚线索标志",
+        "reqText": "需要至少 3 枚真相标志",
         "immediateText": "在本牌放 1 枚专属标记",
         "blueActionText": "",
         "passiveText": "被动：每当你打出其他含真相或线索标志的牌时，在本牌放 1 枚专属标记，满 2 枚时自动移去并摸 1 张牌",
@@ -8394,7 +8373,7 @@
       "pack": "base",
       "memoryQuote": "顺着大人们期待的方向轻轻推上一把，紧闭的门扉便自己松开了锁扣。",
       "type": "blue",
-      "cost": 7,
+      "cost": 8,
       "tags": [
         "trust",
         "freedom"
@@ -8421,21 +8400,21 @@
       "name": "破镜重圆",
       "pack": "base",
       "memoryQuote": "那些言不由衷的冷漠与隐瞒，在指尖重新触碰到彼此温度的一刻尽数消融。",
-      "type": "green",
+      "type": "red",
       "cost": 4,
       "tags": [
         "bond",
-        "sanity"
+        "event"
       ],
       "requirements": {
         "maxBond": 15
       },
       "immediateEffect": {
-        "bondGain": 28
+        "bondGain": 20
       },
       "uiText": {
         "reqText": "需要当前羁绊不超过 15",
-        "immediateText": "提升 28 羁绊",
+        "immediateText": "提升 20 羁绊",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "固定 1 点因果力",
@@ -8567,13 +8546,13 @@
       "requirements": {},
       "immediateEffect": {},
       "passive": {
-        "tokenRedeemBonus": 2
+        "dailyFirstItemRedeemBonus": 2
       },
       "uiText": {
         "reqText": "",
         "immediateText": "",
         "blueActionText": "",
-        "passiveText": "被动：所有物品牌移去标记兑现体力时，每枚额外获得 2 体力",
+        "passiveText": "被动：每张物品牌每天首次移去标记兑现体力时，额外获得 2 体力",
         "vpText": "固定 1 点因果力",
         "redeemText": ""
       },
@@ -8590,7 +8569,7 @@
       "chapterIndex": 3,
       "memoryQuote": "“走廊的尽头有通往内层圆环、外层圆环的通道，对应三岔路口的不同甬道。”",
       "type": "blue",
-      "cost": 9,
+      "cost": 10,
       "tags": [
         "truth",
         "place"
@@ -8647,14 +8626,14 @@
         "onLightMapNode": {
           "includeOutside": true,
           "addSelfTokens": 1,
-          "autoDrawPerTokens": 2
+          "autoDrawPerTokens": 3
         }
       },
       "uiText": {
         "reqText": "",
         "immediateText": "在本牌放 1 枚专属标记",
         "blueActionText": "",
-        "passiveText": "被动：每当你点亮地图节点或探明院外坐标时，在本牌放 1 枚专属标记，满 2 枚时自动移去并摸 1 张牌",
+        "passiveText": "被动：每当你点亮地图节点或探明院外坐标时，在本牌放 1 枚专属标记，满 3 枚时自动移去并摸 1 张牌",
         "vpText": "",
         "redeemText": ""
       }
@@ -8673,18 +8652,12 @@
         "scheme",
         "place"
       ],
-      "requirements": {
-        "minTag": {
-          "tag": "scheme",
-          "count": 2
-        }
-      },
+      "requirements": {},
       "immediateEffect": {},
       "passive": {
         "onPlayTagTriggers": [
           {
             "tags": [
-              "event",
               "scheme"
             ],
             "includeSelf": false,
@@ -8695,10 +8668,10 @@
         ]
       },
       "uiText": {
-        "reqText": "需要至少 2 枚筹谋标志",
+        "reqText": "",
         "immediateText": "",
         "blueActionText": "",
-        "passiveText": "被动：每当你打出其他含事件或筹谋标志的牌时，获得 1 隐患",
+        "passiveText": "被动：每当你打出其他含筹谋标志的牌时，获得 1 隐患",
         "vpText": "",
         "redeemText": ""
       }
@@ -8760,7 +8733,7 @@
       "immediateEffect": {},
       "passive": {
         "tagDiscounts": {
-          "psy": 2
+          "psy": 3
         }
       },
       "vp": {
@@ -8770,7 +8743,7 @@
         "reqText": "需要至少 4 枚真相标志",
         "immediateText": "",
         "blueActionText": "",
-        "passiveText": "被动：打异能牌少花 2 体力",
+        "passiveText": "被动：打异能牌少花 3 体力",
         "vpText": "固定 1 点因果力",
         "redeemText": ""
       }
@@ -8784,7 +8757,7 @@
       "chapterIndex": 5,
       "memoryQuote": "“声波也是波，也有办法解析，所以能力者的听力比你们要好一些。”",
       "type": "blue",
-      "cost": 12,
+      "cost": 9,
       "tags": [
         "clue",
         "scheme"
@@ -8795,7 +8768,7 @@
       "requirements": {
         "minTag": {
           "tag": "scheme",
-          "count": 2
+          "count": 1
         }
       },
       "immediateEffect": {
@@ -8809,15 +8782,15 @@
             ],
             "includeSelf": false,
             "addSelfTokens": 1,
-            "autoDrawPerTokens": 2
+            "autoDrawPerTokens": 3
           }
         ]
       },
       "uiText": {
-        "reqText": "需要至少 2 枚筹谋标志",
+        "reqText": "需要至少 1 枚筹谋标志",
         "immediateText": "在本牌放 1 枚专属标记",
         "blueActionText": "",
-        "passiveText": "被动：每当你打出其他含事件标志的牌时，在本牌放 1 枚专属标记，满 2 枚时自动移去并摸 1 张牌",
+        "passiveText": "被动：每当你打出其他含事件标志的牌时，在本牌放 1 枚专属标记，满 3 枚时自动移去并摸 1 张牌",
         "vpText": "",
         "redeemText": ""
       }
@@ -8863,7 +8836,7 @@
       "chapterIndex": 6,
       "memoryQuote": "我被蒙上眼睛，两侧的风呼啸而过，护士摘下眼前黑布时，跑车已在露天平台减速慢行。",
       "type": "blue",
-      "cost": 10,
+      "cost": 9,
       "tags": [
         "truth",
         "outside"
@@ -8962,25 +8935,23 @@
         "trust",
         "bond"
       ],
-      "requirements": {
-        "maxBond": 10
-      },
+      "requirements": {},
       "immediateEffect": {
         "scaledGain": {
           "perSettledEvent": true,
-          "maxFactor": 8,
           "resource": "bond",
-          "amount": 6
+          "amount": 3,
+          "maxFactor": 6
         }
       },
       "vp": {
         "fixed": 1
       },
-      "memoryQuote": "压在心底的每一桩违心隐瞒，都在泪水决堤的深夜化作了不再放手的坦白。",
+      "memoryQuote": "压在心底的委屈与惊惧，终于在深夜隔墙的倾诉中一点点化开。",
       "code": "C226",
       "uiText": {
-        "reqText": "需要当前羁绊不超过 10",
-        "immediateText": "每有 1 张已结算事件牌获得 6 羁绊，最多计 8 项",
+        "reqText": "",
+        "immediateText": "每有 1 张已结算事件牌获得 3 羁绊，最多计 6 项",
         "blueActionText": "",
         "passiveText": "",
         "vpText": "固定 1 点因果力",
@@ -8992,30 +8963,30 @@
       "name": "安全基地",
       "pack": "base",
       "type": "blue",
-      "cost": 6,
+      "cost": 7,
       "tags": [
         "bond",
         "sanity"
       ],
       "requirements": {
-        "maxBond": 15
+        "minBond": 30
       },
       "immediateEffect": {},
       "blueAction": {
         "resourcesSpend": {
           "opp": 1
         },
-        "bondGain": 16
+        "sanityGain": 10
       },
       "vp": {
         "fixed": 1
       },
-      "memoryQuote": "哪怕曾因恐惧各自退缩，只要确认墙那头的人仍在原地守候，破碎的信任便有了重新生根的土壤。",
+      "memoryQuote": "知道墙那头始终有人在等自己回来，迈向未知走廊的脚步才不会发抖。",
       "code": "C227",
       "uiText": {
-        "reqText": "需要当前羁绊不超过 15",
+        "reqText": "需要当前羁绊达到 30",
         "immediateText": "",
-        "blueActionText": "消耗 1 机会，提升 16 羁绊",
+        "blueActionText": "消耗 1 机会，回复 10 理智",
         "passiveText": "",
         "vpText": "固定 1 点因果力",
         "redeemText": ""
@@ -9033,7 +9004,7 @@
         "outside"
       ],
       "requirements": {
-        "minSanity": 72
+        "minSanity": 75
       },
       "immediateEffect": {},
       "passive": {
@@ -9054,7 +9025,7 @@
       "code": "C228",
       "chapterIndex": 6,
       "uiText": {
-        "reqText": "需要当前理智达到 72",
+        "reqText": "需要当前理智达到 75",
         "immediateText": "",
         "blueActionText": "",
         "passiveText": "被动：打含理智或外界标志的牌少花 2 体力",
@@ -9068,7 +9039,7 @@
       "pack": "memory",
       "storyEpisode": "Episode-05",
       "type": "blue",
-      "cost": 8,
+      "cost": 10,
       "tags": [
         "psy",
         "sanity"
@@ -9091,9 +9062,6 @@
           }
         ]
       },
-      "vp": {
-        "fixed": 1
-      },
       "memoryQuote": "濒死体验使心感力场出现了一定解离，如此一来能用药物抑制阿尔贝区的排异，将实验体的心感力场与玛茵之脑调谐。",
       "code": "C229",
       "chapterIndex": 5,
@@ -9102,7 +9070,7 @@
         "immediateText": "",
         "blueActionText": "",
         "passiveText": "被动：打含异能或理智标志的牌少花 2 体力",
-        "vpText": "固定 1 点因果力",
+        "vpText": "",
         "redeemText": ""
       }
     },
@@ -9112,13 +9080,13 @@
       "pack": "memory",
       "storyEpisode": "Episode-01",
       "type": "blue",
-      "cost": 7,
+      "cost": 8,
       "tags": [
         "bond",
         "psy"
       ],
       "requirements": {
-        "minBond": 25
+        "minBond": 40
       },
       "immediateEffect": {},
       "passive": {
@@ -9133,7 +9101,7 @@
       "code": "C230",
       "chapterIndex": 1,
       "uiText": {
-        "reqText": "需要当前羁绊达到 25",
+        "reqText": "需要当前羁绊达到 40",
         "immediateText": "",
         "blueActionText": "",
         "passiveText": "被动：打羁绊牌少花 3 体力",
@@ -9147,7 +9115,7 @@
       "pack": "memory",
       "storyEpisode": "Episode-02",
       "type": "blue",
-      "cost": 9,
+      "cost": 10,
       "tags": [
         "item",
         "bond"
@@ -9175,7 +9143,7 @@
         ]
       },
       "blueAction": {
-        "spendSelfTokens": 2,
+        "spendSelfTokens": 3,
         "drawCards": 2
       },
       "memoryQuote": "我画了一只乌龟，一条狗，一只猫，两只猫，三只猫……一共九只猫在争抢一个毛线团，九龙戏珠，我想。",
@@ -9184,9 +9152,137 @@
       "uiText": {
         "reqText": "需要至少 2 枚物品标志",
         "immediateText": "在本牌放 1 枚专属标记",
-        "blueActionText": "移去本牌 2 枚专属标记，摸 2 张牌",
+        "blueActionText": "移去本牌 3 枚专属标记，摸 2 张牌",
         "passiveText": "被动：每当你打出其他含物品标志的牌时，在本牌放 1 枚专属标记",
         "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C232",
+      "code": "C232",
+      "name": "屏息装晕",
+      "pack": "memory",
+      "storyEpisode": "Episode-03",
+      "chapterIndex": 3,
+      "type": "green",
+      "cost": 8,
+      "tags": [
+        "scheme",
+        "freedom"
+      ],
+      "requirements": {},
+      "immediateEffect": {
+        "attributes": {
+          "scheme": 1
+        },
+        "resourcesGain": {
+          "hazard": 2
+        }
+      },
+      "memoryQuote": "手帕捂上来前先深深吸满一口气，只要屏住呼吸撑过这一分钟，走廊就是我们的机会。",
+      "uiText": {
+        "reqText": "",
+        "immediateText": "提升 1 筹谋属性，获得 2 隐患",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C233",
+      "code": "C233",
+      "name": "装傻套话",
+      "pack": "memory",
+      "storyEpisode": "Episode-04",
+      "chapterIndex": 4,
+      "type": "green",
+      "cost": 4,
+      "tags": [
+        "scheme",
+        "trust"
+      ],
+      "requirements": {},
+      "immediateEffect": {
+        "resourcesSpend": {
+          "opp": 1
+        },
+        "resourcesGain": {
+          "hazard": 4
+        }
+      },
+      "vp": {
+        "fixed": 1
+      },
+      "memoryQuote": "她表达欲很强，只要顺着她的话装出懵懂无知的模样，底细自然会一句句漏出来。",
+      "uiText": {
+        "reqText": "",
+        "immediateText": "消耗 1 机会，获得 4 隐患",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "固定 1 点因果力",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C234",
+      "code": "C234",
+      "name": "摸排巡逻",
+      "pack": "base",
+      "type": "green",
+      "cost": 3,
+      "tags": [
+        "scheme",
+        "clue"
+      ],
+      "requirements": {},
+      "immediateEffect": {
+        "resourcesGain": {
+          "hazard": 3
+        }
+      },
+      "memoryQuote": "贴近冰凉的门缝默算脚步折返的拍点，换岗那十几秒空当足够把暗扣拨开。",
+      "uiText": {
+        "reqText": "",
+        "immediateText": "获得 3 隐患",
+        "blueActionText": "",
+        "passiveText": "",
+        "vpText": "",
+        "redeemText": ""
+      }
+    },
+    {
+      "id": "C235",
+      "code": "C235",
+      "name": "暗记门禁",
+      "pack": "base",
+      "type": "blue",
+      "cost": 5,
+      "tags": [
+        "scheme",
+        "place"
+      ],
+      "requirements": {},
+      "immediateEffect": {},
+      "blueAction": {
+        "resourcesSpend": {
+          "clue": 1
+        },
+        "resourcesGain": {
+          "hazard": 2
+        }
+      },
+      "vp": {
+        "fixed": 1
+      },
+      "memoryQuote": "每次被推着穿过走廊转角，余光都把读卡器的闪烁规律一笔笔刻进脑海。",
+      "uiText": {
+        "reqText": "",
+        "immediateText": "",
+        "blueActionText": "消耗 1 线索，获得 2 隐患",
+        "passiveText": "",
+        "vpText": "固定 1 点因果力",
         "redeemText": ""
       }
     }

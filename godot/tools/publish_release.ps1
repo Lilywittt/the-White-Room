@@ -1,8 +1,8 @@
 ﻿param(
     [Parameter(Mandatory = $false)]
-    [string]$VersionTag = "v2.2.0",
+    [string]$VersionTag = "v2.4.7",
     [Parameter(Mandatory = $false)]
-    [string]$GodotCli = "F:\苍白有瑕的囚笼_淘汰版\技术实现\.tools\godot-4.7.2\Godot_v4.7.2-stable_win64.exe"
+    [string]$GodotCli = "C:\Users\Lilywit\.gemini\antigravity\brain\e28668f0-3aed-464c-8524-db920a561155\scratch\godot-4.7.2\Godot_v4.7.2-stable_win64.exe"
 )
 
 $ErrorActionPreference = "Stop"
@@ -23,7 +23,7 @@ if (-not $pWin.WaitForExit(180000)) { Stop-Process -Id $pWin.Id -Force; throw "T
 if (-not (Test-Path $ExePath)) { throw "Failed to export WhiteRoom.exe" }
 Compress-Archive -Path $ExePath -DestinationPath $ZipPath -Force
 
-# 同步放置体验入口客户端到本地根目录与 demo/ 显眼位置
+# 同步放置体验入口客户端到本地根目录与 demo/ 显眼位置（发行版严格内嵌单一真源 res://data/game_data.json）
 Copy-Item -Path $ExePath -Destination (Join-Path $RepoRoot "白屋 · 体验入口.exe") -Force
 Copy-Item -Path $ExePath -Destination (Join-Path $RepoRoot "demo\白屋 · 体验入口.exe") -Force
 
@@ -43,8 +43,24 @@ $TargetDocs = @(
 foreach ($doc in $TargetDocs) {
     if (Test-Path $doc) {
         $raw = Get-Content -Path $doc -Raw -Encoding UTF8
-        $updated = [regex]::Replace($raw, 'v\d+\.\d+\.\d+', $VersionTag)
-        [System.IO.File]::WriteAllText($doc, $updated, (New-Object System.Text.UTF8Encoding($false)))
+        $updated = $raw
+        $patterns = @(
+            '(?<=最新发布版 `)v\d+\.\d+\.\d+',
+            '(?<=正式版 · `)v\d+\.\d+\.\d+',
+            '(?<=^## `)v\d+\.\d+\.\d+(?=` 最新版核心特性)',
+            '(?<=当前最新发布版本\*\*：`)v\d+\.\d+\.\d+',
+            '(?<=### `)v\d+\.\d+\.\d+(?=` 实机运行画面)',
+            '(?<=\*\s*`)v\d+\.\d+\.\d+(?=` 最新正式版\*\*)',
+            '(?<=^## `)v\d+\.\d+\.\d+(?=` 正式版核心升级)',
+            '(?<=正式版工程 `)v\d+\.\d+\.\d+',
+            '(?<=^## `)v\d+\.\d+\.\d+(?=` 实机画面预览)'
+        )
+        foreach ($pat in $patterns) {
+            $updated = [regex]::Replace($updated, $pat, $VersionTag, [System.Text.RegularExpressions.RegexOptions]::Multiline)
+        }
+        if ($updated -ne $raw) {
+            [System.IO.File]::WriteAllText($doc, $updated, (New-Object System.Text.UTF8Encoding($false)))
+        }
     }
 }
 

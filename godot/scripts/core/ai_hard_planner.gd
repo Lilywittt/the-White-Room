@@ -1556,7 +1556,7 @@ func _scan_reserved_skill_fuel(engine: WhiteRoomEngine, player: Dictionary, n_re
 		if act.is_empty():
 			continue
 		var rsp: Dictionary = act.get("resourcesSpend", {}) if typeof(act.get("resourcesSpend")) == TYPE_DICTIONARY else {}
-		var draws: bool = int(act.get("drawCards", 0)) > 0 or int(act.get("lookTopPickOne", 0)) > 0 or bool(act.get("peekTop2Pick1Free", false))
+		var draws: bool = int(act.get("drawCards", 0)) > 0 or int(act.get("lookTopPickOne", 0)) > 0
 		if draws and deck_ok:
 			if int(rsp.get("psy", 0)) > 0:
 				res_lock["psy"] = int(res_lock["psy"]) + int(rsp["psy"])
@@ -2518,10 +2518,6 @@ func _score_effect_vp(engine: WhiteRoomEngine, player: Dictionary, opp_pub: Dict
 		var factor: float = 0.0
 		if sg.has("perTag"):
 			factor = float((ctx["tags"] as Dictionary).get(String(sg["perTag"]), 0))
-		elif sg.has("perAllSpendResource"):
-			var sp_r: String = String(sg["perAllSpendResource"])
-			factor = float(p_res.get(sp_r, 0))
-			val -= factor * _unit_resource_vp(engine, player, sp_r, ctx, false)
 		elif bool(sg.get("perSettledEvent", false)):
 			factor = float((player.get("settledEvents", []) as Array).size())
 		elif bool(sg.get("perOwnLitNodes", false)):
@@ -2556,22 +2552,16 @@ func _score_effect_vp(engine: WhiteRoomEngine, player: Dictionary, opp_pub: Dict
 		var b_min: int = maxi(1, int(bs.get("min", 2)))
 		var b_max: int = maxi(b_min, int(bs.get("max", 7)))
 		var sta_per: float = float(bs.get("staminaPerUnit", 3))
-		var bonus_at: int = int(bs.get("bonusDrawAtLeast", 0))
 		var avail_u: int = int(p_res.get(b_rk, 0))
 		var unit_keep: float = (2.25 * lam * 0.78) if (b_rk == "hazard" and int(tracks.get("chaos", 0)) < c_max) else (0.55 * lam)
 		if avail_u >= b_min:
 			var use_u: int = mini(b_max, avail_u)
-			var bg_vp: float = float(use_u) * (sta_per * lam - unit_keep)
-			if bonus_at > 0 and use_u >= bonus_at:
-				bg_vp += s_draw * lam
-			elif bonus_at > 0 and use_u == bonus_at - 1 and n_rem >= 1.4 and int(p_res.get("stamina", 0)) >= 14 and not prospective:
-				bg_vp -= 0.72
-			val += bg_vp
+			val += float(use_u) * (sta_per * lam - unit_keep)
 		elif prospective and n_rem >= 1.6:
 			var sch_attr: float = float(p_attrs.get("scheme", 0))
 			var est_u: float = clampf(float(avail_u) + sch_attr * 1.25 + 1.5, 0.0, float(b_max))
 			if est_u >= float(b_min) * 0.85:
-				val += maxf(0.48, est_u * (sta_per * f_lam - 0.36) + (0.68 * s_draw * lam if bonus_at > 0 else 0.0))
+				val += maxf(0.48, est_u * (sta_per * f_lam - 0.36))
 
 	if eff.has("advanceAuthority"):
 		var pace_term_a: float = _compute_single_track_pace_vp(engine, player, opp_pub, ctx)
@@ -2603,8 +2593,8 @@ func _score_effect_vp(engine: WhiteRoomEngine, player: Dictionary, opp_pub: Dict
 	if eff.has("drawCards"):
 		val += float(eff["drawCards"]) * s_draw * lam
 
-	if eff.has("lookTopPickOne") or bool(eff.get("peekTop2Pick1Free", false)):
-		var look_k: int = maxi(2, int(eff.get("lookTopPickOne", 2)))
+	if int(eff.get("lookTopPickOne", 0)) > 0:
+		var look_k: int = maxi(2, int(eff["lookTopPickOne"]))
 		var mult_k: float = 1.32 + 0.16 * float(maxi(0, look_k - 2))
 		val += mult_k * s_draw * lam
 
@@ -2617,10 +2607,9 @@ func _score_effect_vp(engine: WhiteRoomEngine, player: Dictionary, opp_pub: Dict
 	if eff.has("salvageFromDiscard"):
 		val += _compute_salvage_expected_vp(engine, player, opp_pub, int(eff["salvageFromDiscard"]), ctx, ctx["public_discard"])
 
-	if int(eff.get("peekTopBuyCount", 0)) > 0 or bool(eff.get("peekTopBuyOrDiscard", false)):
-		var p_cnt: int = maxi(1, int(eff.get("peekTopBuyCount", 1)))
+	if bool(eff.get("peekTopBuyOrDiscard", false)):
 		if int(p_res.get("stamina", 0)) >= 3 or prospective:
-			val += float(p_cnt) * maxf(0.20, 0.62 * maxf(0.0, s_draw - 3.0) * lam + 0.18)
+			val += maxf(0.20, 0.62 * maxf(0.0, s_draw - 3.0) * lam + 0.18)
 
 	if eff.has("freeRelationCategory"):
 		var cat_s: String = String(eff["freeRelationCategory"])
@@ -3734,8 +3723,6 @@ func _score_map_node_vp(engine: WhiteRoomEngine, player: Dictionary, opp_pub: Di
 		if pas.has("onLightMapNode") and typeof(pas["onLightMapNode"]) == TYPE_DICTIONARY:
 			var lm: Dictionary = pas["onLightMapNode"]
 			val += float(lm.get("staminaGain", 0)) * lam
-			if ring >= 2:
-				val += float(lm.get("innerRingClueGain", 0)) * _unit_resource_vp(engine, player, "clue", ctx, true)
 
 	if ring >= 2 and _is_award_funded(engine, "aw_inner") and not opp_pub.is_empty():
 		var my_in: int = engine._get_milestone_metric_value(engine.state, player, "inner_lit_nodes")

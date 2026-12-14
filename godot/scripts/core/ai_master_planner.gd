@@ -502,13 +502,13 @@ func _effect_reveals_hidden_info(eff: Dictionary) -> bool:
 		return false
 	if int(eff.get("drawCards", 0)) > 0:
 		return true
-	if int(eff.get("lookTopPickOne", 0)) > 0 or bool(eff.get("peekTop2Pick1Free", false)):
+	if int(eff.get("lookTopPickOne", 0)) > 0:
 		return true
 	if int(eff.get("salvageFromDiscard", 0)) > 0:
 		return true
 	if int(eff.get("drawThenDiscard", 0)) > 0:
 		return true
-	if int(eff.get("peekTopBuyCount", 0)) > 0 or bool(eff.get("peekTopBuyOrDiscard", false)):
+	if bool(eff.get("peekTopBuyOrDiscard", false)):
 		return true
 	if eff.has("chooseOne") and typeof(eff["chooseOne"]) == TYPE_ARRAY:
 		for raw_o in eff["chooseOne"]:
@@ -545,8 +545,7 @@ func _analyze_card_schema(engine: WhiteRoomEngine, cid: String) -> Dictionary:
 		or int(pas.get("buildRelationTrustDiscount", 0)) > 0
 	)
 	var has_trigger_pas: bool = (
-		pas.has("onPlayTagTrigger")
-		or pas.has("onPlayTagTriggers")
+		pas.has("onPlayTagTriggers")
 		or pas.has("onPlayMinCostDraw")
 		or pas.has("onLightMapNode")
 		or pas.has("onGainBonusTagTrigger")
@@ -556,10 +555,10 @@ func _analyze_card_schema(engine: WhiteRoomEngine, cid: String) -> Dictionary:
 		or pas.has("onBuildAutonomySeat")
 		or pas.has("onPersonPanelTalk")
 		or pas.has("onPersonPanelContact")
-		or int(pas.get("tokenRedeemBonus", 0)) > 0
+		or int(pas.get("dailyFirstItemRedeemBonus", 0)) > 0
 		or int(pas.get("autonomyCursorBonus", 0)) > 0
 		or int(pas.get("extraAutonomyLimit", 0)) > 0
-		or int(pas.get("discardStaminaBonus", pas.get("discardCardStaminaBonus", 0))) > 0
+		or int(pas.get("discardStaminaBonus", 0)) > 0
 		or bool(pas.get("allowDuplicateAutonomySeat", false))
 	)
 	if not has_trigger_pas and not pas.is_empty():
@@ -647,17 +646,37 @@ func _analyze_card_schema(engine: WhiteRoomEngine, cid: String) -> Dictionary:
 			if typeof(raw_ts) == TYPE_DICTIONARY:
 				var tr_s: Dictionary = raw_ts
 				var p_hs: float = _prob_any_tag_in_pool(pool_sch, tr_s.get("tags", []))
-				var u_s: float = float(tr_s.get("drawCards", 0)) * 4.5 + float(tr_s.get("drawThenDiscard", 0)) * 1.8 + float(tr_s.get("addSelfTokens", 0)) * 2.0 + float(tr_s.get("autoChargeItemToken", 0)) * 2.2
+				var auto_ks: int = int(tr_s.get("autoDrawPerTokens", pas.get("autoDrawPerTokens", 0)))
+				var tok_eq_s: float = (float(tr_s.get("addSelfTokens", 0)) / float(auto_ks)) * 4.7 if auto_ks > 0 else float(tr_s.get("addSelfTokens", 0)) * 2.2
+				var u_s: float = (
+					float(tr_s.get("drawCards", 0)) * 4.7
+					+ float(tr_s.get("drawThenDiscard", 0)) * 1.8
+					+ tok_eq_s
+					+ float(tr_s.get("autoChargeItemToken", 0)) * 2.85
+					+ float(tr_s.get("sanityGain", 0)) * 0.42
+					+ float(tr_s.get("bondGain", 0)) * 0.44
+				)
 				if tr_s.has("reward") and typeof(tr_s["reward"]) == TYPE_DICTIONARY:
 					var rws: Dictionary = tr_s["reward"]
 					for rks_s in rws.keys():
 						var ks_s: String = String(rks_s)
 						var vs_s: float = float(rws[rks_s])
-						u_s += vs_s * (4.5 if ks_s == "drawCards" else (2.4 if (ks_s == "psy" or ks_s == "trust") else 1.2))
+						if ks_s == "drawCards":
+							u_s += vs_s * 4.7
+						elif ks_s == "trust" or ks_s == "opp" or ks_s == "clue":
+							u_s += vs_s * 2.7
+						elif ks_s == "hazard":
+							u_s += vs_s * 2.25
+						elif ks_s == "psy":
+							u_s += vs_s * 1.85
+						elif ks_s == "bond" or ks_s == "sanity":
+							u_s += vs_s * 0.44
+						else:
+							u_s += vs_s * 1.0
 				amp_sta_sch += p_hs * u_s
 	if pas.has("onPlayMinCostDraw") and typeof(pas["onPlayMinCostDraw"]) == TYPE_DICTIONARY:
 		var mcs: Dictionary = pas["onPlayMinCostDraw"]
-		amp_sta_sch += _prob_min_cost_in_pool(pool_sch, int(mcs.get("minBaseCost", 16))) * float(mcs.get("drawCards", 1)) * 4.5
+		amp_sta_sch += _prob_min_cost_in_pool(pool_sch, int(mcs.get("minBaseCost", 16))) * float(mcs.get("drawCards", 1)) * 4.7
 
 	var info: Dictionary = {
 		"id": cid,
@@ -979,11 +998,10 @@ func _compile_sim_passives(engine: WhiteRoomEngine, sim: Dictionary) -> Dictiona
 	var rel_trust_disc: int = 0
 	var cursor_bonus: int = 0
 	var extra_auto: int = 0
-	var token_redeem_bonus: int = 0
+	var daily_first_redeem_bonus: int = 0
 	var allow_dup_seat: bool = false
 	var on_trust_talk: Dictionary = {}
 	var light_node_sta: int = 0
-	var light_node_inner_clue: int = 0
 	var light_node_toks: Array = []
 	var sanity_lost_sta: int = 0
 	var scheme_chaos_haz: int = 0
@@ -1034,14 +1052,14 @@ func _compile_sim_passives(engine: WhiteRoomEngine, sim: Dictionary) -> Dictiona
 	var known_keys: Dictionary = {
 		"globalCardDiscount": true, "tagDiscounts": true, "anyTagDiscounts": true,
 		"psyRateBonus": true, "trustRateBonus": true, "discardStaminaBonus": true,
-		"discardCardStaminaBonus": true, "standardActionDiscounts": true,
+		"standardActionDiscounts": true,
 		"buildRelationTrustDiscount": true, "autonomyCursorBonus": true,
 		"extraAutonomyLimit": true, "allowDuplicateAutonomySeat": true,
 		"onTrustTalkReward": true, "onLightMapNode": true, "onSanityLostGainStamina": true,
 		"onSchemeOrAdvanceChaosGainHazard": true, "onGainBonusTagTrigger": true,
-		"onPlayTagTrigger": true, "onPlayTagTriggers": true, "autoDrawPerTokens": true,
+		"onPlayTagTriggers": true, "autoDrawPerTokens": true,
 		"onPlayMinCostDraw": true, "addSelfTokenOnVisitPanels": true, "nightHighSanityBonus": true,
-		"tokenRedeemBonus": true, "onAnyItemTokenGained": true, "onBuildAutonomySeat": true,
+		"dailyFirstItemRedeemBonus": true, "onAnyItemTokenGained": true, "onBuildAutonomySeat": true,
 		"onPersonPanelTalk": true, "onPersonPanelContact": true
 	}
 
@@ -1051,11 +1069,11 @@ func _compile_sim_passives(engine: WhiteRoomEngine, sim: Dictionary) -> Dictiona
 		global_disc += int(pas.get("globalCardDiscount", 0))
 		psy_bonus += int(pas.get("psyRateBonus", 0))
 		trust_bonus += int(pas.get("trustRateBonus", 0))
-		disc_sta_bonus += int(pas.get("discardStaminaBonus", pas.get("discardCardStaminaBonus", 0)))
+		disc_sta_bonus += int(pas.get("discardStaminaBonus", 0))
 		rel_trust_disc += int(pas.get("buildRelationTrustDiscount", 0))
 		cursor_bonus += int(pas.get("autonomyCursorBonus", 0))
 		extra_auto += int(pas.get("extraAutonomyLimit", 0))
-		token_redeem_bonus += int(pas.get("tokenRedeemBonus", 0))
+		daily_first_redeem_bonus += int(pas.get("dailyFirstItemRedeemBonus", 0))
 		if bool(pas.get("allowDuplicateAutonomySeat", false)):
 			allow_dup_seat = true
 		sanity_lost_sta += int(pas.get("onSanityLostGainStamina", 0))
@@ -1087,7 +1105,6 @@ func _compile_sim_passives(engine: WhiteRoomEngine, sim: Dictionary) -> Dictiona
 		if pas.has("onLightMapNode") and typeof(pas["onLightMapNode"]) == TYPE_DICTIONARY:
 			var lmn: Dictionary = pas["onLightMapNode"]
 			light_node_sta += int(lmn.get("staminaGain", 0))
-			light_node_inner_clue += int(lmn.get("innerRingClueGain", 0))
 			if int(lmn.get("addSelfTokens", 0)) > 0 or bool(lmn.get("includeOutside", false)):
 				light_node_toks.append({"src_cid": src_cid, "spec": lmn})
 
@@ -1105,17 +1122,6 @@ func _compile_sim_passives(engine: WhiteRoomEngine, sim: Dictionary) -> Dictiona
 
 		if pas.has("onGainBonusTagTrigger") and typeof(pas["onGainBonusTagTrigger"]) == TYPE_DICTIONARY:
 			bonus_tag_trigs.append(pas["onGainBonusTagTrigger"])
-
-		if pas.has("onPlayTagTrigger") and typeof(pas["onPlayTagTrigger"]) == TYPE_DICTIONARY:
-			var leg: Dictionary = pas["onPlayTagTrigger"]
-			var leg_tg: String = String(leg.get("tag", ""))
-			if not leg_tg.is_empty():
-				play_tag_trigs.append({
-					"src_cid": src_cid,
-					"tags": [leg_tg],
-					"include_self": false,
-					"trig": leg
-				})
 
 		if pas.has("onPlayTagTriggers") and typeof(pas["onPlayTagTriggers"]) == TYPE_ARRAY:
 			for raw_tr in pas["onPlayTagTriggers"]:
@@ -1164,8 +1170,61 @@ func _compile_sim_passives(engine: WhiteRoomEngine, sim: Dictionary) -> Dictiona
 	var eff_trust_rate: int = maxi(1, base_trust + trust_bonus)
 	var eff_disc_gain: int = maxi(1, base_disc + disc_sta_bonus)
 
-	var rate_amp_p: float = 0.28 * float(maxi(0, eff_psy_rate - base_psy)) + 0.22 * float(maxi(0, eff_trust_rate - base_trust))
-	var cached_amp: float = minf(0.95, 0.115 * (sum_amp_sta + rate_amp_p))
+	var pool_p: Dictionary = _get_pool_model(engine)
+	var all_probs_p: Dictionary = pool_p.get("all_tag_prob", {})
+	var exp_disc_sta: float = float(global_disc)
+	for tk_d in tag_discs.keys():
+		var p_td0: float = float(all_probs_p.get(String(tk_d), 0.12))
+		var p_td_b: float = (1.45 * p_td0) / (1.0 + 0.45 * p_td0)
+		exp_disc_sta += p_td_b * float(tag_discs[tk_d])
+	for raw_ar_d in any_tag_discs:
+		var ar_d: Dictionary = raw_ar_d
+		var p_ad0: float = _prob_any_tag_in_pool(pool_p, ar_d.get("tags", []))
+		var p_ad_b: float = (1.45 * p_ad0) / (1.0 + 0.45 * p_ad0)
+		exp_disc_sta += p_ad_b * float(ar_d.get("amount", 0))
+	var rate_amp_p: float = 0.35 * float(maxi(0, eff_psy_rate - base_psy)) + 0.28 * float(maxi(0, eff_trust_rate - base_trust))
+	exp_disc_sta += rate_amp_p
+
+	var exp_autodraw: float = 0.0
+	var exp_rebate_sta: float = float(all_probs_p.get("scheme", 0.12)) * float(scheme_chaos_haz) * 2.25
+	for raw_pt_c in play_tag_trigs:
+		var pt_c: Dictionary = raw_pt_c
+		var tr_c: Dictionary = pt_c["trig"]
+		var src_c: String = String(pt_c.get("src_cid", ""))
+		var p0_c: float = _prob_any_tag_in_pool(pool_p, pt_c.get("tags", []))
+		var pe_c: float = (1.45 * p0_c) / (1.0 + 0.45 * p0_c)
+		exp_autodraw += pe_c * float(tr_c.get("drawCards", 0))
+		var auto_kc: int = int(tr_c.get("autoDrawPerTokens", engine._get_card_auto_draw_per_tokens(src_c) if not src_c.is_empty() else 0))
+		if auto_kc > 0 and int(tr_c.get("addSelfTokens", 0)) > 0:
+			exp_autodraw += pe_c * (float(tr_c["addSelfTokens"]) / float(auto_kc))
+		elif int(tr_c.get("addSelfTokens", 0)) > 0:
+			exp_rebate_sta += pe_c * float(tr_c["addSelfTokens"]) * 2.2
+		if int(tr_c.get("autoChargeItemToken", 0)) > 0:
+			exp_rebate_sta += pe_c * float(tr_c["autoChargeItemToken"]) * (3.1 + 0.85 * float(on_item_token_gained.size()))
+		exp_rebate_sta += pe_c * (float(tr_c.get("sanityGain", 0)) * 0.42 + float(tr_c.get("bondGain", 0)) * 0.44)
+		if tr_c.has("reward") and typeof(tr_c["reward"]) == TYPE_DICTIONARY:
+			var rwc: Dictionary = tr_c["reward"]
+			for rkc in rwc.keys():
+				var kcs: String = String(rkc)
+				var vcs: float = float(rwc[rkc])
+				if kcs == "drawCards":
+					exp_autodraw += pe_c * vcs
+				elif kcs == "trust" or kcs == "opp" or kcs == "clue":
+					exp_rebate_sta += pe_c * vcs * 2.7
+				elif kcs == "hazard":
+					exp_rebate_sta += pe_c * vcs * 2.25
+				elif kcs == "psy":
+					exp_rebate_sta += pe_c * vcs * 1.85
+				elif kcs == "bond" or kcs == "sanity":
+					exp_rebate_sta += pe_c * vcs * 0.44
+				else:
+					exp_rebate_sta += pe_c * vcs
+	for raw_mc_c in play_min_cost_trigs:
+		var mc_spec: Dictionary = (raw_mc_c as Dictionary)["spec"]
+		var p_mc: float = _prob_min_cost_in_pool(pool_p, int(mc_spec.get("minBaseCost", 16))) * 1.38
+		exp_autodraw += p_mc * float(mc_spec.get("drawCards", 1))
+
+	var cached_amp: float = minf(2.15, 0.16 * (sum_amp_sta + rate_amp_p))
 
 	return {
 		"global_discount": global_disc,
@@ -1178,11 +1237,10 @@ func _compile_sim_passives(engine: WhiteRoomEngine, sim: Dictionary) -> Dictiona
 		"rel_trust_discount": rel_trust_disc,
 		"cursor_bonus": cursor_bonus,
 		"auto_limit": maxi(1, base_auto + int(sim["extra_auto_lim"]) + extra_auto),
-		"token_redeem_bonus": token_redeem_bonus,
+		"daily_first_redeem_bonus": daily_first_redeem_bonus,
 		"allow_dup_seat": allow_dup_seat,
 		"on_trust_talk": on_trust_talk,
 		"light_node_sta": light_node_sta,
-		"light_node_inner_clue": light_node_inner_clue,
 		"light_node_toks": light_node_toks,
 		"sanity_lost_sta": sanity_lost_sta,
 		"scheme_chaos_haz": scheme_chaos_haz,
@@ -1201,6 +1259,9 @@ func _compile_sim_passives(engine: WhiteRoomEngine, sim: Dictionary) -> Dictiona
 		"opp_blues_cnt": opp_blues_cnt,
 		"has_hazard_burst": has_hazard_burst,
 		"extra_custom_pas_score": extra_custom_pas_score,
+		"exp_disc_sta_per_card": exp_disc_sta,
+		"exp_autodraw_per_play": exp_autodraw,
+		"exp_rebate_sta_eq_per_play": exp_rebate_sta,
 		"cached_engine_amp_vp": cached_amp
 	}
 
@@ -1234,19 +1295,29 @@ func _expected_free_draw_vp(engine: WhiteRoomEngine, sim: Dictionary, pas: Dicti
 	if deck_left <= 0 and not engine.state.is_empty() and (engine.state.get("drawPile", []) as Array).is_empty() and (engine.state.get("discardPile", []) as Array).is_empty() and engine.sim_blind_deck_avail <= 0:
 		return 0.05
 
-	var engine_amp_vp: float = float(pas.get("cached_engine_amp_vp", 0.0))
 	var disc_bonus_vp: float = float(maxi(0, int(pas["discard_gain"]) - 1)) * 0.16
+	var exp_disc: float = float(pas.get("exp_disc_sta_per_card", 0.0))
+	var exp_auto: float = float(pas.get("exp_autodraw_per_play", 0.0))
+	var exp_reb: float = float(pas.get("exp_rebate_sta_eq_per_play", 0.0))
+	var chain_mult: float = 1.0 / maxf(0.45, 1.0 - 0.80 * exp_auto)
+	var sta_u: float = _estimate_unit_sta_vp(rem_nights)
+	var res_d: Dictionary = sim["res"]
+	var cur_pow: float = float(res_d.get("stamina", 0.0)) + float(res_d.get("psy", 0.0)) * float(pas["psy_rate"]) + float(res_d.get("trust", 0.0)) * float(pas["trust_rate"])
 
 	if rem_nights <= 0:
-		var res_d: Dictionary = sim["res"]
-		var buy_pow: float = float(res_d.get("stamina", 0.0)) + float(res_d.get("psy", 0.0)) * float(pas["psy_rate"]) + float(res_d.get("trust", 0.0)) * float(pas["trust_rate"])
-		if buy_pow < 4.0:
+		if cur_pow < 4.0:
 			return 0.12 + disc_bonus_vp
-		var fin_scale: float = clampf(buy_pow / 18.0, 0.28, 1.0)
-		return (0.42 + 0.45 * engine_amp_vp) * fin_scale + disc_bonus_vp
+		var eff_avg_c: float = maxf(3.0, 9.0 - exp_disc)
+		var fin_scale: float = clampf(cur_pow / (eff_avg_c * 1.8), 0.28, 1.0)
+		var fin_amp: float = (exp_disc * 0.16 + exp_reb * 0.15)
+		return minf(3.2, (0.48 + fin_amp) * chain_mult * fin_scale + disc_bonus_vp)
 
-	var base_vp: float = 0.72 + minf(0.42, 0.105 * float(rem_nights))
-	return base_vp + 0.72 * engine_amp_vp + disc_bonus_vp
+	var attrs_d: Dictionary = sim["attrs"]
+	var nightly_pow: float = float(sim["exp_val"]) + float(attrs_d.get("physique", 0.0)) + float(attrs_d.get("compute", 0.0)) * float(pas["psy_rate"]) + float(attrs_d.get("charm", 0.0)) * float(pas["trust_rate"])
+	var play_prob: float = clampf((cur_pow + float(rem_nights) * nightly_pow * 0.55) / maxf(18.0, (9.4 - minf(5.5, exp_disc)) * 4.5), 0.58, 0.94)
+	var base_vp: float = 0.84 + minf(0.40, 0.095 * float(rem_nights))
+	var engine_per_play_vp: float = (exp_disc * sta_u * 0.86 + exp_reb * sta_u * 0.82) * play_prob
+	return minf(3.6, (base_vp + engine_per_play_vp) * chain_mult + disc_bonus_vp)
 
 
 func _expected_salvage_vp(engine: WhiteRoomEngine, sim: Dictionary, pas: Dictionary, rem_nights: int, sample_cnt: int) -> float:
@@ -1381,8 +1452,9 @@ func _marginal_vital_or_token_vp(engine: WhiteRoomEngine, sim: Dictionary, pas: 
 					tok_unit = maxf(tok_unit, float(vpd.get("multiplier", 1)) / float(vpd["perSelfToken"]))
 			if typeof(cdef.get("tokenRedeem", null)) == TYPE_DICTIONARY:
 				var trd: Dictionary = cdef["tokenRedeem"]
-				var eff_sta_tok: int = maxi(0, int(trd.get("staminaPerToken", 3)) + int(pas.get("token_redeem_bonus", 0)))
-				tok_unit = maxf(tok_unit, float(eff_sta_tok) * _estimate_unit_sta_vp(rem_nights))
+				var min_tr: float = maxf(2.0, float(trd.get("minTokens", 2)))
+				var eff_sta_tok: float = maxf(0.0, float(trd.get("staminaPerToken", 3)) + float(pas.get("daily_first_redeem_bonus", 0)) / min_tr)
+				tok_unit = maxf(tok_unit, eff_sta_tok * _estimate_unit_sta_vp(rem_nights))
 			if typeof(cdef.get("blueAction", null)) == TYPE_DICTIONARY:
 				var bad: Dictionary = cdef["blueAction"]
 				if int(bad.get("spendSelfTokens", 0)) > 0:
@@ -1616,11 +1688,6 @@ func _sim_eval_effect_readonly(
 		var factor: float = 0.0
 		if sgd.has("perTag"):
 			factor = float((sim["tags"] as Dictionary).get(String(sgd["perTag"]), 0))
-		elif sgd.has("perAllSpendResource"):
-			var sp_r: String = String(sgd["perAllSpendResource"])
-			factor = float(t_res.get(sp_r, 0.0))
-			if factor > 0.0:
-				virtual_vp -= factor * _marginal_resource_vp(engine, sim, pas, sp_r, rem_nights, pace_ctx)
 		elif bool(sgd.get("perOwnLitNodes", false)):
 			factor = float(int(sim["lit_nodes"]) + int(sim.get("outside_lit_cnt", 0)) + int(eff.get("lightMapNodes", 0)) + int(eff.get("lightOuterMapNodes", 0)))
 		elif bool(sgd.get("perAllAutonomySeats", false)):
@@ -1703,8 +1770,6 @@ func _sim_eval_effect_readonly(
 		for _m in range(map_lights):
 			if not outer_only and int(sim["auth_track"]) >= int(engine._balance.get("midRingAuthorityReq", 3)):
 				virtual_vp += 1.25
-				if int(pas["light_node_inner_clue"]) > 0:
-					virtual_vp += float(pas["light_node_inner_clue"]) * _marginal_resource_vp(engine, sim, pas, "clue", rem_nights, pace_ctx)
 			if int(pas["light_node_sta"]) > 0:
 				virtual_vp += float(pas["light_node_sta"]) * sta_u
 			for raw_lmt in pas.get("light_node_toks", []):
@@ -1720,8 +1785,8 @@ func _sim_eval_effect_readonly(
 	if int(eff.get("drawCards", 0)) > 0:
 		virtual_vp += float(eff["drawCards"]) * _expected_free_draw_vp(engine, sim, pas, rem_nights)
 
-	if eff.has("lookTopPickOne") or bool(eff.get("peekTop2Pick1Free", false)):
-		var look_k: int = maxi(1, int(eff.get("lookTopPickOne", 2)))
+	if int(eff.get("lookTopPickOne", 0)) > 0:
+		var look_k: int = maxi(1, int(eff["lookTopPickOne"]))
 		virtual_vp += _expected_free_draw_vp(engine, sim, pas, rem_nights) * (1.0 + 0.24 * log(float(look_k)))
 
 	if int(eff.get("salvageFromDiscard", 0)) > 0:
@@ -1730,11 +1795,10 @@ func _sim_eval_effect_readonly(
 	if int(eff.get("drawThenDiscard", 0)) > 0:
 		virtual_vp += float(eff["drawThenDiscard"]) * maxf(0.22, _expected_free_draw_vp(engine, sim, pas, rem_nights) * 0.42)
 
-	if int(eff.get("peekTopBuyCount", 0)) > 0 or bool(eff.get("peekTopBuyOrDiscard", false)):
-		var pk_cnt: int = maxi(1, int(eff.get("peekTopBuyCount", 1)))
+	if bool(eff.get("peekTopBuyOrDiscard", false)):
 		var buy_c: float = float(engine._balance.get("cardBuyCost", 3))
 		if float(t_res.get("stamina", 0.0)) >= buy_c:
-			virtual_vp += maxf(0.08, _expected_free_draw_vp(engine, sim, pas, rem_nights) - buy_c * sta_u) * minf(float(pk_cnt), 1.4)
+			virtual_vp += maxf(0.08, _expected_free_draw_vp(engine, sim, pas, rem_nights) - buy_c * sta_u)
 
 	if bool(eff.get("settleOwnAutonomyBonus", false)):
 		var own_s_map: Dictionary = sim["own_seats"]
@@ -1790,14 +1854,12 @@ func _sim_eval_effect_readonly(
 		var b_min: int = int(bs.get("min", 1))
 		var b_max: int = int(bs.get("max", 7))
 		var sta_per: float = float(bs.get("staminaPerUnit", 3))
-		var bonus_at: int = int(bs.get("bonusDrawAtLeast", 0))
 		var avail_b: int = int(floor(float(t_res.get(b_rk, 0.0))))
+		if b_rk == "clue" and int(sim["route_track"]) < engine.get_route_max():
+			avail_b -= int(engine._balance.get("advanceRouteClueCost", 4))
 		if avail_b >= b_min:
 			var chosen_amt: int = mini(b_max, avail_b)
-			var gain_b_vp: float = float(chosen_amt) * (sta_per * sta_u - _marginal_resource_vp(engine, sim, pas, b_rk, rem_nights, pace_ctx) * 0.72)
-			if bonus_at > 0 and chosen_amt >= bonus_at:
-				gain_b_vp += _expected_free_draw_vp(engine, sim, pas, rem_nights)
-			virtual_vp += gain_b_vp
+			virtual_vp += float(chosen_amt) * (sta_per * sta_u - _marginal_resource_vp(engine, sim, pas, b_rk, rem_nights, pace_ctx) * 0.72)
 
 	return virtual_vp
 
@@ -1911,11 +1973,6 @@ func _sim_apply_or_eval_effect(
 		var factor: float = 0.0
 		if sgd.has("perTag"):
 			factor = float((target["tags"] as Dictionary).get(String(sgd["perTag"]), 0))
-		elif sgd.has("perAllSpendResource"):
-			var sp_r: String = String(sgd["perAllSpendResource"])
-			factor = float(t_res.get(sp_r, 0.0))
-			if factor > 0.0:
-				t_res[sp_r] = 0.0
 		elif bool(sgd.get("perOwnLitNodes", false)):
 			factor = float(int(target["lit_nodes"]) + int(target.get("outside_lit_cnt", 0)) + int(eff.get("lightMapNodes", 0)) + int(eff.get("lightOuterMapNodes", 0)))
 		elif bool(sgd.get("perAllAutonomySeats", false)):
@@ -2018,10 +2075,6 @@ func _sim_apply_or_eval_effect(
 				target["map_vp"] = float(target["map_vp"]) + 1.25
 				if not apply_mut:
 					virtual_vp += 1.25
-				if int(pas["light_node_inner_clue"]) > 0:
-					t_res["clue"] = float(t_res.get("clue", 0.0)) + float(pas["light_node_inner_clue"])
-					if not apply_mut:
-						virtual_vp += float(pas["light_node_inner_clue"]) * _marginal_resource_vp(engine, target, pas, "clue", rem_nights, pace_ctx)
 			if int(pas["light_node_sta"]) > 0:
 				t_res["stamina"] = float(t_res.get("stamina", 0.0)) + float(pas["light_node_sta"])
 			for raw_lmt2 in pas.get("light_node_toks", []):
@@ -2042,8 +2095,8 @@ func _sim_apply_or_eval_effect(
 	if int(eff.get("drawCards", 0)) > 0:
 		virtual_vp += float(eff["drawCards"]) * _expected_free_draw_vp(engine, target, pas, rem_nights)
 
-	if eff.has("lookTopPickOne") or bool(eff.get("peekTop2Pick1Free", false)):
-		var look_k: int = maxi(1, int(eff.get("lookTopPickOne", 2)))
+	if int(eff.get("lookTopPickOne", 0)) > 0:
+		var look_k: int = maxi(1, int(eff["lookTopPickOne"]))
 		var mult_k: float = 1.0 + 0.24 * log(float(look_k))
 		virtual_vp += _expected_free_draw_vp(engine, target, pas, rem_nights) * mult_k
 
@@ -2054,12 +2107,10 @@ func _sim_apply_or_eval_effect(
 		var loot_n: int = int(eff["drawThenDiscard"])
 		virtual_vp += float(loot_n) * maxf(0.22, _expected_free_draw_vp(engine, target, pas, rem_nights) * 0.42)
 
-	if int(eff.get("peekTopBuyCount", 0)) > 0 or bool(eff.get("peekTopBuyOrDiscard", false)):
-		var pk_cnt: int = maxi(1, int(eff.get("peekTopBuyCount", 1)))
+	if bool(eff.get("peekTopBuyOrDiscard", false)):
 		var buy_c: float = float(engine._balance.get("cardBuyCost", 3))
 		if float(t_res.get("stamina", 0.0)) >= buy_c:
-			var net_pk: float = maxf(0.08, _expected_free_draw_vp(engine, target, pas, rem_nights) - buy_c * _estimate_unit_sta_vp(rem_nights))
-			virtual_vp += net_pk * minf(float(pk_cnt), 1.4)
+			virtual_vp += maxf(0.08, _expected_free_draw_vp(engine, target, pas, rem_nights) - buy_c * _estimate_unit_sta_vp(rem_nights))
 
 	if bool(eff.get("settleOwnAutonomyBonus", false)):
 		var own_s_map: Dictionary = target["own_seats"]
@@ -2119,20 +2170,16 @@ func _sim_apply_or_eval_effect(
 		var b_min: int = int(bs.get("min", 1))
 		var b_max: int = int(bs.get("max", 7))
 		var sta_per: float = float(bs.get("staminaPerUnit", 3))
-		var bonus_at: int = int(bs.get("bonusDrawAtLeast", 0))
 		var avail_b: int = int(floor(float(t_res.get(b_rk, 0.0))))
+		if b_rk == "clue" and int(target["route_track"]) < engine.get_route_max():
+			avail_b -= int(engine._balance.get("advanceRouteClueCost", 4))
 		if avail_b >= b_min:
 			var chosen_amt: int = mini(b_max, avail_b)
 			if not apply_mut:
-				var gain_b_vp: float = float(chosen_amt) * (sta_per * _estimate_unit_sta_vp(rem_nights) - _marginal_resource_vp(engine, target, pas, b_rk, rem_nights, pace_ctx) * 0.72)
-				if bonus_at > 0 and chosen_amt >= bonus_at:
-					gain_b_vp += _expected_free_draw_vp(engine, target, pas, rem_nights)
-				virtual_vp += gain_b_vp
+				virtual_vp += float(chosen_amt) * (sta_per * _estimate_unit_sta_vp(rem_nights) - _marginal_resource_vp(engine, target, pas, b_rk, rem_nights, pace_ctx) * 0.72)
 			else:
 				t_res[b_rk] = maxf(0.0, float(t_res.get(b_rk, 0.0)) - float(chosen_amt))
 				t_res["stamina"] = float(t_res.get("stamina", 0.0)) + float(chosen_amt) * sta_per
-				if bonus_at > 0 and chosen_amt >= bonus_at:
-					virtual_vp += _expected_free_draw_vp(engine, target, pas, rem_nights)
 
 	return virtual_vp
 
@@ -2180,6 +2227,42 @@ func _sim_pick_best_seat_panel(
 	return best_id
 
 
+func _player_has_dedicated_seat_synergy(engine: WhiteRoomEngine, sim: Dictionary, pas: Dictionary) -> bool:
+	if bool(pas.get("allow_dup_seat", false)) or not (pas.get("on_build_seat", []) as Array).is_empty():
+		return true
+	for raw_vc in sim.get("vp_card_ids", []):
+		var vc: String = String(raw_vc)
+		if engine._cards_by_id.has(vc):
+			var vpd: Dictionary = engine._cards_by_id[vc].get("vp", {})
+			if int(vpd.get("perAllAutonomySeats", 0)) > 0 or int(vpd.get("perOwnAutonomySeats", 0)) > 0:
+				return true
+	var p_real: Dictionary = engine.get_player(String(sim.get("pid", "")))
+	for raw_hc in p_real.get("hand", []):
+		var hc: String = String(raw_hc)
+		if engine._cards_by_id.has(hc):
+			var hc_def: Dictionary = engine._cards_by_id[hc]
+			if hc == "C193" or hc == "C210" or hc == "C197":
+				return true
+			var imm_h: Dictionary = hc_def.get("immediateEffect", {})
+			if imm_h.has("scaledGain") and typeof(imm_h["scaledGain"]) == TYPE_DICTIONARY:
+				var sg_h: Dictionary = imm_h["scaledGain"]
+				if bool(sg_h.get("perOwnAutonomySeats", false)) or bool(sg_h.get("perAllAutonomySeats", false)):
+					return true
+			var vp_h: Dictionary = hc_def.get("vp", {}) if typeof(hc_def.get("vp", null)) == TYPE_DICTIONARY else {}
+			if int(vp_h.get("perAllAutonomySeats", 0)) > 0 or int(vp_h.get("perOwnAutonomySeats", 0)) > 0:
+				return true
+	return false
+
+
+func _count_sim_distinct_own_seated_panels(sim: Dictionary) -> int:
+	var cnt: int = 0
+	var own_s: Dictionary = sim["own_seats"]
+	for pk in own_s.keys():
+		if int(own_s[pk]) > 0:
+			cnt += 1
+	return cnt
+
+
 func _sim_eval_seat_gain_vp(engine: WhiteRoomEngine, sim: Dictionary, pas: Dictionary, pdef: Dictionary, rem_nights: int, pace_ctx: Dictionary) -> float:
 	var pan_id: String = String(pdef.get("id", ""))
 	var val: float = 0.0
@@ -2196,16 +2279,75 @@ func _sim_eval_seat_gain_vp(engine: WhiteRoomEngine, sim: Dictionary, pas: Dicti
 	if rel_rew.has("effect") and typeof(rel_rew["effect"]) == TYPE_DICTIONARY:
 		val += _sim_apply_or_eval_effect(engine, sim, pas, rel_rew["effect"], "", rem_nights, pace_ctx, false)
 
+	# 按每日真实自主访问配额（基础 2 次 + extraAutonomyLimit）计算常驻位边际自访衰减
+	var own_s_map: Dictionary = sim["own_seats"]
+	var my_cur_on_pan: int = int(own_s_map.get(pan_id, 0))
+	var cur_distinct_panels: int = _count_sim_distinct_own_seated_panels(sim)
+	var daily_quota: int = maxi(1, int(pas["auto_limit"]))
+	var is_top_draw_panel: bool = (pan_id == "teacher_ye" or pan_id == "wooden_cabin")
+	var marginal_daily_self_visit: float = 0.0
+	if my_cur_on_pan >= 1:
+		# C193 同面板双席复利：搭便车吃已有高优面板访问，不额外占用每日访问配额
+		marginal_daily_self_visit = 0.65 if is_top_draw_panel else 0.56
+	elif cur_distinct_panels < daily_quota:
+		marginal_daily_self_visit = (0.78 if is_top_draw_panel else 0.68) if cur_distinct_panels == 0 else (0.68 if is_top_draw_panel else 0.58)
+	elif cur_distinct_panels == daily_quota:
+		# 第 quota+1 席仅提供游标轮换缓冲，高优抽牌/看顶面板可替代旧席位
+		marginal_daily_self_visit = 0.36 if is_top_draw_panel else 0.22
+	else:
+		# 第 4~7 席超出每日配额后边际自访趋近 0
+		var over_k: int = cur_distinct_panels - daily_quota
+		marginal_daily_self_visit = (0.08 if is_top_draw_panel else 0.04) * pow(0.32, float(over_k - 1))
+
+	var is_solo_mode: bool = String(engine.state.get("mode", "vs_ai")) == "solo"
+	var opp_passive_visits: float = 0.0 if is_solo_mode else (0.16 * float(rem_nights))
+
 	var res_bon: Dictionary = pdef.get("residentBonus", {})
 	if not res_bon.is_empty():
 		var one_bon: float = _sim_apply_or_eval_effect(engine, sim, pas, res_bon, "", maxi(0, rem_nights - 1), pace_ctx, false)
-		var exp_visits: float = minf(float(rem_nights + 1) * 0.65, 3.8)
-		val += one_bon * exp_visits
+		var exp_self_visits: float = minf(float(rem_nights + 1) * marginal_daily_self_visit, 3.8)
+		val += one_bon * (exp_self_visits + opp_passive_visits)
+
+	# 奖项 aw_seats（长袖善舞 / aw_social）争奖边际控制：领先对手 >=2 席稳居第一时不再叠加任何争奖溢价
+	var my_total_seats: int = int(sim["total_own_seats"])
+	var opp_total_seats: int = maxi(0, int(sim["total_all_seats"]) - my_total_seats)
+	var seat_lead: int = my_total_seats - opp_total_seats
+	for raw_aid in engine.state.get("activeAwardIds", []):
+		var aid_s: String = String(raw_aid)
+		if engine._awards_by_id.has(aid_s) and String(engine._awards_by_id[aid_s].get("metric", "")) == "autonomy_seats":
+			var is_funded_seat_aw: bool = false
+			for raw_fa in engine.state.get("fundedAwards", []):
+				if typeof(raw_fa) == TYPE_DICTIONARY and String((raw_fa as Dictionary).get("awardId", "")) == aid_s:
+					is_funded_seat_aw = true
+					break
+			if is_solo_mode:
+				var solo_th_s: int = int(engine._awards_by_id[aid_s].get("soloThreshold", 5))
+				if my_total_seats < solo_th_s:
+					val += 0.55 if is_funded_seat_aw else 0.18
+			else:
+				if seat_lead < 2:
+					val += 0.58 if is_funded_seat_aw else 0.18
+			break
+
+	# 外围专精构筑（C193 / C210 / C197 及外围席位计分卡）正常展开增益
+	for raw_vc2 in sim.get("vp_card_ids", []):
+		var vc2: String = String(raw_vc2)
+		if engine._cards_by_id.has(vc2):
+			var vpd2: Dictionary = engine._cards_by_id[vc2].get("vp", {})
+			if int(vpd2.get("perOwnAutonomySeats", 0)) > 0:
+				val += float(vpd2.get("multiplier", 1)) / float(vpd2["perOwnAutonomySeats"])
+			elif int(vpd2.get("perAllAutonomySeats", 0)) > 0:
+				val += float(vpd2.get("multiplier", 1)) / float(vpd2["perAllAutonomySeats"])
+	var p_hand_ref: Dictionary = engine.get_player(String(sim.get("pid", "")))
+	for raw_hc2 in p_hand_ref.get("hand", []):
+		var hc2: String = String(raw_hc2)
+		if hc2 == "C197" and my_total_seats < 6:
+			val += 0.95
 
 	var max_p_seats: int = engine._get_panel_max_seats(pdef)
 	var cur_tot: int = int((sim["panel_total_seats"] as Dictionary).get(pan_id, 0))
-	if cur_tot == max_p_seats - 1:
-		val += 0.45
+	if cur_tot == max_p_seats - 1 and (cur_distinct_panels < daily_quota or is_top_draw_panel):
+		val += 0.42
 	for raw_bs in pas.get("on_build_seat", []):
 		val += _sim_eval_or_apply_passive_reward_spec(engine, sim, pas, raw_bs, rem_nights, pace_ctx, false)
 	if String(pdef.get("category", "")) == "person":
@@ -2405,11 +2547,6 @@ func _sim_can_use_blue_action(engine: WhiteRoomEngine, sim: Dictionary, cid: Str
 		var b_min: int = int(bs.get("min", 1))
 		if cur_b < float(b_min):
 			return false
-		var bonus_at: int = int(bs.get("bonusDrawAtLeast", 0))
-		if rem_nights >= 1 and bonus_at > b_min and cur_b < float(bonus_at):
-			var sch_inc: float = float((sim["attrs"] as Dictionary).get("scheme", 0.0))
-			if brk == "hazard" and cur_b + sch_inc >= float(bonus_at):
-				return false
 	if ba.has("addAnyItemTokens") and not _sim_has_chargeable_item_in_play(engine, sim):
 		return false
 	if ba.has("chooseOne") and typeof(ba["chooseOne"]) == TYPE_ARRAY:
@@ -2586,14 +2723,35 @@ func _sim_check_card_requirements(engine: WhiteRoomEngine, sim: Dictionary, cdef
 	var imm: Dictionary = cdef.get("immediateEffect", {}) if typeof(cdef.get("immediateEffect", null)) == TYPE_DICTIONARY else {}
 
 	if not req.is_empty():
-		if req.has("minTruth") and int(tags.get("truth", 0)) < int(req["minTruth"]):
-			return false
+		var pool_req: Dictionary = _get_pool_model(engine) if day_idx > 0 else {}
+		var perm_probs_req: Dictionary = pool_req.get("perm_tag_prob", {}) if day_idx > 0 else {}
+		var fut_perm_plays: float = float(day_idx) * 1.95 if day_idx > 0 else 0.0
+
+		if req.has("minTruth"):
+			var cur_tr_cnt: int = int(tags.get("truth", 0))
+			if day_idx > 0:
+				var p_tr: float = float(perm_probs_req.get("truth", 0.19))
+				var bp_tr: float = (1.65 * p_tr) / (1.0 + 0.65 * p_tr)
+				cur_tr_cnt += int(floor(fut_perm_plays * bp_tr + 0.35 * float(mini(day_idx, 2))))
+			if cur_tr_cnt < int(req["minTruth"]):
+				return false
 		if req.has("minTag") and typeof(req["minTag"]) == TYPE_DICTIONARY:
 			var mt: Dictionary = req["minTag"]
-			if int(tags.get(String(mt.get("tag", "")), 0)) < int(mt.get("count", 0)):
+			var req_tk: String = String(mt.get("tag", ""))
+			var cur_mt_cnt: int = int(tags.get(req_tk, 0))
+			if day_idx > 0:
+				var p_mt: float = float(perm_probs_req.get(req_tk, 0.15))
+				var bp_mt: float = (1.65 * p_mt) / (1.0 + 0.65 * p_mt)
+				cur_mt_cnt += int(floor(fut_perm_plays * bp_mt + 0.35 * float(mini(day_idx, 2))))
+			if cur_mt_cnt < int(mt.get("count", 0)):
 				return false
-		if req.has("minSanity") and float(sim["sanity"]) < float(req["minSanity"]):
-			return false
+		if req.has("minSanity"):
+			var eff_san_chk: float = float(sim["sanity"])
+			if day_idx > 0:
+				var free_attr: float = maxf(1.0, float((sim["attrs"] as Dictionary).get("freedom", 1.0)))
+				eff_san_chk = minf(100.0, eff_san_chk + float(day_idx) * (free_attr * 1.8 + 1.5))
+			if eff_san_chk < float(req["minSanity"]):
+				return false
 		if req.has("maxSanity") and float(sim["sanity"]) > float(req["maxSanity"]):
 			return false
 
@@ -2625,7 +2783,10 @@ func _sim_check_card_requirements(engine: WhiteRoomEngine, sim: Dictionary, cdef
 				return false
 
 		var is_bsac: bool = int(imm.get("bondLose", 0)) > 0
-		if req.has("minBond") and not is_bsac and float(sim["bond"]) < float(req["minBond"]):
+		var eff_bond_chk: float = float(sim["bond"])
+		if day_idx > 0 and int(sim.get("low_bond_rebound_req", -1)) < 0 and eff_bond_chk >= 18.0:
+			eff_bond_chk = minf(100.0, eff_bond_chk + float(day_idx) * 3.8)
+		if req.has("minBond") and not is_bsac and eff_bond_chk < float(req["minBond"]):
 			return false
 		if req.has("maxBond") and float(sim["bond"]) > float(req["maxBond"]):
 			return false
@@ -2635,12 +2796,6 @@ func _sim_check_card_requirements(engine: WhiteRoomEngine, sim: Dictionary, cdef
 				return false
 		if req.has("minPersonRelations") and int(sim["person_relations"]) < int(req["minPersonRelations"]):
 			return false
-		if req.has("familiarWithPanelOrMinTag") and typeof(req["familiarWithPanelOrMinTag"]) == TYPE_DICTIONARY:
-			var fp: Dictionary = req["familiarWithPanelOrMinTag"]
-			var pid_pan: String = String(fp.get("panelId", ""))
-			var has_fam: bool = int((sim["own_seats"] as Dictionary).get(pid_pan, 0)) > 0
-			if not has_fam and int(tags.get(String(fp.get("tag", "")), 0)) < int(fp.get("count", 0)):
-				return false
 
 	var san_sp: float = float(imm.get("sanitySpend", 0))
 	var min_san_after: float = 1.0 if day_idx >= horizon_H else 4.0
@@ -2802,10 +2957,11 @@ func _sim_estimate_card_lifetime_gross_vp(
 		var draw_vp_u: float = _expected_free_draw_vp(engine, sim, pas, maxi(0, rem_nights - 1))
 
 		if not c_pas.is_empty():
-			var est_total_future_plays: float = float(other_hand_cnt) * 0.80 + float(rem_nights) * 2.6
+			var plays_per_night: float = 4.8 + minf(2.4, float(pas.get("exp_disc_sta_per_card", 0.0)) * 0.42 + float(pas.get("exp_autodraw_per_play", 0.0)) * 3.0)
+			var est_total_future_plays: float = float(other_hand_cnt) * 0.82 + float(rem_nights) * plays_per_night
 
 			if int(c_pas.get("globalCardDiscount", 0)) > 0:
-				gross_vp += float(c_pas["globalCardDiscount"]) * est_total_future_plays * sta_u
+				gross_vp += float(c_pas["globalCardDiscount"]) * est_total_future_plays * sta_u * 0.82
 			if c_pas.has("tagDiscounts") and typeof(c_pas["tagDiscounts"]) == TYPE_DICTIONARY:
 				var td: Dictionary = c_pas["tagDiscounts"]
 				for tk in td.keys():
@@ -2813,7 +2969,8 @@ func _sim_estimate_card_lifetime_gross_vp(
 					var self_has: int = 1 if c_tags.has(ts) else 0
 					var hand_hits: int = maxi(0, int(tag_hist.get(ts, 0)) - self_has)
 					var p_pool: float = float((pool.get("all_tag_prob", {}) as Dictionary).get(ts, 0.12))
-					gross_vp += float(td[tk]) * (float(hand_hits) + float(rem_nights) * 2.7 * p_pool) * sta_u
+					var pe_pool: float = (1.50 * p_pool) / (1.0 + 0.50 * p_pool)
+					gross_vp += float(td[tk]) * (float(hand_hits) * 0.90 + float(rem_nights) * plays_per_night * pe_pool) * sta_u * 0.78
 			if c_pas.has("anyTagDiscounts") and typeof(c_pas["anyTagDiscounts"]) == TYPE_ARRAY:
 				for raw_ar in c_pas["anyTagDiscounts"]:
 					if typeof(raw_ar) == TYPE_DICTIONARY:
@@ -2825,7 +2982,8 @@ func _sim_estimate_card_lifetime_gross_vp(
 							hand_hits_a += maxi(0, int(tag_hist.get(rts, 0)) - (1 if c_tags.has(rts) else 0))
 						hand_hits_a = mini(other_hand_cnt, hand_hits_a)
 						var p_any: float = _prob_any_tag_in_pool(pool, r_tgs)
-						gross_vp += float(ar.get("amount", 0)) * (float(hand_hits_a) * 0.85 + float(rem_nights) * 2.7 * p_any) * sta_u
+						var pe_any: float = (1.50 * p_any) / (1.0 + 0.50 * p_any)
+						gross_vp += float(ar.get("amount", 0)) * (float(hand_hits_a) * 0.88 + float(rem_nights) * plays_per_night * pe_any) * sta_u * 0.78
 
 			if int(c_pas.get("psyRateBonus", 0)) > 0:
 				var psy_flow: float = float((sim["res"] as Dictionary).get("psy", 0.0)) + float(rem_nights) * maxf(1.4, float((sim["attrs"] as Dictionary).get("compute", 0.0)) + 1.0)
@@ -2839,15 +2997,15 @@ func _sim_estimate_card_lifetime_gross_vp(
 				gross_vp += float(c_pas["extraAutonomyLimit"]) * float(rem_nights + 1) * 0.68
 			if bool(c_pas.get("allowDuplicateAutonomySeat", false)):
 				gross_vp += 0.48 * float(mini(3, rem_nights + 1))
-			if int(c_pas.get("discardStaminaBonus", c_pas.get("discardCardStaminaBonus", 0))) > 0:
-				gross_vp += float(c_pas.get("discardStaminaBonus", c_pas.get("discardCardStaminaBonus", 0))) * float(rem_nights + 1) * 0.30
+			if int(c_pas.get("discardStaminaBonus", 0)) > 0:
+				gross_vp += float(c_pas["discardStaminaBonus"]) * float(rem_nights + 1) * 0.30
 			if c_pas.has("onLightMapNode") and typeof(c_pas["onLightMapNode"]) == TYPE_DICTIONARY:
 				var lmn: Dictionary = c_pas["onLightMapNode"]
 				var rem_r: int = maxi(0, int(engine._balance.get("routeMax", 12)) - int(sim["route_track"]))
 				var exp_my_lights: float = minf(float(rem_r) * 0.55, float(rem_nights + 1) * 1.15)
 				if bool(lmn.get("includeOutside", false)):
 					exp_my_lights += 0.9
-				var lmn_unit_vp: float = float(lmn.get("staminaGain", 0)) * sta_u + float(lmn.get("innerRingClueGain", 0)) * 0.28
+				var lmn_unit_vp: float = float(lmn.get("staminaGain", 0)) * sta_u
 				if int(lmn.get("addSelfTokens", 0)) > 0:
 					var auto_lm: int = int(lmn.get("autoDrawPerTokens", engine._get_card_auto_draw_per_tokens(cid)))
 					if auto_lm > 0:
@@ -2855,13 +3013,17 @@ func _sim_estimate_card_lifetime_gross_vp(
 					else:
 						lmn_unit_vp += float(lmn["addSelfTokens"]) * 0.58
 				gross_vp += exp_my_lights * lmn_unit_vp
-			if int(c_pas.get("tokenRedeemBonus", 0)) > 0:
+			if int(c_pas.get("dailyFirstItemRedeemBonus", 0)) > 0:
 				var item_cnt_tr: int = 0
 				for raw_ib in sim["in_play_blues"]:
 					var ibs: String = String(raw_ib)
 					if engine._cards_by_id.has(ibs) and engine._cards_by_id[ibs].has("tokenRedeem"):
 						item_cnt_tr += 1
-				gross_vp += float(c_pas["tokenRedeemBonus"]) * sta_u * (2.5 + float(item_cnt_tr) * 2.2 + float(rem_nights) * 0.8)
+				for raw_hb in remaining_hand:
+					var hbs: String = String(raw_hb)
+					if hbs != cid and engine._cards_by_id.has(hbs) and engine._cards_by_id[hbs].has("tokenRedeem"):
+						item_cnt_tr += 1
+				gross_vp += float(c_pas["dailyFirstItemRedeemBonus"]) * sta_u * (1.15 + float(item_cnt_tr) * 1.10) * float(mini(4, rem_nights + 1)) * 0.72
 			if c_pas.has("onAnyItemTokenGained") and typeof(c_pas["onAnyItemTokenGained"]) == TYPE_DICTIONARY:
 				var itg_unit: float = _sim_eval_or_apply_passive_reward_spec(engine, sim, pas, c_pas["onAnyItemTokenGained"], maxi(0, rem_nights - 1), pace_ctx, false)
 				gross_vp += itg_unit * (1.8 + float(rem_nights) * 1.1)
@@ -2894,7 +3056,9 @@ func _sim_estimate_card_lifetime_gross_vp(
 						var tts: String = String(ttg_s)
 						h_hits += maxi(0, int(tag_hist.get(tts, 0)) - (1 if c_tags.has(tts) else 0))
 					h_hits = mini(other_hand_cnt, h_hits)
-					var exp_hits: float = float(h_hits) * 0.85 + float(rem_nights) * 2.7 * _prob_any_tag_in_pool(pool, t_tgs)
+					var p0_tr: float = _prob_any_tag_in_pool(pool, t_tgs)
+					var pe_tr: float = (1.50 * p0_tr) / (1.0 + 0.50 * p0_tr)
+					var exp_hits: float = float(h_hits) * 0.88 + float(rem_nights) * plays_per_night * pe_tr
 					var per_hit_vp: float = 0.0
 					if tr_d.has("reward") and typeof(tr_d["reward"]) == TYPE_DICTIONARY:
 						var rw2: Dictionary = tr_d["reward"]
@@ -2922,7 +3086,9 @@ func _sim_estimate_card_lifetime_gross_vp(
 				var min_c: int = int(mcd.get("minBaseCost", 16))
 				var self_hi: int = 1 if int(cdef.get("cost", 0)) >= min_c else 0
 				var h_hi: int = maxi(0, int(hsum.get("cost16_cnt" if min_c >= 16 else "cost14_cnt", 0)) - self_hi)
-				var exp_hi: float = float(h_hi) * 0.85 + float(rem_nights) * 2.5 * _prob_min_cost_in_pool(pool, min_c)
+				var p_hi0: float = _prob_min_cost_in_pool(pool, min_c)
+				var pe_hi0: float = (1.45 * p_hi0) / (1.0 + 0.45 * p_hi0)
+				var exp_hi: float = float(h_hi) * 0.88 + float(rem_nights) * plays_per_night * pe_hi0
 				gross_vp += exp_hi * float(mcd.get("drawCards", 1)) * draw_vp_u
 
 		var ba: Dictionary = cdef.get("blueAction", {}) if typeof(cdef.get("blueAction", null)) == TYPE_DICTIONARY else {}
@@ -2937,8 +3103,7 @@ func _sim_estimate_card_lifetime_gross_vp(
 				var total_b_flow: float = cur_b_st + float(rem_nights) * maxf(0.8, sch_prod + 0.6)
 				if total_b_flow >= float(bs_d.get("min", 2)):
 					var net_per_u: float = float(bs_d.get("staminaPerUnit", 3)) * sta_u - 0.24
-					var exp_draws_b: float = (total_b_flow / float(maxi(3, int(bs_d.get("bonusDrawAtLeast", 4))))) * draw_vp_u if int(bs_d.get("bonusDrawAtLeast", 0)) > 0 else 0.0
-					gross_vp += total_b_flow * net_per_u + exp_draws_b
+					gross_vp += total_b_flow * net_per_u
 			elif opp_need_b > 0:
 				# 剥离 opp 避免双重扣减，按真实自由盈余度计入跨天激活净收益
 				var ba_no_opp: Dictionary = schema["ba_no_opp"]
@@ -3469,8 +3634,8 @@ func _run_portfolio_scheduler(
 				var tr_e: Dictionary = cdef_e["tokenRedeem"]
 				var cur_te: int = int(c_toks_end.get(bce, 0))
 				if cur_te >= int(tr_e.get("minTokens", 2)):
-					var eff_spt: int = maxi(0, int(tr_e.get("staminaPerToken", 3)) + int(end_pas.get("token_redeem_bonus", 0)))
-					var sta_from_t: float = float(cur_te * eff_spt)
+					var eff_spt: int = maxi(0, int(tr_e.get("staminaPerToken", 3)))
+					var sta_from_t: float = float(cur_te * eff_spt + int(end_pas.get("daily_first_redeem_bonus", 0)))
 					var vp_from_t: float = 0.0
 					if typeof(cdef_e.get("vp", null)) == TYPE_DICTIONARY and int((cdef_e["vp"] as Dictionary).get("perSelfToken", 0)) > 0:
 						var per_st: int = int((cdef_e["vp"] as Dictionary)["perSelfToken"])
@@ -3481,15 +3646,22 @@ func _run_portfolio_scheduler(
 
 		var rem_sta_end: float = float(end_res.get("stamina", 0.0))
 		var sa_cfg2: Dictionary = engine._balance.get("standardActions", {})
-		var cuddle_cost: float = maxf(4.0, float(int(sa_cfg2.get("cuddleStaminaCost", 10)) - int((end_pas["std_discounts"] as Dictionary).get("cuddle", 0))))
-		var cuddle_gain: float = float(sa_cfg2.get("cuddleBondGain", 15))
+		var cuddle_cost: float = maxf(4.0, float(int(sa_cfg2.get("cuddleStaminaCost", 12)) - int((end_pas["std_discounts"] as Dictionary).get("cuddle", 0))))
+		var cuddle_gain: float = float(sa_cfg2.get("cuddleBondGain", 10))
 		var sta_vp_acc: float = rem_sta_end * 0.002
 
 		if horizon_H >= 1:
 			var base_liq_rate: float = 0.205
-			if float(sim["bond_vp_slope"]) > 0.06:
+			var has_high_bond_sink: bool = float(sim["bond_vp_slope"]) > 0.06
+			if has_high_bond_sink:
 				base_liq_rate = maxf(base_liq_rate, minf(0.32, (cuddle_gain * float(sim["bond_vp_slope"])) / cuddle_cost))
-			sta_vp_acc += rem_sta_end * base_liq_rate
+				sta_vp_acc += rem_sta_end * base_liq_rate
+			else:
+				var absorb_cap: float = 16.0 + float(horizon_H) * 21.0
+				var tier1_sta: float = minf(rem_sta_end, absorb_cap)
+				var tier2_sta: float = clampf(rem_sta_end - absorb_cap, 0.0, 18.0)
+				var tier3_sta: float = maxf(0.0, rem_sta_end - absorb_cap - 18.0)
+				sta_vp_acc += tier1_sta * base_liq_rate + tier2_sta * 0.115 + tier3_sta * 0.042
 		else:
 			var max_bond_end: float = float(engine._balance.get("maxBond", 100))
 			if float(sim["bond_vp_slope"]) > 0.04 and float(sim["bond"]) < max_bond_end:
@@ -3583,10 +3755,14 @@ func _sim_estimate_funded_awards_vp(engine: WhiteRoomEngine, sim: Dictionary, pa
 				sum_aw_vp += first_vp * clampf(my_v / maxf(1.0, th), 0.0, 0.7) * 0.4
 		else:
 			var opp_v: float = float(opp_end_metrics.get(metric, 0.0))
+			var eff_diff: float = my_v - opp_v
+			if metric == "autonomy_seats" and eff_diff >= 2.0:
+				# 长袖善舞（aw_seats）领先 >=2 席时胜率已锁定，封顶边际斜率防止继续无意义堆席位
+				eff_diff = 2.0
 			var scale_m: float = 12.0 if (metric == "bond_value" or metric == "sanity_value") else (3.5 if metric == "exp_value" else 1.6)
 			var funded_by_pid: String = String((raw_fa as Dictionary).get("fundedByPlayerId", ""))
 			var tie_bias: float = 0.25 if funded_by_pid == String(sim["pid"]) else (-0.25 if not funded_by_pid.is_empty() else 0.0)
-			var z: float = (my_v - opp_v + tie_bias) / (tau * scale_m * 0.55)
+			var z: float = (eff_diff + tie_bias) / (tau * scale_m * 0.55)
 			var p_win: float = 1.0 / (1.0 + exp(-clampf(z, -8.0, 8.0)))
 			if my_v <= 0.01 and opp_v <= 0.01:
 				sum_aw_vp += 0.0
@@ -3600,10 +3776,17 @@ func _sim_estimate_funded_awards_vp(engine: WhiteRoomEngine, sim: Dictionary, pa
 
 func _remaining_track_steps(engine: WhiteRoomEngine) -> int:
 	var tracks: Dictionary = engine.state.get("tracks", {})
-	var r_rem: int = maxi(0, int(engine._balance.get("routeMax", 12)) - int(tracks.get("route", 0)))
-	var a_rem: int = maxi(0, int(engine._balance.get("authorityMax", 8)) - int(tracks.get("authority", 0)))
-	var c_rem: int = maxi(0, int(engine._balance.get("chaosMax", 14)) - int(tracks.get("chaos", 0)))
+	var r_rem: int = maxi(0, engine.get_route_max() - int(tracks.get("route", 0)))
+	var a_rem: int = maxi(0, engine.get_authority_max() - int(tracks.get("authority", 0)))
+	var c_rem: int = maxi(0, engine.get_chaos_max() - int(tracks.get("chaos", 0)))
 	return r_rem + a_rem + c_rem
+
+
+func _must_reserve_route_clues_for_player(engine: WhiteRoomEngine, pid: String) -> int:
+	var tracks: Dictionary = engine.state.get("tracks", {})
+	if int(tracks.get("route", 0)) < engine.get_route_max() and not engine.get_legal_map_nodes(pid, false).is_empty():
+		return int(engine._balance.get("advanceRouteClueCost", 4))
+	return 0
 
 
 func _simulate_opponent_fair_belief(engine: WhiteRoomEngine, opp_p: Dictionary, s_ref: Dictionary, horizon_H: int) -> Dictionary:
@@ -3818,8 +4001,6 @@ func _pick_best_map_node_for_player(engine: WhiteRoomEngine, player: Dictionary,
 		var sc: float = float(ndef.get("vp", 0))
 		if ndef.has("reward") and typeof(ndef["reward"]) == TYPE_DICTIONARY:
 			sc += _sim_apply_or_eval_effect(engine, my_sim, pas, ndef["reward"], "", rem_h, pace_ctx, false)
-		if (ring == 2 or ring == 3) and int(pas["light_node_inner_clue"]) > 0:
-			sc += float(pas["light_node_inner_clue"]) * _marginal_resource_vp(engine, my_sim, pas, "clue", rem_h, pace_ctx)
 		if san_cost > 0:
 			sc += _marginal_vital_or_token_vp(engine, my_sim, pas, "", -float(san_cost), 0.0, 0.0, rem_h)
 
@@ -4047,6 +4228,16 @@ func _compute_action_axiom_bonus(
 			if syn_hits > 0:
 				bonus += minf(0.48, 0.16 * float(syn_hits))
 
+	# 防巨款空过公理：当体力 > 42 时积极将过剩现金转化为里程碑、优势奖项与标准行动推轨
+	var cur_sta_ax: int = int((player.get("resources", {}) as Dictionary).get("stamina", 0))
+	if cur_sta_ax > 42:
+		if kind == "claim_milestone":
+			bonus += 0.85
+		elif kind == "fund_award":
+			bonus += 0.65
+		elif kind == "standard_action" and (target_id == "scout_route" or target_id == "cooperate_exp" or target_id == "sabotage" or target_id == "act_cute"):
+			bonus += 0.55
+
 	return bonus
 
 
@@ -4093,6 +4284,11 @@ func _generate_tactical_candidates(
 	var my_sim_tmp: Dictionary = _make_sim_state(engine, player, engine.state, player.get("hand", []))
 	var pas_tmp: Dictionary = _compile_sim_passives(engine, my_sim_tmp)
 	var hsum_tmp: Dictionary = _build_hand_fast_summary(engine, my_sim_tmp, player.get("hand", []))
+	var p_res_now: Dictionary = player.get("resources", {})
+	var cur_sta_now: int = int(p_res_now.get("stamina", 0))
+	var cur_clue_now: int = int(p_res_now.get("clue", 0))
+	var rich_cash_mode: bool = cur_sta_now > 42
+	var reserve_route_clues: int = _must_reserve_route_clues_for_player(engine, pid)
 
 	# 1. 主动技能（预评分去冗：保留信息揭示技能与净收益最高的 3 项主动技能，避免 30+ 蓝牌时全量分叉）
 	var info_skills: Array = []
@@ -4144,6 +4340,14 @@ func _generate_tactical_candidates(
 			continue
 		seen_hand_cid[cid] = true
 		var cdef: Dictionary = engine._cards_by_id[cid]
+		var imm_c: Dictionary = cdef.get("immediateEffect", {}) if typeof(cdef.get("immediateEffect", null)) == TYPE_DICTIONARY else {}
+		# 防昏招守卫一：路线未满且存在可点相邻节点时，禁止用 C155 强迫观念烧穿最后 4 点探路刚需线索
+		if reserve_route_clues > 0 and imm_c.has("burstResource") and typeof(imm_c["burstResource"]) == TYPE_DICTIONARY:
+			var br_c: Dictionary = imm_c["burstResource"]
+			if String(br_c.get("resource", "")) == "clue":
+				var b_min_c: int = maxi(1, int(br_c.get("min", 1)))
+				if cur_clue_now - b_min_c < reserve_route_clues:
+					continue
 		if not engine._can_afford_card_dict(player, cdef):
 			continue
 		if not bool(engine._check_card_requirements(engine.state, player, cdef).get("ok", false)):
@@ -4212,13 +4416,20 @@ func _generate_tactical_candidates(
 
 		if bool(p_info.get("can_build_seat", false)):
 			var s_gross: float = _sim_eval_seat_gain_vp(engine, my_sim_tmp, pas_tmp, pdef_c, rem_h, pace_ctx)
+			var cur_dist_seats: int = _count_sim_distinct_own_seated_panels(my_sim_tmp)
+			var is_dup_target: bool = int((my_sim_tmp["own_seats"] as Dictionary).get(pan_id, 0)) >= 1
+			var has_seat_syn: bool = _player_has_dedicated_seat_synergy(engine, my_sim_tmp, pas_tmp)
 			if bool(p_info.get("can_build_seat_primary", false)):
 				var p_cat_s: String = String(pdef_c.get("category", "person"))
-				var p_cost_s: float = float(p_info.get("seat_primary_cost", 4))
-				var u_res_s: float = _marginal_resource_vp(engine, my_sim_tmp, pas_tmp, "trust" if p_cat_s == "person" else "clue", rem_h, pace_ctx)
-				panel_seats.append({"act": {"kind": "build_seat", "id": pan_id, "pay_mode": "primary"}, "sc": s_gross - p_cost_s * u_res_s})
+				var p_cost_s: float = float(p_info.get("seat_cost", p_info.get("seat_primary_cost", 4)))
+				if p_cat_s == "place" and reserve_route_clues > 0 and float(cur_clue_now) - p_cost_s < float(reserve_route_clues) and cur_dist_seats >= int(pas_tmp["auto_limit"]):
+					pass
+				else:
+					var u_res_s: float = _marginal_resource_vp(engine, my_sim_tmp, pas_tmp, "trust" if p_cat_s == "person" else "clue", rem_h, pace_ctx)
+					panel_seats.append({"act": {"kind": "build_seat", "id": pan_id, "pay_mode": "primary"}, "sc": s_gross - p_cost_s * u_res_s})
 			elif bool(p_info.get("can_build_seat_stamina", false)) and (rem_h >= 2 or int(p_info.get("seat_stamina_cost", 14)) <= 10):
-				panel_seats.append({"act": {"kind": "build_seat", "id": pan_id, "pay_mode": "stamina"}, "sc": s_gross - float(p_info.get("seat_stamina_cost", 14)) * sta_u})
+				if cur_dist_seats < int(pas_tmp["auto_limit"]) or is_dup_target or has_seat_syn:
+					panel_seats.append({"act": {"kind": "build_seat", "id": pan_id, "pay_mode": "stamina"}, "sc": s_gross - float(p_info.get("seat_stamina_cost", 14)) * sta_u})
 
 	panel_visits.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a["sc"]) > float(b["sc"])
@@ -4241,14 +4452,15 @@ func _generate_tactical_candidates(
 	if bool(haz_chk.get("ok", false)):
 		scored_cands.append({"act": {"kind": "hazard_chaos"}, "sc": 0.95 + pace_step_vp})
 
-	# 6. 里程碑宣告与终局奖项开启（零和净收益与排程机会成本双控）
+	# 6. 里程碑宣告与终局奖项开启（体力 > 42 时动态放开并降低过剩体力机会成本）
+	var eff_cash_sta_u: float = (sta_u * 0.45) if rich_cash_mode else sta_u
 	for ms in engine.get_milestones_status(pid):
 		if bool(ms.get("ok", false)):
-			var ms_sc: float = float(ms.get("vp", 6)) - float(ms.get("stamina_cost", 8)) * sta_u + 0.8
+			var ms_sc: float = float(ms.get("vp", 6)) - float(ms.get("stamina_cost", 8)) * eff_cash_sta_u + (1.6 if rich_cash_mode else 0.8)
 			scored_cands.append({"act": {"kind": "claim_milestone", "id": String(ms["id"])}, "sc": ms_sc})
 
 	var cur_day: int = int(engine.state.get("day", 1))
-	if rem_h <= 2 or cur_day >= 4:
+	if rem_h <= 2 or cur_day >= 4 or rich_cash_mode:
 		var opp_metrics: Dictionary = pace_ctx.get("opp_end_metrics", {})
 		var end_self: Dictionary = root_sched.get("end_sim", my_sim_tmp)
 		var is_solo_m: bool = String(engine.state.get("mode", "vs_ai")) == "solo"
@@ -4260,16 +4472,17 @@ func _generate_tactical_candidates(
 			var aw_vp_w: float = float(aw.get("first_place_vp", 6))
 			var aw_cost_s: float = float(aw.get("fund_cost", 6))
 			if is_solo_m:
-				if my_proj >= float(aw.get("solo_threshold", 1)):
-					scored_cands.append({"act": {"kind": "fund_award", "id": String(aw["id"])}, "sc": aw_vp_w - aw_cost_s * sta_u})
+				var solo_req_ratio: float = 0.85 if (rich_cash_mode and rem_h >= 2) else 1.0
+				if my_proj >= float(aw.get("solo_threshold", 1)) * solo_req_ratio:
+					scored_cands.append({"act": {"kind": "fund_award", "id": String(aw["id"])}, "sc": aw_vp_w - aw_cost_s * eff_cash_sta_u})
 			else:
 				var opp_proj: float = float(opp_metrics.get(metric_a, 0.0))
-				if my_proj > opp_proj and my_proj > 0.0:
-					scored_cands.append({"act": {"kind": "fund_award", "id": String(aw["id"])}, "sc": aw_vp_w * 0.75 - aw_cost_s * sta_u})
+				if (my_proj > opp_proj or (rich_cash_mode and my_proj >= opp_proj)) and my_proj > 0.0:
+					scored_cands.append({"act": {"kind": "fund_award", "id": String(aw["id"])}, "sc": aw_vp_w * 0.78 - aw_cost_s * eff_cash_sta_u})
 
-	# 7. 标准行动（非推轨紧迫期剪除低效 14 体力硬推轨分叉，严禁生成裸 1:1 卖牌）
+	# 7. 标准行动（体力 > 42 时动态放开标准行动推轨评估，杜绝怀揣巨款空过）
 	var rem_steps_now: int = int(pace_ctx.get("rem_steps", 20))
-	var allow_heavy_std_push: bool = pace_step_vp >= 0.35 or rem_steps_now <= 6 or scored_cands.size() <= 2
+	var allow_heavy_std_push: bool = rich_cash_mode or pace_step_vp >= 0.35 or rem_steps_now <= 6 or scored_cands.size() <= 2
 	for sa_st in engine.get_standard_actions_status(pid):
 		if not bool(sa_st.get("ok", false)):
 			continue
@@ -4277,7 +4490,7 @@ func _generate_tactical_candidates(
 		var sa_cost: float = float(sa_st.get("stamina_cost", 14))
 		if a_key == "discard_card":
 			continue
-		if a_key == "meditate" and int(player.get("sanity", 70)) >= 32:
+		if a_key == "meditate" and int(player.get("sanity", 70)) >= (55 if rich_cash_mode else 32):
 			continue
 		if (a_key == "scout_route" or a_key == "cooperate_exp" or a_key == "sabotage") and not allow_heavy_std_push and sa_cost >= 12.0:
 			continue
@@ -4285,29 +4498,41 @@ func _generate_tactical_candidates(
 			continue
 		if a_key == "scout_route":
 			var best_sc_node: String = _pick_best_map_node_for_player(engine, player, engine.get_legal_map_nodes(pid, false), pace_ctx)
-			scored_cands.append({"act": {"kind": "standard_action", "id": a_key, "node_id": best_sc_node}, "sc": 1.6 + pace_step_vp - sa_cost * sta_u})
+			scored_cands.append({"act": {"kind": "standard_action", "id": a_key, "node_id": best_sc_node}, "sc": 1.6 + float(rem_h) * 0.18 + pace_step_vp - sa_cost * eff_cash_sta_u})
 		elif a_key == "cuddle":
-			scored_cands.append({"act": {"kind": "standard_action", "id": a_key}, "sc": 15.0 * float(my_sim_tmp["bond_vp_slope"]) - sa_cost * 0.08 + 0.5})
+			scored_cands.append({"act": {"kind": "standard_action", "id": a_key}, "sc": 10.0 * float(my_sim_tmp["bond_vp_slope"]) - sa_cost * 0.08 + 0.5})
 		else:
-			scored_cands.append({"act": {"kind": "standard_action", "id": a_key}, "sc": 1.1 + pace_step_vp - sa_cost * sta_u})
+			scored_cands.append({"act": {"kind": "standard_action", "id": a_key}, "sc": 1.15 + float(rem_h) * 0.18 + pace_step_vp - sa_cost * eff_cash_sta_u})
 
 	scored_cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a["sc"]) > float(b["sc"])
 	)
 
 	var blues_in_play_n: int = (player.get("inPlayBlues", []) as Array).size()
-	var max_total_cands: int = 4 if is_depth2 else (6 if blues_in_play_n >= 24 else MAX_D1_FORK_CANDS)
+	var base_d1_cap: int = 6 if blues_in_play_n >= 24 else MAX_D1_FORK_CANDS
+	if rich_cash_mode and not is_depth2:
+		base_d1_cap += 2
+	var max_total_cands: int = 4 if is_depth2 else base_d1_cap
 	var cands: Array = []
 	var kept_idx: Dictionary = {}
 	var seen_major_kind: Dictionary = {}
 
-	# 先保送高影响类别的榜首代表（防止出牌候选挤掉唯一可抢的院外坐标、里程碑或信息技能）
+	# 先保送高影响类别的榜首代表（体力 > 42 时同步保送奖项与标准行动推轨榜首进入精确搜索）
 	for idx_k in range(scored_cands.size()):
 		if cands.size() >= max_total_cands:
 			break
 		var act_k: Dictionary = scored_cands[idx_k]["act"]
 		var k_str: String = String(act_k.get("kind", ""))
-		if (k_str == "play_card" or k_str == "explore_outside" or k_str == "claim_milestone" or k_str == "blue_action" or k_str == "role_action" or k_str == "visit_panel") and not seen_major_kind.has(k_str):
+		var is_major_k: bool = (
+			k_str == "play_card"
+			or k_str == "explore_outside"
+			or k_str == "claim_milestone"
+			or k_str == "blue_action"
+			or k_str == "role_action"
+			or k_str == "visit_panel"
+			or (rich_cash_mode and (k_str == "fund_award" or k_str == "standard_action"))
+		)
+		if is_major_k and not seen_major_kind.has(k_str):
 			seen_major_kind[k_str] = true
 			kept_idx[idx_k] = true
 			cands.append(act_k)
@@ -4749,10 +4974,12 @@ func _decide_morning_buy(engine: WhiteRoomEngine, player: Dictionary) -> Diction
 		var sc_b: float = float(sched_b["total_vp"])
 		var s_day_b: Dictionary = sched_b.get("scheduled_day", {})
 
-		# 任何买进来却落入未排程余集 U 的废牌严格拒买（根除早买晚卖）
+		# 任何买进来却落入未排程余集 U 的废牌拒买（中前期对长线蓝牌引擎放宽，手牌稀薄且体力充裕时鼓励补牌防断牌）
 		for b_cid in subset:
 			if int(s_day_b.get(String(b_cid), -1)) < 0:
 				sc_b -= 1.25
+		if rem_h >= 2 and cur_sta - cost_b >= 14 and base_hand.size() < 4:
+			sc_b += float(mini(subset.size(), 4 - base_hand.size())) * 0.24
 
 		if opp_has_salvage_seat and rem_h >= 1:
 			for bit2 in range(m):
@@ -5343,11 +5570,13 @@ func _decide_prompt(engine: WhiteRoomEngine, player: Dictionary, prompt: Diction
 		var b_max: int = int(prompt.get("max", b_min))
 		var b_res: String = String(prompt.get("resource", "hazard"))
 		var sta_per: int = int(prompt.get("stamina_per_unit", 3))
-		var bonus_at: int = int(prompt.get("bonus_draw_at_least", 0))
 		var base_h4: Array = player.get("hand", [])
 		var base_sim4: Dictionary = _make_sim_state(engine, player, engine.state, base_h4)
-		var pas4: Dictionary = _compile_sim_passives(engine, base_sim4)
-		var draw_v: float = _expected_free_draw_vp(engine, base_sim4, pas4, rem_h)
+		if b_res == "clue":
+			var res_clues_req: int = _must_reserve_route_clues_for_player(engine, String(player.get("id", "")))
+			if res_clues_req > 0:
+				var cur_clue_pr: int = int((player.get("resources", {}) as Dictionary).get("clue", 0))
+				b_max = maxi(b_min, mini(b_max, cur_clue_pr - res_clues_req))
 
 		var best_amt: int = b_max
 		var best_a_sc: float = -1e9
@@ -5357,7 +5586,7 @@ func _decide_prompt(engine: WhiteRoomEngine, player: Dictionary, prompt: Diction
 			r_d[b_res] = maxf(0.0, float(r_d.get(b_res, 0.0)) - float(amt))
 			r_d["stamina"] = float(r_d.get("stamina", 0.0)) + float(amt * sta_per)
 			var sched_a: Dictionary = _run_portfolio_scheduler(engine, sim_a, base_h4, rem_h, pace_ctx)
-			var sc_a: float = float(sched_a["total_vp"]) + (draw_v if (bonus_at > 0 and amt >= bonus_at) else 0.0)
+			var sc_a: float = float(sched_a["total_vp"])
 			if sc_a > best_a_sc:
 				best_a_sc = sc_a
 				best_amt = amt

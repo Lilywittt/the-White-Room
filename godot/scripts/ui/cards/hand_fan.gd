@@ -133,6 +133,7 @@ var _playable_zero_flash: float = 0.0
 
 var _pan_offset_x: float = 0.0
 var _pulse_time: float = 0.0
+var _amber_reminder_mode: bool = false
 
 var _fan_scrim_layer: Control = null
 var _chrome_bar: Control = null
@@ -260,6 +261,12 @@ func _request_all_redraws() -> void:
 
 func is_table_spread_mode() -> bool:
 	return hand_view_mode == "table_spread"
+
+
+func reset_all_card_cost_rollers() -> void:
+	for entry in _entries:
+		if entry != null and entry.node != null and is_instance_valid(entry.node):
+			entry.node.reset_cost_roller()
 
 
 func get_hand_view_mode() -> String:
@@ -1129,6 +1136,27 @@ func get_card_global_pos(card_id: String) -> Vector2:
 		if e.card_id == card_id and e.node != null:
 			return _local_to_global_pt(e.cur_center)
 	return Vector2(CORRIDOR_CENTER_X, 904.0)
+
+
+func get_card_global_rect(card_id: String) -> Rect2:
+	for e in _entries:
+		if e.card_id == card_id and e.node != null and is_instance_valid(e.node):
+			return e.node.get_global_rect_transformed()
+	var c := get_card_global_pos(card_id)
+	return Rect2(c - Vector2(CARD_W * 0.5, CARD_H * 0.5), Vector2(CARD_W, CARD_H))
+
+
+func set_amber_reminder_mode(active: bool) -> void:
+	if _amber_reminder_mode == active:
+		return
+	_amber_reminder_mode = active
+	queue_redraw()
+	if _fan_scrim_layer != null:
+		_fan_scrim_layer.queue_redraw()
+
+
+func is_amber_reminder_mode() -> bool:
+	return _amber_reminder_mode
 
 
 func get_hovered_index() -> int:
@@ -2390,16 +2418,19 @@ func _draw_fan_scrim_layer() -> void:
 		glint_pts.append(Vector2(rx, ry - 1.4))
 		lip_shadow_pts.append(Vector2(rx, ry + 2.2))
 
-	var rail_col := Color("#0891B2", 0.72) if _inline_discard_mode else (Color("#D97706", 0.72) if _batch_select_mode else Color("#64748B", 0.76))
+	var rail_col := Color("#F59E0B", 0.84) if _amber_reminder_mode else (Color("#0891B2", 0.72) if _inline_discard_mode else (Color("#D97706", 0.72) if _batch_select_mode else Color("#64748B", 0.76)))
 	_fan_scrim_layer.draw_polyline(lip_shadow_pts, Color(0.02, 0.04, 0.08, 0.42), 3.0, true)
 	_fan_scrim_layer.draw_polyline(arc_pts, rail_col, 2.0, true)
 	_fan_scrim_layer.draw_polyline(glint_pts, Color("#CBD5E1", 0.24), 1.0, true)
 
 
 func _draw() -> void:
-	if _is_dragging and not _is_targeting and not _inline_discard_mode and not is_table_spread_mode():
+	var show_play_line := (_is_dragging or _amber_reminder_mode) and not _is_targeting and not _inline_discard_mode and not is_table_spread_mode()
+	if show_play_line:
 		var line_y := _global_to_local_pt(Vector2(CORRIDOR_LEFT, FAN_PLAY_LINE_GLOBAL_Y)).y
+		var line_col := Color("#F59E0B", 0.82) if _amber_reminder_mode else Color("#38BDF8", 0.45)
+		var line_w := 2.0 if _amber_reminder_mode else 1.5
 		var cur_x := CONTENT_PAD_X + 60.0
 		while cur_x < size.x - CONTENT_PAD_X - 60.0:
-			draw_line(Vector2(cur_x, line_y), Vector2(minf(cur_x + 10.0, size.x - CONTENT_PAD_X - 60.0), line_y), Color("#38BDF8", 0.45), 1.5)
+			draw_line(Vector2(cur_x, line_y), Vector2(minf(cur_x + 10.0, size.x - CONTENT_PAD_X - 60.0), line_y), line_col, line_w)
 			cur_x += 18.0

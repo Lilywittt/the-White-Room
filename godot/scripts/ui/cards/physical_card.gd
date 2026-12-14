@@ -144,6 +144,20 @@ var _last_drawn_hover: float = -1.0
 var _last_drawn_elev: float = -1.0
 var _last_drawn_uv: Vector2 = Vector2(-1.0, -1.0)
 
+var _roller_override_cost: int = -1
+var _roller_prev_cost: int = 0
+var _roller_anim_t: float = 1.0
+var _roller_pop_t: float = 1.0
+var _roller_zero_mint: bool = false
+var _req_chip_force_grey: bool = false
+var _req_chip_flip_t: float = 1.0
+
+var _wall_daily_bonus_total: int = 0
+var _wall_daily_bonus_ready: bool = false
+var _wall_has_explicit_state: bool = false
+var _wall_prev_card_id: String = ""
+var _wall_badge_shrink_t: float = 1.0
+
 func _db() -> GameDBType:
 	if _cached_db != null and is_instance_valid(_cached_db):
 		return _cached_db
@@ -255,6 +269,10 @@ func _is_within_viewport_bounds() -> bool:
 func _has_active_card_pulse() -> bool:
 	if _hovered or _selected or _newly_drawn or _synergy_resonance or _discard_mark_active or _filter_highlighted:
 		return true
+	if _roller_anim_t < 1.0 or _roller_pop_t < 1.0 or _req_chip_flip_t < 1.0 or _wall_badge_shrink_t < 1.0:
+		return true
+	if is_wall_redeem_bonus_ready():
+		return true
 	if _highlighted_tag_key != "" and has_tag(_highlighted_tag_key):
 		return true
 	if _compact_mode:
@@ -301,6 +319,21 @@ func _process(delta: float) -> void:
 		return
 
 	_anim_time += delta
+	var sub_anim_dirty := false
+	if _roller_anim_t < 1.0:
+		_roller_anim_t = minf(1.0, _roller_anim_t + delta / 0.090)
+		sub_anim_dirty = true
+	if _roller_pop_t < 1.0:
+		_roller_pop_t = minf(1.0, _roller_pop_t + delta / 0.155)
+		sub_anim_dirty = true
+	if _req_chip_flip_t < 1.0:
+		_req_chip_flip_t = minf(1.0, _req_chip_flip_t + delta / 0.220)
+		sub_anim_dirty = true
+	if _wall_badge_shrink_t < 1.0:
+		_wall_badge_shrink_t = minf(1.0, _wall_badge_shrink_t + delta / 0.220)
+		sub_anim_dirty = true
+	if sub_anim_dirty:
+		queue_redraw()
 
 	var on_screen := _is_within_viewport_bounds()
 	if not on_screen and not _hovered and not _elevated and not _selected:
@@ -417,6 +450,12 @@ func setup_card(card_data: Dictionary, state_info: Dictionary = {}) -> void:
 	_hide_top_selected_pill = false
 	_synergy_resonance = false
 	_in_play_mode = false
+	_roller_override_cost = -1
+	_roller_anim_t = 1.0
+	_roller_pop_t = 1.0
+	_roller_zero_mint = false
+	_req_chip_force_grey = false
+	_req_chip_flip_t = 1.0
 	_apply_state_info(state_info)
 	if _hover_paragraphs_built and _tokens != _hover_paragraphs_tokens:
 		_hover_paragraphs_built = false
@@ -609,6 +648,8 @@ func _apply_state_info(state_info: Dictionary) -> void:
 	else:
 		_target_mode = _infer_target_mode(_data)
 
+	_sync_wall_redeem_bonus_state(state_info)
+
 func _infer_target_mode(card_dict: Dictionary) -> String:
 	var eff: Dictionary = card_dict.get("immediateEffect", {})
 	if eff.has("lightMapNodes") and int(eff["lightMapNodes"]) > 0:
@@ -748,7 +789,139 @@ func set_selected(sel: bool) -> void:
 	if _selected == sel:
 		return
 	_selected = sel
+	if not sel and _roller_override_cost >= 0:
+		reset_cost_roller()
 	queue_redraw()
+
+func get_cost_shield_global_pos() -> Vector2:
+	if is_inside_tree():
+		return get_global_transform_with_canvas() * Vector2(20.5, 19.2)
+	return position + Vector2(20.5, 19.2)
+
+func get_req_chip_global_rect() -> Rect2:
+	var local_r := Rect2(8.0, 104.5, size.x - 16.0, 23.5)
+	if not is_inside_tree():
+		return Rect2(position + local_r.position, local_r.size * scale)
+	var xf := get_global_transform_with_canvas()
+	var p0 := xf * local_r.position
+	var p1 := xf * local_r.end
+	var tl := Vector2(minf(p0.x, p1.x), minf(p0.y, p1.y))
+	var br := Vector2(maxf(p0.x, p1.x), maxf(p0.y, p1.y))
+	return Rect2(tl, br - tl)
+
+func step_cost_roller_to(next_cost: int, is_zero_mint: bool = false) -> void:
+	_roller_prev_cost = _roller_override_cost if _roller_override_cost >= 0 else _effective_cost
+	_roller_override_cost = maxi(0, next_cost)
+	_roller_zero_mint = is_zero_mint or (_roller_override_cost == 0)
+	_roller_anim_t = 0.0
+	_roller_pop_t = 0.0
+	queue_redraw()
+
+func reset_cost_roller() -> void:
+	_roller_override_cost = -1
+	_roller_anim_t = 1.0
+	_roller_pop_t = 1.0
+	_roller_zero_mint = false
+	queue_redraw()
+
+func set_req_chip_locked_grey_override(force_grey: bool) -> void:
+	if _req_chip_force_grey == force_grey:
+		return
+	_req_chip_force_grey = force_grey
+	queue_redraw()
+
+func play_req_chip_green_flip() -> void:
+	_req_chip_force_grey = false
+	_req_chip_flip_t = 0.0
+	queue_redraw()
+
+func _card_has_token_redeem() -> bool:
+	if not _data.has("tokenRedeem") or typeof(_data["tokenRedeem"]) != TYPE_DICTIONARY:
+		return false
+	return int((_data["tokenRedeem"] as Dictionary).get("minTokens", 0)) > 0
+
+func _sync_wall_redeem_bonus_state(state_info: Dictionary = {}) -> void:
+	if _card_kind != "card" or _card_type != "blue" or not _card_has_token_redeem():
+		_wall_daily_bonus_total = 0
+		_wall_daily_bonus_ready = false
+		_wall_has_explicit_state = false
+		_wall_prev_card_id = _card_id
+		_wall_badge_shrink_t = 1.0
+		return
+
+	var has_exp := state_info.has("daily_first_item_redeem_bonus") or state_info.has("can_claim_daily_redeem_bonus")
+	if has_exp:
+		_wall_has_explicit_state = true
+		var next_tot := maxi(0, int(state_info.get("daily_first_item_redeem_bonus", 0)))
+		var next_rdy := next_tot > 0 and bool(state_info.get("can_claim_daily_redeem_bonus", false))
+		_apply_wall_state_transition(next_tot, next_rdy)
+		return
+
+	if not state_info.is_empty():
+		_wall_has_explicit_state = false
+	_refresh_live_wall_redeem_bonus_state()
+
+func _refresh_live_wall_redeem_bonus_state() -> void:
+	if _card_kind != "card" or _card_type != "blue" or not (_compact_mode or _in_play_mode) or not _card_has_token_redeem():
+		if not _wall_has_explicit_state:
+			_wall_daily_bonus_total = 0
+			_wall_daily_bonus_ready = false
+		return
+
+	if is_inside_tree() and get_tree() != null:
+		var sc := get_tree().current_scene
+		if sc != null and ("engine" in sc) and sc.engine != null:
+			var eng = sc.engine
+			var ph := String(eng.get_phase())
+			if ph != "" and ph != "deck_box" and not ph.begins_with("setup_draft"):
+				var pid := String(sc.viewed_player_id) if ("viewed_player_id" in sc and String(sc.viewed_player_id) != "") else "p1"
+				var p_dict: Dictionary = eng.get_player(pid)
+				var in_blues: Array = p_dict.get("inPlayBlues", [])
+				if in_blues.has(_card_id) and eng.has_method("get_player_daily_first_item_redeem_bonus") and eng.has_method("can_card_claim_daily_redeem_bonus"):
+					var live_tot := maxi(0, int(eng.get_player_daily_first_item_redeem_bonus(pid)))
+					var live_rdy := live_tot > 0 and bool(eng.can_card_claim_daily_redeem_bonus(pid, _card_id))
+					_apply_wall_state_transition(live_tot, live_rdy)
+					return
+
+	if _wall_has_explicit_state:
+		return
+
+	if not _player_context.is_empty() and _player_context.has("daily_first_item_redeem_bonus"):
+		var ctx_tot := maxi(0, int(_player_context.get("daily_first_item_redeem_bonus", 0)))
+		var used_var: Variant = _player_context.get("redeemed_wall_bonus_cards_today", {})
+		var used_today := false
+		if typeof(used_var) == TYPE_DICTIONARY:
+			used_today = bool((used_var as Dictionary).get(_card_id, false))
+		elif typeof(used_var) == TYPE_ARRAY:
+			used_today = (used_var as Array).has(_card_id)
+		_apply_wall_state_transition(ctx_tot, ctx_tot > 0 and not used_today)
+		return
+
+	_apply_wall_state_transition(0, false)
+
+func _apply_wall_state_transition(next_tot: int, next_rdy: bool) -> void:
+	if _wall_prev_card_id == _card_id and _wall_daily_bonus_total > 0 and _wall_daily_bonus_ready and next_tot > 0 and not next_rdy:
+		_wall_badge_shrink_t = 0.0
+	_wall_prev_card_id = _card_id
+	_wall_daily_bonus_total = next_tot
+	_wall_daily_bonus_ready = next_rdy
+
+func has_wall_redeem_bonus_badge() -> bool:
+	_refresh_live_wall_redeem_bonus_state()
+	return (_compact_mode or _in_play_mode) and _card_kind == "card" and _card_type == "blue" and _card_has_token_redeem() and _wall_daily_bonus_total > 0
+
+func is_wall_redeem_bonus_ready() -> bool:
+	return has_wall_redeem_bonus_badge() and _wall_daily_bonus_ready
+
+func get_displayed_redeem_stamina_gain() -> int:
+	if not _card_has_token_redeem():
+		return 0
+	_refresh_live_wall_redeem_bonus_state()
+	var red_cfg: Dictionary = _data.get("tokenRedeem", {})
+	var per_s := _get_effective_stamina_per_token(red_cfg)
+	var base_gain := maxi(1, _tokens) * per_s
+	var wall_add := _wall_daily_bonus_total if ((_compact_mode or _in_play_mode) and _wall_daily_bonus_total > 0 and _wall_daily_bonus_ready) else 0
+	return base_gain + wall_add
 
 func set_highlighted_tag(tag_key: String) -> void:
 	if _highlighted_tag_key == tag_key:
@@ -849,8 +1022,7 @@ static func _parse_auto_draw_per_tokens(trig: Dictionary, pas: Dictionary = {}) 
 	var need_tok := int(raw_v)
 	if need_tok <= 0:
 		return Vector2i.ZERO
-	var draw_cnt := maxi(1, int(trig.get("autoDrawCards", trig.get("drawCardsOnThreshold", pas.get("autoDrawCards", 1)))))
-	return Vector2i(need_tok, draw_cnt)
+	return Vector2i(need_tok, 1)
 
 static func calc_dict_vp_sort_weight(cdict: Dictionary) -> int:
 	if not cdict.has("vp") or typeof(cdict["vp"]) != TYPE_DICTIONARY:
@@ -1156,14 +1328,6 @@ func _append_scaled_gain_chips(chips: Array[Dictionary], sg: Dictionary) -> void
 		return
 	var g_amt := int(sg.get("amount", 1))
 	var g_res := String(sg.get("resource", "stamina"))
-	if sg.has("perAllSpendResource"):
-		if not chips.is_empty():
-			chips.append(_make_sym_chip("·"))
-		chips.append(_make_res_chip(String(sg["perAllSpendResource"]), "-1", true))
-		chips.append(_make_sym_chip("➔"))
-		chips.append(_make_res_chip(g_res, "+" + str(g_amt)))
-		return
-
 	if not chips.is_empty():
 		chips.append(_make_sym_chip("·"))
 	if sg.has("attribute"):
@@ -1217,12 +1381,6 @@ func _extract_effect_chips(eff: Dictionary, in_choose_branch: bool = false) -> A
 		chips.append(_make_res_chip(rkey_e, rng_e, true))
 		chips.append(_make_sym_chip("➔"))
 		chips.append(_make_res_chip("stamina", "×" + str(int(br_e.get("staminaPerUnit", 4)))))
-		var b_at_e := int(br_e.get("bonusDrawAtLeast", 0))
-		if b_at_e > 0:
-			chips.append(_make_sym_chip("·"))
-			chips.append(_make_res_chip(rkey_e, "≥" + str(b_at_e)))
-			chips.append(_make_sym_chip("➔"))
-			chips.append(_make_res_chip("card", "+1"))
 		return chips
 
 	var cost_chips: Array[Dictionary] = []
@@ -1294,15 +1452,13 @@ func _extract_effect_chips(eff: Dictionary, in_choose_branch: bool = false) -> A
 		chips.append(_make_res_chip("seat", ""))
 		chips.append(_make_sym_chip("➔"))
 		chips.append(_make_res_chip("stamina", "+"))
-	if (eff.has("lookTopPickOne") and int(eff["lookTopPickOne"]) > 0) or bool(eff.get("peekTop2Pick1Free", false)):
-		var n_pick := maxi(2, int(eff.get("lookTopPickOne", 2)))
+	if eff.has("lookTopPickOne") and int(eff["lookTopPickOne"]) > 0:
+		var n_pick := maxi(2, int(eff["lookTopPickOne"]))
 		if not chips.is_empty():
 			chips.append(_make_sym_chip("·"))
 		chips.append(_make_res_chip("card", str(n_pick)))
 		chips.append(_make_sym_chip("➔"))
 		chips.append(_make_res_chip("card", "+1"))
-	if eff.has("peekTopBuyCount") and int(eff["peekTopBuyCount"]) > 0:
-		chips.append(_make_res_chip("card", str(int(eff["peekTopBuyCount"]))))
 	if eff.has("salvageFromDiscard") and int(eff["salvageFromDiscard"]) > 0:
 		if not chips.is_empty():
 			chips.append(_make_sym_chip("·"))
@@ -1410,6 +1566,14 @@ func _extract_passive_chips(pas: Dictionary, compact: bool = false) -> Array[Dic
 		chips.append(_make_sym_chip("➔"))
 		chips.append(_make_res_chip("stamina", "+" + str(int(pas["tokenRedeemBonus"]))))
 
+	if pas.has("dailyFirstItemRedeemBonus") and int(pas["dailyFirstItemRedeemBonus"]) > 0:
+		if not chips.is_empty():
+			chips.append(_make_sym_chip("·"))
+		chips.append(_make_tag_chip("item"))
+		chips.append(_make_token_chip("", false))
+		chips.append(_make_sym_chip("➔"))
+		chips.append(_make_res_chip("stamina", "+" + str(int(pas["dailyFirstItemRedeemBonus"]))))
+
 	if pas.has("globalCardDiscount") and int(pas["globalCardDiscount"]) > 0:
 		if not chips.is_empty():
 			chips.append(_make_sym_chip("·"))
@@ -1473,7 +1637,6 @@ func _extract_passive_chips(pas: Dictionary, compact: bool = false) -> Array[Dic
 		lm_only_adds_tok = (
 			int(lm_chk.get("addSelfTokens", 0)) > 0
 			and int(lm_chk.get("staminaGain", 0)) == 0
-			and int(lm_chk.get("innerRingClueGain", 0)) == 0
 			and PhysicalCard._parse_auto_draw_per_tokens(lm_chk, pas).x == 0
 		)
 
@@ -1549,13 +1712,6 @@ func _extract_passive_chips(pas: Dictionary, compact: bool = false) -> Array[Dic
 							var poeff: Dictionary = pod.get("effect", {})
 							for psc in _extract_effect_chips(poeff, true):
 								chips.append(psc)
-		elif pas.has("onPlayTagTrigger") and typeof(pas["onPlayTagTrigger"]) == TYPE_DICTIONARY:
-			var leg_t: Dictionary = pas["onPlayTagTrigger"]
-			if not chips.is_empty():
-				chips.append(_make_sym_chip("·"))
-			chips.append(_make_tag_chip(String(leg_t.get("tag", "truth"))))
-			chips.append(_make_sym_chip("➔"))
-			_append_passive_reward_chips(chips, leg_t.get("reward", {}))
 		elif pas.has("onGainBonusTagTrigger") and typeof(pas["onGainBonusTagTrigger"]) == TYPE_DICTIONARY:
 			var bt: Dictionary = pas["onGainBonusTagTrigger"]
 			chips.append(_make_tag_chip(String(bt.get("tag", "truth"))))
@@ -1583,8 +1739,6 @@ func _extract_passive_chips(pas: Dictionary, compact: bool = false) -> Array[Dic
 		chips.append(_make_sym_chip("➔"))
 		if int(lm_cfg.get("staminaGain", 0)) > 0:
 			chips.append(_make_res_chip("stamina", "+" + str(int(lm_cfg["staminaGain"]))))
-		if int(lm_cfg.get("innerRingClueGain", 0)) > 0:
-			chips.append(_make_res_chip("clue", "+" + str(int(lm_cfg["innerRingClueGain"]))))
 		if int(lm_cfg.get("addSelfTokens", 0)) > 0:
 			chips.append(_make_token_chip("+" + str(int(lm_cfg["addSelfTokens"])), false))
 		var ad_lm := PhysicalCard._parse_auto_draw_per_tokens(lm_cfg, pas)
@@ -1701,12 +1855,6 @@ func _extract_action_chips(act: Dictionary, compact: bool = false) -> Array[Dict
 		chips.append(_make_res_chip(rkey, rng_txt, true))
 		chips.append(_make_sym_chip("➔"))
 		chips.append(_make_res_chip("stamina", "×" + str(int(br.get("staminaPerUnit", 3)))))
-		var b_at := int(br.get("bonusDrawAtLeast", 0))
-		if b_at > 0 and not compact:
-			chips.append(_make_sym_chip("·"))
-			chips.append(_make_res_chip(rkey, "≥" + str(b_at)))
-			chips.append(_make_sym_chip("➔"))
-			chips.append(_make_res_chip("card", "+1"))
 		return chips
 
 	var left_chips: Array[Dictionary] = []
@@ -1752,8 +1900,8 @@ func _extract_action_chips(act: Dictionary, compact: bool = false) -> Array[Dict
 		chips.append(_make_token_chip("+" + str(int(act["addAnyItemTokens"])), false))
 	if act.has("drawCards") and int(act["drawCards"]) > 0:
 		chips.append(_make_res_chip("card", "+" + str(int(act["drawCards"]))))
-	if (act.has("lookTopPickOne") and int(act["lookTopPickOne"]) > 0) or bool(act.get("peekTop2Pick1Free", false)):
-		var look_n := maxi(2, int(act.get("lookTopPickOne", 2)))
+	if act.has("lookTopPickOne") and int(act["lookTopPickOne"]) > 0:
+		var look_n := maxi(2, int(act["lookTopPickOne"]))
 		chips.append(_make_res_chip("card", str(look_n)))
 		chips.append(_make_sym_chip("➔"))
 		chips.append(_make_res_chip("card", "+1"))
@@ -1819,7 +1967,7 @@ func _extract_vp_chips(vp_dict: Dictionary, include_fixed: bool = false) -> Arra
 		dyn_clauses.append(c_tag)
 
 	if vp_dict.has("perSelfToken"):
-		var rt_tok := PhysicalCard._parse_vp_rate(vp_dict["perSelfToken"], int(vp_dict.get("tokenMultiplier", base_mult)))
+		var rt_tok := PhysicalCard._parse_vp_rate(vp_dict["perSelfToken"], base_mult)
 		var c_tok: Array[Dictionary] = [
 			_make_res_chip("karma", str(rt_tok.y)),
 			_make_sym_chip("/"),
@@ -2110,10 +2258,7 @@ static func _synthesize_effect_fallback_text_static(eff: Dictionary, db: GameDBT
 		var min_u := int(br.get("min", 2))
 		var max_u := int(br.get("max", 7))
 		var per_u := int(br.get("staminaPerUnit", 3))
-		var out_br := "消耗 %d 至 %d 点%s，每点换 %d 点体力" % [min_u, max_u, rlbl, per_u]
-		if int(br.get("bonusDrawAtLeast", 0)) > 0:
-			out_br += "，满 %d 点额外摸 1 张牌" % int(br["bonusDrawAtLeast"])
-		return out_br
+		return "消耗 %d 至 %d 点%s，每点换 %d 点体力" % [min_u, max_u, rlbl, per_u]
 
 	var parts: Array[String] = []
 	var sp: Dictionary = eff.get("resourcesSpend", {})
@@ -2164,10 +2309,6 @@ static func _synthesize_effect_fallback_text_static(eff: Dictionary, db: GameDBT
 		parts.append("摸 %d 张牌" % int(eff["drawCards"]))
 	if int(eff.get("lookTopPickOne", 0)) > 0:
 		parts.append("查看牌库顶 %d 张牌并选 1 张加入手牌" % int(eff["lookTopPickOne"]))
-	if bool(eff.get("peekTop2Pick1Free", false)):
-		parts.append("查看牌库顶 2 张牌并选 1 张免费加入手牌")
-	if int(eff.get("peekTopBuyCount", 0)) > 0:
-		parts.append("查看牌库顶 %d 张牌" % int(eff["peekTopBuyCount"]))
 	if int(eff.get("salvageFromDiscard", 0)) > 0:
 		parts.append("从弃牌堆查看 %d 张牌并选 1 张收回手牌" % int(eff["salvageFromDiscard"]))
 	if eff.has("freeRelationCategory"):
@@ -2195,10 +2336,6 @@ static func _synthesize_effect_fallback_text_static(eff: Dictionary, db: GameDBT
 			var tk := String(sg["perTag"])
 			var t_lbl := db.tag_label(tk) if db != null else tk
 			parts.append("每有 1 枚%s标志%s获得 %s" % [t_lbl, cap_txt, out_phrase])
-		elif sg.has("perAllSpendResource"):
-			var sr := String(sg["perAllSpendResource"])
-			var sr_lbl := db.res_label(sr) if db != null else sr
-			parts.append("清空全部%s，每清空 1 点获得 %s" % [sr_lbl, out_phrase])
 		elif bool(sg.get("perSettledEvent", false)):
 			parts.append("每有 1 张已结算事件牌%s获得 %s" % [cap_txt, out_phrase])
 		elif bool(sg.get("perOwnLitNodes", false)):
@@ -2281,6 +2418,8 @@ static func _synthesize_passive_fallback_text_static(pas_d: Dictionary, cid: Str
 					parts.append(seg + "，" + "，".join(eff_parts))
 	if int(pas_d.get("tokenRedeemBonus", 0)) > 0:
 		parts.append("所有物品牌兑现标记时每枚额外换 %d 点体力" % int(pas_d["tokenRedeemBonus"]))
+	if int(pas_d.get("dailyFirstItemRedeemBonus", 0)) > 0:
+		parts.append("每张物品牌每天首次兑现标记时额外获得 %d 点体力" % int(pas_d["dailyFirstItemRedeemBonus"]))
 	if pas_d.has("onAnyItemTokenGained"):
 		parts.append("每当你的在场物品牌获得专属标记时获得额外资源")
 	if pas_d.has("onBuildAutonomySeat"):
@@ -2331,7 +2470,7 @@ static func _synthesize_vp_fallback_text_static(vp_d: Dictionary, db: GameDBType
 		clauses.append("每有 %d 枚%s标志获得 %d 点因果力" % [per_n, tlbl, mul_t])
 
 	if vp_d.has("perSelfToken"):
-		var rt_tok := PhysicalCard._parse_vp_rate(vp_d["perSelfToken"], int(vp_d.get("tokenMultiplier", base_mult)))
+		var rt_tok := PhysicalCard._parse_vp_rate(vp_d["perSelfToken"], base_mult)
 		clauses.append("本牌上每有 %d 枚标记获得 %d 点因果力" % [rt_tok.x, rt_tok.y])
 
 	if vp_d.has("perBond"):
@@ -3154,9 +3293,8 @@ func _draw_compact_card() -> void:
 		_draw_rrect_filled(Rect2(0.0, 0.0, w, h), r, Color(0.08, 0.11, 0.16, 0.18))
 
 	# 底部操控舱 Rect2(5.0, 76.0, 162.0, 27.0) 与五种物理状态
-	var red_cfg_c: Dictionary = _data.get("tokenRedeem", {}) if typeof(_data.get("tokenRedeem", null)) == TYPE_DICTIONARY else {}
-	var per_tok_sta := _get_effective_stamina_per_token(red_cfg_c)
-	var gain_sta := maxi(1, _tokens) * per_tok_sta
+	_refresh_live_wall_redeem_bonus_state()
+	var gain_sta := get_displayed_redeem_stamina_gain()
 
 	var left_cursor := 5.0
 	if _has_token_slot and not dual_act_redeem:
@@ -3246,6 +3384,10 @@ func _draw_compact_card() -> void:
 			draw_circle(rv - Vector2(0.3, 0.3), 1.1, Color("#E2E8F0"))
 		else:
 			draw_circle(rv, 1.5, dom_accent.lerp(Color("#64748B"), 0.55))
+
+	if has_wall_redeem_bonus_badge():
+		var wall_anchor_c := _redeem_btn_rect if _redeem_btn_rect.size.x > 0.0 else Rect2(w - 37.0, 76.0, 32.0, 24.0)
+		_draw_wall_daily_redeem_badge(wall_anchor_c)
 
 	var border_col := Color("#2563EB")
 	var border_w := 1.6
@@ -3505,23 +3647,48 @@ func _draw_header_contents(w: float) -> void:
 			]), marker_col)
 			title_x = 10.0
 		else:
-			var discounted := _effective_cost < _base_cost
+			var disp_cost := _roller_override_cost if _roller_override_cost >= 0 else _effective_cost
+			var discounted := (disp_cost < _base_cost) or _roller_zero_mint
+			var pop_s := 1.0 + (0.24 * sin(_roller_pop_t * PI) if _roller_pop_t < 1.0 else 0.0)
+			var sh_center := Vector2(20.5, 19.2)
+			var sh_rect := Rect2(sh_center - Vector2(16.0, 16.0) * pop_s, Vector2(32.0, 32.0) * pop_s)
+			var oct_rect_c := Rect2(sh_center - Vector2(15.5, 15.5) * pop_s, Vector2(31.0, 31.0) * pop_s)
 			if discounted:
+				if _roller_zero_mint or disp_cost == 0:
+					GameDBType.draw_octagon_badge(self, oct_rect_c.grow(2.2), Color("#10B981", 0.28), Color("#6EE7B7", 0.90), 1.4)
 				var mint_tex: Texture2D = _db().get_icon("plate_stamina_mint")
 				if mint_tex != null:
-					draw_texture_rect(mint_tex, Rect2(4.5, 3.2, 32.0, 32.0), false)
+					draw_texture_rect(mint_tex, sh_rect, false)
 				else:
-					GameDBType.draw_octagon_badge(self, Rect2(5.0, 3.8, 31.0, 31.0), Color("#D1FAE5"), Color("#10B981"), 2.0)
-				_draw_centered_num(Vector2(20.5, 19.2), str(_effective_cost), 17, Color("#064E3B"), Color("#ECFDF5"))
-				title_x = 40.0
+					GameDBType.draw_octagon_badge(self, oct_rect_c, Color("#D1FAE5"), Color("#10B981"), 2.0)
 			else:
 				var gold_tex: Texture2D = _db().get_icon("plate_stamina_gold")
 				if gold_tex != null:
-					draw_texture_rect(gold_tex, Rect2(4.5, 3.2, 32.0, 32.0), false)
+					draw_texture_rect(gold_tex, sh_rect, false)
 				else:
-					GameDBType.draw_octagon_badge(self, Rect2(5.0, 3.8, 31.0, 31.0), Color("#FEF3C7"), Color("#D97706"), 2.0)
-				_draw_centered_num(Vector2(20.5, 19.2), str(_effective_cost), 17, Color("#181B20"), Color("#FEF9C3"))
-				title_x = 40.0
+					GameDBType.draw_octagon_badge(self, oct_rect_c, Color("#FEF3C7"), Color("#D97706"), 2.0)
+
+			var num_fg := Color("#064E3B") if discounted else Color("#181B20")
+			var num_out := Color("#ECFDF5") if discounted else Color("#FEF9C3")
+			if _roller_anim_t < 1.0 and _roller_prev_cost != disp_cost:
+				var u_roll := clampf(_roller_anim_t, 0.0, 1.0)
+				_draw_centered_num(
+					sh_center + Vector2(0.0, -7.5 * u_roll),
+					str(_roller_prev_cost),
+					16,
+					Color(num_fg.r, num_fg.g, num_fg.b, 1.0 - u_roll),
+					Color(num_out.r, num_out.g, num_out.b, (1.0 - u_roll) * 0.85)
+				)
+				_draw_centered_num(
+					sh_center + Vector2(0.0, 7.5 * (1.0 - u_roll)),
+					str(disp_cost),
+					17,
+					Color(num_fg.r, num_fg.g, num_fg.b, u_roll),
+					Color(num_out.r, num_out.g, num_out.b, u_roll)
+				)
+			else:
+				_draw_centered_num(sh_center, str(disp_cost), 17, num_fg, num_out)
+			title_x = 40.0
 	elif _card_kind == "talent":
 		var mem_tex: Texture2D = _db().get_res_icon("psy")
 		if mem_tex != null:
@@ -4059,7 +4226,11 @@ func _draw_corner_emblem(center: Vector2, tag_key: String, bg_col: Color, ring_c
 func _draw_rules_section(w: float) -> void:
 	if not _in_play_mode and not _req_chip_items.is_empty():
 		var req_rect := Rect2(8.0, 104.5, w - 16.0, 23.5)
-		if _req_state == "met":
+		var eff_req_state := "neutral" if _req_chip_force_grey else _req_state
+		if _req_chip_flip_t < 1.0:
+			var flip_glow := 1.0 - _req_chip_flip_t
+			_draw_rrect_filled(req_rect.grow(3.0 * flip_glow), 7.0, Color("#34D399", 0.36 * flip_glow))
+		if eff_req_state == "met":
 			_draw_rrect_filled(req_rect, 5.0, Color("#E4F5EC"))
 			_draw_rrect_stroke(req_rect, 5.0, Color("#1F7A5C", 0.85), 1.1)
 			_draw_rrect_filled(Rect2(req_rect.position.x, req_rect.position.y, 19.0, req_rect.size.y), 4.5, Color("#1F7358"))
@@ -4068,7 +4239,7 @@ func _draw_rules_section(w: float) -> void:
 				req_rect.position + Vector2(8.4, 15.6),
 				req_rect.position + Vector2(14.0, 8.0)
 			]), Color("#FFFFFF"), 2.0, true)
-		elif _req_state == "unmet":
+		elif eff_req_state == "unmet":
 			_draw_rrect_filled(req_rect, 5.0, Color("#FFF1F2"))
 			_draw_rrect_stroke(req_rect, 5.0, Color("#E11D48", 0.90), 1.2)
 			_draw_rrect_filled(Rect2(req_rect.position.x, req_rect.position.y, 19.0, req_rect.size.y), 4.5, Color("#BE123C"))
@@ -4349,9 +4520,7 @@ func _draw_footer_section(w: float, h: float) -> void:
 			draw_string(_db().font_bold, Vector2(10.0, fy + 16.5), r_badge, HORIZONTAL_ALIGNMENT_LEFT, 96.0, 12, liv["primary"] as Color)
 
 	if _can_redeem and _has_token_slot and _db().font_bold != null:
-		var red_cfg_f: Dictionary = _data.get("tokenRedeem", {}) if typeof(_data.get("tokenRedeem", null)) == TYPE_DICTIONARY else {}
-		var per_sta_f := _get_effective_stamina_per_token(red_cfg_f)
-		var gain_sta_f := maxi(1, _tokens) * per_sta_f
+		var gain_sta_f := get_displayed_redeem_stamina_gain()
 		var r_txt := "兑 +%d" % gain_sta_f
 		var r_tw := _db().font_bold.get_string_size(r_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 		var rw := r_tw + 30.0
@@ -4370,6 +4539,41 @@ func _draw_footer_section(w: float, h: float) -> void:
 
 	if vp_plaque_w > 0.0:
 		_draw_tm_vp_plaque(Rect2(vp_x, fy + 0.5, vp_plaque_w, 22.5))
+
+	if _in_play_mode and has_wall_redeem_bonus_badge():
+		var wall_anchor_f := _redeem_btn_rect if _redeem_btn_rect.size.x > 0.0 else Rect2(10.0, fy + 2.0, 34.0, 20.0)
+		_draw_wall_daily_redeem_badge(wall_anchor_f)
+
+
+func _draw_wall_daily_redeem_badge(anchor_rect: Rect2) -> void:
+	if _wall_daily_bonus_total <= 0:
+		return
+	var anchor_pt := Vector2(
+		clampf(anchor_rect.end.x - 6.0, 18.0, size.x - 16.0),
+		clampf(anchor_rect.position.y - 2.0, 14.0, size.y - 11.0)
+	)
+	if _wall_daily_bonus_ready:
+		var breath := 0.5 + 0.5 * sin(_anim_time * 4.4)
+		var b_rect := Rect2(anchor_pt - Vector2(14.0, 8.0), Vector2(28.0, 16.0))
+		GameDBType.draw_octagon_badge(self, b_rect.grow(1.8), Color("#10B981", 0.22 + 0.16 * breath), Color(0, 0, 0, 0), 0.0)
+		GameDBType.draw_octagon_badge(self, b_rect, Color("#065F46"), Color("#34D399"), 1.4)
+		var sta_tex: Texture2D = _db().get_res_icon("stamina")
+		if sta_tex != null:
+			draw_texture_rect(sta_tex, Rect2(b_rect.position.x + 2.4, b_rect.position.y + 3.0, 10.0, 10.0), false)
+		var fnt: Font = _db().font_num if _db().font_num != null else _db().font_bold
+		if fnt != null:
+			var b_str := "+%d" % _wall_daily_bonus_total
+			draw_string(fnt, Vector2(b_rect.position.x + 12.2, b_rect.position.y + 11.8), b_str, HORIZONTAL_ALIGNMENT_CENTER, 14.5, 10, Color("#ECFDF5"))
+	else:
+		var shrink_u := clampf(_wall_badge_shrink_t, 0.0, 1.0)
+		if shrink_u < 0.45:
+			var s_live := lerpf(1.0, 0.36, shrink_u / 0.45)
+			var b_shr := Rect2(anchor_pt - Vector2(14.0, 8.0) * s_live, Vector2(28.0, 16.0) * s_live)
+			GameDBType.draw_octagon_badge(self, b_shr, Color("#065F46", 1.0 - shrink_u), Color("#34D399", 1.0 - shrink_u), 1.2)
+		var dot_r := 4.5
+		draw_circle(anchor_pt, dot_r, Color("#141923"))
+		draw_arc(anchor_pt, dot_r, 0.0, TAU, 18, Color("#475569"), 1.0, true)
+		draw_circle(anchor_pt, 1.6, Color("#263040"))
 
 
 func _format_vp_plaque_formula(vp_d: Dictionary) -> String:

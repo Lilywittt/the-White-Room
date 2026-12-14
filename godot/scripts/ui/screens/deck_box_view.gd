@@ -18,8 +18,8 @@ signal join_online_requested(address: String)
 signal cancel_online_requested()
 signal launch_online_match_requested()
 
-const TUTORIAL_DONE_PATH := "user://whiteroom_tutorial_v23.cfg"
-const FIRST_ENTER_PROMPT_PATH := "user://whiteroom_first_enter_v23.cfg"
+const TUTORIAL_DONE_PATH := "user://whiteroom_tutorial_v247.cfg"
+const FIRST_ENTER_PROMPT_PATH := "user://whiteroom_first_enter_v247.cfg"
 const AI_DIFF_PREF_PATH := "user://whiteroom_ai_diff.cfg"
 
 var selected_mode: String = "solo"
@@ -149,7 +149,7 @@ func _init_online_inputs() -> void:
 
 
 func has_completed_tutorial() -> bool:
-	return FileAccess.file_exists(TUTORIAL_DONE_PATH)
+	return TutorialOverlay.has_completed_tutorial()
 
 
 func has_seen_first_enter_prompt() -> bool:

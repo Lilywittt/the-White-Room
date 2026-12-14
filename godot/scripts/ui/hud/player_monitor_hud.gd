@@ -60,6 +60,17 @@ var _preview_pay_plan: Dictionary = {}
 var _external_hint_tag: String = ""
 var _tooltip_overlay: Control = null
 
+var _header_rect: Rect2 = Rect2(0.0, 0.0, 344.0, 80.0)
+var _vitals_box_rect: Rect2 = Rect2(10.0, 134.0, 324.0, 82.0)
+var _upper_vault_rect: Rect2 = Rect2(10.0, 222.0, 324.0, 120.0)
+var _lower_vault_rect: Rect2 = Rect2(10.0, 348.0, 324.0, 112.0)
+var _tags_matrix_rect: Rect2 = Rect2(10.0, 466.0, 324.0, 96.0)
+var _attr_rects: Dictionary = {}
+var _personal_pill_rects: Dictionary = {}
+var _avatar_pulse_t: float = 0.0
+var _sanity_warning_rim_weight: float = 0.0
+var _res_roll_anims: Dictionary = {}
+
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -225,6 +236,126 @@ func get_tag_slot_global_pos(tag_key: String) -> Vector2:
 	return global_position + Vector2(size.x * 0.5, 560.0)
 
 
+func get_res_card_global_rect(res_key: String) -> Rect2:
+	var norm := _normalize_target_key(res_key)
+	if _res_rects.has(norm):
+		var r: Rect2 = _res_rects[norm]
+		return Rect2(global_position + r.position, r.size)
+	return Rect2(global_position + Vector2(15.0, 227.0), Vector2(101.0, 110.0))
+
+
+func get_res_number_global_pos(res_key: String) -> Vector2:
+	var norm := _normalize_target_key(res_key)
+	if _res_rects.has(norm):
+		var r: Rect2 = _res_rects[norm]
+		return global_position + Vector2(r.end.x - 18.0, r.position.y + 20.0)
+	return get_res_slot_global_pos(res_key) + Vector2(20.0, -14.0)
+
+
+func get_attr_box_global_rect(attr_key: String) -> Rect2:
+	var res_map := {
+		"physique": "stamina",
+		"compute": "psy",
+		"charm": "trust",
+		"freedom": "opp",
+		"perception": "clue",
+		"scheme": "hazard"
+	}
+	if _attr_rects.has(attr_key):
+		var ar: Rect2 = _attr_rects[attr_key]
+		return Rect2(global_position + ar.position, ar.size)
+	var rk := String(res_map.get(attr_key, attr_key))
+	if _res_rects.has(rk):
+		var r: Rect2 = _res_rects[rk]
+		var h_box := 26.0 if (rk == "stamina" or rk == "psy" or rk == "trust") else 25.0
+		return Rect2(global_position + Vector2(r.position.x + 5.0, r.end.y - h_box - 5.0), Vector2(r.size.x - 10.0, h_box))
+	return Rect2(global_position + Vector2(20.0, 316.0), Vector2(91.0, 26.0))
+
+
+func get_personal_card_pill_global_pos(kind: String) -> Vector2:
+	if _personal_pill_rects.has(kind):
+		var pr: Rect2 = _personal_pill_rects[kind]
+		return global_position + pr.get_center()
+	var off_x := 128.0
+	if kind == "blue":
+		off_x = 201.0
+	elif kind == "red":
+		off_x = 274.0
+	return global_position + Vector2(off_x, _personal_cards_rect.position.y + 19.0)
+
+
+func get_header_global_rect() -> Rect2:
+	return Rect2(global_position + _header_rect.position, _header_rect.size)
+
+
+func get_role_skill_pod_global_rect() -> Rect2:
+	return Rect2(global_position + _role_pod_rect.position, _role_pod_rect.size)
+
+
+func get_vitals_box_global_rect() -> Rect2:
+	return Rect2(global_position + _vitals_box_rect.position, _vitals_box_rect.size)
+
+
+func get_vital_global_rect(vital_key: String) -> Rect2:
+	if _vital_rects.has(vital_key):
+		var vr: Rect2 = _vital_rects[vital_key]
+		return Rect2(global_position + vr.position, vr.size)
+	return get_vitals_box_global_rect()
+
+
+func get_upper_vault_global_rect() -> Rect2:
+	return Rect2(global_position + _upper_vault_rect.position, _upper_vault_rect.size)
+
+
+func get_lower_vault_global_rect() -> Rect2:
+	return Rect2(global_position + _lower_vault_rect.position, _lower_vault_rect.size)
+
+
+func get_tags_matrix_global_rect() -> Rect2:
+	return Rect2(global_position + _tags_matrix_rect.position, _tags_matrix_rect.size)
+
+
+func get_personal_cards_global_rect() -> Rect2:
+	return Rect2(global_position + _personal_cards_rect.position, _personal_cards_rect.size)
+
+
+func get_avatar_global_rect() -> Rect2:
+	return Rect2(global_position + Vector2(12.0, 10.0), Vector2(62.0, 62.0))
+
+
+func pulse_role_avatar() -> void:
+	_avatar_pulse_t = 1.0
+	queue_redraw()
+
+
+func set_sanity_warning_rim(alpha_weight: float) -> void:
+	var clamped := clampf(alpha_weight, 0.0, 1.0)
+	if is_equal_approx(_sanity_warning_rim_weight, clamped):
+		return
+	_sanity_warning_rim_weight = clamped
+	queue_redraw()
+
+
+func roll_res_display_value(res_key: String, from_val: int, to_val: int, dur_sec: float = 0.14) -> void:
+	var norm := _normalize_target_key(res_key)
+	_res_roll_anims[norm] = {
+		"from": from_val,
+		"to": to_val,
+		"t": 0.0,
+		"dur": maxf(0.05, dur_sec)
+	}
+	pop_slot(norm)
+	queue_redraw()
+
+
+func _resolve_displayed_res_val(res_key: String, actual_val: int) -> int:
+	if not _res_roll_anims.has(res_key):
+		return actual_val
+	var rd: Dictionary = _res_roll_anims[res_key]
+	var u := clampf(float(rd.get("t", 1.0)) / maxf(0.01, float(rd.get("dur", 0.14))), 0.0, 1.0)
+	return int(round(lerpf(float(rd.get("from", actual_val)), float(rd.get("to", actual_val)), u)))
+
+
 func resolve_float_slot(world_pos: Vector2) -> Dictionary:
 	var local_pos := world_pos - global_position
 	for vkey in ["sanity", "bond"]:
@@ -283,6 +414,17 @@ func _process(delta: float) -> void:
 		return
 	_pulse_time += delta
 	var has_pop := false
+	if _avatar_pulse_t > 0.0:
+		_avatar_pulse_t = maxf(0.0, _avatar_pulse_t - delta / 0.24)
+		has_pop = true
+	for rk_roll in _res_roll_anims.keys():
+		var rinfo: Dictionary = _res_roll_anims[rk_roll]
+		var nt := float(rinfo.get("t", 0.0)) + delta
+		if nt >= float(rinfo.get("dur", 0.14)):
+			_res_roll_anims.erase(rk_roll)
+		else:
+			rinfo["t"] = nt
+		has_pop = true
 	for k in _slot_pop.keys():
 		var v := float(_slot_pop[k]) - delta * 4.2
 		if v <= 0.0:
@@ -298,6 +440,7 @@ func _process(delta: float) -> void:
 	var has_pulse := (
 		not _preview_payable_tags.is_empty()
 		or not _preview_pay_plan.is_empty()
+		or _sanity_warning_rim_weight > 0.005
 		or selected_tag_filter != ""
 		or _active_filter_target != ""
 		or _hero_skill_filter_highlight
@@ -745,14 +888,17 @@ func _draw() -> void:
 		_cached_head_bg = role_dark
 		_cached_head_bd = role_prim
 	draw_style_box(_cached_head_sb, Rect2(0, 0, w, head_h))
+	_header_rect = Rect2(0.0, 0.0, w, head_h)
 
 	GameDB.draw_role_crest(self, Vector2(w - 48.0, 50.0), 30.0, primary_rid, 0.15)
 
-	var port_rect := Rect2(12, 10, 62, 62)
+	var av_scale := 1.0 + (0.08 * sin((1.0 - _avatar_pulse_t) * PI) if _avatar_pulse_t > 0.0 else 0.0)
+	var av_center := Vector2(43.0, 41.0)
+	var port_rect := Rect2(av_center - Vector2(31.0, 31.0) * av_scale, Vector2(62.0, 62.0) * av_scale)
 	GameDB.draw_pill(self, port_rect, role_dark.lightened(0.10), role_acc, 2, 12)
 	var port_tex := GameDB.get_role_portrait(primary_rid)
 	if port_tex != null:
-		draw_texture_rect(port_tex, Rect2(14, 12, 58, 58), false)
+		draw_texture_rect(port_tex, port_rect.grow(-2.0), false)
 	role_rects[primary_rid] = Rect2(10, 8, 192 if role_ids.size() > 1 else 228, 66)
 
 	if role_ids.size() > 1:
@@ -769,12 +915,14 @@ func _draw() -> void:
 	draw_string(GameDB.font_bold, Vector2(84, 36), p_name, HORIZONTAL_ALIGNMENT_LEFT, 116 if role_ids.size() > 1 else 160, 21, Color("#FFFFFF"))
 	draw_string(GameDB.font_bold, Vector2(84, 60), String(liv.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, 116 if role_ids.size() > 1 else 160, 13, role_acc)
 
-	var auto_used := int(player_data.get("autonomyUsedToday", 0))
-	var auto_lim := int(action_hints.get("autonomy_limit", 2))
-	var auto_rem := maxi(0, auto_lim - auto_used)
-	var out_pill := Rect2(w - 98, 12, 86, 28)
-	GameDB.draw_pill(self, out_pill, role_prim if auto_rem > 0 else Color("#28303D"), role_acc if auto_rem > 0 else Color("#475569"), 1, 14)
-	draw_string(GameDB.font_bold, Vector2(out_pill.position.x, out_pill.position.y + 19.5), "自主 %d/%d" % [auto_rem, auto_lim], HORIZONTAL_ALIGNMENT_CENTER, 86, 13, Color("#FFFFFF") if auto_rem > 0 else Color("#94A3B8"))
+	var is_tut_v247 := bool(action_hints.get("is_tutorial_v247", false))
+	if not is_tut_v247:
+		var auto_used := int(player_data.get("autonomyUsedToday", 0))
+		var auto_lim := int(action_hints.get("autonomy_limit", 2))
+		var auto_rem := maxi(0, auto_lim - auto_used)
+		var out_pill := Rect2(w - 98, 12, 86, 28)
+		GameDB.draw_pill(self, out_pill, role_prim if auto_rem > 0 else Color("#28303D"), role_acc if auto_rem > 0 else Color("#475569"), 1, 14)
+		draw_string(GameDB.font_bold, Vector2(out_pill.position.x, out_pill.position.y + 19.5), "自主 %d/%d" % [auto_rem, auto_lim], HORIZONTAL_ALIGNMENT_CENTER, 86, 13, Color("#FFFFFF") if auto_rem > 0 else Color("#94A3B8"))
 
 	var ty_pill := 76.0
 	var tx_pill := 12.0
@@ -886,6 +1034,7 @@ func _draw() -> void:
 
 	var v_h := 82.0
 	var v_box := Rect2(10, y, w - 20, v_h)
+	_vitals_box_rect = v_box
 	GameDB.draw_pill(self, v_box, Color("#181C24"), Color("#364052"), 1, 12)
 
 	var exp_rect := Rect2(16, y + 6, 102, v_h - 12.0)
@@ -919,6 +1068,9 @@ func _draw() -> void:
 		GameDB.draw_pill(self, san_hit, Color("#202938") if san_sel else Color("#1D2532"), Color("#2DD4BF", 0.45) if san_hov else Color(0, 0, 0, 0), 1 if san_hov else 0, 8)
 	if san_sel:
 		_draw_filter_glow_and_stroke(san_hit, GameDB.target_color("sanity"), 8, breath)
+	elif _sanity_warning_rim_weight > 0.01:
+		var warn_a := (0.28 + 0.34 * (0.5 + 0.5 * sin(_pulse_time * 5.6))) * _sanity_warning_rim_weight
+		GameDB.draw_pill(self, san_hit.grow(1.5), Color("#E11D48", warn_a * 0.35), Color("#FB7185", warn_a), 2, 9)
 	var san_rect := Rect2(126, y + 7, w - 144, 31)
 	var san_ratio := clampf(float(sanity_val) / 100.0, 0.0, 1.0)
 	var is_mad := sanity_val <= 0
@@ -964,6 +1116,7 @@ func _draw() -> void:
 
 	var vault_h := 120.0
 	var vault_rect := Rect2(10, y, w - 20, vault_h)
+	_upper_vault_rect = vault_rect
 	GameDB.draw_pill(self, vault_rect, Color("#FBF8F1"), Color("#D97706", 0.68), 1, 12)
 
 	var tile_w := (vault_rect.size.x - 20.0) / 3.0
@@ -971,7 +1124,7 @@ func _draw() -> void:
 		var akey := GameDB.ATTR_ORDER[col_i]
 		var rkey := GameDB.RES_ORDER[col_i]
 		var aval := int(attrs.get(akey, 0))
-		var rval := int(resources.get(rkey, 0))
+		var rval := _resolve_displayed_res_val(rkey, int(resources.get(rkey, 0)))
 		var pop_v := float(_slot_pop.get(rkey, 0.0))
 
 		var trect := Rect2(vault_rect.position.x + 5.0 + float(col_i) * (tile_w + 5.0), vault_rect.position.y + 5.0, tile_w, vault_rect.size.y - 10.0)
@@ -1020,6 +1173,7 @@ func _draw() -> void:
 			draw_string(GameDB.font_num, Vector2(sp_pill2.position.x + (sp_w - sp_tw) * 0.5, sp_pill2.position.y + 14.5), sp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#FFFFFF"))
 
 		var prod_box := Rect2(trect.position.x + 5.0, trect.end.y - 31.0, trect.size.x - 10.0, 26.0)
+		_attr_rects[akey] = prod_box
 		GameDB.draw_pill(self, prod_box, Color("#1D222D"), Color("#3D485C"), 1, 6)
 		var sign_s := ("+%d" % aval) if aval >= 0 else str(aval)
 		draw_string(GameDB.font_bold, Vector2(prod_box.position.x + 7.0, prod_box.position.y + 18.2), GameDB.attr_label(akey), HORIZONTAL_ALIGNMENT_LEFT, 40.0, 13, Color("#CBD5E1"))
@@ -1031,6 +1185,7 @@ func _draw() -> void:
 	# 下舱：【机会 · 线索 · 隐患】（112px）
 	var field_h := 112.0
 	var field_rect := Rect2(10, y, w - 20, field_h)
+	_lower_vault_rect = field_rect
 	GameDB.draw_pill(self, field_rect, Color("#EDF1F6"), Color("#C4CDD8"), 1, 12)
 
 	for col_j in range(3):
@@ -1038,7 +1193,7 @@ func _draw() -> void:
 		var akey2 := GameDB.ATTR_ORDER[idx2]
 		var rkey2 := GameDB.RES_ORDER[idx2]
 		var aval2 := int(attrs.get(akey2, 0))
-		var rval2 := int(resources.get(rkey2, 0))
+		var rval2 := _resolve_displayed_res_val(rkey2, int(resources.get(rkey2, 0)))
 		var pop_v2 := float(_slot_pop.get(rkey2, 0.0))
 
 		var frect := Rect2(field_rect.position.x + 5.0 + float(col_j) * (tile_w + 5.0), field_rect.position.y + 5.0, tile_w, field_rect.size.y - 10.0)
@@ -1077,6 +1232,7 @@ func _draw() -> void:
 			draw_circle(Vector2(frect.end.x - 14.0, frect.position.y + 45.0), 5.0, dc)
 
 		var prod_box2 := Rect2(frect.position.x + 5.0, frect.end.y - 30.0, frect.size.x - 10.0, 25.0)
+		_attr_rects[akey2] = prod_box2
 		GameDB.draw_pill(self, prod_box2, Color("#1D222D"), Color("#3D485C"), 1, 6)
 		var sign_s2 := ("+%d" % aval2) if aval2 >= 0 else str(aval2)
 		draw_string(GameDB.font_bold, Vector2(prod_box2.position.x + 7.0, prod_box2.position.y + 17.8), GameDB.attr_label(akey2), HORIZONTAL_ALIGNMENT_LEFT, 40.0, 13, Color("#CBD5E1"))
@@ -1092,6 +1248,7 @@ func _draw() -> void:
 	var cell_w := (w - 20.0) / float(cols)
 	var cell_h := 45.0
 	var tag_row_gap := 6.0
+	_tags_matrix_rect = Rect2(10.0, y, w - 20.0, cell_h * 2.0 + tag_row_gap)
 	for idx in range(GameDB.TAG_ORDER.size()):
 		var tkey: String = GameDB.TAG_ORDER[idx]
 		var cnt := int(tag_counts.get(tkey, 0))
@@ -1166,13 +1323,15 @@ func _draw() -> void:
 	draw_string(GameDB.font_bold, Vector2(18.0, py_mid), "已出卡牌", HORIZONTAL_ALIGNMENT_LEFT, 72.0, 14, GameDB.COL_INK)
 
 	var pill_specs := [
-		{"lbl": "绿 %d" % green_cnt, "bg": Color("#E4F5EC"), "fg": Color("#134E3A"), "bd": Color("#23785E")},
-		{"lbl": "蓝 %d" % blue_cnt, "bg": Color("#E6EEF8"), "fg": Color("#1E3A5F"), "bd": Color("#2B5482")},
-		{"lbl": "红 %d" % red_cnt, "bg": Color("#FCE8EC"), "fg": Color("#9F1239"), "bd": Color("#B83342")}
+		{"key": "green", "lbl": "绿 %d" % green_cnt, "bg": Color("#E4F5EC"), "fg": Color("#134E3A"), "bd": Color("#23785E")},
+		{"key": "blue", "lbl": "蓝 %d" % blue_cnt, "bg": Color("#E6EEF8"), "fg": Color("#1E3A5F"), "bd": Color("#2B5482")},
+		{"key": "red", "lbl": "红 %d" % red_cnt, "bg": Color("#FCE8EC"), "fg": Color("#9F1239"), "bd": Color("#B83342")}
 	]
+	_personal_pill_rects.clear()
 	var px_c := 94.0
 	for ps in pill_specs:
 		var pr := Rect2(px_c, _personal_cards_rect.position.y + 6.0, 68.0, 26.0)
+		_personal_pill_rects[String(ps["key"])] = pr
 		GameDB.draw_pill(self, pr, ps["bg"] as Color, ps["bd"] as Color, 1, 12)
 		draw_string(GameDB.font_bold, Vector2(pr.position.x, pr.position.y + 18.5), String(ps["lbl"]), HORIZONTAL_ALIGNMENT_CENTER, 68.0, 13, ps["fg"] as Color)
 		px_c += 73.0

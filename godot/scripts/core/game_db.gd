@@ -30,7 +30,6 @@ var clinical_theme: Theme
 var _live_data_path: String = ""
 var _last_data_mtime: int = 0
 var _last_data_size: int = -1
-var _loaded_pck_map: Dictionary = {}
 
 # 「苍白有瑕」四层去墨绿护眼色板（对标《卡厄思梦境》方舟咨询室无色相石墨锚点 +《杀戮尖塔 2》微暖骨瓷卡纸）
 const COL_SLATE_DARK := Color("#14171D")
@@ -424,7 +423,6 @@ static func draw_octagon_badge(canvas: CanvasItem, rect: Rect2, fill_col: Color,
 	canvas.draw_polyline(closed, border_col, border_w, true)
 
 func _load_json_data() -> void:
-	_apply_hotfix_pcks()
 	var path := resolve_live_data_path()
 	if not FileAccess.file_exists(path):
 		push_error("Missing game_data.json at " + path)
@@ -435,7 +433,8 @@ func _load_json_data() -> void:
 		push_error("Failed to parse game_data.json")
 		return
 	_live_data_path = path
-	_last_data_mtime = int(FileAccess.get_modified_time(path))
+	if OS.has_feature("editor"):
+		_last_data_mtime = int(FileAccess.get_modified_time(path))
 	_last_data_size = txt.length()
 	_populate_from_parsed_dict(parsed)
 
@@ -485,68 +484,26 @@ func _populate_from_parsed_dict(parsed: Dictionary) -> void:
 		awards_by_id[String(a["id"])] = a
 
 func resolve_live_data_path() -> String:
-	var exe_dir := OS.get_executable_path().get_base_dir()
-	if exe_dir != "":
-		var hf_json := exe_dir.path_join("hotfix/game_data.json")
-		if FileAccess.file_exists(hf_json):
-			return hf_json
-		var ext_json := exe_dir.path_join("data/game_data.json")
-		if FileAccess.file_exists(ext_json):
-			return ext_json
+	if not OS.has_feature("editor"):
+		return "res://data/game_data.json"
 	var dev_json := ProjectSettings.globalize_path("res://data/game_data.json")
 	if FileAccess.file_exists(dev_json):
 		return dev_json
 	return "res://data/game_data.json"
 
-func _apply_hotfix_pcks() -> bool:
-	var exe_dir := OS.get_executable_path().get_base_dir()
-	if exe_dir == "":
-		return false
-	var hf_dir := exe_dir.path_join("hotfix")
-	if not DirAccess.dir_exists_absolute(hf_dir):
-		return false
-	var da := DirAccess.open(hf_dir)
-	if da == null:
-		return false
-	var pcks: Array[String] = []
-	da.list_dir_begin()
-	var fn := da.get_next()
-	while fn != "":
-		if not da.current_is_dir() and fn.to_lower().ends_with(".pck"):
-			pcks.append(fn)
-		fn = da.get_next()
-	da.list_dir_end()
-	pcks.sort()
-	var any_new := false
-	for pck_name in pcks:
-		var full_pck := hf_dir.path_join(pck_name)
-		var mt := int(FileAccess.get_modified_time(full_pck))
-		if int(_loaded_pck_map.get(full_pck, -1)) != mt:
-			if ProjectSettings.load_resource_pack(full_pck, true):
-				_loaded_pck_map[full_pck] = mt
-				any_new = true
-	return any_new
-
-func has_external_hotfix_candidate() -> bool:
-	if OS.has_feature("editor"):
-		return true
-	var exe_dir := OS.get_executable_path().get_base_dir()
-	if exe_dir == "":
-		return false
-	return DirAccess.dir_exists_absolute(exe_dir.path_join("hotfix")) or FileAccess.file_exists(exe_dir.path_join("data/game_data.json"))
-
 func poll_hot_reload(force: bool = false) -> bool:
-	var pck_updated := _apply_hotfix_pcks()
+	if not OS.has_feature("editor"):
+		return false
 	var cand_path := resolve_live_data_path()
 	if not FileAccess.file_exists(cand_path):
-		return pck_updated
+		return false
 	var mt := int(FileAccess.get_modified_time(cand_path))
-	if not force and not pck_updated and cand_path == _live_data_path and mt == _last_data_mtime:
+	if not force and cand_path == _live_data_path and mt == _last_data_mtime:
 		return false
 	var txt := FileAccess.get_file_as_string(cand_path)
 	if txt.is_empty():
 		return false
-	if not force and not pck_updated and cand_path == _live_data_path and mt == _last_data_mtime and txt.length() == _last_data_size:
+	if not force and cand_path == _live_data_path and mt == _last_data_mtime and txt.length() == _last_data_size:
 		return false
 	var parsed = JSON.parse_string(txt)
 	if typeof(parsed) != TYPE_DICTIONARY:
@@ -649,7 +606,7 @@ static func _effect_grants_target(eff: Dictionary, tk: String) -> bool:
 			if int(rg.get("hazard", 0)) > 0 or int(attrs.get("scheme", 0)) > 0:
 				return true
 		"draw":
-			if int(eff.get("drawCards", 0)) > 0 or int(eff.get("drawThenDiscard", 0)) > 0 or int(eff.get("lookTopPickOne", 0)) > 0 or int(eff.get("salvageFromDiscard", 0)) > 0 or int(eff.get("peekTopBuyCount", 0)) > 0 or bool(eff.get("peekTop2Pick1Free", false)):
+			if int(eff.get("drawCards", 0)) > 0 or int(eff.get("drawThenDiscard", 0)) > 0 or int(eff.get("lookTopPickOne", 0)) > 0 or int(eff.get("salvageFromDiscard", 0)) > 0:
 				return true
 	if eff.has("chooseOne") and typeof(eff["chooseOne"]) == TYPE_ARRAY:
 		for opt in eff["chooseOne"]:
@@ -682,7 +639,7 @@ static func card_grants_target(card_def: Dictionary, target_key: String) -> bool
 				if pas.has("nightHighSanityBonus") and int((pas["nightHighSanityBonus"] as Dictionary).get("bondGain", 0)) > 0:
 					return true
 			"stamina", "physique":
-				if int(pas.get("globalCardDiscount", 0)) > 0 or pas.has("tagDiscounts") or pas.has("anyTagDiscounts") or int(pas.get("discardStaminaBonus", 0)) > 0 or int(pas.get("onSanityLostGainStamina", 0)) > 0 or int(pas.get("tokenRedeemBonus", 0)) > 0:
+				if int(pas.get("globalCardDiscount", 0)) > 0 or pas.has("tagDiscounts") or pas.has("anyTagDiscounts") or int(pas.get("discardStaminaBonus", 0)) > 0 or int(pas.get("onSanityLostGainStamina", 0)) > 0 or int(pas.get("dailyFirstItemRedeemBonus", 0)) > 0:
 					return true
 				if pas.has("onAnyItemTokenGained") or pas.has("onBuildAutonomySeat") or pas.has("onPersonPanelContact"):
 					return true
@@ -697,8 +654,6 @@ static func card_grants_target(card_def: Dictionary, target_key: String) -> bool
 				if int(pas.get("trustRateBonus", 0)) > 0 or int(pas.get("buildRelationTrustDiscount", 0)) > 0 or bool(pas.get("allowDuplicateAutonomySeat", false)):
 					return true
 			"clue", "perception":
-				if pas.has("onLightMapNode") and int((pas["onLightMapNode"] as Dictionary).get("innerRingClueGain", 0)) > 0:
-					return true
 				if pas.has("onPersonPanelTalk"):
 					return true
 			"hazard", "scheme":
