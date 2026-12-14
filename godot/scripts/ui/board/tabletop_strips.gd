@@ -101,12 +101,40 @@ class StickyTurnDeckPod extends Control:
 	var _pulse_t: float = 0.0
 	var _discard_pulse: float = 0.0
 	var _pulse_accum: float = 0.0
+	var _deck_reveal_alpha: float = 1.0
+	var _pass_reveal_alpha: float = 1.0
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(344.0, 192.0)
 		size = Vector2(344.0, 192.0)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		clip_contents = false
+		_sync_sub_rects()
+
+	func _sync_sub_rects() -> void:
+		var w := size.x if size.x > 40.0 else 344.0
+		var col_w := (w - 32.0) / 3.0
+		var stack_y := 10.0
+		var stack_h := 110.0
+		_deck_rect = Rect2(10.0, stack_y, col_w, stack_h)
+		_discard_rect = Rect2(16.0 + col_w, stack_y, col_w, stack_h)
+		_shred_rect = Rect2(22.0 + col_w * 2.0, stack_y, col_w, stack_h)
+		_pass_rect = Rect2(10.0, 128.0, w - 20.0, 54.0)
+
+	static func _mod_alpha(col: Color, mult: float) -> Color:
+		return Color(col.r, col.g, col.b, col.a * mult)
+
+	func set_zone_reveal_alphas(deck_a: float, pass_a: float) -> void:
+		var da := clampf(deck_a, 0.0, 1.0)
+		var pa := clampf(pass_a, 0.0, 1.0)
+		if absf(da - _deck_reveal_alpha) <= 0.004 and absf(pa - _pass_reveal_alpha) <= 0.004:
+			return
+		_deck_reveal_alpha = da
+		_pass_reveal_alpha = pa
+		mouse_filter = Control.MOUSE_FILTER_IGNORE if maxf(da, pa) < 0.05 else Control.MOUSE_FILTER_STOP
+		if maxf(da, pa) < 0.05:
+			_hover_key = ""
+		queue_redraw()
 
 	func _ready() -> void:
 		set_process(true)
@@ -197,16 +225,17 @@ class StickyTurnDeckPod extends Control:
 			queue_redraw()
 
 	func _gui_input(event: InputEvent) -> void:
+		_sync_sub_rects()
 		if event is InputEventMouseMotion:
 			var mpos: Vector2 = event.position
 			var hk := ""
-			if _pass_rect.has_point(mpos):
+			if _pass_reveal_alpha >= 0.98 and _pass_rect.has_point(mpos):
 				hk = "pass"
-			elif _discard_rect.has_point(mpos):
+			elif _deck_reveal_alpha >= 0.98 and _discard_rect.has_point(mpos):
 				hk = "discard"
-			elif _shred_rect.has_point(mpos):
+			elif _deck_reveal_alpha >= 0.98 and _shred_rect.has_point(mpos):
 				hk = "shred"
-			elif _deck_rect.has_point(mpos):
+			elif _deck_reveal_alpha >= 0.98 and _deck_rect.has_point(mpos):
 				hk = "deck"
 			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if not hk.is_empty() else Control.CURSOR_ARROW
 			if hk != _hover_key:
@@ -214,22 +243,22 @@ class StickyTurnDeckPod extends Control:
 				queue_redraw()
 		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			var mpos: Vector2 = event.position
-			if _deck_rect.has_point(mpos):
+			if _deck_reveal_alpha >= 0.98 and _deck_rect.has_point(mpos):
 				Sfx.play_chip_clink(1)
 				filter_target_clicked.emit("card")
 				accept_event()
 				return
-			if _discard_rect.has_point(mpos):
+			if _deck_reveal_alpha >= 0.98 and _discard_rect.has_point(mpos):
 				Sfx.play_button()
 				open_discard_viewer.emit()
 				accept_event()
 				return
-			if _shred_rect.has_point(mpos):
+			if _deck_reveal_alpha >= 0.98 and _shred_rect.has_point(mpos):
 				Sfx.play_button()
 				shred_clicked.emit()
 				accept_event()
 				return
-			if _pass_rect.has_point(mpos):
+			if _pass_reveal_alpha >= 0.98 and _pass_rect.has_point(mpos):
 				if can_pass:
 					Sfx.play_button()
 					pass_turn_clicked.emit()
@@ -241,100 +270,108 @@ class StickyTurnDeckPod extends Control:
 	func _draw() -> void:
 		var w := size.x
 		var h := size.y
+		_sync_sub_rects()
+		var da := _deck_reveal_alpha
+		var pa := _pass_reveal_alpha
+		if da <= 0.004 and pa <= 0.004:
+			return
 		var breath := 0.5 + 0.5 * sin(_pulse_t * 4.6)
+		var col_w := _deck_rect.size.x
+		var stack_h := _deck_rect.size.y
 
-		GameDB.draw_panel_pod(self, Rect2(0, 0, w, h), GameDB.COL_PORCELAIN, Color("#C4CDD8"), 16, 14, 0.22, 1)
+		if da >= 0.995 and pa >= 0.995:
+			GameDB.draw_panel_pod(self, Rect2(0, 0, w, h), GameDB.COL_PORCELAIN, Color("#C4CDD8"), 16, 14, 0.22, 1)
+		elif da <= 0.004:
+			GameDB.draw_panel_pod(self, Rect2(0.0, 118.0, w, h - 118.0), _mod_alpha(GameDB.COL_PORCELAIN, pa), _mod_alpha(Color("#C4CDD8"), pa), 16, 12, 0.20 * pa, 1)
+		else:
+			var shell_a := maxf(da, pa)
+			var top_y := lerpf(118.0, 0.0, da)
+			GameDB.draw_panel_pod(self, Rect2(0.0, top_y, w, h - top_y), _mod_alpha(GameDB.COL_PORCELAIN, shell_a), _mod_alpha(Color("#C4CDD8"), shell_a), 16, 14, 0.22 * shell_a, 1)
 
-		var col_w := (w - 32.0) / 3.0
-		var stack_y := 10.0
-		var stack_h := 110.0
-		_deck_rect = Rect2(10.0, stack_y, col_w, stack_h)
-		_discard_rect = Rect2(16.0 + col_w, stack_y, col_w, stack_h)
-		_shred_rect = Rect2(22.0 + col_w * 2.0, stack_y, col_w, stack_h)
+		if da > 0.004:
+			# 1. 抽牌堆
+			var deck_hov := (_hover_key == "deck") and da >= 0.98
+			var deck_sel := (_active_filter_target == "card")
+			if deck_sel:
+				GameDB.draw_pill(self, Rect2(_deck_rect.position - Vector2(3, 3), _deck_rect.size + Vector2(6, 6)), _mod_alpha(Color("#38BDF8", lerpf(0.16, 0.34, breath)), da), _mod_alpha(Color("#38BDF8"), da), 1, 13)
+			for layer in range(3, -1, -1):
+				var off := Vector2(-layer * 1.5, -layer * 1.6)
+				var r := Rect2(_deck_rect.position + Vector2(6, 6) + off, Vector2(col_w - 12, stack_h - 10))
+				var bd_d := Color("#60A5FA") if (deck_hov or deck_sel) else Color("#4E5D73")
+				GameDB.draw_pill(self, r, _mod_alpha(Color("#171B24") if layer == 0 else Color("#272F3F"), da), _mod_alpha(bd_d, da), 1, 10)
+			var tree_back := GameDB.get_icon("tree_emblem")
+			if tree_back != null:
+				draw_texture_rect(tree_back, Rect2(_deck_rect.get_center().x - 13, _deck_rect.position.y + 15, 26, 26), false, Color(1, 1, 1, 0.86 * da))
+			draw_string(GameDB.font_bold, Vector2(_deck_rect.position.x, _deck_rect.end.y - 34), "抽牌堆", HORIZONTAL_ALIGNMENT_CENTER, col_w, 14, _mod_alpha(Color("#CBD5E1"), da))
+			draw_string(GameDB.font_num, Vector2(_deck_rect.position.x, _deck_rect.end.y - 12), str(deck_count), HORIZONTAL_ALIGNMENT_CENTER, col_w, 19, _mod_alpha(Color("#93C5FD"), da))
 
-		# 1. 抽牌堆
-		var deck_hov := (_hover_key == "deck")
-		var deck_sel := (_active_filter_target == "card")
-		if deck_sel:
-			GameDB.draw_pill(self, Rect2(_deck_rect.position - Vector2(3, 3), _deck_rect.size + Vector2(6, 6)), Color("#38BDF8", lerpf(0.16, 0.34, breath)), Color("#38BDF8"), 1, 13)
-		for layer in range(3, -1, -1):
-			var off := Vector2(-layer * 1.5, -layer * 1.6)
-			var r := Rect2(_deck_rect.position + Vector2(6, 6) + off, Vector2(col_w - 12, stack_h - 10))
-			var bd_d := Color("#60A5FA") if (deck_hov or deck_sel) else Color("#4E5D73")
-			GameDB.draw_pill(self, r, Color("#171B24") if layer == 0 else Color("#272F3F"), bd_d, 1, 10)
-		var tree_back := GameDB.get_icon("tree_emblem")
-		if tree_back != null:
-			draw_texture_rect(tree_back, Rect2(_deck_rect.get_center().x - 13, _deck_rect.position.y + 15, 26, 26), false, Color(1, 1, 1, 0.86))
-		draw_string(GameDB.font_bold, Vector2(_deck_rect.position.x, _deck_rect.end.y - 34), "抽牌堆", HORIZONTAL_ALIGNMENT_CENTER, col_w, 14, Color("#CBD5E1"))
-		draw_string(GameDB.font_num, Vector2(_deck_rect.position.x, _deck_rect.end.y - 12), str(deck_count), HORIZONTAL_ALIGNMENT_CENTER, col_w, 19, Color("#93C5FD"))
+			# 2. 弃牌堆
+			var disc_hov := (_hover_key == "discard") and da >= 0.98
+			var pop_off := _discard_pulse * 3.0
+			var d_box := Rect2(_discard_rect.position + Vector2(3.0 - pop_off * 0.5, 4.0 - pop_off * 0.5), Vector2(col_w - 6.0 + pop_off, stack_h - 8.0 + pop_off))
+			if discard_target_active or _discard_pulse > 0.02:
+				var ring_col := Color("#22B8CF") if discard_target_active else Color("#38BDF8")
+				var ring_a := lerpf(0.20, 0.42, breath) if discard_target_active else (_discard_pulse * 0.42)
+				GameDB.draw_pill(self, Rect2(d_box.position - Vector2(4, 4), d_box.size + Vector2(8, 8)), _mod_alpha(Color(ring_col.r, ring_col.g, ring_col.b, ring_a), da), _mod_alpha(ring_col, da), 2, 13)
+			var d_bg := Color("#E6F7FA") if discard_target_active else (Color("#EEF4FA") if disc_hov else Color("#FFFFFF"))
+			var d_bd := Color("#0891B2") if discard_target_active else (Color("#286684") if disc_hov else Color("#C4CDD8"))
+			GameDB.draw_pill(self, d_box, _mod_alpha(d_bg, da), _mod_alpha(d_bd, da), 2 if (disc_hov or discard_target_active) else 1, 10)
+			var disc_ic := GameDB.get_res_icon("discard")
+			if disc_ic != null:
+				draw_texture_rect(disc_ic, Rect2(_discard_rect.get_center().x - 13, _discard_rect.position.y + 15, 26, 26), false, Color(1, 1, 1, da))
+			draw_string(GameDB.font_bold, Vector2(_discard_rect.position.x, _discard_rect.end.y - 34), "弃牌堆", HORIZONTAL_ALIGNMENT_CENTER, col_w, 14, _mod_alpha(Color("#0E7490") if discard_target_active else GameDB.COL_INK, da))
+			draw_string(GameDB.font_num, Vector2(_discard_rect.position.x, _discard_rect.end.y - 12), str(discard_count), HORIZONTAL_ALIGNMENT_CENTER, col_w, 19, _mod_alpha(Color("#286684"), da))
 
-		# 2. 弃牌堆（固定原生标签，激活态由外圈呼吸光环表达）
-		var disc_hov := (_hover_key == "discard")
-		var pop_off := _discard_pulse * 3.0
-		var d_box := Rect2(_discard_rect.position + Vector2(3.0 - pop_off * 0.5, 4.0 - pop_off * 0.5), Vector2(col_w - 6.0 + pop_off, stack_h - 8.0 + pop_off))
-		if discard_target_active or _discard_pulse > 0.02:
-			var ring_col := Color("#22B8CF") if discard_target_active else Color("#38BDF8")
-			var ring_a := lerpf(0.20, 0.42, breath) if discard_target_active else (_discard_pulse * 0.42)
-			GameDB.draw_pill(self, Rect2(d_box.position - Vector2(4, 4), d_box.size + Vector2(8, 8)), Color(ring_col.r, ring_col.g, ring_col.b, ring_a), ring_col, 2, 13)
-		var d_bg := Color("#E6F7FA") if discard_target_active else (Color("#EEF4FA") if disc_hov else Color("#FFFFFF"))
-		var d_bd := Color("#0891B2") if discard_target_active else (Color("#286684") if disc_hov else Color("#C4CDD8"))
-		GameDB.draw_pill(self, d_box, d_bg, d_bd, 2 if (disc_hov or discard_target_active) else 1, 10)
-		var disc_ic := GameDB.get_res_icon("discard")
-		if disc_ic != null:
-			draw_texture_rect(disc_ic, Rect2(_discard_rect.get_center().x - 13, _discard_rect.position.y + 15, 26, 26), false)
-		draw_string(GameDB.font_bold, Vector2(_discard_rect.position.x, _discard_rect.end.y - 34), "弃牌堆", HORIZONTAL_ALIGNMENT_CENTER, col_w, 14, Color("#0E7490") if discard_target_active else GameDB.COL_INK)
-		draw_string(GameDB.font_num, Vector2(_discard_rect.position.x, _discard_rect.end.y - 12), str(discard_count), HORIZONTAL_ALIGNMENT_CENTER, col_w, 19, Color("#286684"))
+			# 3. 舍弃槽
+			var sh_active := (shred_hovered or batch_discard_active or (_hover_key == "shred")) and da >= 0.98
+			var sh_boosted := discard_stamina_gain >= 2
+			var sh_filter_hi := _highlighted_actions.has("discard_card")
+			var s_box := Rect2(_shred_rect.position + Vector2(3, 4), Vector2(col_w - 6, stack_h - 8))
+			if sh_boosted or sh_filter_hi or batch_discard_active or shred_hovered:
+				var s_ring_col := Color("#D97706") if (batch_discard_active or shred_hovered) else Color("#F59E0B")
+				GameDB.draw_pill(self, Rect2(s_box.position - Vector2(3.5, 3.5), s_box.size + Vector2(7.0, 7.0)), _mod_alpha(Color(s_ring_col.r, s_ring_col.g, s_ring_col.b, lerpf(0.16, 0.36, breath)), da), _mod_alpha(s_ring_col, da) if (batch_discard_active or shred_hovered) else Color(0, 0, 0, 0), 2 if (batch_discard_active or shred_hovered) else 0, 13)
+			var s_bg := Color("#FEF3C7") if sh_active else (Color("#FFFBEB") if sh_boosted else Color("#FBF8F1"))
+			var s_bd := Color("#D97706") if sh_active else (Color("#F59E0B") if (sh_boosted or sh_filter_hi) else Color("#D6CBB8"))
+			GameDB.draw_pill(self, s_box, _mod_alpha(s_bg, da), _mod_alpha(s_bd, da), 2 if (sh_active or sh_boosted or sh_filter_hi) else 1, 10)
+			var sta_ic := GameDB.get_res_icon("stamina")
+			if sta_ic != null:
+				draw_texture_rect(sta_ic, Rect2(_shred_rect.get_center().x - 13, _shred_rect.position.y + 13, 26, 26), false, Color(1, 1, 1, da))
+			draw_string(GameDB.font_bold, Vector2(_shred_rect.position.x, _shred_rect.end.y - 36), "舍弃", HORIZONTAL_ALIGNMENT_CENTER, col_w, 14, _mod_alpha(Color("#92400E") if (sh_active or sh_boosted) else GameDB.COL_INK, da))
 
-		# 3. 舍弃槽（固定原生标签，激活态由外圈呼吸光环表达）
-		var sh_active := shred_hovered or batch_discard_active or (_hover_key == "shred")
-		var sh_boosted := discard_stamina_gain >= 2
-		var sh_filter_hi := _highlighted_actions.has("discard_card")
-		var s_box := Rect2(_shred_rect.position + Vector2(3, 4), Vector2(col_w - 6, stack_h - 8))
-		if sh_boosted or sh_filter_hi or batch_discard_active or shred_hovered:
-			var s_ring_col := Color("#D97706") if (batch_discard_active or shred_hovered) else Color("#F59E0B")
-			GameDB.draw_pill(self, Rect2(s_box.position - Vector2(3.5, 3.5), s_box.size + Vector2(7.0, 7.0)), Color(s_ring_col.r, s_ring_col.g, s_ring_col.b, lerpf(0.16, 0.36, breath)), s_ring_col if (batch_discard_active or shred_hovered) else Color(0, 0, 0, 0), 2 if (batch_discard_active or shred_hovered) else 0, 13)
-		var s_bg := Color("#FEF3C7") if sh_active else (Color("#FFFBEB") if sh_boosted else Color("#FBF8F1"))
-		var s_bd := Color("#D97706") if sh_active else (Color("#F59E0B") if (sh_boosted or sh_filter_hi) else Color("#D6CBB8"))
-		GameDB.draw_pill(self, s_box, s_bg, s_bd, 2 if (sh_active or sh_boosted or sh_filter_hi) else 1, 10)
-		var sta_ic := GameDB.get_res_icon("stamina")
-		if sta_ic != null:
-			draw_texture_rect(sta_ic, Rect2(_shred_rect.get_center().x - 13, _shred_rect.position.y + 13, 26, 26), false)
-		draw_string(GameDB.font_bold, Vector2(_shred_rect.position.x, _shred_rect.end.y - 36), "舍弃", HORIZONTAL_ALIGNMENT_CENTER, col_w, 14, Color("#92400E") if (sh_active or sh_boosted) else GameDB.COL_INK)
-
-		var card_ic_sh := GameDB.get_res_icon("card")
-		var eq_y := _shred_rect.end.y - 26.0
-		var card_chip := Rect2(_shred_rect.position.x + 8.0, eq_y, 20.0, 18.0)
-		GameDB.draw_pill(self, card_chip, Color("#EEF2F7"), Color("#94A3B8"), 1, 5)
-		if card_ic_sh != null:
-			draw_texture_rect(card_ic_sh, Rect2(card_chip.position.x + 2.0, card_chip.position.y + 1.0, 16.0, 16.0), false)
-		draw_string(GameDB.font_bold, Vector2(card_chip.end.x + 1.0, eq_y + 13.0), "➔", HORIZONTAL_ALIGNMENT_CENTER, 13.0, 11, Color("#92400E"))
-		var sta_chip_x := card_chip.end.x + 15.0
-		var sta_chip_w := maxf(38.0, _shred_rect.end.x - 7.0 - sta_chip_x)
-		var sta_chip := Rect2(sta_chip_x, eq_y, sta_chip_w, 18.0)
-		GameDB.draw_pill(self, sta_chip, Color("#78350F") if sh_boosted else Color("#FEF3C7"), Color("#FBBF24") if sh_boosted else Color("#F59E0B", 0.72), 1, 5)
-		if sta_ic != null:
-			draw_texture_rect(sta_ic, Rect2(sta_chip.position.x + 2.5, sta_chip.position.y + 1.5, 15.0, 15.0), false)
-		draw_string(GameDB.font_num, Vector2(sta_chip.position.x + 17.0, eq_y + 13.5), "+%d" % discard_stamina_gain, HORIZONTAL_ALIGNMENT_CENTER, sta_chip.size.x - 18.0, 12, Color("#FEF08A") if sh_boosted else Color("#B45309"))
+			var card_ic_sh := GameDB.get_res_icon("card")
+			var eq_y := _shred_rect.end.y - 26.0
+			var card_chip := Rect2(_shred_rect.position.x + 8.0, eq_y, 20.0, 18.0)
+			GameDB.draw_pill(self, card_chip, _mod_alpha(Color("#EEF2F7"), da), _mod_alpha(Color("#94A3B8"), da), 1, 5)
+			if card_ic_sh != null:
+				draw_texture_rect(card_ic_sh, Rect2(card_chip.position.x + 2.0, card_chip.position.y + 1.0, 16.0, 16.0), false, Color(1, 1, 1, da))
+			draw_string(GameDB.font_bold, Vector2(card_chip.end.x + 1.0, eq_y + 13.0), "➔", HORIZONTAL_ALIGNMENT_CENTER, 13.0, 11, _mod_alpha(Color("#92400E"), da))
+			var sta_chip_x := card_chip.end.x + 15.0
+			var sta_chip_w := maxf(38.0, _shred_rect.end.x - 7.0 - sta_chip_x)
+			var sta_chip := Rect2(sta_chip_x, eq_y, sta_chip_w, 18.0)
+			GameDB.draw_pill(self, sta_chip, _mod_alpha(Color("#78350F") if sh_boosted else Color("#FEF3C7"), da), _mod_alpha(Color("#FBBF24") if sh_boosted else Color("#F59E0B", 0.72), da), 1, 5)
+			if sta_ic != null:
+				draw_texture_rect(sta_ic, Rect2(sta_chip.position.x + 2.5, sta_chip.position.y + 1.5, 15.0, 15.0), false, Color(1, 1, 1, da))
+			draw_string(GameDB.font_num, Vector2(sta_chip.position.x + 17.0, eq_y + 13.5), "+%d" % discard_stamina_gain, HORIZONTAL_ALIGNMENT_CENTER, sta_chip.size.x - 18.0, 12, _mod_alpha(Color("#FEF08A") if sh_boosted else Color("#B45309"), da))
 
 		# 4. 结束今日行动按钮
-		_pass_rect = Rect2(10.0, 128.0, w - 20.0, 54.0)
-		var p_hov := (_hover_key == "pass") and can_pass
-		var pulse_ready := (0.5 + 0.5 * sin(_pulse_t * 4.2)) if actions_taken_in_turn >= 1 else 0.0
-		var pass_bg := Color("#286684") if p_hov else Color("#181D27")
-		if not can_pass:
-			pass_bg = Color("#DCE3EC")
-		var pass_bd := Color("#93C5FD") if (p_hov or pulse_ready > 0.5) else (Color("#4B6482") if can_pass else Color("#CBD5E1"))
-		GameDB.draw_panel_pod(self, _pass_rect, pass_bg, pass_bd, 12, 8 if can_pass else 0, 0.24, 2 if p_hov else 1)
+		if pa > 0.004:
+			var p_hov := (_hover_key == "pass") and can_pass and pa >= 0.98
+			var pulse_ready := (0.5 + 0.5 * sin(_pulse_t * 4.2)) if actions_taken_in_turn >= 1 else 0.0
+			var pass_bg := Color("#286684") if p_hov else Color("#181D27")
+			if not can_pass:
+				pass_bg = Color("#DCE3EC")
+			var pass_bd := Color("#93C5FD") if (p_hov or pulse_ready > 0.5) else (Color("#4B6482") if can_pass else Color("#CBD5E1"))
+			GameDB.draw_panel_pod(self, _pass_rect, _mod_alpha(pass_bg, pa), _mod_alpha(pass_bd, pa), 12, 8 if can_pass else 0, 0.24 * pa, 2 if p_hov else 1)
 
-		var san_per_opp := maxi(1, int(GameDB.balance.get("idleOpportunitySanityRate", GameDB.balance.get("unusedOpportunitySanityRatio", 3))))
-		var san_recover := unused_opp_count * san_per_opp
-		if san_recover > 0 and can_pass:
-			draw_string(GameDB.font_bold, Vector2(_pass_rect.position.x + 18.0, _pass_rect.position.y + 34.0), "结束今日行动", HORIZONTAL_ALIGNMENT_LEFT, 172.0, 18, Color("#FFFFFF"))
-			var san_pill := Rect2(_pass_rect.end.x - 110.0, _pass_rect.position.y + 11.0, 96.0, 32.0)
-			GameDB.draw_pill(self, san_pill, Color("#14B8A6", 0.22), Color("#5EEAD4"), 1, 16)
-			draw_string(GameDB.font_bold, Vector2(san_pill.position.x, san_pill.position.y + 22.0), "+%d 理智" % san_recover, HORIZONTAL_ALIGNMENT_CENTER, 96.0, 14, Color("#99F6E4"))
-		else:
-			draw_string(GameDB.font_bold, Vector2(_pass_rect.position.x, _pass_rect.position.y + 34.5), "结束今日行动", HORIZONTAL_ALIGNMENT_CENTER, _pass_rect.size.x, 19, Color("#FFFFFF") if can_pass else Color("#64748B"))
+			var san_per_opp := maxi(1, int(GameDB.balance.get("idleOpportunitySanityRate", GameDB.balance.get("unusedOpportunitySanityRatio", 3))))
+			var san_recover := unused_opp_count * san_per_opp
+			if san_recover > 0 and can_pass:
+				draw_string(GameDB.font_bold, Vector2(_pass_rect.position.x + 18.0, _pass_rect.position.y + 34.0), "结束今日行动", HORIZONTAL_ALIGNMENT_LEFT, 172.0, 18, _mod_alpha(Color("#FFFFFF"), pa))
+				var san_pill := Rect2(_pass_rect.end.x - 110.0, _pass_rect.position.y + 11.0, 96.0, 32.0)
+				GameDB.draw_pill(self, san_pill, _mod_alpha(Color("#14B8A6", 0.22), pa), _mod_alpha(Color("#5EEAD4"), pa), 1, 16)
+				draw_string(GameDB.font_bold, Vector2(san_pill.position.x, san_pill.position.y + 22.0), "+%d 理智" % san_recover, HORIZONTAL_ALIGNMENT_CENTER, 96.0, 14, _mod_alpha(Color("#99F6E4"), pa))
+			else:
+				draw_string(GameDB.font_bold, Vector2(_pass_rect.position.x, _pass_rect.position.y + 34.5), "结束今日行动", HORIZONTAL_ALIGNMENT_CENTER, _pass_rect.size.x, 19, _mod_alpha(Color("#FFFFFF") if can_pass else Color("#64748B"), pa))
 
 
 class StandardActionStrip extends Control:

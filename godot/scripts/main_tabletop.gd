@@ -531,11 +531,11 @@ func _build_scene_hierarchy() -> void:
 	add_child(case_archive)
 
 	card_hover_overlay = HoverOverlayScript.new()
-	card_hover_overlay.z_index = 252
+	card_hover_overlay.z_index = 282
 	add_child(card_hover_overlay)
 
 	tutorial_overlay = TutorialOverlayScript.new()
-	tutorial_overlay.z_index = 240
+	tutorial_overlay.z_index = 272
 	tutorial_overlay.visible = false
 	add_child(tutorial_overlay)
 
@@ -1157,6 +1157,7 @@ func _process(delta: float) -> void:
 	elif tabletop_scroll != null and tabletop_scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_NEVER:
 		tabletop_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 
+	_sync_tutorial_zone_reveals()
 	_update_hand_input_gate()
 	_sync_scroll_parallax_and_active_section()
 	_poll_global_hovered_physical_card()
@@ -1709,6 +1710,7 @@ func _start_interactive_tutorial_match() -> void:
 		_smooth_scroll_to(0.0, 0.0)
 		_sync_all_views(false)
 		tutorial_overlay.start_interactive_tutorial(self)
+		_sync_tutorial_zone_reveals()
 		_update_hand_input_gate()
 
 	if _in_capture_tour or DisplayServer.get_name() == "headless":
@@ -4506,6 +4508,69 @@ func _sync_board_and_hud_only(animate_deals: bool = false) -> void:
 
 	_relayout_tabletop_zones()
 	_apply_global_target_filter_highlights()
+	_sync_tutorial_zone_reveals()
+
+
+func _sync_tutorial_zone_reveals() -> void:
+	if vfx == null:
+		return
+	var is_tut := engine != null and engine.is_tutorial_v247()
+	if sandtable_tray != null:
+		var target_pos := Vector2(308.0, 3.0) if is_tut else Vector2(20.0, 4.0)
+		var target_sz := Vector2(912.0, 452.0) if is_tut else Vector2(1488.0, 452.0)
+		var target_l_rib := -1.0 if is_tut else 282.0
+		var target_r_rib := -1.0 if is_tut else 1206.0
+		if sandtable_tray.position != target_pos or sandtable_tray.size != target_sz or sandtable_tray.left_rib_x != target_l_rib:
+			sandtable_tray.position = target_pos
+			sandtable_tray.custom_minimum_size = target_sz
+			sandtable_tray.size = target_sz
+			sandtable_tray.left_rib_x = target_l_rib
+			sandtable_tray.right_rib_x = target_r_rib
+			sandtable_tray.queue_redraw()
+	var map_a := vfx.get_zone_reveal_alpha("map_board")
+	if map_board != null:
+		map_board.modulate.a = map_a
+		map_board.mouse_filter = Control.MOUSE_FILTER_STOP if map_a >= 0.98 else Control.MOUSE_FILTER_IGNORE
+	if sandtable_tray != null:
+		sandtable_tray.modulate.a = map_a
+	var std_a := vfx.get_zone_reveal_alpha("std_action_strip")
+	if std_action_strip != null:
+		std_action_strip.modulate.a = std_a
+		std_action_strip.mouse_filter = Control.MOUSE_FILTER_STOP if std_a >= 0.98 else Control.MOUSE_FILTER_IGNORE
+	var blue_a := vfx.get_zone_reveal_alpha("blue_strip")
+	if blue_strip != null:
+		blue_strip.modulate.a = blue_a
+	if sticky_deck_pod != null:
+		sticky_deck_pod.set_zone_reveal_alphas(
+			vfx.get_zone_reveal_alpha("deck_discard_pod"),
+			vfx.get_zone_reveal_alpha("pass_turn_btn")
+		)
+	if top_bar != null and top_bar.has_method("set_zone_reveal_alphas"):
+		top_bar.set_zone_reveal_alphas({
+			"day_pod": vfx.get_zone_reveal_alpha("day_pod"),
+			"score_capsule": vfx.get_zone_reveal_alpha("score_capsule"),
+			"track_route": vfx.get_zone_reveal_alpha("track_route"),
+			"track_authority": vfx.get_zone_reveal_alpha("track_authority"),
+			"track_chaos": vfx.get_zone_reveal_alpha("track_chaos"),
+			"top_nav_bar": vfx.get_zone_reveal_alpha("top_nav_bar")
+		})
+	if hud != null and hud.has_method("set_zone_reveal_alphas"):
+		hud.set_zone_reveal_alphas({
+			"vital_exp": vfx.get_zone_reveal_alpha("vital_exp"),
+			"vital_sanity": vfx.get_zone_reveal_alpha("vital_sanity"),
+			"vital_bond": vfx.get_zone_reveal_alpha("vital_bond"),
+			"res_trust": vfx.get_zone_reveal_alpha("res_trust"),
+			"res_opp": vfx.get_zone_reveal_alpha("res_opp"),
+			"res_hazard": vfx.get_zone_reveal_alpha("res_hazard"),
+			"attr_physique": vfx.get_zone_reveal_alpha("attr_physique"),
+			"attr_compute": vfx.get_zone_reveal_alpha("attr_compute"),
+			"attr_charm": vfx.get_zone_reveal_alpha("attr_charm"),
+			"attr_freedom": vfx.get_zone_reveal_alpha("attr_freedom"),
+			"attr_perception": vfx.get_zone_reveal_alpha("attr_perception"),
+			"attr_scheme": vfx.get_zone_reveal_alpha("attr_scheme"),
+			"tag_matrix": vfx.get_zone_reveal_alpha("tag_matrix"),
+			"personal_cards_bar": vfx.get_zone_reveal_alpha("personal_cards_bar")
+		})
 
 
 func _build_setup_context_pools(actor_p: Dictionary) -> Dictionary:
@@ -5374,13 +5439,23 @@ func _wait_seconds(sec: float) -> void:
 		elapsed += get_process_delta_time()
 
 
-func _wait_tutorial_dwell_and_settle(max_frames: int = 240) -> void:
-	await _wait_frames(2)
+func _wait_tutorial_dwell_and_settle(max_frames: int = 420) -> void:
+	await _wait_frames(3)
 	var g := 0
-	while g < max_frames and tutorial_overlay != null and tutorial_overlay.is_in_transition_or_dwell():
+	while g < max_frames:
+		var busy := false
+		if tutorial_overlay != null and (tutorial_overlay.is_in_transition_or_dwell() or tutorial_overlay.is_input_guarded()):
+			busy = true
+		if vfx != null and (vfx.has_pending_zone_unlocks() or vfx.has_active_transient_card_fx()):
+			busy = true
+		if not busy:
+			break
 		g += 1
 		await _wait_frames(1)
-	await _wait_frames(10)
+	_sync_tutorial_zone_reveals()
+	if tutorial_overlay != null and tutorial_overlay.visible:
+		tutorial_overlay.snap_visuals_immediate()
+	await _wait_frames(12)
 
 
 func _wait_tutorial_input_unguarded(max_frames: int = 180) -> void:
@@ -5390,78 +5465,140 @@ func _wait_tutorial_input_unguarded(max_frames: int = 180) -> void:
 		await _wait_frames(1)
 
 
+func _capture_tutorial_play_card(card_id: String, target_node_id: String = "") -> void:
+	var sp := hand_fan.get_card_spotlight_global_rect(card_id)
+	_on_hand_card_clicked(card_id, sp.get_center())
+	await _wait_frames(4)
+	if String(_board_pick_mode) == "card_target" and not target_node_id.is_empty():
+		_on_map_node_clicked(target_node_id)
+		await _wait_frames(6)
+		if payment_bar != null and payment_bar.visible and String(selected_hand_card_id) == card_id:
+			_on_payment_confirmed(card_id, current_payment_plan)
+			await _wait_frames(8)
+		return
+	if payment_bar != null and payment_bar.visible and String(selected_hand_card_id) == card_id:
+		_on_payment_confirmed(card_id, current_payment_plan)
+		await _wait_frames(8)
+	if String(_board_pick_mode) == "prompt_map" and not target_node_id.is_empty():
+		_on_map_node_clicked(target_node_id)
+		await _wait_frames(8)
+
+
+func _snap_tutorial_frame(out_dir: String, audit_records: Array, step_tag: String, file_name: String) -> void:
+	_push_mouse_move(Vector2(24.0, 24.0))
+	if card_hover_overlay != null:
+		card_hover_overlay.hide_detail()
+	_sync_tutorial_zone_reveals()
+	if tutorial_overlay != null and tutorial_overlay.visible:
+		tutorial_overlay.snap_visuals_immediate()
+	await _wait_frames(6)
+	await _save_shot(out_dir, file_name)
+	_record_tutorial_audit(audit_records, step_tag, file_name)
+
+
 func _run_tutorial_capture_tour(out_dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	Sfx.muted = true
 	var audit_records: Array = []
+	_push_mouse_move(Vector2(24.0, 24.0))
 
+	# 第 1 步 A：未选牌态（纯白病房长桌 + 手牌《缸中之脑》）
 	_start_interactive_tutorial_match()
-	tutorial_overlay.snap_visuals_immediate()
-	await _wait_frames(12)
-	await _save_shot(out_dir, "step_01_wake_up.png")
-	_record_tutorial_audit(audit_records, "step_01_wake_up", "step_01_wake_up.png")
+	await _wait_tutorial_dwell_and_settle()
+	await _snap_tutorial_frame(out_dir, audit_records, "step_01a_wake_up_unselected", "step_01a_wake_up_unselected.png")
 
+	# 第 1 步 B：点选《缸中之脑》弹出确认打出栏（双焦点聚光）
 	var c165_spot := hand_fan.get_card_spotlight_global_rect("C165")
 	_on_hand_card_clicked("C165", c165_spot.get_center())
 	await _wait_frames(10)
+	await _snap_tutorial_frame(out_dir, audit_records, "step_01b_wake_up_selected_confirm", "step_01b_wake_up_selected_confirm.png")
+
 	_on_payment_confirmed("C165", current_payment_plan)
 	await _wait_tutorial_dwell_and_settle()
 
-	await _save_shot(out_dir, "step_02_first_door.png")
-	_record_tutorial_audit(audit_records, "step_02_first_door", "step_02_first_door.png")
+	# 第 2 步：医院平面图与路线轨显影解锁
+	await _snap_tutorial_frame(out_dir, audit_records, "step_02_first_door", "step_02_first_door.png")
 	_on_map_node_clicked("o_nw")
 	await _wait_tutorial_dwell_and_settle()
 
-	await _save_shot(out_dir, "step_03_wall_knock.png")
-	_record_tutorial_audit(audit_records, "step_03_wall_knock", "step_03_wall_knock.png")
+	# 第 3 步 A：常驻蓝牌《敲击墙壁》在手牌中
+	await _snap_tutorial_frame(out_dir, audit_records, "step_03a_play_blue_card", "step_03a_play_blue_card.png")
 	var c48_spot := hand_fan.get_card_spotlight_global_rect("C48")
 	_on_hand_card_clicked("C48", c48_spot.get_center())
 	await _wait_frames(8)
 	_on_payment_confirmed("C48", current_payment_plan)
-	await _wait_frames(12)
+	await _wait_tutorial_dwell_and_settle()
+
+	# 第 3 步 B：蓝牌铺入常驻区，指引点击发动技能
+	await _snap_tutorial_frame(out_dir, audit_records, "step_03b_activate_blue_card", "step_03b_activate_blue_card.png")
 	_on_blue_card_action_clicked("C48", blue_strip.get_blue_card_global_pos("C48"))
 	await _wait_tutorial_dwell_and_settle()
 
-	await _save_shot(out_dir, "step_04_lights_out.png")
-	_record_tutorial_audit(audit_records, "step_04_lights_out", "step_04_lights_out.png")
+	# 第 4 步：属性条与左下角结束今日行动显影解锁
+	await _snap_tutorial_frame(out_dir, audit_records, "step_04_lights_out", "step_04_lights_out.png")
 	_on_pass_turn_clicked()
 	var ng := 0
-	while _night_animating and ng < 360:
+	while _night_animating and ng < 1200:
 		ng += 1
 		await _wait_frames(1)
-	await _wait_frames(12)
+	await _wait_tutorial_dwell_and_settle()
 
-	await _save_shot(out_dir, "step_05_morning2.png")
-	_record_tutorial_audit(audit_records, "step_05_morning2", "step_05_morning2.png")
+	# 第 5 步：第 2 天清晨留牌托盘
+	await _snap_tutorial_frame(out_dir, audit_records, "step_05_morning_keep", "step_05_morning_keep.png")
 	_on_morning_buy_submitted(["C108", "C61", "C11", "C77"])
-	await _wait_frames(12)
+	await _wait_tutorial_dwell_and_settle()
 
-	for s2_cid: String in ["C108", "C61", "C11"]:
-		await _save_shot(out_dir, "step_day2_%s.png" % s2_cid.to_lower())
-		var sp := hand_fan.get_card_spotlight_global_rect(s2_cid)
-		_on_hand_card_clicked(s2_cid, sp.get_center())
-		await _wait_frames(6)
-		_on_payment_confirmed(s2_cid, current_payment_plan)
-		await _wait_frames(14)
+	# 第 6 步：《记忆碎片》属性达标增益
+	await _snap_tutorial_frame(out_dir, audit_records, "step_06_memory_fragment", "step_06_memory_fragment.png")
+	await _capture_tutorial_play_card("C108")
+	await _wait_tutorial_dwell_and_settle()
 
-	await _save_shot(out_dir, "step_09_ward_round_red.png")
-	_record_tutorial_audit(audit_records, "step_09_ward_round_red", "step_09_ward_round_red.png")
-	var sp77 := hand_fan.get_card_spotlight_global_rect("C77")
-	_on_hand_card_clicked("C77", sp77.get_center())
-	await _wait_frames(6)
-	_on_payment_confirmed("C77", current_payment_plan)
+	# 第 7 步 A/B：《精神共振》异能抵扣体力（未选态 + 点选待确认态）
+	await _snap_tutorial_frame(out_dir, audit_records, "step_07a_psy_offset_hand", "step_07a_psy_offset_hand.png")
+	var c61_spot := hand_fan.get_card_spotlight_global_rect("C61")
+	_on_hand_card_clicked("C61", c61_spot.get_center())
+	await _wait_frames(8)
+	await _snap_tutorial_frame(out_dir, audit_records, "step_07b_psy_offset_confirm", "step_07b_psy_offset_confirm.png")
+	_on_payment_confirmed("C61", current_payment_plan)
+	await _wait_tutorial_dwell_and_settle()
+
+	# 第 8 步：权限轨与理智解锁，中环红电子锁与《配合测试》
+	await _snap_tutorial_frame(out_dir, audit_records, "step_08_authority_lock", "step_08_authority_lock.png")
+	await _capture_tutorial_play_card("C11")
+	await _wait_tutorial_dwell_and_settle()
+
+	# 第 9 步：混乱轨与已出卡牌条解锁，红牌《医闹》
+	await _snap_tutorial_frame(out_dir, audit_records, "step_09_chaos_red", "step_09_chaos_red.png")
+	await _capture_tutorial_play_card("C77")
 	var ng2 := 0
-	while (tutorial_overlay.step_num < 10 or _night_animating) and ng2 < 420:
+	while (tutorial_overlay.step_num < 10 or _night_animating) and ng2 < 1200:
 		ng2 += 1
 		await _wait_frames(1)
-	await _wait_frames(14)
+	await _wait_tutorial_dwell_and_settle()
 
-	await _save_shot(out_dir, "step_10_three_truths.png")
-	_record_tutorial_audit(audit_records, "step_10_three_truths", "step_10_three_truths.png")
+	# 第 10 步：第 3 天清晨留牌托盘与标志矩阵解锁高亮
+	await _snap_tutorial_frame(out_dir, audit_records, "step_10_three_truths", "step_10_three_truths.png")
 	_on_morning_buy_submitted(["C40", "C216", "C43", "C168"])
-	await _wait_frames(14)
+	await _wait_tutorial_dwell_and_settle()
 
-	await _save_shot(out_dir, "step_11_chain.png")
-	_record_tutorial_audit(audit_records, "step_11_chain", "step_11_chain.png")
+	# 第 11 步：全桌面完全显影解锁，自由连击破门
+	await _snap_tutorial_frame(out_dir, audit_records, "step_11_free_combo", "step_11_free_combo.png")
+	await _capture_tutorial_play_card("C40")
+	await _capture_tutorial_play_card("C216")
+	await _capture_tutorial_play_card("C43")
+	_on_map_node_clicked("o_n")
+	await _wait_frames(8)
+	await _capture_tutorial_play_card("C69", "m_nw")
+	await _capture_tutorial_play_card("C168")
+	await _capture_tutorial_play_card("C22")
+	await _wait_tutorial_dwell_and_settle()
+
+	# 第 12 步：三轨全满破门就绪，聚光结束今日行动
+	await _snap_tutorial_frame(out_dir, audit_records, "step_12_breakout_ready", "step_12_breakout_ready.png")
+
+	var audit_f := FileAccess.open(out_dir.path_join("tutorial_v247_audit.json"), FileAccess.WRITE)
+	if audit_f != null:
+		audit_f.store_string(JSON.stringify(audit_records, "\t"))
+		audit_f.close()
 
 	get_tree().quit(0)

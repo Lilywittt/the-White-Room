@@ -70,6 +70,7 @@ var _pulse_t: float = 0.0
 var _pop_overlay: Control = null
 var _pulse_redraw_accum: float = 0.0
 var _cached_bar_sb: StyleBoxFlat = null
+var _zone_alphas: Dictionary = {}
 
 
 func _ready() -> void:
@@ -163,11 +164,33 @@ func set_active_section(section_key: String) -> void:
 	queue_redraw()
 
 
+func set_zone_reveal_alphas(alphas: Dictionary) -> void:
+	var changed := false
+	if _zone_alphas.size() != alphas.size():
+		changed = true
+	else:
+		for k in alphas.keys():
+			if absf(float(_zone_alphas.get(k, 1.0)) - float(alphas[k])) > 0.004:
+				changed = true
+				break
+	if not changed:
+		return
+	_zone_alphas = alphas.duplicate()
+	queue_redraw()
+	if _pop_overlay != null:
+		_pop_overlay.queue_redraw()
+
+
+func _get_zone_alpha(zone_key: String) -> float:
+	return clampf(float(_zone_alphas.get(zone_key, 1.0)), 0.0, 1.0)
+
+
+static func _mod_alpha(col: Color, mult: float) -> Color:
+	return Color(col.r, col.g, col.b, col.a * mult)
+
+
 func get_track_global_pos(track_key: String) -> Vector2:
-	if _track_rects.has(track_key):
-		var r: Rect2 = _track_rects[track_key]
-		return global_position + r.get_center()
-	return global_position + Vector2(size.x * 0.5, 34.0)
+	return get_track_box_global_rect(track_key).get_center()
 
 func get_track_box_global_rect(track_key: String) -> Rect2:
 	if _track_rects.has(track_key):
@@ -386,13 +409,15 @@ func _track_filter_highlight_color(track_key: String) -> Color:
 	return GameDB.target_color(track_key)
 
 
-func _draw_undo_button(brect: Rect2) -> void:
-	var hov := _hover_btn == "undo"
+func _draw_undo_button(brect: Rect2, alpha_mult: float = 1.0) -> void:
+	if alpha_mult <= 0.004:
+		return
+	var hov := _hover_btn == "undo" and alpha_mult >= 0.98
 	var rad := 11
 	if not can_undo_flag:
 		var dis_bg := Color("#1C222D") if hov else Color("#161A22")
-		GameDB.draw_pill(self, brect, dis_bg, Color("#283142"), 1, rad)
-		draw_string(GameDB.font_bold, Vector2(brect.position.x, brect.position.y + 30.0), "↶ 撤回", HORIZONTAL_ALIGNMENT_CENTER, brect.size.x, 14, Color("#5B6B82"))
+		GameDB.draw_pill(self, brect, _mod_alpha(dis_bg, alpha_mult), _mod_alpha(Color("#283142"), alpha_mult), 1, rad)
+		draw_string(GameDB.font_bold, Vector2(brect.position.x, brect.position.y + 30.0), "↶ 撤回", HORIZONTAL_ALIGNMENT_CENTER, brect.size.x, 14, _mod_alpha(Color("#5B6B82"), alpha_mult))
 		return
 
 	var depth_show := maxi(1, _undo_depth)
@@ -406,7 +431,7 @@ func _draw_undo_button(brect: Rect2) -> void:
 	elif hov:
 		bg = Color("#B45309")
 
-	var sb_fill := GameDB.get_cached_rrect_box(bg, Color(0, 0, 0, 0), 0, rad)
+	var sb_fill := GameDB.get_cached_rrect_box(_mod_alpha(bg, alpha_mult), Color(0, 0, 0, 0), 0, rad)
 	draw_style_box(sb_fill, brect)
 
 	if is_grace:
@@ -415,13 +440,13 @@ func _draw_undo_button(brect: Rect2) -> void:
 		var prog_w := prog_max_w * ratio
 		if prog_w > 0.5:
 			var prog_r := Rect2(brect.position.x + 8.0, brect.end.y - 5.0, prog_w, 3.0)
-			GameDB.draw_pill(self, prog_r, Color("#FDE047"), Color(0, 0, 0, 0), 0, 2)
+			GameDB.draw_pill(self, prog_r, _mod_alpha(Color("#FDE047"), alpha_mult), Color(0, 0, 0, 0), 0, 2)
 
-	var sb_stroke := GameDB.get_cached_rrect_box(Color(0, 0, 0, 0), bd, 2, rad)
+	var sb_stroke := GameDB.get_cached_rrect_box(Color(0, 0, 0, 0), _mod_alpha(bd, alpha_mult), 2, rad)
 	draw_style_box(sb_stroke, brect)
 
 	var text_y := brect.position.y + (28.5 if is_grace else 30.0)
-	draw_string(GameDB.font_bold, Vector2(brect.position.x, text_y), label_txt, HORIZONTAL_ALIGNMENT_CENTER, brect.size.x, 14, Color("#FEF3C7"))
+	draw_string(GameDB.font_bold, Vector2(brect.position.x, text_y), label_txt, HORIZONTAL_ALIGNMENT_CENTER, brect.size.x, 14, _mod_alpha(Color("#FEF3C7"), alpha_mult))
 
 
 func _draw() -> void:
@@ -441,55 +466,61 @@ func _draw() -> void:
 	draw_style_box(_cached_bar_sb, Rect2(0, 0, w, h))
 
 	# 1. 左侧：大字号天数舱 + 行动圆点（x: 14..212）
-	var day_pod := Rect2(14, 9, 198, 50)
-	GameDB.draw_pill(self, day_pod, GameDB.COL_SLATE_MID, Color("#3B4557"), 1, 12)
-	GameDB.draw_pill(self, Rect2(20, 17, 4, 34), Color("#60A5FA"), Color(0, 0, 0, 0), 0, 2)
+	var day_a := _get_zone_alpha("day_pod")
+	if day_a > 0.004:
+		var day_pod := Rect2(14, 9, 198, 50)
+		GameDB.draw_pill(self, day_pod, _mod_alpha(GameDB.COL_SLATE_MID, day_a), _mod_alpha(Color("#3B4557"), day_a), 1, 12)
+		GameDB.draw_pill(self, Rect2(20, 17, 4, 34), _mod_alpha(Color("#60A5FA"), day_a), Color(0, 0, 0, 0), 0, 2)
 
-	var day_txt := ("第 %d/%d 天" % [day, max_days]) if mode == "solo" else ("第 %d 天" % day)
-	if is_tutorial_v247 and day > max_days:
-		day_txt = "第 %d 天" % day
-	var day_txt_w := 164.0 if mode == "solo" else 132.0
-	draw_string(GameDB.font_bold, Vector2(31, 42), day_txt, HORIZONTAL_ALIGNMENT_LEFT, day_txt_w, 19, Color("#F8FAFC"))
+		var day_txt := ("第 %d/%d 天" % [day, max_days]) if mode == "solo" else ("第 %d 天" % day)
+		if is_tutorial_v247 and day > max_days:
+			day_txt = "第 %d 天" % day
+		var day_txt_w := 164.0 if mode == "solo" else 132.0
+		draw_string(GameDB.font_bold, Vector2(31, 42), day_txt, HORIZONTAL_ALIGNMENT_LEFT, day_txt_w, 19, _mod_alpha(Color("#F8FAFC"), day_a))
 
-	if mode != "solo":
-		for di in range(2):
-			var dpt := Vector2(day_pod.end.x - 36.0 + float(di) * 19.0, day_pod.get_center().y)
-			if di < actions_remaining_dots:
-				draw_circle(dpt, 6.0, Color("#34D399"))
-				draw_circle(dpt, 9.6, Color("#34D399", 0.24))
-			else:
-				draw_arc(dpt, 5.5, 0.0, TAU, 20, Color("#475569"), 1.8, true)
+		if mode != "solo":
+			for di in range(2):
+				var dpt := Vector2(day_pod.end.x - 36.0 + float(di) * 19.0, day_pod.get_center().y)
+				if di < actions_remaining_dots:
+					draw_circle(dpt, 6.0, _mod_alpha(Color("#34D399"), day_a))
+					draw_circle(dpt, 9.6, _mod_alpha(Color("#34D399", 0.24), day_a))
+				else:
+					draw_arc(dpt, 5.5, 0.0, TAU, 20, _mod_alpha(Color("#475569"), day_a), 1.8, true)
 
 	# 2. 因果力大数字胶囊（x: 220..364）
-	_score_rect = Rect2(220, 9, 144, 50)
-	if _score_pulse > 0.01:
-		GameDB.draw_pill(self, Rect2(_score_rect.position - Vector2(4.0, 4.0), _score_rect.size + Vector2(8.0, 8.0)), Color("#F59E0B", 0.30 * _score_pulse), Color("#FDE047", 0.72 * _score_pulse), 2, 15)
-	var sc_bg := GameDB.COL_SLATE_MID.lerp(Color("#45270A"), _score_pulse * 0.65) if _score_pulse > 0.01 else (Color("#263042") if _hover_score else GameDB.COL_SLATE_MID)
-	var sc_bd := Color("#FDE047") if (_hover_score or _score_pulse > 0.15) else Color("#3B4557")
-	GameDB.draw_pill(self, _score_rect, sc_bg, sc_bd, 2 if _score_pulse > 0.15 else 1, 12)
+	var sc_a := _get_zone_alpha("score_capsule")
+	var score_box := Rect2(220, 9, 144, 50)
+	_score_rect = score_box if sc_a >= 0.98 else Rect2()
+	if sc_a > 0.004:
+		if _score_pulse > 0.01:
+			GameDB.draw_pill(self, Rect2(score_box.position - Vector2(4.0, 4.0), score_box.size + Vector2(8.0, 8.0)), _mod_alpha(Color("#F59E0B", 0.30 * _score_pulse), sc_a), _mod_alpha(Color("#FDE047", 0.72 * _score_pulse), sc_a), 2, 15)
+		var sc_bg := GameDB.COL_SLATE_MID.lerp(Color("#45270A"), _score_pulse * 0.65) if _score_pulse > 0.01 else (Color("#263042") if _hover_score else GameDB.COL_SLATE_MID)
+		var sc_bd := Color("#FDE047") if (_hover_score or _score_pulse > 0.15) else Color("#3B4557")
+		GameDB.draw_pill(self, score_box, _mod_alpha(sc_bg, sc_a), _mod_alpha(sc_bd, sc_a), 2 if _score_pulse > 0.15 else 1, 12)
 
-	var karma_ic := GameDB.get_res_icon("karma")
-	if karma_ic != null:
-		draw_texture_rect(karma_ic, Rect2(_score_rect.position.x + 10, _score_rect.position.y + 11, 26, 26), false)
+		var karma_ic := GameDB.get_res_icon("karma")
+		if karma_ic != null:
+			draw_texture_rect(karma_ic, Rect2(score_box.position.x + 10, score_box.position.y + 11, 26, 26), false, Color(1.0, 1.0, 1.0, sc_a))
 
-	var p1_total := 20
-	var p1_rank := "C"
-	var p2_total := 0
-	for sc in scores_snapshot:
-		if String(sc.get("player_id", "p1")) == "p1":
-			p1_total = int(sc.get("total_vp", 20))
-			p1_rank = String(sc.get("rank", "C"))
-		else:
-			p2_total = int(sc.get("total_vp", 20))
+		var p1_total := 20
+		var p1_rank := "C"
+		var p2_total := 0
+		for sc in scores_snapshot:
+			if String(sc.get("player_id", "p1")) == "p1":
+				p1_total = int(sc.get("total_vp", 20))
+				p1_rank = String(sc.get("rank", "C"))
+			else:
+				p2_total = int(sc.get("total_vp", 20))
 
-	var score_txt := ("%d · %s" % [p1_total, p1_rank]) if mode == "solo" else ("%d : %d" % [p1_total, p2_total])
-	var sc_fs := 20
-	while sc_fs > 15 and GameDB.font_num.get_string_size(score_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sc_fs).x > 98.0:
-		sc_fs -= 1
-	var sc_tw := GameDB.font_num.get_string_size(score_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sc_fs).x
-	var sc_left := _score_rect.position.x + 38.0
-	var sc_avail := maxf(sc_tw, _score_rect.end.x - 6.0 - sc_left)
-	draw_string(GameDB.font_num, Vector2(sc_left + (sc_avail - sc_tw) * 0.5, _score_rect.position.y + (39.5 if sc_fs <= 17 else 41.5)), score_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sc_fs, Color("#FDE047") if mode == "solo" else Color("#93C5FD"))
+		var score_txt := ("%d · %s" % [p1_total, p1_rank]) if mode == "solo" else ("%d : %d" % [p1_total, p2_total])
+		var sc_fs := 20
+		while sc_fs > 15 and GameDB.font_num.get_string_size(score_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sc_fs).x > 98.0:
+			sc_fs -= 1
+		var sc_tw := GameDB.font_num.get_string_size(score_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sc_fs).x
+		var sc_left := score_box.position.x + 38.0
+		var sc_avail := maxf(sc_tw, score_box.end.x - 6.0 - sc_left)
+		var sc_fg := Color("#FDE047") if mode == "solo" else Color("#93C5FD")
+		draw_string(GameDB.font_num, Vector2(sc_left + (sc_avail - sc_tw) * 0.5, score_box.position.y + (39.5 if sc_fs <= 17 else 41.5)), score_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sc_fs, _mod_alpha(sc_fg, sc_a))
 
 	# 3. 中央三根越狱总进度槽（路线 / 权限 / 混乱，x: 376..1308，左缘严丝合缝对齐白瓷长桌面）
 	var tx := 376.0
@@ -505,102 +536,110 @@ func _draw() -> void:
 	for cfg in tracks_cfg:
 		var tkey := String(cfg["key"])
 		var box := Rect2(tx, 9, track_w, 50)
-		_track_rects[tkey] = box
-		var maxed := int(cfg["cur"]) >= int(cfg["max"])
-		var tcol: Color = cfg["col"]
-		var btn_id := String(cfg["btn"])
-		var can_push := not btn_id.is_empty()
-		var is_filter_sel := (_active_filter_target == tkey)
-		var is_tr_hov := (_hover_track == tkey)
-		var hi_col := _track_filter_highlight_color(tkey)
+		var tr_a := _get_zone_alpha("track_" + tkey)
+		if tr_a >= 0.98:
+			_track_rects[tkey] = box
+		if tr_a > 0.004:
+			var maxed := int(cfg["cur"]) >= int(cfg["max"])
+			var tcol: Color = cfg["col"]
+			var btn_id := String(cfg["btn"])
+			var can_push := not btn_id.is_empty()
+			var is_filter_sel := (_active_filter_target == tkey)
+			var is_tr_hov := (_hover_track == tkey) and tr_a >= 0.98
+			var hi_col := _track_filter_highlight_color(tkey)
 
-		if is_filter_sel:
-			var glow_a := lerpf(0.16, 0.34, breath)
-			GameDB.draw_pill(self, Rect2(box.position - Vector2(6.0, 6.0), box.size + Vector2(12.0, 12.0)), Color(hi_col.r, hi_col.g, hi_col.b, glow_a), Color(0, 0, 0, 0), 0, 18)
+			if is_filter_sel:
+				var glow_a := lerpf(0.16, 0.34, breath)
+				GameDB.draw_pill(self, Rect2(box.position - Vector2(6.0, 6.0), box.size + Vector2(12.0, 12.0)), _mod_alpha(Color(hi_col.r, hi_col.g, hi_col.b, glow_a), tr_a), Color(0, 0, 0, 0), 0, 18)
 
-		var pill_bg := Color("#242C3B") if is_filter_sel else (Color("#222836") if is_tr_hov else GameDB.COL_SLATE_MID)
-		var pill_bd := hi_col if is_filter_sel else (tcol if (maxed or can_push) else (hi_col.lerp(Color("#475569"), 0.45) if is_tr_hov else Color("#353E4F")))
-		var pill_bw := 2 if (is_filter_sel or maxed or can_push) else 1
-		GameDB.draw_pill(self, box, pill_bg, pill_bd, pill_bw, 12)
+			var pill_bg := Color("#242C3B") if is_filter_sel else (Color("#222836") if is_tr_hov else GameDB.COL_SLATE_MID)
+			var pill_bd := hi_col if is_filter_sel else (tcol if (maxed or can_push) else (hi_col.lerp(Color("#475569"), 0.45) if is_tr_hov else Color("#353E4F")))
+			var pill_bw := 2 if (is_filter_sel or maxed or can_push) else 1
+			GameDB.draw_pill(self, box, _mod_alpha(pill_bg, tr_a), _mod_alpha(pill_bd, tr_a), pill_bw, 12)
 
-		var ic := GameDB.get_res_icon(tkey)
-		if ic != null:
-			draw_texture_rect(ic, Rect2(box.position.x + 10, box.position.y + 6, 23, 23), false)
-		draw_string(GameDB.font_bold, Vector2(box.position.x + 38, box.position.y + 24.5), String(cfg["name"]), HORIZONTAL_ALIGNMENT_LEFT, 68, 17, Color("#F8FAFC"))
+			var ic := GameDB.get_res_icon(tkey)
+			if ic != null:
+				draw_texture_rect(ic, Rect2(box.position.x + 10, box.position.y + 6, 23, 23), false, Color(1.0, 1.0, 1.0, tr_a))
+			draw_string(GameDB.font_bold, Vector2(box.position.x + 38, box.position.y + 24.5), String(cfg["name"]), HORIZONTAL_ALIGNMENT_LEFT, 68, 17, _mod_alpha(Color("#F8FAFC"), tr_a))
 
-		if can_push:
-			var pulse := 0.82 + 0.18 * sin(_pulse_t * 5.2)
-			var brect := Rect2(box.position.x + 92, box.position.y + 5, 60, 25)
-			_btn_rects[btn_id] = brect
-			var bc := tcol
-			bc.a = 1.0 if _hover_btn == btn_id else pulse * 0.90
-			GameDB.draw_pill(self, brect, bc, Color(1, 1, 1, 0.45), 1, 12)
-			draw_string(GameDB.font_bold, Vector2(brect.position.x, brect.position.y + 18.5), "+1 ▸", HORIZONTAL_ALIGNMENT_CENTER, brect.size.x, 13, Color("#FFFFFF"))
+			if can_push:
+				var pulse := 0.82 + 0.18 * sin(_pulse_t * 5.2)
+				var brect := Rect2(box.position.x + 92, box.position.y + 5, 60, 25)
+				if tr_a >= 0.98:
+					_btn_rects[btn_id] = brect
+				var bc := tcol
+				bc.a = (1.0 if _hover_btn == btn_id else pulse * 0.90) * tr_a
+				GameDB.draw_pill(self, brect, bc, _mod_alpha(Color(1, 1, 1, 0.45), tr_a), 1, 12)
+				draw_string(GameDB.font_bold, Vector2(brect.position.x, brect.position.y + 18.5), "+1 ▸", HORIZONTAL_ALIGNMENT_CENTER, brect.size.x, 13, _mod_alpha(Color("#FFFFFF"), tr_a))
 
-		var tr_prog_txt := "%d / %d" % [int(cfg["cur"]), int(cfg["max"])]
-		var tr_prog_w := GameDB.font_num.get_string_size(tr_prog_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-		draw_string(
-			GameDB.font_num,
-			Vector2(box.end.x - 10.0 - tr_prog_w, box.position.y + 25.0),
-			tr_prog_txt,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			17,
-			tcol.lightened(0.32)
-		)
+			var tr_prog_txt := "%d / %d" % [int(cfg["cur"]), int(cfg["max"])]
+			var tr_prog_w := GameDB.font_num.get_string_size(tr_prog_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+			draw_string(
+				GameDB.font_num,
+				Vector2(box.end.x - 10.0 - tr_prog_w, box.position.y + 25.0),
+				tr_prog_txt,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1,
+				17,
+				_mod_alpha(tcol.lightened(0.32), tr_a)
+			)
 
-		var seg_count := maxi(1, int(cfg["max"]))
-		var bar_x := box.position.x + 10.0
-		var bar_y := box.position.y + 34.5
-		var bar_w := box.size.x - 20.0
-		var seg_gap := 2.8 if seg_count >= 12 else 3.4
-		var seg_w := (bar_w - seg_gap * float(seg_count - 1)) / float(seg_count)
-		var chaos_marks := [4, 8, 12] if chaos_max >= 12 else ([3, 6, 8] if chaos_max >= 8 else [])
-		var auth_marks := [3, 6] if auth_max >= 8 else ([3, 5] if auth_max >= 5 else ([1] if is_tutorial_v247 else []))
-		for s in range(seg_count):
-			var sx := bar_x + float(s) * (seg_w + seg_gap)
-			var srect := Rect2(sx, bar_y, seg_w, 9.5)
-			var filled := float(s + 1) <= float(cfg["disp"]) + 0.05
-			GameDB.draw_pill(self, srect, tcol if filled else Color("#101319"), Color(0, 0, 0, 0), 0, 4)
-			if tkey == "chaos" and ((s + 1) in chaos_marks) and not filled:
-				draw_rect(Rect2(sx + seg_w * 0.5 - 1.5, bar_y - 1.5, 3.0, 12.5), Color("#FBBF24"), true)
-			elif tkey == "authority" and ((s + 1) in auth_marks) and not filled:
-				draw_rect(Rect2(sx + seg_w * 0.5 - 1.5, bar_y - 1.5, 3.0, 12.5), Color("#60A5FA"), true)
+			var seg_count := maxi(1, int(cfg["max"]))
+			var bar_x := box.position.x + 10.0
+			var bar_y := box.position.y + 34.5
+			var bar_w := box.size.x - 20.0
+			var seg_gap := 2.8 if seg_count >= 12 else 3.4
+			var seg_w := (bar_w - seg_gap * float(seg_count - 1)) / float(seg_count)
+			var chaos_marks := [4, 8, 12] if chaos_max >= 12 else ([3, 6, 8] if chaos_max >= 8 else [])
+			var auth_marks := [3, 6] if auth_max >= 8 else ([3, 5] if auth_max >= 5 else ([1] if is_tutorial_v247 else []))
+			for s in range(seg_count):
+				var sx := bar_x + float(s) * (seg_w + seg_gap)
+				var srect := Rect2(sx, bar_y, seg_w, 9.5)
+				var filled := float(s + 1) <= float(cfg["disp"]) + 0.05
+				GameDB.draw_pill(self, srect, _mod_alpha(tcol if filled else Color("#101319"), tr_a), Color(0, 0, 0, 0), 0, 4)
+				if tkey == "chaos" and ((s + 1) in chaos_marks) and not filled:
+					draw_rect(Rect2(sx + seg_w * 0.5 - 1.5, bar_y - 1.5, 3.0, 12.5), _mod_alpha(Color("#FBBF24"), tr_a), true)
+				elif tkey == "authority" and ((s + 1) in auth_marks) and not filled:
+					draw_rect(Rect2(sx + seg_w * 0.5 - 1.5, bar_y - 1.5, 3.0, 12.5), _mod_alpha(Color("#60A5FA"), tr_a), true)
 
 		tx += track_w + gap
 
 	# 4. 长桌面三段快速定位胶囊（棋盘 · 手牌 N · 牌面 M，x: 1316..1564）
-	var jump_pod := Rect2(1316.0, 11.0, 248.0, 46.0)
-	GameDB.draw_pill(self, jump_pod, Color("#151A23"), Color("#2E384B"), 1, 11)
-	var jump_defs := [
-		{"id": "jump_board", "sec": "board", "label": "棋盘", "w": 66.0},
-		{"id": "jump_hand", "sec": "hand", "label": "手牌 %d" % hand_total_count, "w": 86.0},
-		{"id": "jump_tableau", "sec": "tableau", "label": "牌面 %d" % played_total_count, "w": 86.0}
-	]
-	var jx := jump_pod.position.x + 3.0
-	for jd in jump_defs:
-		var jid := String(jd["id"])
-		var jw := float(jd["w"])
-		var jrect := Rect2(jx, jump_pod.position.y + 3.0, jw, 40.0)
-		_btn_rects[jid] = jrect
-		var j_sel := (active_section == String(jd["sec"]))
-		var j_hov := (_hover_btn == jid)
-		if j_sel or j_hov:
-			var j_bg := Color("#235D79") if j_sel else Color("#20293A")
-			var j_bd := Color("#7DD3FC") if j_sel else Color("#475569")
-			GameDB.draw_pill(self, jrect, j_bg, j_bd, 1, 9)
-		draw_string(
-			GameDB.font_bold,
-			Vector2(jrect.position.x, jrect.position.y + 26.0),
-			String(jd["label"]),
-			HORIZONTAL_ALIGNMENT_CENTER,
-			jw,
-			13,
-			Color("#FFFFFF") if j_sel else (Color("#E2E8F0") if j_hov else Color("#94A3B8"))
-		)
-		jx += jw + 2.0
+	var nav_a := _get_zone_alpha("top_nav_bar")
+	if nav_a > 0.004:
+		var jump_pod := Rect2(1316.0, 11.0, 248.0, 46.0)
+		GameDB.draw_pill(self, jump_pod, _mod_alpha(Color("#151A23"), nav_a), _mod_alpha(Color("#2E384B"), nav_a), 1, 11)
+		var jump_defs := [
+			{"id": "jump_board", "sec": "board", "label": "棋盘", "w": 66.0},
+			{"id": "jump_hand", "sec": "hand", "label": "手牌 %d" % hand_total_count, "w": 86.0},
+			{"id": "jump_tableau", "sec": "tableau", "label": "牌面 %d" % played_total_count, "w": 86.0}
+		]
+		var jx := jump_pod.position.x + 3.0
+		for jd in jump_defs:
+			var jid := String(jd["id"])
+			var jw := float(jd["w"])
+			var jrect := Rect2(jx, jump_pod.position.y + 3.0, jw, 40.0)
+			if nav_a >= 0.98:
+				_btn_rects[jid] = jrect
+			var j_sel := (active_section == String(jd["sec"]))
+			var j_hov := (_hover_btn == jid) and nav_a >= 0.98
+			if j_sel or j_hov:
+				var j_bg := Color("#235D79") if j_sel else Color("#20293A")
+				var j_bd := Color("#7DD3FC") if j_sel else Color("#475569")
+				GameDB.draw_pill(self, jrect, _mod_alpha(j_bg, nav_a), _mod_alpha(j_bd, nav_a), 1, 9)
+			var j_fg := Color("#FFFFFF") if j_sel else (Color("#E2E8F0") if j_hov else Color("#94A3B8"))
+			draw_string(
+				GameDB.font_bold,
+				Vector2(jrect.position.x, jrect.position.y + 26.0),
+				String(jd["label"]),
+				HORIZONTAL_ALIGNMENT_CENTER,
+				jw,
+				13,
+				_mod_alpha(j_fg, nav_a)
+			)
+			jx += jw + 2.0
 
-	# 5. 右侧 4 枚按钮（撤回 86 · 里程碑 82 · 图鉴 68 · 菜单▾ 78，间距 6px）
+	# 5. 右侧 4 枚按钮（撤回 86 · 里程碑 82 · 图鉴 68 · 菜单▾ 78，间距 6px，其中菜单▾常驻可见）
 	var nav_items := [
 		{"id": "undo", "label": "↶ 撤回", "w": 86.0, "hi": false},
 		{"id": "played", "label": "里程碑", "w": 82.0, "hi": claimable_milestone_count > 0},
@@ -614,22 +653,25 @@ func _draw() -> void:
 		rx -= bw
 		var brect := Rect2(rx, 11, bw, 46)
 		var bid := String(it["id"])
-		_btn_rects[bid] = brect
-		if bid == "undo":
-			_draw_undo_button(brect)
-		else:
-			var hov := _hover_btn == bid
-			var hi := bool(it.get("hi", false))
-			var bg := GameDB.COL_SLATE_MID
-			if hov:
-				bg = Color("#286684")
-			elif hi:
-				bg = Color("#1F7358") if bid == "played" else Color("#243B55")
-			var bd := Color("#34D399") if (bid == "played" and hi) else (Color("#93C5FD") if (hov or hi) else Color("#3B4557"))
-			GameDB.draw_pill(self, brect, bg, bd, 1, 11)
-			draw_string(GameDB.font_bold, Vector2(brect.position.x, brect.position.y + 30.0), String(it["label"]), HORIZONTAL_ALIGNMENT_CENTER, bw, 14, Color("#F8FAFC"))
-			if bid == "played" and hi:
-				draw_circle(Vector2(brect.end.x - 10.0, brect.position.y + 10.0), 4.5, Color("#34D399"))
+		var btn_a := 1.0 if bid == "menu" else nav_a
+		if btn_a >= 0.98:
+			_btn_rects[bid] = brect
+		if btn_a > 0.004:
+			if bid == "undo":
+				_draw_undo_button(brect, btn_a)
+			else:
+				var hov := (_hover_btn == bid) and btn_a >= 0.98
+				var hi := bool(it.get("hi", false))
+				var bg := GameDB.COL_SLATE_MID
+				if hov:
+					bg = Color("#286684")
+				elif hi:
+					bg = Color("#1F7358") if bid == "played" else Color("#243B55")
+				var bd := Color("#34D399") if (bid == "played" and hi) else (Color("#93C5FD") if (hov or hi) else Color("#3B4557"))
+				GameDB.draw_pill(self, brect, _mod_alpha(bg, btn_a), _mod_alpha(bd, btn_a), 1, 11)
+				draw_string(GameDB.font_bold, Vector2(brect.position.x, brect.position.y + 30.0), String(it["label"]), HORIZONTAL_ALIGNMENT_CENTER, bw, 14, _mod_alpha(Color("#F8FAFC"), btn_a))
+				if bid == "played" and hi:
+					draw_circle(Vector2(brect.end.x - 10.0, brect.position.y + 10.0), 4.5, _mod_alpha(Color("#34D399"), btn_a))
 		rx -= 6.0
 
 	if _pop_overlay != null:

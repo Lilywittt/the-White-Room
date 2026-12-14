@@ -70,6 +70,7 @@ var _personal_pill_rects: Dictionary = {}
 var _avatar_pulse_t: float = 0.0
 var _sanity_warning_rim_weight: float = 0.0
 var _res_roll_anims: Dictionary = {}
+var _zone_alphas: Dictionary = {}
 
 
 func _ready() -> void:
@@ -328,6 +329,39 @@ func pulse_role_avatar() -> void:
 	queue_redraw()
 
 
+func set_zone_reveal_alphas(alphas: Dictionary) -> void:
+	var changed := false
+	if _zone_alphas.size() != alphas.size():
+		changed = true
+	else:
+		for k in alphas.keys():
+			if absf(float(_zone_alphas.get(k, 1.0)) - float(alphas[k])) > 0.004:
+				changed = true
+				break
+	if not changed:
+		return
+	_zone_alphas = alphas.duplicate()
+	queue_redraw()
+	if _tooltip_overlay != null:
+		_tooltip_overlay.queue_redraw()
+
+
+func _get_zone_alpha(zone_key: String) -> float:
+	return clampf(float(_zone_alphas.get(zone_key, 1.0)), 0.0, 1.0)
+
+
+func _vital_zone_alpha(vital_key: String) -> float:
+	match vital_key:
+		"expValue": return _get_zone_alpha("vital_exp")
+		"sanity": return _get_zone_alpha("vital_sanity")
+		"bond": return _get_zone_alpha("vital_bond")
+	return 1.0
+
+
+static func _mod_alpha(col: Color, mult: float) -> Color:
+	return Color(col.r, col.g, col.b, col.a * mult)
+
+
 func set_sanity_warning_rim(alpha_weight: float) -> void:
 	var clamped := clampf(alpha_weight, 0.0, 1.0)
 	if is_equal_approx(_sanity_warning_rim_weight, clamped):
@@ -477,7 +511,7 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		var mpos: Vector2 = event.position
 		if event.pressed:
-			if _personal_cards_rect.has_point(mpos):
+			if _get_zone_alpha("personal_cards_bar") >= 0.98 and _personal_cards_rect.has_point(mpos):
 				Sfx.play_button()
 				open_played_pile_requested.emit()
 				accept_event()
@@ -495,7 +529,7 @@ func _gui_input(event: InputEvent) -> void:
 					accept_event()
 					return
 			for vkey in _vital_rects.keys():
-				if (_vital_rects[vkey] as Rect2).has_point(mpos):
+				if _vital_zone_alpha(String(vkey)) >= 0.98 and (_vital_rects[vkey] as Rect2).has_point(mpos):
 					Sfx.play_chip_clink(1)
 					filter_target_clicked.emit(String(vkey))
 					_update_hover_state(mpos)
@@ -504,23 +538,24 @@ func _gui_input(event: InputEvent) -> void:
 						_tooltip_overlay.queue_redraw()
 					accept_event()
 					return
-			for tkey in _tag_rects.keys():
-				if (_tag_rects[tkey] as Rect2).has_point(mpos):
-					Sfx.play_chip_clink(1)
-					var tag_str := String(tkey)
-					var next_filter := "" if selected_tag_filter == tag_str else tag_str
-					selected_tag_filter = next_filter
-					_active_filter_target = ("tag:" + next_filter) if not next_filter.is_empty() else ""
-					tag_filter_toggled.emit(selected_tag_filter)
-					filter_target_clicked.emit("tag:" + tag_str)
-					_update_hover_state(mpos)
-					queue_redraw()
-					if _tooltip_overlay != null:
-						_tooltip_overlay.queue_redraw()
-					accept_event()
-					return
+			if _get_zone_alpha("tag_matrix") >= 0.98:
+				for tkey in _tag_rects.keys():
+					if (_tag_rects[tkey] as Rect2).has_point(mpos):
+						Sfx.play_chip_clink(1)
+						var tag_str := String(tkey)
+						var next_filter := "" if selected_tag_filter == tag_str else tag_str
+						selected_tag_filter = next_filter
+						_active_filter_target = ("tag:" + next_filter) if not next_filter.is_empty() else ""
+						tag_filter_toggled.emit(selected_tag_filter)
+						filter_target_clicked.emit("tag:" + tag_str)
+						_update_hover_state(mpos)
+						queue_redraw()
+						if _tooltip_overlay != null:
+							_tooltip_overlay.queue_redraw()
+						accept_event()
+						return
 			for rkey in _res_rects.keys():
-				if (_res_rects[rkey] as Rect2).has_point(mpos):
+				if _get_zone_alpha("res_" + String(rkey)) >= 0.98 and (_res_rects[rkey] as Rect2).has_point(mpos):
 					_dragging_res_key = String(rkey)
 					_drag_start_pos = mpos
 					_drag_started_emitted = false
@@ -579,11 +614,12 @@ func _update_hover_state(mpos: Vector2) -> void:
 			pointing = true
 			break
 
-	for tkey in _tag_rects.keys():
-		if (_tag_rects[tkey] as Rect2).has_point(mpos):
-			new_tag_hov = String(tkey)
-			pointing = true
-			break
+	if _get_zone_alpha("tag_matrix") >= 0.98:
+		for tkey in _tag_rects.keys():
+			if (_tag_rects[tkey] as Rect2).has_point(mpos):
+				new_tag_hov = String(tkey)
+				pointing = true
+				break
 
 	if new_tag_hov != _hover_tag_key:
 		_hover_tag_key = new_tag_hov
@@ -606,7 +642,7 @@ func _update_hover_state(mpos: Vector2) -> void:
 		_hover_tooltip_body = "\n".join(lines_t)
 		return
 
-	if _personal_cards_rect.has_point(mpos):
+	if _get_zone_alpha("personal_cards_bar") >= 0.98 and _personal_cards_rect.has_point(mpos):
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		_hover_res_key = "personal_cards"
 		_hover_tooltip_title = "在场与已打出卡牌"
@@ -614,7 +650,7 @@ func _update_hover_state(mpos: Vector2) -> void:
 		return
 
 	for rkey in _res_rects.keys():
-		if (_res_rects[rkey] as Rect2).has_point(mpos):
+		if _get_zone_alpha("res_" + String(rkey)) >= 0.98 and (_res_rects[rkey] as Rect2).has_point(mpos):
 			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 			_hover_res_key = String(rkey)
 			_hover_tooltip_accent = GameDB.target_color(String(rkey)).lightened(0.16)
@@ -622,7 +658,7 @@ func _update_hover_state(mpos: Vector2) -> void:
 			return
 
 	for vkey in _vital_rects.keys():
-		if (_vital_rects[vkey] as Rect2).has_point(mpos):
+		if _vital_zone_alpha(String(vkey)) >= 0.98 and (_vital_rects[vkey] as Rect2).has_point(mpos):
 			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 			_hover_vital_key = String(vkey)
 			_hover_tooltip_accent = GameDB.target_color(String(vkey)).lightened(0.16)
@@ -1035,78 +1071,92 @@ func _draw() -> void:
 	var v_h := 82.0
 	var v_box := Rect2(10, y, w - 20, v_h)
 	_vitals_box_rect = v_box
-	GameDB.draw_pill(self, v_box, Color("#181C24"), Color("#364052"), 1, 12)
+	var a_exp := _get_zone_alpha("vital_exp")
+	var a_san := _get_zone_alpha("vital_sanity")
+	var a_bond := _get_zone_alpha("vital_bond")
+	var all_vitals_full := (a_exp >= 0.995 and a_san >= 0.995 and a_bond >= 0.995)
+	if all_vitals_full:
+		GameDB.draw_pill(self, v_box, Color("#181C24"), Color("#364052"), 1, 12)
+	else:
+		GameDB.draw_pill(self, v_box, Color("#E3EAF2", 0.65), Color("#CBD5E1", 0.45), 1, 12)
 
 	var exp_rect := Rect2(16, y + 6, 102, v_h - 12.0)
 	_vital_rects["expValue"] = exp_rect
-	var exp_sel := (_active_filter_target == "expValue")
-	var exp_hov := (_hover_vital_key == "expValue")
-	GameDB.draw_pill(
-		self,
-		exp_rect,
-		Color("#2A3242") if (exp_sel or exp_hov) else Color("#222834"),
-		GameDB.target_color("expValue") if exp_sel else (role_acc if exp_hov else role_acc * Color(1, 1, 1, 0.72)),
-		2 if exp_sel else 1,
-		10
-	)
-	if exp_sel:
-		_draw_filter_glow_and_stroke(exp_rect, GameDB.target_color("expValue"), 10, breath)
-	var exp_tex := GameDB.get_res_icon("expValue")
-	if exp_tex != null:
-		draw_texture_rect(exp_tex, Rect2(exp_rect.position.x + 6, exp_rect.position.y + 7, 20, 18), false)
-	draw_string(GameDB.font_bold, Vector2(exp_rect.position.x + 28, exp_rect.position.y + 21), "实验价值", HORIZONTAL_ALIGNMENT_LEFT, 70, 13, Color("#E2E8F0"))
-	var exp_s := str(exp_val)
-	var exp_fs := 24 if exp_val >= 100 else 29
-	var exp_sw := GameDB.font_num.get_string_size(exp_s, HORIZONTAL_ALIGNMENT_LEFT, -1, exp_fs).x
-	draw_string(GameDB.font_num, Vector2(exp_rect.position.x + (exp_rect.size.x - exp_sw) * 0.5, exp_rect.position.y + (55.0 if exp_val >= 100 else 57.0)), exp_s, HORIZONTAL_ALIGNMENT_LEFT, -1, exp_fs, Color("#FFFFFF"))
+	if a_exp > 0.004:
+		var exp_sel := (_active_filter_target == "expValue")
+		var exp_hov := (_hover_vital_key == "expValue") and a_exp >= 0.98
+		GameDB.draw_pill(
+			self,
+			exp_rect,
+			_mod_alpha(Color("#2A3242") if (exp_sel or exp_hov) else Color("#222834"), a_exp),
+			_mod_alpha(GameDB.target_color("expValue") if exp_sel else (role_acc if exp_hov else role_acc * Color(1, 1, 1, 0.72)), a_exp),
+			2 if exp_sel else 1,
+			10
+		)
+		if exp_sel:
+			_draw_filter_glow_and_stroke(exp_rect, GameDB.target_color("expValue"), 10, breath)
+		var exp_tex := GameDB.get_res_icon("expValue")
+		if exp_tex != null:
+			draw_texture_rect(exp_tex, Rect2(exp_rect.position.x + 6, exp_rect.position.y + 7, 20, 18), false, Color(1, 1, 1, a_exp))
+		draw_string(GameDB.font_bold, Vector2(exp_rect.position.x + 28, exp_rect.position.y + 21), "实验价值", HORIZONTAL_ALIGNMENT_LEFT, 70, 13, _mod_alpha(Color("#E2E8F0"), a_exp))
+		var exp_s := str(exp_val)
+		var exp_fs := 24 if exp_val >= 100 else 29
+		var exp_sw := GameDB.font_num.get_string_size(exp_s, HORIZONTAL_ALIGNMENT_LEFT, -1, exp_fs).x
+		draw_string(GameDB.font_num, Vector2(exp_rect.position.x + (exp_rect.size.x - exp_sw) * 0.5, exp_rect.position.y + (55.0 if exp_val >= 100 else 57.0)), exp_s, HORIZONTAL_ALIGNMENT_LEFT, -1, exp_fs, _mod_alpha(Color("#FFFFFF"), a_exp))
 
 	var san_hit := Rect2(122, y + 5, w - 136, 34)
 	_vital_rects["sanity"] = san_hit
-	var san_sel := (_active_filter_target == "sanity")
-	var san_hov := (_hover_vital_key == "sanity")
-	if san_sel or san_hov:
-		GameDB.draw_pill(self, san_hit, Color("#202938") if san_sel else Color("#1D2532"), Color("#2DD4BF", 0.45) if san_hov else Color(0, 0, 0, 0), 1 if san_hov else 0, 8)
-	if san_sel:
-		_draw_filter_glow_and_stroke(san_hit, GameDB.target_color("sanity"), 8, breath)
-	elif _sanity_warning_rim_weight > 0.01:
-		var warn_a := (0.28 + 0.34 * (0.5 + 0.5 * sin(_pulse_time * 5.6))) * _sanity_warning_rim_weight
-		GameDB.draw_pill(self, san_hit.grow(1.5), Color("#E11D48", warn_a * 0.35), Color("#FB7185", warn_a), 2, 9)
-	var san_rect := Rect2(126, y + 7, w - 144, 31)
-	var san_ratio := clampf(float(sanity_val) / 100.0, 0.0, 1.0)
-	var is_mad := sanity_val <= 0
-	var san_icon := GameDB.get_res_icon("sanity")
-	if san_icon != null:
-		draw_texture_rect(san_icon, Rect2(san_rect.position.x, san_rect.position.y, 20, 20), false)
-	draw_string(GameDB.font_bold, Vector2(san_rect.position.x + 24, san_rect.position.y + 16), "理智", HORIZONTAL_ALIGNMENT_LEFT, 96, 14, Color("#FB7185") if is_mad else Color("#F1F5F9"))
-	var san_txt := "%d / 100" % sanity_val
-	var san_tw := GameDB.font_num.get_string_size(san_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	draw_string(GameDB.font_num, Vector2(san_rect.end.x - san_tw, san_rect.position.y + 16), san_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#5EEAD4"))
-	var bar_bg1 := Rect2(san_rect.position.x, san_rect.position.y + 22, san_rect.size.x, 7.5)
-	GameDB.draw_pill(self, bar_bg1, Color("#0D1016"), Color(0, 0, 0, 0), 0, 4)
-	if san_ratio > 0.005:
-		GameDB.draw_pill(self, Rect2(bar_bg1.position, Vector2(maxf(8.0, bar_bg1.size.x * san_ratio), 7.5)), Color("#E11D48") if sanity_val < 20 else Color("#14B8A6"), Color(0, 0, 0, 0), 0, 4)
+	if a_san > 0.004:
+		var san_sel := (_active_filter_target == "sanity")
+		var san_hov := (_hover_vital_key == "sanity") and a_san >= 0.98
+		if not all_vitals_full:
+			GameDB.draw_pill(self, san_hit, _mod_alpha(Color("#202938") if san_sel else (Color("#1D2532") if san_hov else Color("#181C24")), a_san), _mod_alpha(Color("#2DD4BF", 0.45) if san_hov else Color("#364052"), a_san), 1, 8)
+		elif san_sel or san_hov:
+			GameDB.draw_pill(self, san_hit, Color("#202938") if san_sel else Color("#1D2532"), Color("#2DD4BF", 0.45) if san_hov else Color(0, 0, 0, 0), 1 if san_hov else 0, 8)
+		if san_sel:
+			_draw_filter_glow_and_stroke(san_hit, GameDB.target_color("sanity"), 8, breath)
+		elif _sanity_warning_rim_weight > 0.01:
+			var warn_a := (0.28 + 0.34 * (0.5 + 0.5 * sin(_pulse_time * 5.6))) * _sanity_warning_rim_weight * a_san
+			GameDB.draw_pill(self, san_hit.grow(1.5), Color("#E11D48", warn_a * 0.35), Color("#FB7185", warn_a), 2, 9)
+		var san_rect := Rect2(126, y + 7, w - 144, 31)
+		var san_ratio := clampf(float(sanity_val) / 100.0, 0.0, 1.0)
+		var is_mad := sanity_val <= 0
+		var san_icon := GameDB.get_res_icon("sanity")
+		if san_icon != null:
+			draw_texture_rect(san_icon, Rect2(san_rect.position.x, san_rect.position.y, 20, 20), false, Color(1, 1, 1, a_san))
+		draw_string(GameDB.font_bold, Vector2(san_rect.position.x + 24, san_rect.position.y + 16), "理智", HORIZONTAL_ALIGNMENT_LEFT, 96, 14, _mod_alpha(Color("#FB7185") if is_mad else Color("#F1F5F9"), a_san))
+		var san_txt := "%d / 100" % sanity_val
+		var san_tw := GameDB.font_num.get_string_size(san_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		draw_string(GameDB.font_num, Vector2(san_rect.end.x - san_tw, san_rect.position.y + 16), san_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, _mod_alpha(Color("#5EEAD4"), a_san))
+		var bar_bg1 := Rect2(san_rect.position.x, san_rect.position.y + 22, san_rect.size.x, 7.5)
+		GameDB.draw_pill(self, bar_bg1, _mod_alpha(Color("#0D1016"), a_san), Color(0, 0, 0, 0), 0, 4)
+		if san_ratio > 0.005:
+			GameDB.draw_pill(self, Rect2(bar_bg1.position, Vector2(maxf(8.0, bar_bg1.size.x * san_ratio), 7.5)), _mod_alpha(Color("#E11D48") if sanity_val < 20 else Color("#14B8A6"), a_san), Color(0, 0, 0, 0), 0, 4)
 
 	var bond_hit := Rect2(122, y + 42, w - 136, 34)
 	_vital_rects["bond"] = bond_hit
-	var bond_sel := (_active_filter_target == "bond")
-	var bond_hov := (_hover_vital_key == "bond")
-	if bond_sel or bond_hov:
-		GameDB.draw_pill(self, bond_hit, Color("#242032") if bond_sel else Color("#1F1D2C"), Color("#F472B6", 0.45) if bond_hov else Color(0, 0, 0, 0), 1 if bond_hov else 0, 8)
-	if bond_sel:
-		_draw_filter_glow_and_stroke(bond_hit, GameDB.target_color("bond"), 8, breath)
-	var bond_rect := Rect2(126, y + 44, w - 144, 31)
-	var bond_ratio := clampf(float(bond_val) / 100.0, 0.0, 1.0)
-	var bond_icon := GameDB.get_res_icon("bond")
-	if bond_icon != null:
-		draw_texture_rect(bond_icon, Rect2(bond_rect.position.x, bond_rect.position.y, 20, 20), false)
-	draw_string(GameDB.font_bold, Vector2(bond_rect.position.x + 24, bond_rect.position.y + 16), "羁绊", HORIZONTAL_ALIGNMENT_LEFT, 96, 14, Color("#F472B6") if bond_val > 0 else Color("#94A3B8"))
-	var bond_txt := "%d / 100" % bond_val
-	var bond_tw := GameDB.font_num.get_string_size(bond_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	draw_string(GameDB.font_num, Vector2(bond_rect.end.x - bond_tw, bond_rect.position.y + 16), bond_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#F9A8D4"))
-	var bar_bg2 := Rect2(bond_rect.position.x, bond_rect.position.y + 22, bond_rect.size.x, 7.5)
-	GameDB.draw_pill(self, bar_bg2, Color("#0D1016"), Color(0, 0, 0, 0), 0, 4)
-	if bond_ratio > 0.005:
-		GameDB.draw_pill(self, Rect2(bar_bg2.position, Vector2(maxf(8.0, bar_bg2.size.x * bond_ratio), 7.5)), Color("#EC4899"), Color(0, 0, 0, 0), 0, 4)
+	if a_bond > 0.004:
+		var bond_sel := (_active_filter_target == "bond")
+		var bond_hov := (_hover_vital_key == "bond") and a_bond >= 0.98
+		if not all_vitals_full:
+			GameDB.draw_pill(self, bond_hit, _mod_alpha(Color("#242032") if bond_sel else (Color("#1F1D2C") if bond_hov else Color("#181C24")), a_bond), _mod_alpha(Color("#F472B6", 0.45) if bond_hov else Color("#364052"), a_bond), 1, 8)
+		elif bond_sel or bond_hov:
+			GameDB.draw_pill(self, bond_hit, Color("#242032") if bond_sel else Color("#1F1D2C"), Color("#F472B6", 0.45) if bond_hov else Color(0, 0, 0, 0), 1 if bond_hov else 0, 8)
+		if bond_sel:
+			_draw_filter_glow_and_stroke(bond_hit, GameDB.target_color("bond"), 8, breath)
+		var bond_rect := Rect2(126, y + 44, w - 144, 31)
+		var bond_ratio := clampf(float(bond_val) / 100.0, 0.0, 1.0)
+		var bond_icon := GameDB.get_res_icon("bond")
+		if bond_icon != null:
+			draw_texture_rect(bond_icon, Rect2(bond_rect.position.x, bond_rect.position.y, 20, 20), false, Color(1, 1, 1, a_bond))
+		draw_string(GameDB.font_bold, Vector2(bond_rect.position.x + 24, bond_rect.position.y + 16), "羁绊", HORIZONTAL_ALIGNMENT_LEFT, 96, 14, _mod_alpha(Color("#F472B6") if bond_val > 0 else Color("#94A3B8"), a_bond))
+		var bond_txt := "%d / 100" % bond_val
+		var bond_tw := GameDB.font_num.get_string_size(bond_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		draw_string(GameDB.font_num, Vector2(bond_rect.end.x - bond_tw, bond_rect.position.y + 16), bond_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, _mod_alpha(Color("#F9A8D4"), a_bond))
+		var bar_bg2 := Rect2(bond_rect.position.x, bond_rect.position.y + 22, bond_rect.size.x, 7.5)
+		GameDB.draw_pill(self, bar_bg2, _mod_alpha(Color("#0D1016"), a_bond), Color(0, 0, 0, 0), 0, 4)
+		if bond_ratio > 0.005:
+			GameDB.draw_pill(self, Rect2(bar_bg2.position, Vector2(maxf(8.0, bar_bg2.size.x * bond_ratio), 7.5)), _mod_alpha(Color("#EC4899"), a_bond), Color(0, 0, 0, 0), 0, 4)
 
 	y += v_h + gap_step
 
@@ -1129,56 +1179,61 @@ func _draw() -> void:
 
 		var trect := Rect2(vault_rect.position.x + 5.0 + float(col_i) * (tile_w + 5.0), vault_rect.position.y + 5.0, tile_w, vault_rect.size.y - 10.0)
 		_res_rects[rkey] = trect
-
-		var is_hov := _hover_res_key == rkey
-		var is_filter_sel := _is_res_slot_filter_active(rkey)
-		var is_resonating := (rkey == "stamina" and int(_preview_pay_plan.get("stamina", 0)) > 0) or _preview_payable_tags.has(rkey)
-		var spend_amt := int(_preview_pay_plan.get(rkey, 0))
-		var filter_col := GameDB.target_color(rkey)
-
-		var t_bg := Color("#FFFBEB") if is_resonating else (filter_col.lerp(Color("#FFFFFF"), 0.88) if is_filter_sel else (Color("#FFFFFF") if not is_hov else Color("#FEF9E7")))
-		var t_bd := filter_col if is_filter_sel else (Color("#F59E0B") if is_resonating else (GameDB.res_color(rkey) if (is_hov or pop_v > 0.0) else Color("#D6CBB8")))
-		if is_resonating and not is_filter_sel:
-			GameDB.draw_pill(self, Rect2(trect.position - Vector2(2, 2), trect.size + Vector2(4, 4)), Color("#F59E0B", 0.18 + 0.16 * pulse_pay), Color(0, 0, 0, 0), 0, 11)
-		GameDB.draw_pill(self, trect, t_bg, t_bd, 2 if (is_filter_sel or is_hov or is_resonating) else 1, 10)
-		if is_filter_sel:
-			_draw_filter_glow_and_stroke(trect, filter_col, 10, breath)
-
-		var r_icon := GameDB.get_res_icon(rkey)
-		var ic_sz := 28.0 + pop_v * 5.0
-		if r_icon != null:
-			draw_texture_rect(r_icon, Rect2(trect.position.x + 8.0, trect.position.y + 7.0, ic_sz, ic_sz), false)
-
-		var r_s := str(rval)
-		var r_fs := 20 if rval >= 100 else 26
-		var r_sw := GameDB.font_num.get_string_size(r_s, HORIZONTAL_ALIGNMENT_LEFT, -1, r_fs).x
-		draw_string(GameDB.font_num, Vector2(trect.end.x - 8.0 - r_sw, trect.position.y + (29.0 if rval >= 100 else 31.0)), r_s, HORIZONTAL_ALIGNMENT_LEFT, -1, r_fs, GameDB.COL_INK)
-		draw_string(GameDB.font_bold, Vector2(trect.position.x + 9.0, trect.position.y + 54.0), GameDB.res_label(rkey), HORIZONTAL_ALIGNMENT_LEFT, 54.0, 13, GameDB.COL_MUTED)
-
-		if rkey == "stamina":
-			var night_sta := maxi(0, exp_val + aval)
-			var np_txt := "+%d/夜" % night_sta
-			var np_tw := GameDB.font_num.get_string_size(np_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-			var np_w := maxf(48.0, np_tw + 10.0)
-			var np_pill := Rect2(trect.end.x - np_w - 6.0, trect.position.y + 38.5, np_w, 19.0)
-			GameDB.draw_pill(self, np_pill, Color("#FEF3C7"), Color("#F59E0B", 0.72), 1, 8)
-			draw_string(GameDB.font_num, Vector2(np_pill.position.x + (np_w - np_tw) * 0.5, np_pill.position.y + 14.2), np_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#92400E"))
-
-		if spend_amt > 0:
-			var sp_txt := "-%d" % spend_amt
-			var sp_tw := GameDB.font_num.get_string_size(sp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-			var sp_w := maxf(32.0, sp_tw + 10.0)
-			var sp_pill2 := Rect2(trect.end.x - sp_w - 2.0, trect.position.y - 6.0, sp_w, 19.0)
-			GameDB.draw_pill(self, sp_pill2, Color("#D97706"), Color("#FFFFFF"), 1, 8)
-			draw_string(GameDB.font_num, Vector2(sp_pill2.position.x + (sp_w - sp_tw) * 0.5, sp_pill2.position.y + 14.5), sp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#FFFFFF"))
-
 		var prod_box := Rect2(trect.position.x + 5.0, trect.end.y - 31.0, trect.size.x - 10.0, 26.0)
 		_attr_rects[akey] = prod_box
-		GameDB.draw_pill(self, prod_box, Color("#1D222D"), Color("#3D485C"), 1, 6)
-		var sign_s := ("+%d" % aval) if aval >= 0 else str(aval)
-		draw_string(GameDB.font_bold, Vector2(prod_box.position.x + 7.0, prod_box.position.y + 18.2), GameDB.attr_label(akey), HORIZONTAL_ALIGNMENT_LEFT, 40.0, 13, Color("#CBD5E1"))
-		var sign_sw := GameDB.font_num.get_string_size(sign_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		draw_string(GameDB.font_num, Vector2(prod_box.end.x - 6.0 - sign_sw, prod_box.position.y + 19.0), sign_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#FCA5A5") if aval < 0 else (Color("#FDE047") if col_i == 0 else Color("#93C5FD")))
+
+		var a_res := _get_zone_alpha("res_" + rkey)
+		var a_attr := _get_zone_alpha("attr_" + akey)
+		if a_res > 0.004:
+			var is_hov := (_hover_res_key == rkey) and a_res >= 0.98
+			var is_filter_sel := _is_res_slot_filter_active(rkey)
+			var is_resonating := (rkey == "stamina" and int(_preview_pay_plan.get("stamina", 0)) > 0) or _preview_payable_tags.has(rkey)
+			var spend_amt := int(_preview_pay_plan.get(rkey, 0))
+			var filter_col := GameDB.target_color(rkey)
+
+			var t_bg := Color("#FFFBEB") if is_resonating else (filter_col.lerp(Color("#FFFFFF"), 0.88) if is_filter_sel else (Color("#FFFFFF") if not is_hov else Color("#FEF9E7")))
+			var t_bd := filter_col if is_filter_sel else (Color("#F59E0B") if is_resonating else (GameDB.res_color(rkey) if (is_hov or pop_v > 0.0) else Color("#D6CBB8")))
+			if is_resonating and not is_filter_sel:
+				GameDB.draw_pill(self, Rect2(trect.position - Vector2(2, 2), trect.size + Vector2(4, 4)), _mod_alpha(Color("#F59E0B", 0.18 + 0.16 * pulse_pay), a_res), Color(0, 0, 0, 0), 0, 11)
+			GameDB.draw_pill(self, trect, _mod_alpha(t_bg, a_res), _mod_alpha(t_bd, a_res), 2 if (is_filter_sel or is_hov or is_resonating) else 1, 10)
+			if is_filter_sel:
+				_draw_filter_glow_and_stroke(trect, filter_col, 10, breath)
+
+			var r_icon := GameDB.get_res_icon(rkey)
+			var ic_sz := 28.0 + pop_v * 5.0
+			if r_icon != null:
+				draw_texture_rect(r_icon, Rect2(trect.position.x + 8.0, trect.position.y + 7.0, ic_sz, ic_sz), false, Color(1, 1, 1, a_res))
+
+			var r_s := str(rval)
+			var r_fs := 20 if rval >= 100 else 26
+			var r_sw := GameDB.font_num.get_string_size(r_s, HORIZONTAL_ALIGNMENT_LEFT, -1, r_fs).x
+			draw_string(GameDB.font_num, Vector2(trect.end.x - 8.0 - r_sw, trect.position.y + (29.0 if rval >= 100 else 31.0)), r_s, HORIZONTAL_ALIGNMENT_LEFT, -1, r_fs, _mod_alpha(GameDB.COL_INK, a_res))
+			draw_string(GameDB.font_bold, Vector2(trect.position.x + 9.0, trect.position.y + 54.0), GameDB.res_label(rkey), HORIZONTAL_ALIGNMENT_LEFT, 54.0, 13, _mod_alpha(GameDB.COL_MUTED, a_res))
+
+			if rkey == "stamina" and a_attr > 0.004:
+				var night_sta := maxi(0, exp_val + aval)
+				var np_txt := "+%d/夜" % night_sta
+				var np_tw := GameDB.font_num.get_string_size(np_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+				var np_w := maxf(48.0, np_tw + 10.0)
+				var np_pill := Rect2(trect.end.x - np_w - 6.0, trect.position.y + 38.5, np_w, 19.0)
+				var np_a := minf(a_res, a_attr)
+				GameDB.draw_pill(self, np_pill, _mod_alpha(Color("#FEF3C7"), np_a), _mod_alpha(Color("#F59E0B", 0.72), np_a), 1, 8)
+				draw_string(GameDB.font_num, Vector2(np_pill.position.x + (np_w - np_tw) * 0.5, np_pill.position.y + 14.2), np_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, _mod_alpha(Color("#92400E"), np_a))
+
+			if spend_amt > 0:
+				var sp_txt := "-%d" % spend_amt
+				var sp_tw := GameDB.font_num.get_string_size(sp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+				var sp_w := maxf(32.0, sp_tw + 10.0)
+				var sp_pill2 := Rect2(trect.end.x - sp_w - 2.0, trect.position.y - 6.0, sp_w, 19.0)
+				GameDB.draw_pill(self, sp_pill2, _mod_alpha(Color("#D97706"), a_res), _mod_alpha(Color("#FFFFFF"), a_res), 1, 8)
+				draw_string(GameDB.font_num, Vector2(sp_pill2.position.x + (sp_w - sp_tw) * 0.5, sp_pill2.position.y + 14.5), sp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, _mod_alpha(Color("#FFFFFF"), a_res))
+
+		if a_attr > 0.004:
+			GameDB.draw_pill(self, prod_box, _mod_alpha(Color("#1D222D"), a_attr), _mod_alpha(Color("#3D485C"), a_attr), 1, 6)
+			var sign_s := ("+%d" % aval) if aval >= 0 else str(aval)
+			draw_string(GameDB.font_bold, Vector2(prod_box.position.x + 7.0, prod_box.position.y + 18.2), GameDB.attr_label(akey), HORIZONTAL_ALIGNMENT_LEFT, 40.0, 13, _mod_alpha(Color("#CBD5E1"), a_attr))
+			var sign_sw := GameDB.font_num.get_string_size(sign_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			draw_string(GameDB.font_num, Vector2(prod_box.end.x - 6.0 - sign_sw, prod_box.position.y + 19.0), sign_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, _mod_alpha(Color("#FCA5A5") if aval < 0 else (Color("#FDE047") if col_i == 0 else Color("#93C5FD")), a_attr))
 
 	y += vault_h + gap_step
 
@@ -1198,46 +1253,50 @@ func _draw() -> void:
 
 		var frect := Rect2(field_rect.position.x + 5.0 + float(col_j) * (tile_w + 5.0), field_rect.position.y + 5.0, tile_w, field_rect.size.y - 10.0)
 		_res_rects[rkey2] = frect
-
-		var is_hov2 := _hover_res_key == rkey2
-		var is_filter_sel2 := _is_res_slot_filter_active(rkey2)
-		var filter_col2 := GameDB.target_color(rkey2)
-		var actionable2 := false
-		if rkey2 == "clue" and bool(action_hints.get("can_scout_clue", false)):
-			actionable2 = true
-		elif rkey2 == "hazard" and bool(action_hints.get("can_chaos_hazard", false)):
-			actionable2 = true
-		elif rkey2 == "opp" and bool(action_hints.get("can_visit_any", false)) and rval2 > 0:
-			actionable2 = true
-
-		var f_bg := filter_col2.lerp(Color("#FFFFFF"), 0.88) if is_filter_sel2 else (Color("#FFFFFF") if not is_hov2 else Color("#F1F7FC"))
-		var f_bd := filter_col2 if is_filter_sel2 else (GameDB.res_color(rkey2) if (is_hov2 or actionable2 or pop_v2 > 0.0) else Color("#CBD5E1"))
-		GameDB.draw_pill(self, frect, f_bg, f_bd, 2 if (is_filter_sel2 or is_hov2 or actionable2) else 1, 10)
-		if is_filter_sel2:
-			_draw_filter_glow_and_stroke(frect, filter_col2, 10, breath)
-
-		var r_icon2 := GameDB.get_res_icon(rkey2)
-		var ic_sz2 := 27.0 + pop_v2 * 5.0
-		if r_icon2 != null:
-			draw_texture_rect(r_icon2, Rect2(frect.position.x + 8.0, frect.position.y + 6.5, ic_sz2, ic_sz2), false)
-		var r_s2 := str(rval2)
-		var r_fs2 := 20 if rval2 >= 100 else 25
-		var r_sw2 := GameDB.font_num.get_string_size(r_s2, HORIZONTAL_ALIGNMENT_LEFT, -1, r_fs2).x
-		draw_string(GameDB.font_num, Vector2(frect.end.x - 8.0 - r_sw2, frect.position.y + (28.5 if rval2 >= 100 else 30.0)), r_s2, HORIZONTAL_ALIGNMENT_LEFT, -1, r_fs2, GameDB.COL_INK)
-		draw_string(GameDB.font_bold, Vector2(frect.position.x + 9.0, frect.position.y + 51.0), GameDB.res_label(rkey2), HORIZONTAL_ALIGNMENT_LEFT, 54.0, 13, GameDB.COL_MUTED)
-
-		if actionable2:
-			var dc := GameDB.res_color(rkey2)
-			dc.a = 0.55 + 0.45 * sin(_pulse_time * 5.2)
-			draw_circle(Vector2(frect.end.x - 14.0, frect.position.y + 45.0), 5.0, dc)
-
 		var prod_box2 := Rect2(frect.position.x + 5.0, frect.end.y - 30.0, frect.size.x - 10.0, 25.0)
 		_attr_rects[akey2] = prod_box2
-		GameDB.draw_pill(self, prod_box2, Color("#1D222D"), Color("#3D485C"), 1, 6)
-		var sign_s2 := ("+%d" % aval2) if aval2 >= 0 else str(aval2)
-		draw_string(GameDB.font_bold, Vector2(prod_box2.position.x + 7.0, prod_box2.position.y + 17.8), GameDB.attr_label(akey2), HORIZONTAL_ALIGNMENT_LEFT, 40.0, 13, Color("#CBD5E1"))
-		var sign_sw2 := GameDB.font_num.get_string_size(sign_s2, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		draw_string(GameDB.font_num, Vector2(prod_box2.end.x - 6.0 - sign_sw2, prod_box2.position.y + 18.5), sign_s2, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#FCA5A5") if aval2 < 0 else Color("#93C5FD"))
+
+		var a_res2 := _get_zone_alpha("res_" + rkey2)
+		var a_attr2 := _get_zone_alpha("attr_" + akey2)
+		if a_res2 > 0.004:
+			var is_hov2 := (_hover_res_key == rkey2) and a_res2 >= 0.98
+			var is_filter_sel2 := _is_res_slot_filter_active(rkey2)
+			var filter_col2 := GameDB.target_color(rkey2)
+			var actionable2 := false
+			if rkey2 == "clue" and bool(action_hints.get("can_scout_clue", false)):
+				actionable2 = true
+			elif rkey2 == "hazard" and bool(action_hints.get("can_chaos_hazard", false)):
+				actionable2 = true
+			elif rkey2 == "opp" and bool(action_hints.get("can_visit_any", false)) and rval2 > 0:
+				actionable2 = true
+
+			var f_bg := filter_col2.lerp(Color("#FFFFFF"), 0.88) if is_filter_sel2 else (Color("#FFFFFF") if not is_hov2 else Color("#F1F7FC"))
+			var f_bd := filter_col2 if is_filter_sel2 else (GameDB.res_color(rkey2) if (is_hov2 or actionable2 or pop_v2 > 0.0) else Color("#CBD5E1"))
+			GameDB.draw_pill(self, frect, _mod_alpha(f_bg, a_res2), _mod_alpha(f_bd, a_res2), 2 if (is_filter_sel2 or is_hov2 or actionable2) else 1, 10)
+			if is_filter_sel2:
+				_draw_filter_glow_and_stroke(frect, filter_col2, 10, breath)
+
+			var r_icon2 := GameDB.get_res_icon(rkey2)
+			var ic_sz2 := 27.0 + pop_v2 * 5.0
+			if r_icon2 != null:
+				draw_texture_rect(r_icon2, Rect2(frect.position.x + 8.0, frect.position.y + 6.5, ic_sz2, ic_sz2), false, Color(1, 1, 1, a_res2))
+			var r_s2 := str(rval2)
+			var r_fs2 := 20 if rval2 >= 100 else 25
+			var r_sw2 := GameDB.font_num.get_string_size(r_s2, HORIZONTAL_ALIGNMENT_LEFT, -1, r_fs2).x
+			draw_string(GameDB.font_num, Vector2(frect.end.x - 8.0 - r_sw2, frect.position.y + (28.5 if rval2 >= 100 else 30.0)), r_s2, HORIZONTAL_ALIGNMENT_LEFT, -1, r_fs2, _mod_alpha(GameDB.COL_INK, a_res2))
+			draw_string(GameDB.font_bold, Vector2(frect.position.x + 9.0, frect.position.y + 51.0), GameDB.res_label(rkey2), HORIZONTAL_ALIGNMENT_LEFT, 54.0, 13, _mod_alpha(GameDB.COL_MUTED, a_res2))
+
+			if actionable2:
+				var dc := GameDB.res_color(rkey2)
+				dc.a = (0.55 + 0.45 * sin(_pulse_time * 5.2)) * a_res2
+				draw_circle(Vector2(frect.end.x - 14.0, frect.position.y + 45.0), 5.0, dc)
+
+		if a_attr2 > 0.004:
+			GameDB.draw_pill(self, prod_box2, _mod_alpha(Color("#1D222D"), a_attr2), _mod_alpha(Color("#3D485C"), a_attr2), 1, 6)
+			var sign_s2 := ("+%d" % aval2) if aval2 >= 0 else str(aval2)
+			draw_string(GameDB.font_bold, Vector2(prod_box2.position.x + 7.0, prod_box2.position.y + 17.8), GameDB.attr_label(akey2), HORIZONTAL_ALIGNMENT_LEFT, 40.0, 13, _mod_alpha(Color("#CBD5E1"), a_attr2))
+			var sign_sw2 := GameDB.font_num.get_string_size(sign_s2, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			draw_string(GameDB.font_num, Vector2(prod_box2.end.x - 6.0 - sign_sw2, prod_box2.position.y + 18.5), sign_s2, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, _mod_alpha(Color("#FCA5A5") if aval2 < 0 else Color("#93C5FD"), a_attr2))
 
 	y += field_h + gap_step
 
@@ -1249,6 +1308,7 @@ func _draw() -> void:
 	var cell_h := 45.0
 	var tag_row_gap := 6.0
 	_tags_matrix_rect = Rect2(10.0, y, w - 20.0, cell_h * 2.0 + tag_row_gap)
+	var a_tags := _get_zone_alpha("tag_matrix")
 	for idx in range(GameDB.TAG_ORDER.size()):
 		var tkey: String = GameDB.TAG_ORDER[idx]
 		var cnt := int(tag_counts.get(tkey, 0))
@@ -1257,11 +1317,13 @@ func _draw() -> void:
 		var cy := y + float(idx / cols) * (cell_h + tag_row_gap)
 		var crect := Rect2(cx + 2.0, cy, cell_w - 4.0, cell_h)
 		_tag_rects[tkey] = crect
+		if a_tags <= 0.004:
+			continue
 
 		var active_tag := cnt > 0 or d_val > 0
 		var is_sel_filter := (_active_filter_target == ("tag:" + tkey)) or (selected_tag_filter == tkey)
 		var is_ext_hint := (_external_hint_tag == tkey)
-		var is_hov_tag := (_hover_tag_key == tkey) or is_ext_hint
+		var is_hov_tag := ((_hover_tag_key == tkey) and a_tags >= 0.98) or is_ext_hint
 		var t_col := GameDB.target_color("tag:" + tkey)
 
 		var c_bg := Color("#FFFFFF") if active_tag else Color(0.92, 0.94, 0.96, 0.52)
@@ -1281,17 +1343,17 @@ func _draw() -> void:
 			c_bd = t_col.lerp(Color("#94A3B8"), 0.35)
 
 		if is_sel_filter or is_ext_hint:
-			GameDB.draw_pill(self, Rect2(crect.position - Vector2(4.0, 4.0), crect.size + Vector2(8.0, 8.0)), Color(t_col.r, t_col.g, t_col.b, lerpf(0.18, 0.36, breath)), Color(0, 0, 0, 0), 0, 12)
-		GameDB.draw_pill(self, crect, c_bg, c_bd, 2 if (is_sel_filter or is_hov_tag or active_tag) else 1, 9)
+			GameDB.draw_pill(self, Rect2(crect.position - Vector2(4.0, 4.0), crect.size + Vector2(8.0, 8.0)), _mod_alpha(Color(t_col.r, t_col.g, t_col.b, lerpf(0.18, 0.36, breath)), a_tags), Color(0, 0, 0, 0), 0, 12)
+		GameDB.draw_pill(self, crect, _mod_alpha(c_bg, a_tags), _mod_alpha(c_bd, a_tags), 2 if (is_sel_filter or is_hov_tag or active_tag) else 1, 9)
 
 		var t_tex := GameDB.get_tag_icon(tkey)
-		var modulate_c := Color(1, 1, 1, 1.0) if (active_tag or is_sel_filter or is_hov_tag) else Color(1, 1, 1, 0.28)
+		var modulate_c := _mod_alpha(Color(1, 1, 1, 1.0) if (active_tag or is_sel_filter or is_hov_tag) else Color(1, 1, 1, 0.28), a_tags)
 		var two_digits := cnt >= 10
 		var ic_sz_t := 22.0 if two_digits else 25.0
 		var ic_x := crect.position.x + ((3.0 if two_digits else 4.5) if cnt > 0 else (crect.size.x - ic_sz_t) * 0.5)
 		var ic_y := crect.position.y + (crect.size.y - ic_sz_t) * 0.5
 		if tkey == "psy" or tkey == "trust":
-			GameDB.draw_octagon_badge(self, Rect2(ic_x - 1.5, ic_y - 1.5, ic_sz_t + 3.0, ic_sz_t + 3.0), Color("#291F0E") if active_tag else Color("#FEF3C7", 0.45), Color("#D97706", 1.0 if active_tag else 0.45), 1.2)
+			GameDB.draw_octagon_badge(self, Rect2(ic_x - 1.5, ic_y - 1.5, ic_sz_t + 3.0, ic_sz_t + 3.0), _mod_alpha(Color("#291F0E") if active_tag else Color("#FEF3C7", 0.45), a_tags), _mod_alpha(Color("#D97706", 1.0 if active_tag else 0.45), a_tags), 1.2)
 		if t_tex != null:
 			draw_texture_rect(t_tex, Rect2(ic_x, ic_y, ic_sz_t, ic_sz_t), false, modulate_c)
 		if cnt > 0:
@@ -1302,12 +1364,12 @@ func _draw() -> void:
 			var str_w := GameDB.font_num.get_string_size(cnt_s, HORIZONTAL_ALIGNMENT_LEFT, -1, num_fs).x
 			var draw_x := text_left + maxf(0.0, (avail_w - str_w) * 0.5)
 			var draw_y := crect.position.y + (28.5 if two_digits else 29.0)
-			draw_string(GameDB.font_num, Vector2(draw_x, draw_y), cnt_s, HORIZONTAL_ALIGNMENT_LEFT, -1, num_fs, GameDB.COL_INK)
+			draw_string(GameDB.font_num, Vector2(draw_x, draw_y), cnt_s, HORIZONTAL_ALIGNMENT_LEFT, -1, num_fs, _mod_alpha(GameDB.COL_INK, a_tags))
 
 		if d_val > 0:
 			var dbadge := Rect2(crect.end.x - 22.0, crect.position.y - 6.0, 22.0, 16.0)
-			GameDB.draw_octagon_badge(self, dbadge, Color("#059669"), Color("#A7F3D0"), 1.0)
-			draw_string(GameDB.font_num, Vector2(dbadge.position.x, dbadge.position.y + 12.2), "-%d" % d_val, HORIZONTAL_ALIGNMENT_CENTER, dbadge.size.x, 11, Color("#FFFFFF"))
+			GameDB.draw_octagon_badge(self, dbadge, _mod_alpha(Color("#059669"), a_tags), _mod_alpha(Color("#A7F3D0"), a_tags), 1.0)
+			draw_string(GameDB.font_num, Vector2(dbadge.position.x, dbadge.position.y + 12.2), "-%d" % d_val, HORIZONTAL_ALIGNMENT_CENTER, dbadge.size.x, 11, _mod_alpha(Color("#FFFFFF"), a_tags))
 
 	y += cell_h * 2.0 + tag_row_gap + gap_step
 
@@ -1316,12 +1378,7 @@ func _draw() -> void:
 	var blue_cnt: int = (player_data.get("inPlayBlues", []) as Array).size()
 	var red_cnt: int = (player_data.get("settledEvents", []) as Array).size()
 	_personal_cards_rect = Rect2(10.0, y, w - 20.0, 38.0)
-	var pc_hov := _hover_res_key == "personal_cards"
-	GameDB.draw_pill(self, _personal_cards_rect, Color("#FFFFFF") if not pc_hov else Color("#F1F5F9"), role_prim if pc_hov else Color("#CBD5E1"), 1, 10)
-
-	var py_mid := _personal_cards_rect.position.y + 25.0
-	draw_string(GameDB.font_bold, Vector2(18.0, py_mid), "已出卡牌", HORIZONTAL_ALIGNMENT_LEFT, 72.0, 14, GameDB.COL_INK)
-
+	var a_pc := _get_zone_alpha("personal_cards_bar")
 	var pill_specs := [
 		{"key": "green", "lbl": "绿 %d" % green_cnt, "bg": Color("#E4F5EC"), "fg": Color("#134E3A"), "bd": Color("#23785E")},
 		{"key": "blue", "lbl": "蓝 %d" % blue_cnt, "bg": Color("#E6EEF8"), "fg": Color("#1E3A5F"), "bd": Color("#2B5482")},
@@ -1330,12 +1387,20 @@ func _draw() -> void:
 	_personal_pill_rects.clear()
 	var px_c := 94.0
 	for ps in pill_specs:
-		var pr := Rect2(px_c, _personal_cards_rect.position.y + 6.0, 68.0, 26.0)
-		_personal_pill_rects[String(ps["key"])] = pr
-		GameDB.draw_pill(self, pr, ps["bg"] as Color, ps["bd"] as Color, 1, 12)
-		draw_string(GameDB.font_bold, Vector2(pr.position.x, pr.position.y + 18.5), String(ps["lbl"]), HORIZONTAL_ALIGNMENT_CENTER, 68.0, 13, ps["fg"] as Color)
+		var pr_slot := Rect2(px_c, _personal_cards_rect.position.y + 6.0, 68.0, 26.0)
+		_personal_pill_rects[String(ps["key"])] = pr_slot
 		px_c += 73.0
-	draw_string(GameDB.font_bold, Vector2(_personal_cards_rect.end.x - 22.0, py_mid), "▸", HORIZONTAL_ALIGNMENT_CENTER, 16.0, 15, role_prim)
+
+	if a_pc > 0.004:
+		var pc_hov := (_hover_res_key == "personal_cards") and a_pc >= 0.98
+		GameDB.draw_pill(self, _personal_cards_rect, _mod_alpha(Color("#FFFFFF") if not pc_hov else Color("#F1F5F9"), a_pc), _mod_alpha(role_prim if pc_hov else Color("#CBD5E1"), a_pc), 1, 10)
+		var py_mid := _personal_cards_rect.position.y + 25.0
+		draw_string(GameDB.font_bold, Vector2(18.0, py_mid), "已出卡牌", HORIZONTAL_ALIGNMENT_LEFT, 72.0, 14, _mod_alpha(GameDB.COL_INK, a_pc))
+		for ps2 in pill_specs:
+			var pr := _personal_pill_rects[String(ps2["key"])] as Rect2
+			GameDB.draw_pill(self, pr, _mod_alpha(ps2["bg"] as Color, a_pc), _mod_alpha(ps2["bd"] as Color, a_pc), 1, 12)
+			draw_string(GameDB.font_bold, Vector2(pr.position.x, pr.position.y + 18.5), String(ps2["lbl"]), HORIZONTAL_ALIGNMENT_CENTER, 68.0, 13, _mod_alpha(ps2["fg"] as Color, a_pc))
+		draw_string(GameDB.font_bold, Vector2(_personal_cards_rect.end.x - 22.0, py_mid), "▸", HORIZONTAL_ALIGNMENT_CENTER, 16.0, 15, _mod_alpha(role_prim, a_pc))
 
 	if _tooltip_overlay != null:
 		_tooltip_overlay.queue_redraw()

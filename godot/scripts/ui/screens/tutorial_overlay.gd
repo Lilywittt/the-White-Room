@@ -21,8 +21,8 @@ const CARD_W_DEFAULT := 460.0
 const CARD_W_STEP11 := 440.0
 const TOTAL_STEPS := 12
 
-const COL_DIM_NORMAL := Color(0.05, 0.07, 0.11, 0.18)
-const COL_DIM_LIGHT := Color(0.05, 0.07, 0.11, 0.08)
+const COL_DIM_NORMAL := Color(0.05, 0.07, 0.11, 0.16)
+const COL_DIM_LIGHT := Color(0.05, 0.07, 0.11, 0.07)
 
 const COL_ACT_MAIN := Color("#34D399")
 const COL_ACT_BRIGHT := Color("#6EE7B7")
@@ -82,9 +82,11 @@ var _night_hidden: bool = false
 
 var _target_spot_rect: Rect2 = Rect2(600.0, 620.0, 220.0, 290.0)
 var _cur_spot_rect: Rect2 = Rect2(600.0, 620.0, 220.0, 290.0)
+var _target_spot2_rect: Rect2 = Rect2()
+var _cur_spot2_rect: Rect2 = Rect2()
 var _secondary_rects: Array[Dictionary] = []
-var _target_card_pos: Vector2 = Vector2(1424.0, 84.0)
-var _cur_card_pos: Vector2 = Vector2(1424.0, 84.0)
+var _target_card_pos: Vector2 = Vector2(420.0, 380.0)
+var _cur_card_pos: Vector2 = Vector2(420.0, 380.0)
 var _cur_dim_color: Color = COL_DIM_NORMAL
 var _anim_t: float = 0.0
 
@@ -110,7 +112,7 @@ var _modal_hover_key: String = ""
 
 
 func _init() -> void:
-	z_index = 240
+	z_index = 272
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = false
 	position = Vector2.ZERO
@@ -121,7 +123,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	z_index = 240
+	z_index = 272
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = false
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -220,6 +222,8 @@ func _ensure_child_nodes() -> void:
 		_mask_mat.set_shader_parameter("viewport_size", Vector2(VIEWPORT_W, VIEWPORT_H))
 		_mask_mat.set_shader_parameter("spot_pos", Vector2.ZERO)
 		_mask_mat.set_shader_parameter("spot_size", Vector2.ZERO)
+		_mask_mat.set_shader_parameter("spot2_pos", Vector2.ZERO)
+		_mask_mat.set_shader_parameter("spot2_size", Vector2.ZERO)
 		_mask_mat.set_shader_parameter("corner_radius", 14.0)
 		_mask_mat.set_shader_parameter("feather", 2.5)
 		_mask_mat.set_shader_parameter("dim_color", COL_DIM_NORMAL)
@@ -257,7 +261,7 @@ func _ensure_child_nodes() -> void:
 		_confirm_exit_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_confirm_exit_modal.mouse_filter = Control.MOUSE_FILTER_STOP
 		_confirm_exit_modal.z_as_relative = false
-		_confirm_exit_modal.z_index = 280
+		_confirm_exit_modal.z_index = 290
 		_confirm_exit_modal.visible = false
 		_confirm_exit_modal.draw.connect(_draw_confirm_exit_modal)
 		_confirm_exit_modal.gui_input.connect(_on_confirm_modal_gui_input)
@@ -339,6 +343,8 @@ func close_tutorial_silently() -> void:
 		vfx.set_locked_zone_masks({})
 		vfx.set_idle_guide_target("none")
 		vfx.clear_midring_electronic_lock()
+	if tabletop_ref != null and tabletop_ref.has_method("_sync_tutorial_zone_reveals"):
+		tabletop_ref.call("_sync_tutorial_zone_reveals")
 	if tabletop_ref != null and "prompt_tray" in tabletop_ref and tabletop_ref.prompt_tray != null:
 		tabletop_ref.prompt_tray.tutorial_require_all_candidates = false
 		tabletop_ref.prompt_tray.z_index = 135
@@ -439,7 +445,10 @@ func _compute_zone_rect(zone_key: String) -> Rect2:
 			var rk := zone_key.substr(4)
 			if hud != null and hud.has_method("get_res_card_global_rect"):
 				var full_r: Rect2 = hud.call("get_res_card_global_rect", rk)
-				return Rect2(full_r.position, Vector2(full_r.size.x, maxf(48.0, full_r.size.y - 28.0)))
+				var vfx_chk := _get_vfx()
+				if vfx_chk != null and vfx_chk.is_zone_locked(zone_key):
+					return full_r
+				return Rect2(full_r.position, Vector2(full_r.size.x, maxf(48.0, full_r.size.y - 31.0)))
 			return VfxDirector.DEFAULT_ZONE_RECTS.get(zone_key, Rect2())
 		"attr_physique", "attr_compute", "attr_charm", "attr_freedom", "attr_perception", "attr_scheme":
 			var ak := zone_key.substr(5)
@@ -451,9 +460,10 @@ func _compute_zone_rect(zone_key: String) -> Rect2:
 				return hud.call("get_tags_matrix_global_rect")
 			return Rect2(26.0, 566.0, 324.0, 96.0)
 		"personal_cards_bar":
-			if hud != null and hud.has_method("get_personal_cards_global_rect"):
-				return hud.call("get_personal_cards_global_rect")
-			return Rect2(26.0, 668.0, 324.0, 38.0)
+			if hud != null and hud.visible and hud.has_method("get_personal_cards_global_rect"):
+				var pcr: Rect2 = hud.call("get_personal_cards_global_rect")
+				return pcr if pcr.size.y > 10.0 else Rect2()
+			return Rect2()
 		"std_action_strip":
 			if std_strip != null:
 				return std_strip.get_global_rect()
@@ -461,7 +471,7 @@ func _compute_zone_rect(zone_key: String) -> Rect2:
 		"blue_strip":
 			if blue_strip != null and blue_strip.visible and blue_strip.size.y > 10.0:
 				return blue_strip.get_global_rect()
-			return Rect2(404.0, 586.0, 1472.0, 118.0)
+			return Rect2()
 		"deck_discard_pod":
 			if sticky_pod != null:
 				return Rect2(sticky_pod.global_position + Vector2(10.0, 10.0), Vector2(324.0, 110.0))
@@ -756,11 +766,22 @@ func _input(event: InputEvent) -> void:
 			var top_bar: Control = tabletop_ref.get("top_bar") as Control if tabletop_ref != null else null
 			if top_bar != null and top_bar.get("_menu_open"):
 				return
+			if tabletop_ref != null:
+				var prompt_tray: Control = tabletop_ref.get("prompt_tray") as Control
+				if prompt_tray != null and prompt_tray.visible and prompt_tray.has_method("get_panel_global_rect"):
+					if (prompt_tray.call("get_panel_global_rect") as Rect2).has_point(mb.global_position):
+						return
+				var payment_bar: Control = tabletop_ref.get("payment_bar") as Control
+				if payment_bar != null and payment_bar.visible and payment_bar.has_method("get_bar_global_rect"):
+					if (payment_bar.call("get_bar_global_rect") as Rect2).has_point(mb.global_position):
+						return
 			var vfx := _get_vfx()
 			if vfx != null:
 				for zk in vfx.get_locked_zone_keys():
+					if zk == "map_board" or zk == "std_action_strip" or zk == "blue_strip":
+						continue
 					var zr := _compute_zone_rect(zk)
-					if zr.has_point(mb.global_position):
+					if zr.size.x > 2.0 and zr.size.y > 2.0 and zr.has_point(mb.global_position):
 						on_non_target_clicked("locked_zone", zk, mb.global_position)
 						get_viewport().set_input_as_handled()
 						return
@@ -943,14 +964,19 @@ func _enter_step(new_step: int, instant: bool) -> void:
 				tabletop_ref.prompt_tray.tutorial_require_all_candidates = true
 				tabletop_ref.prompt_tray.z_index = 242
 				if vfx != null and not is_hl:
+					_vignette_busy = true
 					var c_nodes: Array = tabletop_ref.prompt_tray.call("get_candidate_card_nodes")
-					vfx.play_tutorial_ward_vignette(5, {"card_nodes": c_nodes})
+					vfx.play_tutorial_ward_vignette(5, {"card_nodes": c_nodes}, func() -> void:
+						_vignette_busy = false
+					)
 		6:
 			if tabletop_ref != null and "prompt_tray" in tabletop_ref and tabletop_ref.prompt_tray != null:
 				tabletop_ref.prompt_tray.tutorial_require_all_candidates = false
 				tabletop_ref.prompt_tray.z_index = 135
-			if vfx != null and not is_hl:
-				vfx.play_tutorial_ward_vignette(6, {"phase": "enter"})
+			if vfx != null:
+				vfx.clear_dawn_window_cards_flip()
+				if not is_hl:
+					vfx.play_tutorial_ward_vignette(6, {"phase": "enter"})
 		8:
 			var hud_ctrl: Control = tabletop_ref.get("hud") as Control if tabletop_ref != null else null
 			var map_ctrl: Control = tabletop_ref.get("map_board") as Control if tabletop_ref != null else null
@@ -983,19 +1009,23 @@ func _enter_step(new_step: int, instant: bool) -> void:
 				if is_hl:
 					vfx.play_zone_scan_unlock(["tag_matrix"], 0.0)
 				else:
+					_vignette_busy = true
 					var c_nodes10: Array = []
 					if tabletop_ref != null and "prompt_tray" in tabletop_ref and tabletop_ref.prompt_tray != null:
 						c_nodes10 = tabletop_ref.prompt_tray.call("get_candidate_card_nodes")
 					vfx.play_tutorial_ward_vignette(10, {
 						"card_nodes": c_nodes10,
 						"eligible_card_indices": [0, 1, 3]
-					})
+					}, func() -> void:
+						_vignette_busy = false
+					)
 		11:
 			if tabletop_ref != null and "prompt_tray" in tabletop_ref and tabletop_ref.prompt_tray != null:
 				tabletop_ref.prompt_tray.tutorial_require_all_candidates = false
 				tabletop_ref.prompt_tray.z_index = 135
 			_step11_blue_hint_timer = 1.80
 			if vfx != null:
+				vfx.clear_dawn_window_cards_flip()
 				if is_hl:
 					vfx.set_locked_zone_masks({})
 				else:
@@ -1077,6 +1107,7 @@ func _refresh_step_and_geometry(delta: float, instant: bool) -> void:
 		_rebuild_coach_layout()
 
 	_target_spot_rect = desc["spot_rect"] as Rect2
+	_target_spot2_rect = desc.get("spot2_rect", Rect2()) as Rect2
 	_secondary_rects.clear()
 	for sr in desc.get("secondary_rects", []):
 		if typeof(sr) == TYPE_DICTIONARY:
@@ -1086,6 +1117,7 @@ func _refresh_step_and_geometry(delta: float, instant: bool) -> void:
 
 	if instant:
 		_cur_spot_rect = _target_spot_rect
+		_cur_spot2_rect = _target_spot2_rect
 		_cur_card_pos = _target_card_pos
 	else:
 		var k := minf(1.0, delta * 18.0)
@@ -1093,6 +1125,13 @@ func _refresh_step_and_geometry(delta: float, instant: bool) -> void:
 			_cur_spot_rect.position.lerp(_target_spot_rect.position, k),
 			_cur_spot_rect.size.lerp(_target_spot_rect.size, k)
 		)
+		if _target_spot2_rect.size.x > 2.0 and _cur_spot2_rect.size.x > 2.0:
+			_cur_spot2_rect = Rect2(
+				_cur_spot2_rect.position.lerp(_target_spot2_rect.position, k),
+				_cur_spot2_rect.size.lerp(_target_spot2_rect.size, k)
+			)
+		else:
+			_cur_spot2_rect = _target_spot2_rect
 		_cur_card_pos = _cur_card_pos.lerp(_target_card_pos, minf(1.0, delta * 15.0))
 
 	if _coach_card != null:
@@ -1102,6 +1141,8 @@ func _refresh_step_and_geometry(delta: float, instant: bool) -> void:
 	if _mask_mat != null and not free_play_mode:
 		_mask_mat.set_shader_parameter("spot_pos", _cur_spot_rect.position)
 		_mask_mat.set_shader_parameter("spot_size", _cur_spot_rect.size)
+		_mask_mat.set_shader_parameter("spot2_pos", _cur_spot2_rect.position)
+		_mask_mat.set_shader_parameter("spot2_size", _cur_spot2_rect.size)
 
 	_apply_overlay_alpha()
 	_sync_idle_guide_target(desc)
@@ -1118,32 +1159,92 @@ func _hand_card_substate(card_id: String) -> Dictionary:
 	var payment_bar: Control = tabletop_ref.get("payment_bar") as Control
 	var sel_id := String(tabletop_ref.get("selected_hand_card_id"))
 	var dragging := false
-	if hand_fan != null and "_dragging" in hand_fan:
+	if hand_fan != null and "_is_dragging" in hand_fan:
+		dragging = bool(hand_fan.get("_is_dragging"))
+	elif hand_fan != null and "_dragging" in hand_fan:
 		dragging = bool(hand_fan.get("_dragging"))
+
+	var card_r := Rect2(404.0, 636.0, 188.0, 268.0)
+	if hand_fan != null and hand_fan.has_method("get_card_spotlight_global_rect"):
+		var cr: Rect2 = hand_fan.call("get_card_spotlight_global_rect", card_id)
+		if cr.size.x > 10.0:
+			card_r = cr
 
 	if sel_id == card_id and payment_bar != null and payment_bar.visible:
 		var confirm_r: Rect2 = payment_bar.call("get_confirm_button_global_rect")
 		return {
 			"sub": "B",
 			"spot_rect": _expand_rect(confirm_r, 8.0),
+			"spot2_rect": _expand_rect(card_r, 8.0),
+			"selected_card_rect": _expand_rect(card_r, 6.0),
+			"dim_color": COL_DIM_LIGHT,
 			"guide_kind": "point_pulse",
 			"guide_rect": confirm_r,
 			"guide_to": confirm_r.get_center()
 		}
 
-	var card_r := Rect2(860.0, 620.0, 188.0, 268.0)
-	if hand_fan != null and hand_fan.has_method("get_card_spotlight_global_rect"):
-		var cr: Rect2 = hand_fan.call("get_card_spotlight_global_rect", card_id)
-		if cr.size.x > 10.0:
-			card_r = cr
 	var spot_r := Rect2(404.0, 480.0, 1472.0, 580.0) if dragging else _expand_rect(card_r, 14.0)
 	return {
 		"sub": "A_drag" if dragging else "A",
 		"spot_rect": spot_r,
+		"spot2_rect": Rect2(),
 		"guide_kind": "none" if dragging else "card_drag",
 		"guide_rect": card_r,
 		"guide_to": Vector2(1148.0, 468.0)
 	}
+
+
+func _apply_hand_substate(out: Dictionary, h_info: Dictionary) -> void:
+	out["sub"] = h_info["sub"]
+	out["spot_rect"] = h_info["spot_rect"]
+	out["spot2_rect"] = h_info.get("spot2_rect", Rect2())
+	out["guide_kind"] = h_info["guide_kind"]
+	out["guide_rect"] = h_info["guide_rect"]
+	out["guide_to"] = h_info["guide_to"]
+	if h_info.has("dim_color"):
+		out["dim_color"] = h_info["dim_color"]
+	if h_info.has("selected_card_rect"):
+		var sec_arr: Array = out.get("secondary_rects", [])
+		sec_arr.append({"rect": h_info["selected_card_rect"], "color": Color("#34D399", 0.92)})
+		out["secondary_rects"] = sec_arr
+
+
+func _collect_visible_hand_card_rects() -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	if tabletop_ref == null:
+		return rects
+	var eng := _get_engine()
+	var hand_fan: Control = tabletop_ref.get("hand_fan") as Control
+	if eng == null or hand_fan == null or not hand_fan.visible:
+		return rects
+	var hand_ids: Array = eng.get_player("p1").get("hand", [])
+	for raw_cid in hand_ids:
+		var cid := String(raw_cid)
+		if hand_fan.has_method("get_card_spotlight_global_rect"):
+			var cr: Rect2 = hand_fan.call("get_card_spotlight_global_rect", cid)
+			if cr.size.x > 10.0 and cr.size.y > 10.0:
+				rects.append(cr)
+	return rects
+
+
+func _compute_hand_dock_pos(card_w: float) -> Vector2:
+	var vfx := _get_vfx()
+	var map_hidden := (vfx != null and vfx.is_zone_locked("map_board"))
+	if step_num == 1 or map_hidden:
+		return Vector2(420.0, 380.0)
+	var h_rects := _collect_visible_hand_card_rects()
+	if not h_rects.is_empty():
+		var max_right := 404.0
+		var min_top := 1080.0
+		for hr in h_rects:
+			max_right = maxf(max_right, hr.end.x)
+			min_top = minf(min_top, hr.position.y)
+		if max_right + 36.0 + card_w <= VIEWPORT_W - 20.0:
+			return Vector2(
+				maxf(636.0, max_right + 36.0),
+				clampf(min_top + 6.0, 636.0, VIEWPORT_H - _card_height - 20.0)
+			)
+	return Vector2(1284.0, 764.0)
 
 
 func _describe_current_step() -> Dictionary:
@@ -1159,8 +1260,9 @@ func _describe_current_step() -> Dictionary:
 		"sub": "A",
 		"body": "",
 		"card_w": CARD_W_DEFAULT,
-		"preferred_pos": Vector2(1424.0, 84.0),
+		"preferred_pos": Vector2(420.0, 380.0),
 		"spot_rect": Rect2(404.0, 580.0, 220.0, 290.0),
+		"spot2_rect": Rect2(),
 		"secondary_rects": [],
 		"dim_color": COL_DIM_NORMAL,
 		"guide_kind": "none",
@@ -1171,17 +1273,12 @@ func _describe_current_step() -> Dictionary:
 	match step_num:
 		1:
 			out["body"] = "你在纯白的病房里醒来，手里的牌就是你能动用的办法。\n把它打出去试试。"
-			out["preferred_pos"] = Vector2(1424.0, 84.0)
-			var h1 := _hand_card_substate("C165")
-			out["sub"] = h1["sub"]
-			out["spot_rect"] = h1["spot_rect"]
-			out["guide_kind"] = h1["guide_kind"]
-			out["guide_rect"] = h1["guide_rect"]
-			out["guide_to"] = h1["guide_to"]
+			out["preferred_pos"] = Vector2(420.0, 380.0)
+			_apply_hand_substate(out, _hand_card_substate("C165"))
 
 		2:
 			out["body"] = "线索攒够 4 点，旁边的房间就会亮起来。\n点开它，看看外面有什么。"
-			out["preferred_pos"] = Vector2(1424.0, 84.0)
+			out["preferred_pos"] = Vector2(740.0, 642.0)
 			var npos := map_board.call("get_node_global_pos", "o_nw") as Vector2 if map_board != null else Vector2(968.0, 174.0)
 			var nrect := Rect2(npos - Vector2(46.0, 46.0), Vector2(92.0, 92.0))
 			out["spot_rect"] = nrect
@@ -1191,25 +1288,21 @@ func _describe_current_step() -> Dictionary:
 
 		3:
 			out["body"] = "墙那头是妹妹小伊，她在敲墙。\n蓝牌会一直留在桌上，每天都能用一次。"
-			out["preferred_pos"] = Vector2(1424.0, 84.0)
 			var p1_s3 := eng.get_player("p1") if eng != null else {}
 			var in_blues3: Array = p1_s3.get("inPlayBlues", [])
 			if in_blues3.has("C48"):
 				var br := Rect2(404.0, 586.0, 172.0, 108.0)
 				if blue_strip != null and blue_strip.has_method("get_blue_card_global_rect"):
 					br = blue_strip.call("get_blue_card_global_rect", "C48")
+				out["preferred_pos"] = Vector2(624.0, 550.0)
 				out["sub"] = "C"
 				out["spot_rect"] = _expand_rect(br, 10.0)
 				out["guide_kind"] = "point_pulse"
 				out["guide_rect"] = br
 				out["guide_to"] = br.get_center()
 			else:
-				var h3 := _hand_card_substate("C48")
-				out["sub"] = h3["sub"]
-				out["spot_rect"] = h3["spot_rect"]
-				out["guide_kind"] = h3["guide_kind"]
-				out["guide_rect"] = h3["guide_rect"]
-				out["guide_to"] = h3["guide_to"]
+				out["preferred_pos"] = _compute_hand_dock_pos(CARD_W_DEFAULT)
+				_apply_hand_substate(out, _hand_card_substate("C48"))
 
 		4:
 			out["body"] = "白天能做的事做完了，点这里睡一觉。\n留意左边那几个深色格子。"
@@ -1231,7 +1324,7 @@ func _describe_current_step() -> Dictionary:
 				out["body"] = "你已经在桌上攒下了 3 枚真相标志。\n这几张以前打不出来的牌，现在可以打了。"
 				out["dim_color"] = COL_DIM_LIGHT
 				out["secondary_rects"] = [{"rect": _compute_zone_rect("tag_matrix"), "color": Color("#38BDF8", 0.88)}]
-			out["preferred_pos"] = Vector2(730.0, 736.0)
+			out["preferred_pos"] = Vector2(910.0, 736.0)
 			var tray_r := Rect2(510.0, 226.0, 1260.0, 486.0)
 			var sel_cnt := 0
 			if prompt_tray != null and prompt_tray.visible:
@@ -1255,49 +1348,31 @@ func _describe_current_step() -> Dictionary:
 
 		6:
 			out["body"] = "这张牌不会马上给你资源。\n但从今晚开始，你每晚都能多拿线索。"
-			out["preferred_pos"] = Vector2(1424.0, 84.0)
-			var h6 := _hand_card_substate("C108")
-			out["sub"] = h6["sub"]
-			out["spot_rect"] = h6["spot_rect"]
-			out["guide_kind"] = h6["guide_kind"]
-			out["guide_rect"] = h6["guide_rect"]
-			out["guide_to"] = h6["guide_to"]
+			out["preferred_pos"] = _compute_hand_dock_pos(CARD_W_DEFAULT)
+			_apply_hand_substate(out, _hand_card_substate("C108"))
 
 		7:
 			out["body"] = "牌上带紫色八边形的，可以用异能付钱。\n1 点异能顶 2 点体力。"
-			out["preferred_pos"] = Vector2(1424.0, 84.0)
-			var h7 := _hand_card_substate("C61")
-			out["sub"] = h7["sub"]
-			out["spot_rect"] = h7["spot_rect"]
+			out["preferred_pos"] = _compute_hand_dock_pos(CARD_W_DEFAULT)
 			if hud != null and hud.has_method("get_res_card_global_rect"):
 				out["secondary_rects"] = [{"rect": hud.call("get_res_card_global_rect", "psy"), "color": Color("#A855F7", 0.88)}]
-			out["guide_kind"] = h7["guide_kind"]
-			out["guide_rect"] = h7["guide_rect"]
-			out["guide_to"] = h7["guide_to"]
+			_apply_hand_substate(out, _hand_card_substate("C61"))
 
 		8:
 			out["body"] = "地图中间那圈房间上了锁，硬闯会伤理智。\n穿上白大褂，混进去。"
-			out["preferred_pos"] = Vector2(1424.0, 84.0)
-			var h8 := _hand_card_substate("C11")
-			out["sub"] = h8["sub"]
-			out["spot_rect"] = h8["spot_rect"]
-			out["guide_kind"] = h8["guide_kind"]
-			out["guide_rect"] = h8["guide_rect"]
-			out["guide_to"] = h8["guide_to"]
+			out["preferred_pos"] = _compute_hand_dock_pos(CARD_W_DEFAULT)
+			_apply_hand_substate(out, _hand_card_substate("C11"))
 
 		9:
 			out["body"] = "查房的人快到了，制造一点动静把他们引开。\n红牌只能用一次，用完会收进左边。"
-			out["preferred_pos"] = Vector2(1424.0, 84.0)
-			var h9 := _hand_card_substate("C77")
-			out["sub"] = h9["sub"]
-			out["spot_rect"] = h9["spot_rect"]
-			out["guide_kind"] = "none" if _step9_auto_pass_triggered else h9["guide_kind"]
-			out["guide_rect"] = h9["guide_rect"]
-			out["guide_to"] = h9["guide_to"]
+			out["preferred_pos"] = _compute_hand_dock_pos(CARD_W_DEFAULT)
+			_apply_hand_substate(out, _hand_card_substate("C77"))
+			if _step9_auto_pass_triggered:
+				out["guide_kind"] = "none"
 
 		11:
 			out["card_w"] = CARD_W_STEP11
-			out["preferred_pos"] = Vector2(396.0, 82.0)
+			out["preferred_pos"] = _compute_hand_dock_pos(CARD_W_STEP11)
 			var is_ext := eng != null and (bool(eng.state.get("tutorialGraceExtended", false)) or int(eng.state.get("day", 1)) >= 4)
 			if is_ext:
 				out["body"] = "新的一天开始了，夜里恢复的体力和线索已经到账。\n跟着桌面上的白色光迹，把剩下的进度推满吧。"
@@ -1319,7 +1394,7 @@ func _describe_current_step() -> Dictionary:
 
 		12:
 			out["body"] = "你靠自己运转起来的这套牌，冲开了白屋的门。\n接下来，去打第一场正式的逃脱吧。"
-			out["preferred_pos"] = Vector2(420.0, 820.0)
+			out["preferred_pos"] = _compute_hand_dock_pos(CARD_W_DEFAULT)
 			var pr12 := sticky_pod.call("get_pass_button_global_rect") as Rect2 if sticky_pod != null else Rect2(26.0, 1004.0, 324.0, 54.0)
 			out["spot_rect"] = _expand_rect(pr12, 10.0)
 			out["guide_kind"] = "point_pulse"
@@ -1755,7 +1830,17 @@ func _solve_safe_card_pos(preferred: Vector2, spot_r: Rect2) -> Vector2:
 	var forbidden: Array[Rect2] = []
 	if spot_r.size.x > 4.0 and spot_r.size.y > 4.0:
 		forbidden.append(_expand_rect(spot_r, 18.0))
+	if _target_spot2_rect.size.x > 4.0 and _target_spot2_rect.size.y > 4.0:
+		forbidden.append(_expand_rect(_target_spot2_rect, 14.0))
+	for sec_d in _secondary_rects:
+		var sr_fb: Rect2 = sec_d.get("rect", Rect2())
+		if sr_fb.size.x > 4.0 and sr_fb.size.y > 4.0:
+			forbidden.append(_expand_rect(sr_fb, 10.0))
+
 	if tabletop_ref != null:
+		var hud_c: Control = tabletop_ref.get("hud") as Control
+		if hud_c != null and hud_c.visible:
+			forbidden.append(_expand_rect(hud_c.get_global_rect(), 8.0))
 		var payment_bar: Control = tabletop_ref.get("payment_bar") as Control
 		if payment_bar != null and payment_bar.visible and payment_bar.has_method("get_bar_global_rect"):
 			forbidden.append(_expand_rect(payment_bar.call("get_bar_global_rect"), 12.0))
@@ -1764,6 +1849,22 @@ func _solve_safe_card_pos(preferred: Vector2, spot_r: Rect2) -> Vector2:
 			var hr: Rect2 = hover_ov.call("get_current_pod_rect")
 			if hr.size.x > 10.0:
 				forbidden.append(_expand_rect(hr, 10.0))
+		var prompt_tray: Control = tabletop_ref.get("prompt_tray") as Control
+		var tray_open := (prompt_tray != null and prompt_tray.visible)
+		if not tray_open:
+			var map_c: Control = tabletop_ref.get("map_board") as Control
+			if map_c != null and map_c.visible and map_c.modulate.a > 0.05:
+				forbidden.append(_expand_rect(map_c.get_global_rect(), 8.0))
+			var blue_c: Control = tabletop_ref.get("blue_strip") as Control
+			var eng_fb := _get_engine()
+			if blue_c != null and blue_c.visible and blue_c.modulate.a > 0.05 and blue_c.has_method("get_blue_card_global_rect") and eng_fb != null:
+				var in_blues_fb: Array = eng_fb.get_player("p1").get("inPlayBlues", [])
+				for raw_bc in in_blues_fb:
+					var br_fb: Rect2 = blue_c.call("get_blue_card_global_rect", String(raw_bc))
+					if br_fb.size.x > 10.0 and br_fb.size.y > 10.0:
+						forbidden.append(_expand_rect(br_fb, 10.0))
+			for h_card_r in _collect_visible_hand_card_rects():
+				forbidden.append(_expand_rect(h_card_r, 12.0))
 
 	var pref_rect := Rect2(clamped_pref, card_sz)
 	var has_hit := false
@@ -1775,11 +1876,19 @@ func _solve_safe_card_pos(preferred: Vector2, spot_r: Rect2) -> Vector2:
 		return clamped_pref
 
 	var candidates: Array[Vector2] = [
-		Vector2(1424.0, 84.0),
-		Vector2(396.0, 82.0),
-		Vector2(730.0, 736.0),
+		clamped_pref,
+		Vector2(420.0, 380.0),
+		Vector2(640.0, 764.0),
+		Vector2(856.0, 764.0),
+		Vector2(1070.0, 764.0),
+		Vector2(1284.0, 764.0),
+		Vector2(640.0, 650.0),
+		Vector2(740.0, 642.0),
+		Vector2(910.0, 736.0),
 		Vector2(420.0, 820.0),
-		Vector2(1424.0, 296.0)
+		Vector2(624.0, 550.0),
+		Vector2(1424.0, 540.0),
+		Vector2(1424.0, 84.0)
 	]
 	var best_pos := clamped_pref
 	var best_overlap := 1e12

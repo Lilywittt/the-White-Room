@@ -71,6 +71,7 @@ var _awakening_white_flash: float = 0.0
 
 var _locked_zone_masks: Dictionary = {}
 var _zone_unlock_anims: Array[Dictionary] = []
+var _zone_mask_canvas: Control = null
 var _monitor_interlace_timer: float = 0.0
 var _monitor_interlace_rect: Rect2 = Rect2()
 var _monitor_filament_alpha: float = 0.0
@@ -249,10 +250,33 @@ func _kill_vignette_tweens() -> void:
 	_vignette_tweens.clear()
 
 
+func _ensure_zone_mask_canvas() -> void:
+	if _zone_mask_canvas != null and is_instance_valid(_zone_mask_canvas):
+		return
+	_zone_mask_canvas = Control.new()
+	_zone_mask_canvas.name = "ZoneMaskCanvas"
+	_zone_mask_canvas.position = Vector2.ZERO
+	_zone_mask_canvas.size = Vector2(1920.0, 1080.0)
+	_zone_mask_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_zone_mask_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zone_mask_canvas.clip_contents = false
+	_zone_mask_canvas.z_as_relative = false
+	_zone_mask_canvas.z_index = 61
+	_zone_mask_canvas.draw.connect(_draw_zone_mask_canvas)
+	add_child(_zone_mask_canvas)
+
+
+func _queue_all_vfx_redraws() -> void:
+	queue_redraw()
+	if _zone_mask_canvas != null and is_instance_valid(_zone_mask_canvas):
+		_zone_mask_canvas.queue_redraw()
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	z_index = 260
+	_ensure_zone_mask_canvas()
 	set_process_input(true)
 
 
@@ -448,6 +472,8 @@ func force_abort_all_transitions() -> void:
 	_zone_unlock_anims.clear()
 	set_idle_guide_target("none")
 	clear_midring_electronic_lock()
+	if _zone_mask_canvas != null and is_instance_valid(_zone_mask_canvas):
+		_zone_mask_canvas.queue_redraw()
 
 	_shake_time = 0.0
 	_shake_duration = 0.0
@@ -555,9 +581,26 @@ func _resolve_zone_radius(zone_key: String) -> int:
 	return 12
 
 
-## 设置当前处于未解锁状态的桌面区域字典（画面内零文字，冷石板磨砂半透明遮罩）
+static func _is_hud_frosted_zone(zone_key: String) -> bool:
+	if zone_key.begins_with("vital_") or zone_key.begins_with("res_") or zone_key.begins_with("attr_"):
+		return true
+	return zone_key == "tag_matrix" or zone_key == "personal_cards_bar"
+
+
+static func _parent_res_zone_for_attr(zone_key: String) -> String:
+	match zone_key:
+		"attr_charm": return "res_trust"
+		"attr_freedom": return "res_opp"
+		"attr_scheme": return "res_hazard"
+	return ""
+
+
+## 设置当前处于未解锁状态的区域字典（桌面与顶栏独立模块采用 alpha 显影，左监控台局部子格采用底层白瓷浅雾盖板）
 func set_locked_zone_masks(zone_rects: Dictionary) -> void:
+	_ensure_zone_mask_canvas()
 	_locked_zone_masks.clear()
+	if zone_rects.is_empty():
+		_zone_unlock_anims.clear()
 	for raw_k in zone_rects.keys():
 		var zk := String(raw_k)
 		var val: Variant = zone_rects[raw_k]
@@ -569,12 +612,11 @@ func set_locked_zone_masks(zone_rects: Dictionary) -> void:
 			var vd := val as Dictionary
 			r = vd.get("rect", DEFAULT_ZONE_RECTS.get(zk, Rect2()))
 			rad = int(vd.get("radius", rad))
-		if r.size.x > 1.0 and r.size.y > 1.0:
-			_locked_zone_masks[zk] = {"rect": r, "radius": rad}
-			for i in range(_zone_unlock_anims.size() - 1, -1, -1):
-				if String(_zone_unlock_anims[i].get("key", "")) == zk:
-					_zone_unlock_anims.remove_at(i)
-	queue_redraw()
+		_locked_zone_masks[zk] = {"rect": r, "radius": rad}
+		for i in range(_zone_unlock_anims.size() - 1, -1, -1):
+			if String(_zone_unlock_anims[i].get("key", "")) == zk:
+				_zone_unlock_anims.remove_at(i)
+	_queue_all_vfx_redraws()
 
 
 ## 动态刷新已锁定区域的实时全局矩形
@@ -585,11 +627,31 @@ func sync_locked_zone_rect(zone_key: String, global_rect: Rect2) -> void:
 	for anim in _zone_unlock_anims:
 		if String(anim.get("key", "")) == zone_key:
 			anim["rect"] = global_rect
-	queue_redraw()
+	_queue_all_vfx_redraws()
 
 
 func is_zone_locked(zone_key: String) -> bool:
 	return _locked_zone_masks.has(zone_key)
+
+
+func has_pending_zone_unlocks() -> bool:
+	return not _zone_unlock_anims.is_empty()
+
+
+func get_zone_reveal_alpha(zone_key: String) -> float:
+	if _locked_zone_masks.has(zone_key):
+		return 0.0
+	for za in _zone_unlock_anims:
+		if String(za.get("key", "")) == zone_key:
+			var zt := float(za.get("t", 0.0))
+			if zt <= 0.0:
+				return 0.0
+			var s_dur := maxf(0.01, float(za.get("scan_dur", 0.38)))
+			if zt >= s_dur:
+				return 1.0
+			var raw_su := clampf(zt / s_dur, 0.0, 1.0)
+			return _ease_cubic_in_out(raw_su) if bool(za.get("going_up", false)) else _ease_quart_in_out(raw_su)
+	return 1.0
 
 
 func get_locked_zone_keys() -> Array[String]:
@@ -599,7 +661,7 @@ func get_locked_zone_keys() -> Array[String]:
 	return out
 
 
-## 动画 01B：按列表顺序（间隔 stagger_sec = 0.11s）执行亮青扫描光束自上沿滑至底边、磨砂遮罩同步消融与金属滑轨解锁声
+## 动画 01B：按列表顺序（间隔 stagger_sec = 0.11s）执行亮青扫描光束自上沿滑至底边、白瓷浅雾消融 / 模块显影与金属滑轨解锁声
 func play_zone_scan_unlock(
 	zone_keys: Array,
 	stagger_sec: float = 0.11,
@@ -612,7 +674,7 @@ func play_zone_scan_unlock(
 		for raw_k in zone_keys:
 			_locked_zone_masks.erase(String(raw_k))
 		_invoke_cb(on_all_unlocked)
-		queue_redraw()
+		_queue_all_vfx_redraws()
 		return
 
 	var valid_items: Array[Dictionary] = []
@@ -627,11 +689,12 @@ func play_zone_scan_unlock(
 			_locked_zone_masks.erase(zk)
 		elif DEFAULT_ZONE_RECTS.has(zk):
 			rect = DEFAULT_ZONE_RECTS[zk]
-		if rect.size.x > 1.0 and rect.size.y > 1.0:
+		if rect.size.x > 2.0 and rect.size.y > 10.0:
 			valid_items.append({"key": zk, "rect": rect, "radius": rad})
 
 	if valid_items.is_empty():
 		_invoke_cb(on_all_unlocked)
+		_queue_all_vfx_redraws()
 		return
 
 	for idx in range(valid_items.size()):
@@ -649,7 +712,7 @@ func play_zone_scan_unlock(
 			"sfx_played": false,
 			"on_done": on_all_unlocked if is_last else Callable()
 		})
-	queue_redraw()
+	_queue_all_vfx_redraws()
 
 
 # ==================== 动画 02：异能/信任飞入牌头与费用机械滚轮跳减 ====================
@@ -1778,6 +1841,33 @@ func play_dawn_window_cards_flip(
 		queue_redraw()
 	)
 	queue_redraw()
+
+
+func clear_dawn_window_cards_flip() -> void:
+	for fc in _dawn_flip_cards:
+		var cn: Control = fc.get("node", null) as Control
+		if cn != null and is_instance_valid(cn):
+			cn.modulate.a = 1.0
+	_dawn_flip_cards.clear()
+	_dawn_shaft_alpha = 0.0
+	queue_redraw()
+
+
+func has_active_transient_card_fx() -> bool:
+	return (
+		not _green_resolutions.is_empty()
+		or not _blue_resolutions.is_empty()
+		or not _red_resolutions.is_empty()
+		or not _flying_cards.is_empty()
+		or not _draw_arc_cards.is_empty()
+		or not _discard_flight_cards.is_empty()
+		or not _dawn_flip_cards.is_empty()
+		or not _sakura_glide_cards.is_empty()
+		or not _truth_nails.is_empty()
+		or not _req_flip_flashes.is_empty()
+		or not _tritrack_bursts.is_empty()
+		or _dawn_shaft_alpha > 0.01
+	)
 
 
 ## 序章第 5 步交互联动：勾选候选牌时在牌底正下方 18px 处整齐排列 3 颗琥珀体力筹码，取消勾选飞回体力格
@@ -3192,6 +3282,14 @@ func _process(delta: float) -> void:
 
 	for i in range(_dawn_flip_cards.size() - 1, -1, -1):
 		var dfc: Dictionary = _dawn_flip_cards[i]
+		var cn_chk: Control = dfc.get("node", null) as Control
+		if cn_chk != null and is_instance_valid(cn_chk) and not cn_chk.is_visible_in_tree():
+			cn_chk.modulate.a = 1.0
+			_dawn_flip_cards.remove_at(i)
+			if _dawn_flip_cards.is_empty():
+				_dawn_shaft_alpha = 0.0
+			dirty = true
+			continue
 		dfc["t"] = float(dfc["t"]) + delta
 		var dft := float(dfc["t"])
 		var f_start := float(dfc["flip_start"])
@@ -3423,7 +3521,7 @@ func _process(delta: float) -> void:
 		dirty = true
 
 	if dirty:
-		queue_redraw()
+		_queue_all_vfx_redraws()
 
 
 func _spawn_blue_latch_rivet_sparks(slot_center: Vector2) -> void:
@@ -3446,12 +3544,59 @@ func _spawn_blue_latch_rivet_sparks(slot_center: Vector2) -> void:
 		})
 
 
-# ==================== 顶层批渲染 (_draw) ====================
+# ==================== 底层白瓷磨砂盖板层 (z_index = 61) 与顶层纯光效批渲染 (z_index = 260) ====================
+
+func _draw_zone_mask_canvas() -> void:
+	if _zone_mask_canvas == null:
+		return
+	for raw_k in _locked_zone_masks.keys():
+		var zk := String(raw_k)
+		if not _is_hud_frosted_zone(zk):
+			continue
+		var parent_res := _parent_res_zone_for_attr(zk)
+		if not parent_res.is_empty() and _locked_zone_masks.has(parent_res):
+			continue
+		var zinfo: Dictionary = _locked_zone_masks[zk]
+		var zrect: Rect2 = zinfo.get("rect", Rect2())
+		if zrect.size.x > 2.0 and zrect.size.y > 10.0:
+			Painters.draw_porcelain_frosted_cover(_zone_mask_canvas, zrect, int(zinfo.get("radius", 12)), 1.0)
+
+	for za in _zone_unlock_anims:
+		var zk_a := String(za.get("key", ""))
+		if not _is_hud_frosted_zone(zk_a):
+			continue
+		var parent_res_a := _parent_res_zone_for_attr(zk_a)
+		if not parent_res_a.is_empty() and _locked_zone_masks.has(parent_res_a):
+			continue
+		var zt_a := float(za["t"])
+		var zrect_a: Rect2 = za["rect"]
+		if zrect_a.size.x <= 2.0 or zrect_a.size.y <= 10.0:
+			continue
+		var zrad_a := int(za["radius"])
+		var going_up_a := bool(za["going_up"])
+		if zt_a < 0.0:
+			Painters.draw_porcelain_frosted_cover(_zone_mask_canvas, zrect_a, zrad_a, 1.0)
+		else:
+			var s_dur_a := float(za["scan_dur"])
+			if zt_a <= s_dur_a:
+				var raw_su_a := clampf(zt_a / s_dur_a, 0.0, 1.0)
+				var ease_su_a := _ease_cubic_in_out(raw_su_a) if going_up_a else _ease_quart_in_out(raw_su_a)
+				var scan_y_a := lerpf(zrect_a.end.y, zrect_a.position.y, ease_su_a) if going_up_a else lerpf(zrect_a.position.y, zrect_a.end.y, ease_su_a)
+				var rem_rect_a := (
+					Rect2(zrect_a.position.x, zrect_a.position.y, zrect_a.size.x, maxf(0.0, scan_y_a - zrect_a.position.y))
+					if going_up_a
+					else Rect2(zrect_a.position.x, scan_y_a, zrect_a.size.x, maxf(0.0, zrect_a.end.y - scan_y_a))
+				)
+				if rem_rect_a.size.y >= 2.0:
+					Painters.draw_porcelain_frosted_cover(_zone_mask_canvas, rem_rect_a, zrad_a, 1.0)
+
 
 func _draw() -> void:
 	var db := _db()
 	if db == null:
 		return
+	if _zone_mask_canvas != null and is_instance_valid(_zone_mask_canvas):
+		_zone_mask_canvas.queue_redraw()
 	var vp := size if size.x > 10.0 else Vector2(1920.0, 1080.0)
 	var tree_back_ic := db.get_icon("tree_emblem")
 
@@ -3462,42 +3607,30 @@ func _draw() -> void:
 			hud_r = hud_target.get_global_rect().grow(1.0)
 		GameDBType.draw_pill(self, hud_r, Color(0, 0, 0, 0), Color("#38BDF8", 0.24 * night_blend), 2, 16)
 
-	# 层 2：动画 01B 未解锁区域冷石板磨砂遮罩与青色扫描滑盖光束（零文字）
-	for zk in _locked_zone_masks.keys():
-		var zinfo: Dictionary = _locked_zone_masks[zk]
-		Painters.draw_frosted_slate_mask(self, zinfo["rect"] as Rect2, int(zinfo.get("radius", 12)), 1.0)
-
+	# 层 2：动画 01B 青色激光扫描光束与解锁边缘星芒（遮罩盖板已下沉至 z_index=61 ZoneMaskCanvas，顶层仅绘制纯光效）
 	for za in _zone_unlock_anims:
 		var zt := float(za["t"])
 		var zrect: Rect2 = za["rect"]
+		if zrect.size.x <= 2.0 or zrect.size.y <= 10.0 or zt < 0.0:
+			continue
 		var zrad := int(za["radius"])
 		var going_up := bool(za["going_up"])
-		if zt < 0.0:
-			Painters.draw_frosted_slate_mask(self, zrect, zrad, 1.0)
-		else:
-			var s_dur := float(za["scan_dur"])
-			var t_dur := float(za["total_dur"])
-			if zt <= s_dur:
-				var raw_su := clampf(zt / s_dur, 0.0, 1.0)
-				var ease_su := _ease_cubic_in_out(raw_su) if going_up else _ease_quart_in_out(raw_su)
-				var scan_y := lerpf(zrect.end.y, zrect.position.y, ease_su) if going_up else lerpf(zrect.position.y, zrect.end.y, ease_su)
-				var rem_rect := (
-					Rect2(zrect.position.x, zrect.position.y, zrect.size.x, maxf(0.0, scan_y - zrect.position.y))
-					if going_up
-					else Rect2(zrect.position.x, scan_y, zrect.size.x, maxf(0.0, zrect.end.y - scan_y))
-				)
-				if rem_rect.size.y >= 2.0:
-					Painters.draw_frosted_slate_mask(self, rem_rect, zrad, 1.0)
-				Painters.draw_cyan_scan_beam(self, zrect, scan_y, going_up, 1.0)
-			if zt >= s_dur - 0.04:
-				var tail_u := clampf((zt - (s_dur - 0.04)) / maxf(0.04, t_dur - (s_dur - 0.04)), 0.0, 1.0)
-				var rim_a := 0.78 * (1.0 - tail_u) * (1.0 - tail_u)
-				GameDBType.draw_pill(self, zrect, Color(0, 0, 0, 0), Color("#38BDF8", rim_a), 2, zrad)
-				var arm := lerpf(14.0, 3.5, tail_u)
-				var corner_y := zrect.position.y + 2.0 if going_up else zrect.end.y - 2.0
-				for cx_pt: float in [zrect.position.x + 4.0, zrect.end.x - 4.0]:
-					var st_poly := Painters.build_star_poly(Vector2(cx_pt, corner_y), 4, arm, arm, 2.2, 0.0)
-					draw_colored_polygon(st_poly, Color("#E0F2FE", rim_a))
+		var s_dur := float(za["scan_dur"])
+		var t_dur := float(za["total_dur"])
+		if zt <= s_dur:
+			var raw_su := clampf(zt / s_dur, 0.0, 1.0)
+			var ease_su := _ease_cubic_in_out(raw_su) if going_up else _ease_quart_in_out(raw_su)
+			var scan_y := lerpf(zrect.end.y, zrect.position.y, ease_su) if going_up else lerpf(zrect.position.y, zrect.end.y, ease_su)
+			Painters.draw_cyan_scan_beam(self, zrect, scan_y, going_up, 1.0)
+		if zt >= s_dur - 0.04:
+			var tail_u := clampf((zt - (s_dur - 0.04)) / maxf(0.04, t_dur - (s_dur - 0.04)), 0.0, 1.0)
+			var rim_a := 0.78 * (1.0 - tail_u) * (1.0 - tail_u)
+			GameDBType.draw_pill(self, zrect, Color(0, 0, 0, 0), Color("#38BDF8", rim_a), 2, zrad)
+			var arm := lerpf(14.0, 3.5, tail_u)
+			var corner_y := zrect.position.y + 2.0 if going_up else zrect.end.y - 2.0
+			for cx_pt: float in [zrect.position.x + 4.0, zrect.end.x - 4.0]:
+				var st_poly := Painters.build_star_poly(Vector2(cx_pt, corner_y), 4, arm, arm, 2.2, 0.0)
+				draw_colored_polygon(st_poly, Color("#E0F2FE", rim_a))
 
 	if _monitor_filament_alpha > 0.004 and _monitor_interlace_rect.size.x > 4.0:
 		var fy := _monitor_interlace_rect.end.y - 1.5

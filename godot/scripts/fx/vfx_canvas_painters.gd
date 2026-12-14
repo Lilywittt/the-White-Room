@@ -19,28 +19,29 @@ static func build_star_poly(center: Vector2, rays: int, r_primary: float, r_seco
 	return pts
 
 
-## 动画 01B：未解锁区域冷石板磨砂半透明遮罩（零文字、零锁头标语）
+## 动画 01B：未解锁局部子格临床白瓷磨砂浅雾盖板（零文字、零黑块斜纹、与左监控台白瓷底板融为一体）
 static func draw_frosted_slate_mask(canvas: CanvasItem, rect: Rect2, radius: int = 12, alpha_mult: float = 1.0) -> void:
+	draw_porcelain_frosted_cover(canvas, rect, radius, alpha_mult)
+
+
+static func draw_porcelain_frosted_cover(canvas: CanvasItem, rect: Rect2, radius: int = 12, alpha_mult: float = 1.0) -> void:
 	if rect.size.x < 2.0 or rect.size.y < 2.0 or alpha_mult <= 0.004:
 		return
-	var bg := Color(0.06, 0.09, 0.14, 0.86 * alpha_mult)
-	var bd := Color("#334155", 0.55 * alpha_mult)
+	var bg := Color("#E8EEF5", 0.94 * alpha_mult)
+	var bd := Color("#CBD5E1", 0.45 * alpha_mult)
 	var eff_rad := mini(radius, int(minf(rect.size.x, rect.size.y) * 0.5))
 	GameDBType.draw_pill(canvas, rect, bg, bd, 1, eff_rad)
-
-	var inner := rect.grow(-3.0)
-	if inner.size.x <= 4.0 or inner.size.y <= 4.0:
-		return
-	var line_col := Color(1.0, 1.0, 1.0, 0.032 * alpha_mult)
-	var c_start := inner.position.x + inner.position.y + 8.0
-	var c_end := inner.end.x + inner.end.y - 4.0
-	var c := c_start
-	while c <= c_end:
-		var x_min := maxf(inner.position.x, c - inner.end.y)
-		var x_max := minf(inner.end.x, c - inner.position.y)
-		if x_max - x_min >= 3.0:
-			canvas.draw_line(Vector2(x_min, c - x_min), Vector2(x_max, c - x_max), line_col, 1.0, true)
-		c += 14.0
+	if rect.size.x > float(eff_rad * 2 + 4) and rect.size.y >= 10.0:
+		var hl_x0 := rect.position.x + float(maxi(4, eff_rad))
+		var hl_x1 := rect.end.x - float(maxi(4, eff_rad))
+		if hl_x1 > hl_x0:
+			canvas.draw_line(
+				Vector2(hl_x0, rect.position.y + 1.4),
+				Vector2(hl_x1, rect.position.y + 1.4),
+				Color(1.0, 1.0, 1.0, 0.68 * alpha_mult),
+				1.0,
+				true
+			)
 
 
 ## 动画 01B 与序章第 2 步：青色激光扫描光束与后拖尾消融光幕
